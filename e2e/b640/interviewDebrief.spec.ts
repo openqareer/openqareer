@@ -77,7 +77,7 @@ async function open(
   recordingOn = true,
 ) {
   await page.clock.setFixedTime(new Date(PREP_NOW));
-  await mockPrep(page, { interviewRecording: recordingOn });
+  await mockPrep(page, { interviewRecording: recordingOn, plan: 'max' });
   const calls: string[] = [];
   await page.route('**/api/v1/candidate/applications/r-arka/debrief**', async (route) => {
     const method = route.request().method();
@@ -184,7 +184,7 @@ const VOICES = {
 /** I4c после расшифровки файла: голоса ещё не разделены, POST делит, PUT подтверждает. */
 async function openVoices(page: Page, split: 'none' | 'ready' = 'none') {
   await page.clock.setFixedTime(new Date(PREP_NOW));
-  await mockPrep(page, { interviewRecording: true });
+  await mockPrep(page, { interviewRecording: true, plan: 'max' });
   const calls: string[] = [];
   let confirmed = false;
   await page.route('**/api/v1/candidate/applications/r-arka/debrief**', async (route) => {

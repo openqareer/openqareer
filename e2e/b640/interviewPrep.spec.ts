@@ -125,7 +125,11 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
   test('B817: «Интервью уже было» принимает прошедшую дату и ведёт на разбор своими словами', async ({
     page,
   }) => {
-    const mock = await open(page, '/app/responses/r-arka/interview', 'i01d', { noInterview: true });
+    // Разбор прохождения интервью открыт только на Max (B836).
+    const mock = await open(page, '/app/responses/r-arka/interview', 'i01d', {
+      noInterview: true,
+      plan: 'max',
+    });
     await page.getByLabel('Дата и время').fill('12.11.2026 15:00');
     await page.getByRole('button', { name: 'Интервью уже было' }).click();
     await expect(page.getByText('Эта дата ещё не наступила')).toBeVisible();

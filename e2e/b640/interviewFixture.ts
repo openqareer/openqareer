@@ -4,6 +4,7 @@ import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 type Json = Record<string, unknown>;
 
 export interface PrepMockOptions {
+  readonly plan?: 'pro' | 'max';
   /** Интервью по отклику ещё не записано — I1d. */
   readonly noInterview?: boolean;
   /** Откликов нет вовсе. */
@@ -196,7 +197,8 @@ export async function mockPrep(page: Page, options: PrepMockOptions = {}): Promi
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     interviewRecording: options.interviewRecording ?? false,
-    billing: { initialPlan: 'pro' },
+    // Разбор интервью открыт только на Max; остальные экраны проверяют счётчики Pro.
+    billing: { initialPlan: options.plan ?? 'pro' },
     applicationHandler: (route, path) => handleApplications(route, path, state, options, calls),
   });
   await page.route('**/api/v1/candidate/decision-profile', (route) =>
