@@ -316,10 +316,10 @@ describe('buildSitemapFiles', () => {
     expect(urls).toContain('https://openqareer.com/tools/interview-questions/accountant');
     // B616: the guides hub and three guides.
     expect(urls).toContain('https://openqareer.com/guides/cant-find-a-job');
-    // B617: the blog hub and ten posts.
+    // B617: the blog hub and its posts (41 after the 30 posts of 2026-12-07).
     expect(urls).toContain('https://openqareer.com/blog/probation-period');
     expect(urls).toContain('https://openqareer.com/blog/reason-for-leaving-a-job');
-    expect(urls).toHaveLength(61);
+    expect(urls).toHaveLength(91);
   });
 
   it('splits 0, 1, 10,000, 10,001 and 25,000 URLs without truncation', () => {
