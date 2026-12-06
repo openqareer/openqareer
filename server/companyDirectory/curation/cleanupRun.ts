@@ -125,10 +125,68 @@ export interface MergeDecision {
   readonly targetName: string;
 }
 
+/** One hand-picked rename; skipped unless the company still carries `from`. */
+export interface RenameDecision {
+  readonly key: string;
+  readonly from: string;
+  readonly to: string;
+}
+
+/** One brand put under a group; skipped unless the child still carries `childName`. */
+export interface ParentDecision {
+  readonly child: string;
+  readonly childName: string;
+  readonly parent: string;
+}
+
 export interface Decisions {
   readonly accept?: readonly number[];
   readonly reject?: readonly number[];
   readonly merge?: readonly MergeDecision[];
+  readonly rename?: readonly RenameDecision[];
+  readonly parent?: readonly ParentDecision[];
+}
+
+type Tally = Record<string, number>;
+const bump = (tally: Tally, key: string): void => {
+  tally[key] = (tally[key] ?? 0) + 1;
+};
+
+function decideIds(
+  db: DatabaseSync,
+  curation: CompanyCuration,
+  tally: Tally,
+  ids: readonly number[] | undefined,
+  decision: 'accept' | 'reject',
+  now: number,
+): void {
+  const all = ids ?? [];
+  for (let i = 0; i < all.length; i += BATCH_MAX)
+    for (const r of decideProposals(
+      db,
+      curation,
+      all.slice(i, i + BATCH_MAX),
+      decision,
+      AUTO_ACTOR,
+      now,
+    ))
+      bump(tally, r.outcome);
+}
+
+/** Runs one guarded edit: a failed guard counts as stale, a thrown error as failed. */
+function guarded(
+  tally: Tally,
+  labels: { done: string; stale: string; failed: string },
+  ok: boolean,
+  run: () => void,
+): void {
+  if (!ok) return bump(tally, labels.stale);
+  try {
+    run();
+    bump(tally, labels.done);
+  } catch {
+    bump(tally, labels.failed);
+  }
 }
 
 export function applyDecisions(
@@ -136,37 +194,31 @@ export function applyDecisions(
   curation: CompanyCuration,
   decisions: Decisions,
   now: number,
-): Record<string, number> {
-  const tally: Record<string, number> = {};
-  const run = (ids: readonly number[] | undefined, decision: 'accept' | 'reject') => {
-    for (let i = 0; i < (ids?.length ?? 0); i += BATCH_MAX)
-      for (const r of decideProposals(
-        db,
-        curation,
-        ids!.slice(i, i + BATCH_MAX),
-        decision,
-        AUTO_ACTOR,
-        now,
-      ))
-        tally[r.outcome] = (tally[r.outcome] ?? 0) + 1;
-  };
-  run(decisions.reject, 'reject');
-  run(decisions.accept, 'accept');
+): Tally {
+  const tally: Tally = {};
+  const row = db.prepare(
+    'SELECT company_name AS n, status FROM company_directory WHERE company_key = ?',
+  );
+  const read = (key: string): { n: string; status: string } | undefined =>
+    row.get(key) as { n: string; status: string } | undefined;
+  decideIds(db, curation, tally, decisions.reject, 'reject', now);
+  decideIds(db, curation, tally, decisions.accept, 'accept', now);
+  const merge = { done: 'merged', stale: 'merge_stale', failed: 'merge_failed' };
   for (const m of decisions.merge ?? []) {
-    const row = db
-      .prepare('SELECT company_name AS n, status FROM company_directory WHERE company_key = ?')
-      .get(m.target) as { n: string; status: string } | undefined;
-    if (!row || row.n !== m.targetName || row.status === 'hidden') {
-      tally.merge_stale = (tally.merge_stale ?? 0) + 1;
-      continue;
-    }
-    try {
-      curation.merge(m.source, m.target, AUTO_ACTOR);
-      tally.merged = (tally.merged ?? 0) + 1;
-    } catch {
-      tally.merge_failed = (tally.merge_failed ?? 0) + 1;
-    }
+    const target = read(m.target);
+    const ok = target?.n === m.targetName && target.status !== 'hidden';
+    guarded(tally, merge, ok, () => curation.merge(m.source, m.target, AUTO_ACTOR));
   }
+  const rename = { done: 'renamed', stale: 'renamed_stale', failed: 'renamed_failed' };
+  for (const r of decisions.rename ?? [])
+    guarded(tally, rename, read(r.key)?.n === r.from, () =>
+      curation.editFields(r.key, { name: r.to }, AUTO_ACTOR),
+    );
+  const parent = { done: 'parented', stale: 'parented_stale', failed: 'parented_failed' };
+  for (const c of decisions.parent ?? [])
+    guarded(tally, parent, read(c.child)?.n === c.childName && read(c.parent) !== undefined, () =>
+      curation.editFields(c.child, { parentKey: c.parent }, AUTO_ACTOR),
+    );
   return tally;
 }
 
