@@ -10,22 +10,17 @@ const node = (page: Page, code: string) =>
   page.locator(`[data-b640-node="${code}"]:not([data-b640-state]), [data-b640-state="${code}"]`);
 
 /**
- * B645 c04 на 390: «Пропустить · продолжу позже» строкой над «Ответить», по правому краю;
- * «Ответить» не уже половины полосы и не выходит за поле 16 px.
+ * B839 c04 на 390 (макет career-skills): «Ответить» — закреплённая пилюля 50 px над нижним меню,
+ * слева и справа по 12 px; «Пропустить» остаётся в потоке.
  */
 async function expectDockLikeMockup(page: Page, screen: ReturnType<typeof node>) {
   if ((page.viewportSize()?.width ?? 0) >= 768) return;
   const answer = await screen.getByRole('button', { name: 'Ответить' }).boundingBox();
-  const skip = await screen
-    .getByRole('button', { name: 'Пропустить · продолжу позже' })
-    .boundingBox();
-  expect(answer && skip).toBeTruthy();
-  if (!answer || !skip) return;
-  expect(skip.y + skip.height).toBeLessThanOrEqual(answer.y + 1);
-  expect(answer.width).toBeGreaterThanOrEqual(178);
-  expect(answer.x + answer.width).toBeCloseTo(374, 0);
-  expect(skip.x + skip.width).toBeCloseTo(382, 0);
-  expect(skip.x).toBeGreaterThanOrEqual(16);
+  expect(answer).toBeTruthy();
+  if (!answer) return;
+  expect(answer.height).toBeGreaterThanOrEqual(48);
+  expect(answer.x).toBeCloseTo(12, 0);
+  expect(answer.x + answer.width).toBeCloseTo(378, 0);
 }
 
 test.describe('B653: «Карьера» — проверка навыков C04', () => {

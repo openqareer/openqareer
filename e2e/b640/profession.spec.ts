@@ -38,6 +38,10 @@ const CHANGING: CareerOptions = {
 
 test.describe('B669: «Карьера» при «Меняю профессию» (S11)', () => {
   test('путь в профессию, промежуточная роль, отклики и доход; гейты', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career', CHANGING);
     const screen = node(page, 's11');
     await expect(screen.getByRole('heading', { name: 'Путь в продакт-менеджеры' })).toBeVisible();
@@ -69,6 +73,10 @@ test.describe('B669: «Карьера» при «Меняю профессию»
   });
 
   test('без дохода в профиле — вилка без сравнения и вопроса', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     await openCareer(page, '/app/career/change', { ...CHANGING, income: null });
     await expect(page).toHaveURL(/\/app\/career$/u);
     const screen = node(page, 's11');
@@ -78,6 +86,10 @@ test.describe('B669: «Карьера» при «Меняю профессию»
   });
 
   test('мало вакансий с зарплатой — «мало данных», не число', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     await openCareer(page, '/app/career', {
       ...CHANGING,
       professionPath: { ...PATH, wage: { state: 'thin', sampleSize: 3 } },
@@ -88,6 +100,10 @@ test.describe('B669: «Карьера» при «Меняю профессию»
   });
 
   test('B741: проверка навыков не готова — шаг без кнопки «Проверить»', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     await openCareer(page, '/app/career', {
       ...CHANGING,
       assessmentState: 'insufficient_requirements',
@@ -99,6 +115,10 @@ test.describe('B669: «Карьера» при «Меняю профессию»
   });
 
   test('профессия без форм в словаре — общие тексты с её названием', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     await openCareer(page, '/app/career', {
       ...CHANGING,
       professionPath: { ...PATH, target: 'Сомелье', forms: null },
@@ -111,6 +131,10 @@ test.describe('B669: «Карьера» при «Меняю профессию»
   });
 
   test('профессия не выбрана — ведёт к выбору статуса', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     await openCareer(page, '/app/career', { status: 'changing_profession' });
     const screen = node(page, 's11');
     await expect(
@@ -123,6 +147,10 @@ test.describe('B669: «Карьера» при «Меняю профессию»
   });
 
   test('снимки: s11-karera-menyayu', async ({ page }, testInfo) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 путь — карточки, см. career-390.spec.ts',
+    );
     test.skip(!SHOTS, 'снимки снимаются по запросу: B640_SHOTS=1');
     mkdirSync('.s13-shots', { recursive: true });
     const desktop = testInfo.project.name === 'desktop-1440';

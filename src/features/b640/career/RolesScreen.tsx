@@ -12,6 +12,8 @@ import { ConditionsCard, SkillsCard, SkillsCardPlace } from './CareerCards';
 import { roleLabel } from './roleLabel';
 import { RolePickLoad } from './RolePickDialog';
 import { RoleTable } from './RoleTable';
+import { RolesEmpty } from './RolesEmpty';
+import { useNarrowScreen } from './useNarrowScreen';
 import { searchStrip, type RoleRow } from './rolesModel';
 import { roleKey } from './useRolePick';
 import { useCareerMark } from './loadMarks';
@@ -127,7 +129,10 @@ function SearchRoleStrip({
   useCareerMark('role');
   useCareerMark('count', Boolean(strip?.count));
   return (
-    <section className="card cr-card cr-next" aria-labelledby="role-title">
+    <section
+      className={rows?.length === 0 ? 'card cr-card cr-next cr-desk' : 'card cr-card cr-next'}
+      aria-labelledby="role-title"
+    >
       <p className="cr-kicker">Ваши роли</p>
       <h2 className="vh" id="role-title">
         {strip?.title ?? 'Роль не выбрана'}
@@ -166,11 +171,15 @@ export function RolesView({ node }: { readonly node: B640Node }) {
   const [picking, setPicking] = useState(() => new URLSearchParams(search).get('pick') === '1');
   const campaign = useLoad(loadCampaign, SECTION_CACHE_KEYS.careerCampaign);
   const roles = useLoad(loadRoles, SECTION_CACHE_KEYS.careerRoles);
+  const narrow = useNarrowScreen();
   const data = roles.state === 'ready' ? roles.data : null;
   const meta = data?.campaign ?? (campaign.state === 'ready' ? campaign.data : null);
   useCareerMark('roles', data !== null);
   return (
     <div className="page cr-page" {...pageAttrs(node)}>
+      {narrow && data && data.rows.length === 0 ? (
+        <RolesEmpty onOwnRoleAdded={roles.retry} />
+      ) : null}
       {meta ? (
         <SearchRoleStrip
           campaign={meta}
@@ -181,12 +190,16 @@ export function RolesView({ node }: { readonly node: B640Node }) {
       ) : campaign.state === 'loading' ? (
         <RoleStripPlace />
       ) : null}
-      {data ? <RoleTable rows={data.rows} onOwnRoleAdded={roles.retry} /> : null}
+      {data ? (
+        <div className={data.rows.length === 0 ? 'cr-desk' : undefined}>
+          <RoleTable rows={data.rows} onOwnRoleAdded={roles.retry} />
+        </div>
+      ) : null}
       {roles.state === 'loading' ? <BlockSkeleton label="Подбираем роли" rows={3} /> : null}
       {roles.state === 'error' ? (
         <BlockError text="Не удалось загрузить роли." onRetry={roles.retry} />
       ) : null}
-      <div className="cr-two">
+      <div className={data && data.rows.length === 0 ? 'cr-two cr-desk' : 'cr-two'}>
         <ConditionsCard />
         {data ? <SkillsCard role={meta?.roles.value[0]} /> : <SkillsCardPlace />}
       </div>

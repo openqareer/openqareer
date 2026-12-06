@@ -108,12 +108,7 @@ export function SkillResult(props: SkillResultProps) {
       </h2>
       <Criteria evaluation={evaluation} />
       {line && !appealing ? (
-        <ProfileAsk
-          line={line}
-          busy={busy}
-          onYes={onNext}
-          onAppeal={() => setAppealing(true)}
-        />
+        <ProfileAsk line={line} busy={busy} onYes={onNext} onAppeal={() => setAppealing(true)} />
       ) : null}
       {appealing ? (
         <AppealField busy={busy} onSend={appeal} onCancel={() => setAppealing(false)} />

@@ -4,6 +4,8 @@ import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
+import { ProfessionMobile } from './ProfessionMobile';
+import { useNarrowScreen } from './useNarrowScreen';
 import { ProfessionMoney } from './ProfessionMoney';
 import { loadProfession, type ProfessionData, type ProfessionPath } from './professionPathApi';
 import { bridgeRole, professionTexts, requirementsMeta } from './professionPathModel';
@@ -93,7 +95,7 @@ function PathLead({ path, data }: { readonly path: Ready; readonly data: Profess
   const texts = professionTexts(path.target, path.forms);
   return (
     <>
-      <section className="card cr-card cr-next" aria-labelledby="path-title">
+      <section className="card cr-card cr-next cr-desk" aria-labelledby="path-title">
         <p className="cr-kicker">Новая роль</p>
         <div className="cr-sec-h">
           <h2 className="cr-h-xl" id="path-title">
@@ -106,7 +108,7 @@ function PathLead({ path, data }: { readonly path: Ready; readonly data: Profess
         </div>
         {bridge ? <p className="cr-sum">Через промежуточную роль: {bridge.label}</p> : null}
       </section>
-      <section className="card cr-card" aria-labelledby="steps-title">
+      <section className="card cr-card cr-desk" aria-labelledby="steps-title">
         <div className="cr-sec-h">
           <h2 id="steps-title">Шаги в профессию</h2>
         </div>
@@ -155,6 +157,7 @@ function EmptyLead({ title, line }: { readonly title: string; readonly line?: st
 }
 
 function PathBody({ data, retry }: { readonly data: ProfessionData; readonly retry: () => void }) {
+  const narrow = useNarrowScreen();
   const { path } = data;
   if (path.state === 'no_target') return <EmptyLead title="Какую профессию вы осваиваете?" />;
   if (path.state === 'source_unavailable')
@@ -168,6 +171,7 @@ function PathBody({ data, retry }: { readonly data: ProfessionData; readonly ret
     );
   return (
     <>
+      {narrow ? <ProfessionMobile path={path} data={data} /> : null}
       <PathLead path={path} data={data} />
       <div className="cr-two cr-top">
         <ProfessionMoney wage={path.wage} current={data.currentIncome} answer={path.lowerIncome} />

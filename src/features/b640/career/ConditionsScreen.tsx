@@ -7,6 +7,8 @@ import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { ConditionEditor } from './ConditionEditors';
+import { ConditionsForm } from './ConditionsForm';
+import { useNarrowScreen } from './useNarrowScreen';
 import { loadConditions, saveConditions, type ConditionsData } from './conditionsApi';
 import { conditionRows, SAVED_TEXT, type ConditionField } from './conditionsModel';
 
@@ -30,13 +32,13 @@ function useConditionsEdit(initial: ConditionsData) {
   const [saved, setSaved] = useState<Saved | null>(null);
   const [undo, setUndo] = useState<'idle' | 'busy' | 'error'>('idle');
 
-  const save = async (next: SearchConditionsDraft) => {
-    if (!editing) return;
+  const save = async (next: SearchConditionsDraft, field: ConditionField | null = editing) => {
+    if (!field) return;
     setState('busy');
     try {
       const before = data.conditions;
       setData(await saveConditions(data, next));
-      setSaved({ field: editing, before });
+      setSaved({ field, before });
       setEditing(null);
       setState('idle');
     } catch {
@@ -66,54 +68,73 @@ function useConditionsEdit(initial: ConditionsData) {
   return { data, editing, state, saved, undo, save, revert, open };
 }
 
+type Edit = ReturnType<typeof useConditionsEdit>;
+
+function ConditionRows({ edit }: { readonly edit: Edit }) {
+  return (
+    <ul className="cc-rows" aria-label="Условия поиска">
+      {conditionRows(edit.data.conditions).map((row) => (
+        <li className={edit.editing === row.field ? 'cc-row is-next' : 'cc-row'} key={row.field}>
+          <span className="cc-l">{row.label}</span>
+          <span className={row.value === null ? 'cc-v dim' : 'cc-v num'}>
+            {row.value ?? 'не указано'}
+          </span>
+          {edit.editing === row.field ? (
+            <ConditionEditor
+              field={row.field}
+              value={edit.data.conditions}
+              busy={edit.state === 'busy'}
+              failed={edit.state === 'error'}
+              onSave={(next) => void edit.save(next)}
+              onCancel={() => edit.open(null)}
+            />
+          ) : (
+            <button
+              className="row-act"
+              type="button"
+              aria-label={`${row.action}: ${row.label}`}
+              onClick={() => edit.open(row.field)}
+            >
+              {row.action}
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function ConditionsList({ initial }: { readonly initial: ConditionsData }) {
   const edit = useConditionsEdit(initial);
+  const narrow = useNarrowScreen();
   return (
-    <section className="lead cc" aria-labelledby="cc-title">
-      <h2 className="lead-title" id="cc-title">
-        Условия поиска
-        <InfoTip label="Пояснение" text={TIP} />
-      </h2>
-      <p className="lead-text">
-        Увидите только вакансии, которые подходят вам по деньгам, городу и формату.
-      </p>
-      <ul className="cc-rows" aria-label="Условия поиска">
-        {conditionRows(edit.data.conditions).map((row) => (
-          <li className={edit.editing === row.field ? 'cc-row is-next' : 'cc-row'} key={row.field}>
-            <span className="cc-l">{row.label}</span>
-            <span className={row.value === null ? 'cc-v dim' : 'cc-v num'}>
-              {row.value ?? 'не указано'}
-            </span>
-            {edit.editing === row.field ? (
-              <ConditionEditor
-                field={row.field}
-                value={edit.data.conditions}
-                busy={edit.state === 'busy'}
-                failed={edit.state === 'error'}
-                onSave={(next) => void edit.save(next)}
-                onCancel={() => edit.open(null)}
-              />
-            ) : (
-              <button
-                className="row-act"
-                type="button"
-                aria-label={`${row.action}: ${row.label}`}
-                onClick={() => edit.open(row.field)}
-              >
-                {row.action}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {edit.saved && edit.undo !== 'busy' ? (
-        <ResultLine text={SAVED_TEXT} onUndo={() => void edit.revert()} />
+    <>
+      {narrow ? (
+        <ConditionsForm
+          value={edit.data.conditions}
+          busy={edit.state === 'busy'}
+          failed={edit.state === 'error'}
+          onSave={(next) => void edit.save(next, 'geo')}
+        />
       ) : null}
-      {edit.undo === 'busy' ? <StatusLine state="wait" text="Возвращаем прежнее…" /> : null}
-      {edit.undo === 'error' ? (
-        <StatusLine state="err" text="Не удалось вернуть прежнее. Попробуйте ещё раз." />
-      ) : null}
-    </section>
+      <section className="lead cc cr-desk" aria-labelledby="cc-title">
+        <h2 className="lead-title" id="cc-title">
+          Условия поиска
+          <InfoTip label="Пояснение" text={TIP} />
+        </h2>
+        <p className="lead-text">
+          Увидите только вакансии, которые подходят вам по деньгам, городу и формату.
+        </p>
+        <ConditionRows edit={edit} />
+        {edit.saved && edit.undo !== 'busy' ? (
+          <ResultLine text={SAVED_TEXT} onUndo={() => void edit.revert()} />
+        ) : null}
+        {edit.undo === 'busy' ? <StatusLine state="wait" text="Возвращаем прежнее…" /> : null}
+        {edit.undo === 'error' ? (
+          <StatusLine state="err" text="Не удалось вернуть прежнее. Попробуйте ещё раз." />
+        ) : null}
+      </section>
+    </>
   );
 }
 

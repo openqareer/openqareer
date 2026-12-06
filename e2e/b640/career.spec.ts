@@ -201,6 +201,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   test('C10: зарплата сохраняется на месте, «Отменить» возвращает прежнюю; гейты', async ({
     page,
   }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. career-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career');
     await node(page, 's09').getByRole('link', { name: 'Изменить' }).click();
     const screen = node(page, 'c10');
@@ -244,6 +248,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('C10: сбой сохранения — ошибка на месте, введённое осталось', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. career-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career?view=conditions', { failProfileSave: true });
     const screen = node(page, 'c10');
     await screen.getByRole('button', { name: 'Изменить: Формат' }).click();
@@ -258,6 +266,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('C10: стоп-лист — добавить компанию и убрать прежнюю', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. career-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career?view=conditions');
     const screen = node(page, 'c10');
     await screen.getByRole('button', { name: 'Изменить: Стоп-лист' }).click();
@@ -272,6 +284,10 @@ test.describe('B653: «Карьера» — роли и условия поис�
   });
 
   test('C10: география — место из справочника', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 условия — одна форма, см. career-390.spec.ts',
+    );
     const calls = await openCareer(page, '/app/career?view=conditions');
     const screen = node(page, 'c10');
     await screen.getByRole('button', { name: 'Изменить: География' }).click();
