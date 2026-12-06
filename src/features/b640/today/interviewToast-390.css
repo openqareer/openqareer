@@ -1,0 +1,43 @@
+/* B844: напоминание об интервью на 390. Стоит над закреплённой кнопкой, а не поверх неё. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .iv-toast {
+      position: fixed;
+      z-index: 12;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) + 50px +
+          var(--career-space-3)
+      );
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      justify-items: start;
+      gap: var(--career-space-2);
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      box-shadow: 0 8px 24px oklch(20% 0.02 var(--hue) / 0.18);
+    }
+    .b640 .iv-toast-t {
+      display: grid;
+      gap: var(--career-space-1);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .iv-toast-t span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .iv-toast-x {
+      display: grid;
+      place-items: center;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--career-text);
+      cursor: pointer;
+    }
+  }
+}

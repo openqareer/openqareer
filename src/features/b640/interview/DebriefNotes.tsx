@@ -6,7 +6,11 @@ import { saveDebriefNotes } from './data/debriefApi';
 type SaveState = 'idle' | 'saving' | 'saved' | 'failed';
 
 /** «Ваши заметки» и «Сохранить разбор»: есть и без записи, и когда модель не ответила. */
-export function DebriefNotes(props: { readonly responseId: string; readonly initial: string }) {
+export function DebriefNotes(props: {
+  readonly responseId: string;
+  readonly initial: string;
+  readonly onDraft?: (notes: string) => void;
+}) {
   const [notes, setNotes] = useState(props.initial);
   const [state, setState] = useState<SaveState>('idle');
   async function save() {
@@ -27,6 +31,7 @@ export function DebriefNotes(props: { readonly responseId: string; readonly init
           value={notes}
           onChange={(event) => {
             setNotes(event.currentTarget.value);
+            props.onDraft?.(event.currentTarget.value);
             setState('idle');
           }}
         />

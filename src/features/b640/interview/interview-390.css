@@ -1,0 +1,293 @@
+/* B844: «Подготовка», пробное интервью, тренировка и разбор на 390 по макету B821 (interview.html). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Шапка контекста: роль крупно, выбор другого интервью и «Открыть отклик». */
+    .b640 .page[data-b640-section='interview'] > .iv-ctx {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .iv-sw {
+      justify-self: stretch;
+    }
+    .b640 .iv-sw > summary {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--career-space-2);
+      min-block-size: var(--career-target-min);
+      list-style: none;
+      cursor: pointer;
+    }
+    .b640 .iv-sw > summary::-webkit-details-marker {
+      display: none;
+    }
+    .b640 .iv-sw > summary:focus-visible {
+      outline: 2px solid var(--career-accent);
+      outline-offset: 2px;
+    }
+    .b640 .iv-sw-t {
+      flex: 1 1 auto;
+      display: grid;
+      gap: var(--career-space-1);
+      min-inline-size: 0;
+    }
+    .b640 .iv-sw-t h2 {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .iv-sw-t .ctx-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .iv-sw[open] > summary > .ico {
+      transform: rotate(180deg);
+    }
+    .b640 .iv-sw-list {
+      margin: var(--career-space-2) 0 0;
+      padding: 0 var(--career-space-4);
+      list-style: none;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .iv-sw-list li + li {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .iv-sw-list a {
+      display: grid;
+      gap: var(--career-space-1);
+      min-block-size: var(--career-target-min);
+      padding-block: var(--career-space-3);
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 .iv-sw-list span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .iv-open {
+      min-block-size: var(--career-target-min);
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+
+    /* Строки вопросов: метка «готово / нужен ответ» под вопросом. */
+    div.b640[data-mtight] .page[data-b640-section='interview'] .exp-rows .row,
+    .b640 .page[data-b640-section='interview'] .exp-rows .row {
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-4);
+    }
+    div.b640[data-mtight] .page[data-b640-section='interview'] .exp-rows .row > .tag,
+    .b640 .page[data-b640-section='interview'] .exp-rows .row > .tag {
+      justify-self: start;
+    }
+    .b640 .page[data-b640-section='interview'] .row-title {
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='interview'] .row-sub {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='interview'] .change li > .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-section='interview'] .change li {
+      padding-inline-start: 0;
+    }
+    /* Ответ на вопрос — на месте подготовки, без соседних блоков. */
+    .b640 .page[data-b640-section='interview']:has(.iv-answer) > .col + .col {
+      display: none;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-answer .rows .row {
+      padding-block: var(--career-space-3);
+    }
+
+    /* Шаги тренировки — строкой без стрелок. */
+    .b640 .page[data-b640-section='interview'] .iv-steps {
+      gap: var(--career-space-4);
+      padding-inline: var(--career-space-1);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-steps li + li::before {
+      content: none;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-steps a {
+      padding-inline: 0;
+      background: none;
+    }
+
+    /* «Когда интервью уже было» — ссылкой под полями. */
+    .b640 .page[data-b640-section='interview'] .iw-lead .actions > .btn:not(.is-primary) {
+      justify-self: start;
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='interview'] :is(.field, .pf-f) :is(input, textarea) {
+      inline-size: 100%;
+      font-size: var(--career-text-md);
+    }
+
+    /* Способы разбора — кнопки во всю ширину, первая тонированная. */
+    .b640 .page[data-b640-section='interview'] .debrief-ways {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='interview'] .debrief-ways .actions {
+      display: grid;
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .debrief-ways .actions > .btn {
+      position: static;
+      justify-content: center;
+      inline-size: 100%;
+      border-color: var(--career-line);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      box-shadow: none;
+    }
+    .b640 .page[data-b640-section='interview'] .debrief-ways .actions:first-child > .btn {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+    }
+    .b640 .page[data-b640-section='interview'] .debrief-ways p {
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .debrief-ways .btn.is-quiet {
+      padding-inline: 0;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+  }
+}
+
+/* Самосверка B844 с макетом g24. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Главные кнопки и ссылки под ними — без значков. */
+    .b640 .page[data-b640-section='interview'] .btn.is-primary > .ico,
+    .b640 .page[data-b640-section='interview'] .lead > .actions > .btn > .ico,
+    .b640 .page[data-b640-section='interview'] .lead .row-act > .ico,
+    .b640 .page[data-b640-section='interview'] .lead .exp-rows .btn > .ico {
+      display: none;
+    }
+    /* «Ответить ещё раз» и «Закончить» — в одну строку. */
+    .b640 .page[data-b640-section='interview'] .lead > .actions:not(.m-commit) {
+      display: flex;
+      flex-flow: row wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='interview'] .lead > .actions:not(.m-commit) > .btn {
+      flex: 0 0 auto;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-answer .rows .row:last-child .vt-opt {
+      justify-content: center;
+    }
+    /* Разбор: шагов записи и повторной подписи в карточке нет — всё это в шапке контекста. */
+    .b640 .page[data-b640-section='interview'][data-b640-node='i04'] .ir-rec-steps {
+      display: none;
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i04'] .lead-sub {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-notes > .actions.m-commit > .btn:not(.is-primary) {
+      border-color: transparent;
+      background: none;
+      padding-inline: 0;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    /* Шаги тренировки — под шапкой, текст без кружков. */
+    .b640 .page[data-b640-section='interview'] > .iv-steps {
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-steps .num {
+      min-inline-size: 0;
+      block-size: auto;
+      border: 0;
+      background: none;
+    }
+    /* «Пробные интервью закончились» — карточкой с кнопкой. */
+    .b640 .page[data-b640-section='interview'][data-b640-node='i03'] .col > .re-line {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i03'] .col > .re-line > .ico {
+      display: none;
+    }
+  }
+}
+
+/* Меры разбора, кнопки подготовки и голосов. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'] .iv-stats {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-stats > b {
+      font-size: var(--career-text-lg);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-stats-l,
+    .b640 .page[data-b640-section='interview'] .iv-stats dt {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='interview'] .iv-stats .meter {
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-stats dl {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin: var(--career-space-2) 0 0;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-stats dd {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640
+      .page[data-b640-section='interview']
+      .lead
+      > .actions
+      > .btn:not(.is-primary, .is-quiet) {
+      border-color: var(--career-line-strong);
+    }
+    .b640 .page[data-b640-section='interview'][data-b640-node='i01'] .row > .btn.is-quiet {
+      justify-self: start;
+      padding-inline: 0;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='interview'] .iw-lead .actions > .btn:not(.is-primary) {
+      border-color: transparent;
+    }
+    .b640 .page[data-b640-section='interview'] .ir-voice .btn {
+      min-block-size: var(--career-target-min);
+    }
+  }
+}

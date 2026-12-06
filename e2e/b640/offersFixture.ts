@@ -6,6 +6,8 @@ type Json = Record<string, unknown>;
 export interface OffersMockOptions {
   /** Без офферов — пустое состояние O6b. */
   readonly empty?: boolean;
+  /** Только первый оффер — макет g25 «Оффер и решение». */
+  readonly single?: boolean;
   /** Сколько первых записей решения ответить ошибкой 500. */
   readonly failDecision?: number;
   /** Сколько первых сохранений условий ответить ошибкой 500. */
@@ -138,7 +140,9 @@ async function failOnce(route: Route, left: { n: number }): Promise<boolean> {
 
 /** «Офферы» B640: Вектор Банк (на руки, ₽) и Гринкод ($ до налога), курс ЦБ и планка 400 тыс. ₽. */
 export async function mockOffers(page: Page, options: OffersMockOptions = {}): Promise<OffersMock> {
-  const offers = options.empty ? new Map<string, OfferState>() : seed();
+  const offers = options.empty
+    ? new Map<string, OfferState>()
+    : new Map([...seed()].slice(0, options.single ? 1 : undefined));
   const applications = options.empty
     ? []
     : [

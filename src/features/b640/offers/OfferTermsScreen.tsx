@@ -4,6 +4,8 @@ import { Button, Icon, Link, StatusLine } from '../kit';
 import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
+import { useNarrowScreen } from '../career/useNarrowScreen';
+import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { loadOffers, putOfferDecision, type OffersData } from './data/offersApi';
 import { OfferCalc } from './OfferCalc';
@@ -25,13 +27,31 @@ import { useSaveOffer, type SaveState } from './useSaveOffer';
 function ContextHead({ card }: { readonly card: OfferCard }) {
   const pay = payText(card, 'ORIG', null);
   const due = formatDay(card.respondBy);
+  const narrow = useNarrowScreen();
+  const meta = [
+    pay.needsTax ? pay.text : `${pay.text} на руки`,
+    ...(due ? [`ответ до ${due}`] : []),
+  ];
+  const path = buildNodePath('o01c', { responseId: card.applicationId });
+  // 390 (макет g25u): роль крупно, условия строкой и «Открыть отклик».
+  if (narrow) {
+    return (
+      <div className="of-ctx">
+        <h2>{[card.title, card.company].filter(Boolean).join(', ')}</h2>
+        <p>{meta.join(' · ')}</p>
+        <Link className="row-act" to={path}>
+          Открыть отклик
+        </Link>
+      </div>
+    );
+  }
   return (
     <CtxHead
       kind="Оффер"
       title={[card.title, card.company].filter(Boolean).join(' · ')}
-      meta={[pay.needsTax ? pay.text : `${pay.text} на руки`, ...(due ? [`ответ до ${due}`] : [])]}
+      meta={meta}
       open={{
-        path: buildNodePath('o01c', { responseId: card.applicationId }),
+        path,
         label: 'Открыть: отклик',
       }}
     />
@@ -168,15 +188,19 @@ function TermsForm({ card }: { readonly card: OfferCard | null }) {
 }
 
 function StepTabs({ offerId }: { readonly offerId: string }) {
+  const narrow = useNarrowScreen();
   return (
-    <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
-      <div className="sec-tabs-in">
-        <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
-          Условия
-        </Link>
-        <Link to={buildNodePath('o06')}>Решение</Link>
-      </div>
-    </nav>
+    <>
+      {narrow ? <MobileSectionTabs current="o06" /> : null}
+      <nav className="tabs sec-tabs r6-steps" aria-label="Шаги">
+        <div className="sec-tabs-in">
+          <Link to={buildNodePath('o06a', { offerId })} aria-current="page">
+            Условия
+          </Link>
+          <Link to={buildNodePath('o06')}>Решение</Link>
+        </div>
+      </nav>
+    </>
   );
 }
 

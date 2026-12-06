@@ -1,0 +1,184 @@
+/* B844: «Интервью» и «Офферы» на 390 по макетам B821 (interview.html, offers.html).
+   Общая часть двух разделов: шапка, вкладки «Отклики · Интервью · Офферы», карточки и кнопка над
+   таб-баром. От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Шапка: «Отклики» слева, как в макете. */
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .topbar
+      h1 {
+      grid-column: 1;
+      padding-inline-start: var(--career-space-1);
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      text-align: start;
+      opacity: 1;
+    }
+    /* Вкладки раздела — сегменты в одной капсуле. */
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .sec-tabs:not(.r6-steps) {
+      padding: var(--career-space-1) var(--career-space-4) 0;
+    }
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .sec-tabs:not(.r6-steps)
+      .sec-tabs-in {
+      gap: 0;
+      padding: 2px;
+      border: var(--career-border-width) solid var(--career-m-rim);
+      border-radius: var(--career-radius-md);
+    }
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .sec-tabs:not(.r6-steps)
+      a {
+      flex: 1 0 auto;
+      justify-content: center;
+      margin: 0;
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-xs);
+    }
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .sec-tabs:not(.r6-steps)
+      a[aria-current='page'] {
+      background: var(--career-bg-elevated);
+      box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
+    }
+
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']),
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) > .col {
+      gap: var(--career-space-3);
+    }
+    /* Карточки без рамки, как «inset grouped» макета. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.lead, .mod) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      box-shadow: none;
+    }
+    .b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      :is(.lead-title, .mod-title) {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .lead
+      > .lead-sub {
+      margin: 0;
+    }
+    .b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .actions
+      > .btn.is-quiet {
+      justify-content: flex-start;
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+
+    /* Нижняя полоса действий не липкая: главная кнопка закреплена отдельно. */
+    .b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      :is(.actions.m-commit, .actions:has(> .is-primary)) {
+      position: static;
+      inset: auto;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .actions.m-commit
+      > .btn {
+      flex: none;
+      order: 0;
+    }
+    .b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      :is(.lead > .actions, .actions.m-commit)
+      > .btn.is-primary,
+    .b640 .page[data-b640-section='offers'] .of-save > button[type='submit'] {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      justify-content: center;
+      inline-size: auto;
+      min-inline-size: 0;
+      min-block-size: 50px;
+      border-color: var(--career-accent);
+      border-radius: 25px;
+      background: var(--career-accent);
+      color: var(--career-accent-ink);
+      font-size: var(--career-text-md);
+      box-shadow:
+        inset 0 1px 0 oklch(100% 0 0 / 0.28),
+        0 8px 24px oklch(20% 0.05 172 / 0.28);
+    }
+    div.b640:has(
+        .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+          :is(.lead > .actions, .actions.m-commit)
+          > .btn.is-primary,
+        .page[data-b640-section='offers'] .of-save
+      )
+      #career-main {
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-6)
+      );
+    }
+  }
+}
+
+/* Закрытая по тарифу функция (B836): карточка и переход на тариф над таб-баром. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'][data-feature-locked] > .b640-stub {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-section='interview'][data-feature-locked] h2 {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='interview'][data-feature-locked] .btn.is-primary {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      justify-content: center;
+      min-block-size: 50px;
+      border-radius: 25px;
+    }
+    .b640 .page[data-b640-section='interview'][data-feature-locked] .btn > .ico {
+      display: none;
+    }
+  }
+}

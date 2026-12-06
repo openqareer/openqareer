@@ -1,5 +1,7 @@
 import './today.css';
 import './today-390.css';
+import './interviewToast-390.css';
+import { InterviewToast } from './InterviewToast';
 import { startEarlyRead } from '../../shell/earlyRead';
 import { getStatusToday } from './statusApi';
 import { NodeStub } from '../shell/NodeStub';
@@ -27,7 +29,14 @@ export function preload(code: string): void {
 export default function Section({ node }: SectionProps) {
   const { consultantRoute } = useShell();
   useB640Title(todayTitle(node.code, consultantRoute !== null));
-  if (node.code === 's03') return <TodayScreen node={node} />;
+  if (node.code === 's03') {
+    return (
+      <>
+        <TodayScreen node={node} />
+        <InterviewToast />
+      </>
+    );
+  }
   if (node.code === 'n01b') return <NotificationsScreen node={node} />;
   return <NodeStub node={node} />;
 }

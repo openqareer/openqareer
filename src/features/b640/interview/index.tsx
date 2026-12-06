@@ -1,3 +1,5 @@
+import './deals-390.css';
+import './interview-390.css';
 import { NodeStub } from '../shell/NodeStub';
 import type { SectionProps } from '../sections';
 import { DebriefOwnWords } from './DebriefOwnWords';

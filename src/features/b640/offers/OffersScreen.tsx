@@ -1,75 +1,25 @@
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useState } from 'react';
 import type { CurrencyRates } from '../../../../shared/currencyRates';
 import { LiveConsultantRequest, LIVE_CONSULTANT_PRICE } from '../account/LiveConsultant';
 import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
 import { loadOffers, type OffersData } from './data/offersApi';
+import { CurrencySwitch } from './CurrencySwitch';
+import { MobileOffersLead } from './MobileOffersLead';
 import { OfferDecisions } from './OfferDecision';
 import {
   compareLine,
   conditionRows,
-  formatDay,
   leadTitle,
   payText,
   type CurrencyChoice,
   type OfferCard,
 } from './model/offerModel';
 
-const CURRENCIES: readonly {
-  readonly value: CurrencyChoice;
-  readonly label: string;
-  readonly name?: string;
-}[] = [
-  { value: 'RUB', label: '₽', name: 'рубли' },
-  { value: 'USD', label: '$', name: 'доллары' },
-  { value: 'EUR', label: '€', name: 'евро' },
-  { value: 'ORIG', label: 'Как в вакансии' },
-];
-
 export const NEW_OFFER_ID = 'new';
-
-function rateNumber(value: number): string {
-  return new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(value);
-}
-
-function ratesTip(rates: CurrencyRates | null): string {
-  const usd = rates?.rubPerUnit.USD;
-  const eur = rates?.rubPerUnit.EUR;
-  if (!rates || !usd || !eur) return 'Курса ЦБ пока нет — суммы показаны как в вакансии, без «≈».';
-  return `Пересчёт по курсу ЦБ на ${formatDay(rates.date) ?? rates.date}: 1 $ = ${rateNumber(usd)} ₽, 1 € = ${rateNumber(eur)} ₽. Нет курса — исходная сумма без «≈».`;
-}
-
-function CurrencySwitch(props: {
-  readonly value: CurrencyChoice;
-  readonly rates: CurrencyRates | null;
-  readonly onChange: (value: CurrencyChoice) => void;
-}) {
-  const name = useId();
-  return (
-    <div className="cmp-ccy">
-      <fieldset className="ccy">
-        <legend className="vh">Валюта денег</legend>
-        <div className="ccy-seg">
-          {CURRENCIES.map((option) => (
-            <label key={option.value}>
-              <input
-                type="radio"
-                name={name}
-                value={option.value}
-                checked={props.value === option.value}
-                onChange={() => props.onChange(option.value)}
-              />
-              <span aria-label={option.name}>{option.label}</span>
-            </label>
-          ))}
-        </div>
-      </fieldset>
-      <InfoTip label="Как пересчитаны деньги" text={ratesTip(props.rates)} />
-    </div>
-  );
-}
 
 function PayCell(props: {
   readonly card: OfferCard;
@@ -134,18 +84,25 @@ function CompareTable(props: { readonly data: OffersData; readonly choice: Curre
   );
 }
 
+const EMPTY_HINT =
+  'Оффер из отклика появится, когда вы отметите ответ работодателя. Другой оффер добавьте вручную или вставьте текст письма.';
+
 function OffersEmpty() {
+  const narrow = useNarrowScreen();
   return (
     <section className="lead col-wide" aria-labelledby="of-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="of-title">
           Офферов пока нет
         </h2>
-        <InfoTip
-          label="Откуда берутся офферы"
-          text="Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите."
-        />
+        {narrow ? null : (
+          <InfoTip
+            label="Откуда берутся офферы"
+            text="Оффер из отклика появится сам, когда вы отметите ответ работодателя. Пришёл вне откликов — добавьте вручную или вставьте текст письма: поля заполним, вы проверите."
+          />
+        )}
       </div>
+      {narrow ? <p className="of-hint">{EMPTY_HINT}</p> : null}
       <div className="actions">
         <Link className="btn is-primary" to={buildNodePath('o06a', { offerId: NEW_OFFER_ID })}>
           <Icon name="plus" />
@@ -209,6 +166,7 @@ export function OffersScreen() {
   const { state, reload } = useAsync(load, 'Офферы не загрузились.');
   const [saved] = useState(takeSavedFlash);
   const empty = state.status === 'ready' && state.data.cards.length === 0;
+  const narrow = useNarrowScreen();
   // Макеты: o06/o06a — плотные мобильные отступы, пустое «Офферов пока нет» (o06b) — обычные.
   useScreenChrome({ rootData: empty ? {} : { mtight: '1' } });
   return (
@@ -221,6 +179,8 @@ export function OffersScreen() {
       {state.status === 'ready' ? (
         state.data.cards.length === 0 ? (
           <OffersEmpty />
+        ) : narrow ? (
+          <MobileOffersLead data={state.data} />
         ) : (
           <OffersLead data={state.data} />
         )

@@ -5,9 +5,10 @@ import { SYSTEM_DESIGN_TIME_LIMIT_MINUTES } from '../../../../server/domain/syst
 import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useInterviewRecording } from '../voice/recordingFeature';
-import { AnswerDialog } from './AnswerDialog';
+import { AnswerDialog, type AnswerDraft } from './AnswerDialog';
 import { canRecordInApp } from './data/recordingBridge';
 import { loadPrep, putStarPrep, type PrepData, type SalaryFloor } from './data/prepApi';
 import {
@@ -139,6 +140,7 @@ function useAnswer(data: PrepData, onSaved: (next: PrepData) => void) {
   const [question, setQuestion] = useState<PrepRow | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [draft, setDraft] = useState<AnswerDraft>({});
   async function save(own: readonly PrepParagraph[] | null) {
     if (!question || !own) return;
     setSaving(true);
@@ -158,12 +160,13 @@ function useAnswer(data: PrepData, onSaved: (next: PrepData) => void) {
   }
   const open = (row: PrepRow | null) => {
     setError(null);
+    setDraft({});
     setQuestion(row);
   };
   const pick = (story: StarStoryView) =>
     save(question ? paragraphsFromStory(question.id, story) : null);
   const write = (text: string) => save(question ? paragraphsFromText(question.id, text) : null);
-  return { question, saving, error, pick, write, open };
+  return { question, saving, error, draft, pick, write, open };
 }
 
 function PrepActions(props: {
@@ -188,6 +191,26 @@ function PrepActions(props: {
   );
 }
 
+function answerDialog(
+  answer: ReturnType<typeof useAnswer>,
+  stories: PrepData['stories'],
+  inline: boolean,
+) {
+  return answer.question ? (
+    <AnswerDialog
+      inline={inline}
+      question={answer.question}
+      stories={stories}
+      saving={answer.saving}
+      error={answer.error}
+      draft={answer.draft}
+      onPick={(story) => void answer.pick(story)}
+      onWrite={(text) => void answer.write(text)}
+      onClose={() => answer.open(null)}
+    />
+  ) : null;
+}
+
 function PrepLead({
   data,
   onSaved,
@@ -200,6 +223,9 @@ function PrepLead({
   const ready = rows.filter((row) => row.ready).length + (data.floor ? 1 : 0);
   const next = rows.find((row) => !row.ready) ?? null;
   const answer = useAnswer(data, onSaved);
+  const narrow = useNarrowScreen();
+  const dialog = answerDialog(answer, data.stories, narrow);
+  if (narrow && dialog) return dialog;
   return (
     <section className="lead" aria-labelledby="iv-title">
       <div className="lead-head">
@@ -223,17 +249,7 @@ function PrepLead({
       </ul>
       <QuotaNote quota={data.quota} />
       {data.fromDescription === 0 ? <p className="note">{GENERIC_QUESTIONS}</p> : null}
-      {answer.question ? (
-        <AnswerDialog
-          question={answer.question}
-          stories={data.stories}
-          saving={answer.saving}
-          error={answer.error}
-          onPick={(story) => void answer.pick(story)}
-          onWrite={(text) => void answer.write(text)}
-          onClose={() => answer.open(null)}
-        />
-      ) : null}
+      {dialog}
     </section>
   );
 }
@@ -299,6 +315,22 @@ function Waiting({
 }
 
 function NoInterview() {
+  const narrow = useNarrowScreen();
+  // 390 (макет g24n): карточка с заголовком и главной кнопкой над меню вместо строки состояния.
+  if (narrow) {
+    return (
+      <section className="lead iv-none" aria-labelledby="iv-none-title">
+        <h2 className="lead-title is-long" id="iv-none-title">
+          Интервью пока не назначено ни по одному отклику
+        </h2>
+        <div className="actions">
+          <Link className="btn is-primary" to={buildNodePath('o01')}>
+            К откликам
+          </Link>
+        </div>
+      </section>
+    );
+  }
   return (
     <StatusLine
       state="wait"

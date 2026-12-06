@@ -38,6 +38,18 @@ export const BOTTOM_ITEMS: readonly NavItem[] = RAIL_ITEMS.filter((entry) =>
 /** Корни вкладок нижнего меню 390: у них нет «Назад»; остальные экраны — переходы. */
 export const TAB_ROOT_CODES: ReadonlySet<string> = new Set(['s03', 's01', 's07', 'o01']);
 
+/** 390 (B844, макеты B821): экраны под вкладками «Интервью» и «Офферы» — без «Назад», как корень. */
+export const DEAL_CODES: ReadonlySet<string> = new Set([
+  'i01',
+  'i02',
+  'i03',
+  'i04',
+  'i04b',
+  'i04c',
+  'o06',
+  'o06a',
+]);
+
 /** Меню «Ещё» на 390. */
 export const MORE_ITEMS: readonly NavItem[] = [
   item('career', 'Карьера', 'career', 's09'),

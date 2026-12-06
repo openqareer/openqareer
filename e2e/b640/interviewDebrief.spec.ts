@@ -147,7 +147,9 @@ test.describe('B751: «Загрузка записи» (I4c)', () => {
 
   test('до файла текущий шаг — «Запись или файл»; файл не прочитался — снова «Загрузите запись»', async ({
     page,
-  }) => {
+  }, testInfo) => {
+    // 390 (B844): строки шагов нет, вместо неё вкладки раздела.
+    test.skip(testInfo.project.name === 'mobile-390', 'строка шагов есть только на 1440');
     await open(page, '/app/responses/r-arka/debrief/upload', 'i04c', 'none', 'none', false);
     const steps = page.getByRole('navigation', { name: 'Шаги' });
     await expect(steps.getByRole('link', { name: 'Запись или файл' })).toHaveAttribute(
@@ -241,9 +243,11 @@ test.describe('B642: «Чей голос» после расшифровки ф�
 
   test('разбор до подтверждения голосов ведёт на «Чей голос» и модель не зовёт', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const calls = await openVoices(page, 'ready');
-    await page.getByRole('link', { name: 'Разбор', exact: true }).click();
+    // 390 (B844): строки шагов нет — на разбор приходят по адресу.
+    if (testInfo.project.name === 'mobile-390') await page.goto('/app/responses/r-arka/debrief');
+    else await page.getByRole('link', { name: 'Разбор', exact: true }).click();
     await expect(page).toHaveURL(/\/debrief\/upload$/u);
     await expect(page.getByRole('heading', { name: 'Чей голос' })).toBeVisible();
     await expect.poll(() => calls.filter((call) => call === 'GET /').length).toBeGreaterThan(2);

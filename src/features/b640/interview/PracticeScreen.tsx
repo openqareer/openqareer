@@ -12,6 +12,7 @@ import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { TrainingUpgrade } from './TrainingUpgrade';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useVoiceInput } from '../voice/useVoiceInput';
 import { loadPractice, startPractice, type PracticeLoad } from './data/practiceApi';
 import { practiceChoice } from './model/practiceModel';
@@ -264,6 +265,32 @@ function useRecovery(
   };
 }
 
+/** Задача ещё не прочитана: загрузка или ошибка с повтором. */
+function Pending(props: {
+  readonly state: { readonly status: string; readonly error?: string | null };
+  readonly reload: () => void;
+}) {
+  if (props.state.status === 'error') {
+    return (
+      <StatusLine
+        state="err"
+        text={props.state.error ?? 'Тренировка не открылась.'}
+        action={
+          <Button size="sm" onClick={props.reload}>
+            Повторить
+          </Button>
+        }
+      />
+    );
+  }
+  if (props.state.status !== 'loading') return null;
+  return (
+    <p className="ls-state" role="status">
+      <span>Готовим задачу…</span>
+    </p>
+  );
+}
+
 /** «Тренировка System Design» (I3): задача по вакансии отклика, ответ со схемой, разбор. */
 export function PracticeScreen({ responseId }: { readonly responseId: string }) {
   const { search, navigate } = useShell();
@@ -280,12 +307,15 @@ export function PracticeScreen({ responseId }: { readonly responseId: string }) 
     if (asked) navigate(stepPath(data.response.id, 'answer'));
   };
   const recovery = useRecovery(reload, onSession);
+  const narrow = useNarrowScreen();
+  const steps = <PracticeSteps responseId={response?.id ?? responseId} current={current} />;
   return (
     <>
       <PrepSteps responseId={response?.id ?? responseId} current="prep" />
-      <PracticeSteps responseId={response?.id ?? responseId} current={current} />
+      {narrow ? null : steps}
       <div className="page two" data-b640-node="i03" data-b640-section="interview">
         {response ? <InterviewHead response={response} /> : null}
+        {narrow ? steps : null}
         {data ? (
           <Body
             load={data}
@@ -295,22 +325,7 @@ export function PracticeScreen({ responseId }: { readonly responseId: string }) 
             reload={reload}
           />
         ) : null}
-        {!data && state.status === 'error' ? (
-          <StatusLine
-            state="err"
-            text={state.error}
-            action={
-              <Button size="sm" onClick={reload}>
-                Повторить
-              </Button>
-            }
-          />
-        ) : null}
-        {!data && state.status === 'loading' ? (
-          <p className="ls-state" role="status">
-            <span>Готовим задачу…</span>
-          </p>
-        ) : null}
+        {data ? null : <Pending state={state} reload={reload} />}
       </div>
     </>
   );

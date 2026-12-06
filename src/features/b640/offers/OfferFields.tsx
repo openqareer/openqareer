@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Icon } from '../kit';
 import {
   leftFieldError,
@@ -104,13 +105,53 @@ function TextField({ spec, ...props }: OfferFieldsProps & { readonly spec: TextS
   );
 }
 
-function SelectField(
-  props: OfferFieldsProps & {
-    readonly id: Key;
-    readonly label: string;
-    readonly options: readonly { readonly value: string; readonly label: string }[];
-  },
-) {
+type ChoiceProps = OfferFieldsProps & {
+  readonly id: Key;
+  readonly label: string;
+  readonly options: readonly { readonly value: string; readonly label: string }[];
+};
+
+/** 390 (макет g25): те же варианты сегментами; пустое «Не указан» — ни один не выбран. */
+function SegmentField(props: ChoiceProps) {
+  const current = props.form[props.id];
+  const mark = markOf(props, props.id);
+  const listed = props.options.filter((option) => option.value !== '');
+  const known = current === '' || listed.some((option) => option.value === current);
+  const options = known ? listed : [{ value: current, label: current }, ...listed];
+  return (
+    <fieldset
+      className={mark === 'letter' ? 'of-f of-seg is-letter' : 'of-f of-seg'}
+      aria-describedby={describedBy(props.id, undefined, mark)}
+    >
+      <legend>{props.label}</legend>
+      <div className="seg-ctl">
+        {options.map((option) => (
+          <label key={option.value}>
+            <input
+              type="radio"
+              name={`of-${props.id}`}
+              checked={current === option.value}
+              onChange={() => props.onChange(props.id, option.value)}
+            />
+            <span>{option.label}</span>
+          </label>
+        ))}
+      </div>
+      {mark === 'letter' ? (
+        <span className="vh" id={`of-${props.id}-src`}>
+          из письма, проверьте
+        </span>
+      ) : null}
+    </fieldset>
+  );
+}
+
+function SelectField(props: ChoiceProps) {
+  const narrow = useNarrowScreen();
+  return narrow ? <SegmentField {...props} /> : <DropdownField {...props} />;
+}
+
+function DropdownField(props: ChoiceProps) {
   const current = props.form[props.id];
   const mark = markOf(props, props.id);
   const known = props.options.some((option) => option.value === current);

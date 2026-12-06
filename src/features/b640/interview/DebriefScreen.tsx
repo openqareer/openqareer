@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import {
   voicesAwaitConfirmation,
   type InterviewDebriefView,
 } from '../../../../server/domain/interviewDebriefView';
 import { InfoTip, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -17,6 +18,7 @@ import { DebriefSteps } from './DebriefSteps';
 import { analyzeDebrief, loadDebrief, type DebriefData } from './data/debriefApi';
 import { debriefLeadSub, durationText, measuresTip } from './model/debriefModel';
 import { formatInterviewWhen } from './model/prepModel';
+import { MobileInterviewHead } from './MobileInterviewHead';
 import { PrepSteps } from './PrepSteps';
 
 const POLL_MS = 10_000;
@@ -28,6 +30,11 @@ function DebriefHead({ data }: { readonly data: DebriefData }) {
     when ? `интервью ${when}` : null,
     debrief?.metrics ? `запись ${durationText(debrief.metrics.durationMs)}` : null,
   ].filter((item): item is string => item !== null);
+  const narrow = useNarrowScreen();
+  if (narrow) {
+    const line = meta.join(' · ');
+    return <MobileInterviewHead response={response} meta={line ? [line] : []} />;
+  }
   return (
     <CtxHead
       kind="Интервью"
@@ -125,6 +132,7 @@ function DebriefLead(props: {
   readonly data: DebriefData;
   readonly debrief: InterviewDebriefView;
   readonly analysis: ReturnType<typeof useAnalysis>;
+  readonly children?: ReactNode;
 }) {
   const { response } = props.data;
   const { debrief } = props;
@@ -164,9 +172,35 @@ function DebriefLead(props: {
           interviewerName={debrief.interviewerName}
         />
       ) : null}
-      <DebriefWays responseId={response.id} recording />
-      <DebriefNotes responseId={response.id} initial={debrief.notes ?? ''} />
+      {props.children}
     </section>
+  );
+}
+
+/** На 390 (макет g24) способы разбора стоят над карточкой, заметки — своей карточкой под ней. */
+function LeadColumn(props: Omit<Parameters<typeof DebriefLead>[0], 'children'>) {
+  const { response } = props.data;
+  const narrow = useNarrowScreen();
+  const ways = <DebriefWays responseId={response.id} recording />;
+  // Набранное переживает смену раскладки: на другой ширине заметки монтируются заново.
+  const [draft, setDraft] = useState(props.debrief.notes ?? '');
+  const notes = <DebriefNotes responseId={response.id} initial={draft} onDraft={setDraft} />;
+  if (!narrow) {
+    return (
+      <div className="col">
+        <DebriefLead {...props}>
+          {ways}
+          {notes}
+        </DebriefLead>
+      </div>
+    );
+  }
+  return (
+    <div className="col">
+      {ways}
+      <DebriefLead {...props} />
+      <section className="mod iv-notes">{notes}</section>
+    </div>
   );
 }
 
@@ -195,9 +229,7 @@ function DebriefBody({
   const findings = debrief.analysis.status === 'ready' ? debrief.analysis.findings : null;
   return (
     <>
-      <div className="col">
-        <DebriefLead data={data} debrief={debrief} analysis={analysis} />
-      </div>
+      <LeadColumn data={data} debrief={debrief} analysis={analysis} />
       <div className="col">
         <Agreements responseId={response.id} items={findings?.agreements ?? []} />
         <NextPrep responseId={response.id} items={findings?.nextPrep ?? []} />

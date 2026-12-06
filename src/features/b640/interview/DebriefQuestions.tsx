@@ -4,6 +4,7 @@ import type {
   DebriefMetrics,
   DebriefQuestion,
 } from '../../../../server/domain/interviewDebrief';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { clock, durationText, shareParts, speakerLabel } from './model/debriefModel';
@@ -11,9 +12,36 @@ import { MeterFill } from './MeterFill';
 
 const lineId = (ms: number) => `t-${Math.floor(ms / 1000)}`;
 
+/** 390 (макет g24): доля крупно с полосой, темп и паузы двумя колонками. */
+function ShareStats({ parts }: { readonly parts: ReturnType<typeof shareParts> }) {
+  return (
+    <div className="ir-share iv-stats">
+      <span className="iv-stats-l">Ваша доля речи</span>
+      <b className="num">{parts.candidate}&nbsp;%</b>
+      <span className="meter" role="img" aria-label={`Ваша доля речи ${parts.candidate} процентов`}>
+        <MeterFill percent={parts.candidate ?? 0} />
+      </span>
+      <span className="iv-stats-l">
+        интервьюер <span className="num">{parts.interviewer}&nbsp;%</span>
+      </span>
+      <dl>
+        <div>
+          <dt>Темп</dt>
+          <dd className="num">{parts.tempo}</dd>
+        </div>
+        <div>
+          <dt>Пауз дольше 3 с</dt>
+          <dd className="num">{parts.pauses}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 /** Доля речи, темп и паузы; без разделения голосов — только темп и паузы. */
 export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
   const parts = shareParts(metrics);
+  const narrow = useNarrowScreen();
   const pace = (
     <>
       темп <span className="num">{parts.tempo}</span> слов в минуту · пауз дольше 3 с:{' '}
@@ -27,6 +55,7 @@ export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
       </div>
     );
   }
+  if (narrow) return <ShareStats parts={parts} />;
   return (
     <div className="ir-share">
       <span>

@@ -1,7 +1,11 @@
 import { calculateOfferCompensation } from '../../applications/offerCompensation';
 import type { ApplicationOfferTerms } from '../../../../server/data/sqliteApplicationOfferRepository';
-import { InfoTip } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
+import { Icon, InfoTip } from '../kit';
 import { formatFullMoney } from './model/offerModel';
+
+const FORMULA =
+  'Год = оклад за год + бонус. Месяц = год ÷ 12. Если на испытательном другой оклад, он учтён за его месяцы. Пересчитывается, пока вы вносите числа.';
 
 function probationNote(terms: ApplicationOfferTerms, currency: string): string | null {
   const months = Math.min(Math.max(terms.probationPeriodMonths ?? 0, 0), 12);
@@ -12,17 +16,17 @@ function probationNote(terms: ApplicationOfferTerms, currency: string): string |
 
 /** «Доход за год по формуле» (O6a): пересчитывается, пока кандидат вносит числа. */
 export function OfferCalc({ terms }: { readonly terms: ApplicationOfferTerms }) {
+  const narrow = useNarrowScreen();
   const result = calculateOfferCompensation(terms);
   const note = result.hasProbationDiff ? probationNote(terms, result.currency) : null;
   return (
     <section className="mod of-calc" aria-labelledby="oc-t">
-      <div className="eyebrow">
-        Считаем по формуле
-        <InfoTip
-          label="Как посчитано"
-          text="Год = оклад за год + бонус. Месяц = год ÷ 12. Если на испытательном другой оклад, он учтён за его месяцы. Пересчитывается, пока вы вносите числа."
-        />
-      </div>
+      {narrow ? null : (
+        <div className="eyebrow">
+          Считаем по формуле
+          <InfoTip label="Как посчитано" text={FORMULA} />
+        </div>
+      )}
       <h3 className="mod-title" id="oc-t">
         Доход за год по формуле
       </h3>
@@ -43,6 +47,15 @@ export function OfferCalc({ terms }: { readonly terms: ApplicationOfferTerms }) 
           <dd className="num">{formatFullMoney(result.annualBonus, result.currency)}</dd>
         </div>
       </dl>
+      {narrow ? (
+        <details className="of-how">
+          <summary>
+            Как посчитано
+            <Icon name="down" />
+          </summary>
+          <p>{FORMULA}</p>
+        </details>
+      ) : null}
     </section>
   );
 }

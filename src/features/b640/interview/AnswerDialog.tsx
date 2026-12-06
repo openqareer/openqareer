@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import type { StarStoryView } from '../../../../shared/starStories';
 import { Button, Dialog, Icon, StatusLine } from '../kit';
 import type { PrepRow } from './model/prepModel';
@@ -6,6 +6,12 @@ import type { PrepRow } from './model/prepModel';
 /** Предел текста одного ответа на сервере (`starPrepValidation`). */
 const ANSWER_MAX = 2000;
 const OWN = 'own';
+
+/** Набранное в окне: переживает смену вида (окно ↔ карточка 390) при повороте телефона. */
+export interface AnswerDraft {
+  picked?: string;
+  text?: string;
+}
 
 export interface AnswerDialogProps {
   readonly question: PrepRow | null;
@@ -15,6 +21,9 @@ export interface AnswerDialogProps {
   readonly onPick: (story: StarStoryView) => void;
   readonly onWrite: (text: string) => void;
   readonly onClose: () => void;
+  /** 390 (макет g24a): вопрос и варианты — карточкой на месте подготовки, не окном. */
+  readonly inline?: boolean;
+  readonly draft?: AnswerDraft;
 }
 
 function StoryList(props: {
@@ -73,11 +82,24 @@ function OwnAnswer(props: {
   );
 }
 
+function useDraft(draft: AnswerDraft | undefined, first: string) {
+  const [picked, setPickedState] = useState(draft?.picked ?? first);
+  const [text, setTextState] = useState(draft?.text ?? '');
+  const setPicked = (id: string) => {
+    if (draft) draft.picked = id;
+    setPickedState(id);
+  };
+  const setText = (value: string) => {
+    if (draft) draft.text = value;
+    setTextState(value);
+  };
+  return { picked, setPicked, text, setText };
+}
+
 /** «Подготовить ответ»: пример из ваших историй или ответ своими словами. */
 export function AnswerDialog(props: AnswerDialogProps) {
   const usable = props.stories.filter((story) => story.sourceFactIds.length > 0);
-  const [picked, setPicked] = useState(usable[0]?.id ?? OWN);
-  const [text, setText] = useState('');
+  const { picked, setPicked, text, setText } = useDraft(props.draft, usable[0]?.id ?? OWN);
   const [tried, setTried] = useState(false);
   const story = usable.find((item) => item.id === picked) ?? null;
   const empty = !text.trim();
@@ -96,16 +118,34 @@ export function AnswerDialog(props: AnswerDialogProps) {
       </Button>
     </>
   );
-  return (
-    <Dialog
-      open={props.question !== null}
-      onClose={props.onClose}
-      title={props.question?.title ?? ''}
-      footer={footer}
-    >
+  const body = (
+    <>
       {usable.length > 0 ? <StoryList stories={usable} picked={picked} onPick={setPicked} /> : null}
       {story ? null : <OwnAnswer text={text} empty={tried && empty} onText={setText} />}
       {props.error ? <StatusLine state="err" text={props.error} /> : null}
+    </>
+  );
+  const title = props.question?.title ?? '';
+  if (props.inline) return <InlineAnswer title={title} footer={footer} body={body} />;
+  return (
+    <Dialog open={props.question !== null} onClose={props.onClose} title={title} footer={footer}>
+      {body}
     </Dialog>
+  );
+}
+
+function InlineAnswer(props: {
+  readonly title: string;
+  readonly body: ReactNode;
+  readonly footer: ReactNode;
+}) {
+  return (
+    <section className="lead iv-answer" aria-labelledby="iv-answer-title">
+      <h2 className="lead-title is-long" id="iv-answer-title">
+        {props.title}
+      </h2>
+      {props.body}
+      <div className="actions">{props.footer}</div>
+    </section>
   );
 }

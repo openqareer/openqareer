@@ -28,10 +28,23 @@ test.describe('B658: «Офферы» нового кабинета', () => {
       '/app/consultant',
     );
     if (testInfo.project.name === 'mobile-390') {
+      // 390 (B844): оффер за оффером, а не таблица.
       await expect(page.locator('.cmp-line')).toHaveText(
         'Вектор Банк 520 тыс. ₽ · Гринкод ≈ 590 тыс. ₽',
       );
-      await page.getByText('Все 6 условий рядом').click();
+      const green = page.getByRole('region', { name: 'Гринкод' });
+      await expect(green).toContainText('6,5 тыс. $ ≈ 590 тыс. ₽ до налога');
+      await expect(
+        green.getByRole('link', { name: 'Указать налог, пересчитаем на руки' }),
+      ).toHaveAttribute('href', '/app/responses/offers/o-green');
+      await expect(page.getByRole('region', { name: 'Вектор Банк' })).toContainText(
+        '2 оклада в год',
+      );
+      await page.locator('.ccy-seg label', { hasText: '$' }).click();
+      await expect(page.getByRole('region', { name: 'Вектор Банк' })).toContainText(
+        '520 тыс. ₽ ≈ 5,7 тыс. $',
+      );
+      return;
     }
     await expect(cell(page, 'Оклад на руки', 'Вектор Банк')).toHaveText('520 тыс. ₽');
     await expect(cell(page, 'Оклад на руки', 'Гринкод')).toContainText(
@@ -156,9 +169,14 @@ test.describe('B658: «Офферы» нового кабинета', () => {
 
   test('письмо с оффером: разбор подставляет поля в рамке, правка снимает рамку, дата выхода сохраняется (B646)', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await page.clock.setFixedTime(new Date('2026-11-10T09:00:00Z'));
     const mock = await open(page, '/app/responses/offers/o-green', 'o06a');
+    // 390 (B844): вместо списков — сегменты, значение показывает выбранная кнопка.
+    const expectChoice = (label: string, value: string, option: string) =>
+      testInfo.project.name === 'mobile-390'
+        ? expect(page.getByRole('group', { name: label }).getByLabel(option)).toBeChecked()
+        : expect(page.getByLabel(label)).toHaveValue(value);
     await page.getByRole('button', { name: 'Разобрать текст' }).click();
     await expect(page.getByRole('alert')).toHaveText('Вставьте текст письма с оффером.');
     await page.getByLabel('Вставить текст письма с оффером').fill(LETTER);
@@ -167,11 +185,11 @@ test.describe('B658: «Офферы» нового кабинета', () => {
       page.getByRole('status').filter({ hasText: 'Подставили из письма' }),
     ).toBeVisible();
     await expect(page.getByLabel('Оклад', { exact: true })).toHaveValue('520 000');
-    await expect(page.getByLabel('Валюта')).toHaveValue('RUB');
+    await expectChoice('Валюта', 'RUB', 'RUB (₽)');
     await expect(page.getByLabel('Налог, %')).toHaveValue('0');
     // «до 2 окладов» — потолок, а не бонус (B645, o06a): поле остаётся прежним, без пометки источника.
     await expect(page.getByLabel('Годовой бонус / премия')).toHaveValue('0');
-    await expect(page.getByLabel('Формат работы')).toHaveValue('hybrid');
+    await expectChoice('Формат работы', 'hybrid', 'Гибрид');
     await expect(page.getByLabel('Срок ответа')).toHaveValue('14.11.2026');
     await expect(page.getByLabel('Бенефиты (через запятую)')).toHaveValue(
       'ДМС со стоматологией, оплата спорта',

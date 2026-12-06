@@ -10,7 +10,8 @@ async function open(page: Page, path: string, node: string, options: PrepMockOpt
   return mock;
 }
 
-const headline = (page: Page) => page.getByRole('heading', { level: 2 }).first();
+// 390 (B844): первым h2 стоит шапка контекста, заголовок подготовки — в карточке.
+const headline = (page: Page) => page.locator('.lead').getByRole('heading', { level: 2 }).first();
 
 // Время интервью в строках — московское; CI работает в UTC.
 test.use({ timezoneId: 'Europe/Moscow' });
@@ -18,7 +19,7 @@ test.use({ timezoneId: 'Europe/Moscow' });
 test.describe('B659: «Подготовка к интервью» (I1)', () => {
   test('вкладка «Подготовка» находит ближайшее интервью: вопросы, готовность, «Спросите сами»', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await open(page, '/app/responses/next/interview', 'i01');
     await expect(headline(page)).toHaveText(/^Готов ответ на 1 вопрос из \d+$/u);
     const rows = page.locator('ul.exp-rows > li.row');
@@ -37,9 +38,14 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
       '/app/responses/r-arka/interview/practice',
     );
     await expect(page.getByRole('heading', { name: 'Спросите сами' })).toBeVisible();
-    await expect(
-      page.getByRole('navigation', { name: 'Шаги' }).getByRole('link', { name: 'Подготовка' }),
-    ).toHaveAttribute('aria-current', 'page');
+    // 390 (B844): вместо строки шагов — вкладки раздела, как в макете.
+    const current =
+      testInfo.project.name === 'mobile-390'
+        ? page
+            .getByRole('navigation', { name: 'Разделы откликов' })
+            .getByRole('link', { name: 'Интервью' })
+        : page.getByRole('navigation', { name: 'Шаги' }).getByRole('link', { name: 'Подготовка' });
+    await expect(current).toHaveAttribute('aria-current', 'page');
     await expectGates(page);
   });
 
@@ -103,12 +109,14 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
 
   test('«Подготовить ответ»: пример из истории становится ответом, сбой не закрывает окно', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const mock = await open(page, '/app/responses/r-arka/interview', 'i01', { failPrep: 1 });
     const first = page.locator('ul.exp-rows > li.row').first();
     const question = (await first.locator('.row-title').textContent()) ?? '';
     await page.getByRole('button', { name: 'Подготовить ответ' }).click();
-    const dialog = page.getByRole('dialog', { name: question });
+    // 390 (B844): ответ — карточкой на месте подготовки (макет g24a), на 1440 — окном.
+    const role = testInfo.project.name === 'mobile-390' ? 'region' : 'dialog';
+    const dialog = page.getByRole(role, { name: question });
     await expect(dialog.getByRole('radio', { name: 'переход на Kubernetes, 2024' })).toBeChecked();
     await dialog.getByRole('button', { name: 'Взять пример' }).click();
     await expect(dialog.getByRole('alert')).toHaveText('Ответ не сохранился. Попробуйте ещё раз.');
@@ -167,7 +175,9 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await page.clock.setFixedTime(new Date(PREP_NOW));
     await mockPrep(page, { noResponses: true });
     await page.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Интервью пока не назначено ни по одному отклику.')).toBeVisible({
+    await expect(
+      page.getByText(/^Интервью пока не назначено ни по одному отклику\.?$/u),
+    ).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByRole('link', { name: 'К откликам' })).toHaveAttribute(

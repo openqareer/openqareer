@@ -1,0 +1,213 @@
+/* B844: «Офферы» на 390 по макету B821 (offers.html): оффер за оффером, форма условий столбцом. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .cmp-line {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+    }
+    .b640 .page[data-b640-section='offers'] .of-ccy-l {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .cmp-ccy .vh + .ccy-seg {
+      inline-size: fit-content;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m-card {
+      display: grid;
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='offers'] .of-m h3 {
+      display: grid;
+      margin: 0 0 var(--career-space-3);
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m h3 small {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m dl,
+    .b640 .page[data-b640-section='offers'] .of-m-row {
+      display: grid;
+      grid-template-columns: 7.5rem minmax(0, 1fr);
+      gap: var(--career-space-2) var(--career-space-3);
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m-row {
+      grid-column: 1 / -1;
+    }
+    .b640 .page[data-b640-section='offers'] .of-m dt {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-m dd {
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-section='offers'] .of-tax {
+      display: block;
+      color: var(--career-accent);
+      text-decoration: underline;
+    }
+    .b640 .page[data-b640-section='offers'] .decide {
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl {
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl label {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    .b640 .page[data-b640-section='offers'] .decide .seg-ctl .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons p {
+      display: grid;
+      gap: var(--career-space-1);
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons p span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons .btn {
+      justify-self: start;
+      padding-inline: 0;
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-hint {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+
+    /* o06a: шаги строкой, роль крупно, «Доход за год» перед «Оффер принят?». */
+    .b640 .app:has(.page[data-b640-section='offers']) .r6-steps .sec-tabs-in {
+      border: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx h2 {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx p {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx .row-act {
+      min-block-size: var(--career-target-min);
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-node='o06a'] > .col {
+      display: contents;
+    }
+    .b640 .page[data-b640-node='o06a'] .col > .mod.is-quiet {
+      order: 2;
+    }
+    .b640 .page[data-b640-node='o06a'] .col > .of-calc {
+      order: 1;
+    }
+    .b640 .page[data-b640-section='offers'] .of-total {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: var(--career-space-1) var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='offers'] .of-total b {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-section='offers'] .of-total span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-sum > div {
+      grid-template-columns: 6rem minmax(0, 1fr);
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-section='offers'] .of-how {
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-section='offers'] .of-how summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: var(--career-target-min);
+      list-style: none;
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-how p {
+      margin: 0 0 var(--career-space-3);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-section='offers'] .of-save {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .b640 .page[data-b640-section='offers'] .of-save > .btn.is-quiet {
+      flex: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-paste .actions .btn {
+      flex: none;
+    }
+  }
+}
+
+/* Сегменты полей «Период», «Валюта», «Формат». */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] fieldset.of-seg {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-seg legend {
+      margin-block-end: var(--career-space-1);
+      padding: 0;
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='offers'] .of-seg .seg-ctl {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      inline-size: 100%;
+    }
+    .b640 .page[data-b640-section='offers'] .of-seg.is-letter .seg-ctl {
+      outline: var(--career-border-width) solid var(--career-accent);
+    }
+    /* Макет: на кнопке «Принял оффер» значка нет. */
+    .b640 .page[data-b640-section='offers'] .btn > .ico {
+      display: none;
+    }
+  }
+}
