@@ -1,0 +1,58 @@
+/* B840 (g23 на 390): «Хочу в компанию» — одна карточка, у строки статус и действие внизу. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 [data-b640-node='o08'] .lead {
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 [data-b640-node='o08'] .lead-title {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.4;
+    }
+    .b640 [data-b640-node='o08'] .lead-head {
+      flex-wrap: nowrap;
+      align-items: flex-start;
+    }
+    .b640 [data-b640-node='o08'] .cw-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-areas: 'co co' 'brief brief' 'st act';
+      align-items: center;
+      gap: var(--career-space-1) var(--career-space-3);
+      padding-block: var(--career-space-3);
+    }
+    .b640 [data-b640-node='o08'] .cw-co {
+      grid-area: co;
+    }
+    .b640 [data-b640-node='o08'] .cw-ind {
+      display: inline;
+      color: var(--career-text-dim);
+      font-weight: 400;
+      font-size: var(--career-text-xs);
+    }
+    .b640 [data-b640-node='o08'] .cw-ind-m {
+      display: none;
+    }
+    .b640 [data-b640-node='o08'] .cw-brief {
+      grid-area: brief;
+      font-size: var(--career-text-xs);
+    }
+    .b640 [data-b640-node='o08'] .cw-st {
+      grid-area: st;
+      justify-self: start;
+    }
+    .b640 [data-b640-node='o08'] .cw-act {
+      grid-area: act;
+      justify-self: end;
+    }
+    .b640 [data-b640-node='o08'] .cw-act .btn.cw-ib {
+      padding-inline: var(--career-space-1);
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
+  }
+}

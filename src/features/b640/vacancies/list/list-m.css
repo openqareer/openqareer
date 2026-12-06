@@ -11,8 +11,8 @@
     }
     .b640 .vt-row {
       display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      grid-template-areas: 'main pct' 'geo date' 'pay act';
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: 'main main pct' 'geo geo geo' 'pay date act';
       column-gap: var(--career-space-3);
       row-gap: 2px;
       align-items: center;
@@ -34,12 +34,15 @@
     }
     .b640 .vt-row > .vt-geo {
       grid-area: geo;
+      display: flex;
+      flex-wrap: wrap;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
       line-height: 1.5;
     }
     .b640 .vt-row > .vt-date {
       grid-area: date;
+      display: block;
       margin: 0;
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
@@ -66,6 +69,28 @@
     .b640 .vt-row > .vt-money::before,
     .b640 .vt-row > .vt-fitc::before {
       content: none;
+    }
+
+    .b640 .vl-err {
+      block-size: auto;
+      max-block-size: none;
+      flex-wrap: wrap;
+      row-gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vl-err .row-act {
+      flex: 0 0 auto;
+      order: 3;
+      min-block-size: 44px;
+      margin-inline: 0 100%;
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-md);
+      color: var(--career-text);
+      white-space: nowrap;
     }
 
     /* «Своя вакансия» и «Помочь выбрать» — текстовые действия. */
@@ -106,7 +131,7 @@
       content: ' · ';
     }
 
-    /* Процент: крупно, рядом четыре деления, под ним «по N треб.». */
+    /* Процент крупно, без делений и «по N треб.»: на 390 макет оставляет число. */
     .b640 .vt-fitc .fit {
       display: flex;
       align-items: baseline;
@@ -120,28 +145,9 @@
       font-size: var(--career-text-xs);
       font-weight: 600;
     }
-    .b640 .vt-lv {
-      display: inline-flex;
-      align-items: center;
-      gap: 2px;
-      align-self: center;
-    }
-    .b640 .vt-lv i {
-      inline-size: 4px;
-      block-size: 14px;
-      border-radius: 2px;
-      background: var(--career-line-strong);
-    }
-    .b640 .vt-lv i.on {
-      background: currentColor;
-    }
-    .b640 .vt-fit-n {
-      display: block;
-      flex: 0 0 100%;
-      color: var(--career-text-soft);
-      font-size: var(--career-text-xs);
-      font-weight: 400;
-      text-align: end;
+    .b640 .vt-fitc .vt-lv,
+    .b640 .vt-fitc .vt-fit-n {
+      display: none;
     }
 
     /* Действия строки: три кнопки по 44 px. */

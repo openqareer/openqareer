@@ -16,6 +16,7 @@ import { companyNodePath } from '../vacancies/companyPath';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import { longDate, pluralRu, type TagTone } from './model/responseRow';
+import './wants-m.css';
 
 const NAME_MAX = 120;
 
