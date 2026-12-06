@@ -6,7 +6,8 @@
 
 use crate::connector_session::{
     append_connector_diagnostic, eval_json, is_allowed_session_url, is_transient_eval_error,
-    read_fresh_session_page, session_window_label, SessionWindowRequest,
+    open_session_window, pace_linkedin_navigation, read_fresh_session_page, session_window_label,
+    show_session_window, SessionWindowRequest,
 };
 use serde::{Deserialize, Serialize};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -121,6 +122,27 @@ pub fn step_script(request: &EasyApplyRequest) -> String {
     SCRIPT.replacen(ACT_MARK, &act.to_string(), 1)
 }
 
+/// The window is shared: answers go only into the vacancy they were prepared for.
+fn is_job_page(url: &str, job_id: &str) -> bool {
+    if !is_allowed_session_url("linkedin", url) {
+        return false;
+    }
+    let Ok(url) = tauri::Url::parse(url) else {
+        return false;
+    };
+    if url
+        .query_pairs()
+        .any(|(key, value)| key == "currentJobId" && value == job_id)
+    {
+        return true;
+    }
+    url.path()
+        .strip_prefix("/jobs/view/")
+        .map(|rest| rest.trim_end_matches('/'))
+        .and_then(|slug| slug.rsplit('-').next())
+        .is_some_and(|id| id == job_id)
+}
+
 #[derive(Deserialize)]
 struct StepAnswer {
     code: String,
@@ -149,7 +171,8 @@ fn step_of(raw: &str, submit: bool) -> Step {
         return Step::Done(EasyApplyReport::failed("step_shape"));
     };
     match answer.code.as_str() {
-        "waiting" => Step::Again,
+        // `off_page`: the new window has not received the vacancy yet.
+        "waiting" | "off_page" => Step::Again,
         "opening" | "next" => Step::Advanced,
         "submitting" if submit => Step::Advanced,
         "already_sent" | "already_applied" if submit => Step::Done(sent()),
@@ -186,14 +209,19 @@ impl Drop for Guard {
     }
 }
 
-async fn drive(window: &tauri::Webview, script: &str, submit: bool) -> EasyApplyReport {
+async fn drive(
+    window: &tauri::Webview,
+    job_id: &str,
+    script: &str,
+    submit: bool,
+) -> EasyApplyReport {
     let deadline = tokio::time::Instant::now() + RUN_WAIT;
     let mut steps = 0;
     loop {
-        let on_linkedin = window
+        let on_job = window
             .url()
-            .is_ok_and(|url| is_allowed_session_url("linkedin", url.as_str()));
-        if !on_linkedin {
+            .is_ok_and(|url| is_job_page(url.as_str(), job_id));
+        if !on_job {
             return EasyApplyReport::failed("target_redirect_rejected");
         }
         let step = match eval_json(window, script).await {
@@ -239,9 +267,20 @@ pub async fn run_easy_apply(
         session_key: None,
         background: false,
     };
+    // B841: after a restart there is no LinkedIn window. It opens here, under the guard,
+    // so a second press cannot move it while answers are being filled.
+    if app.get_webview(label).is_none() {
+        tokio::time::sleep(pace_linkedin_navigation(app)).await;
+        if !open_session_window(app, &page, None).await.opened {
+            return Ok(EasyApplyReport::failed("session_window_not_opened"));
+        }
+    } else {
+        show_session_window(app, "linkedin");
+    }
     read_fresh_session_page(app, &page).await?;
     let window = app.get_webview(label).ok_or("session_window_missing")?;
-    let report = drive(&window, &step_script(&request), request.submit).await;
+    let script = step_script(&request);
+    let report = drive(&window, &request.job_id, &script, request.submit).await;
     let detail = report.failure_code.as_deref().unwrap_or(&report.outcome);
     let _ = append_connector_diagnostic(app, "linkedin-easy-apply", "result", Some(detail));
     Ok(report)
@@ -272,6 +311,33 @@ mod tests {
             }],
             submit: false,
         }
+    }
+
+    #[test]
+    fn only_the_requested_vacancy_may_be_filled() {
+        for url in [
+            "https://www.linkedin.com/jobs/view/4487604103/",
+            "https://www.linkedin.com/jobs/view/4487604103?refId=a",
+            "https://www.linkedin.com/jobs/view/director-of-operations-4487604103/",
+            "https://www.linkedin.com/jobs/search/?currentJobId=4487604103",
+        ] {
+            assert!(is_job_page(url, "4487604103"), "{url}");
+        }
+        for url in [
+            "https://www.linkedin.com/jobs/view/4487891415/",
+            "https://www.linkedin.com/jobs/view/14487604103/",
+            "https://www.linkedin.com/jobs/search/?currentJobId=44876041030",
+            "https://www.linkedin.com/feed/",
+            "https://example.com/jobs/view/4487604103/",
+            "about:blank",
+        ] {
+            assert!(!is_job_page(url, "4487604103"), "{url}");
+        }
+    }
+
+    #[test]
+    fn a_page_that_has_not_arrived_is_waited_for() {
+        assert_eq!(step_of(r#"{"code":"off_page"}"#, false), Step::Again);
     }
 
     #[test]
