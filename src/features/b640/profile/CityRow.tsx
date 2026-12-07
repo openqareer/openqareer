@@ -89,10 +89,30 @@ function CityEditor({ initial, onClose }: EditorProps) {
 }
 
 /** s01g: «Город: Москва» и «Изменить» под должностью; без города — вопрос и «Указать город». */
-export function CityRow({ draft }: { readonly draft: ResumeDraft }) {
+export function CityRow({
+  draft,
+  compact = false,
+}: {
+  readonly draft: ResumeDraft;
+  /** 390 (макет G8): одна кнопка «булавка · город» под должностью. */
+  readonly compact?: boolean;
+}) {
   const [editing, setEditing] = useState(false);
   const city = residenceCity(draft);
   if (editing) return <CityEditor initial={city ?? ''} onClose={() => setEditing(false)} />;
+  if (compact) {
+    return (
+      <button
+        type="button"
+        className="pf-m-city"
+        aria-label={city ? 'Изменить город' : undefined}
+        onClick={() => setEditing(true)}
+      >
+        <Icon name="pin" />
+        {city ? `Город: ${city}` : 'Указать город'}
+      </button>
+    );
+  }
   return (
     <p className={city ? 'phead-city' : 'phead-city is-ask'}>
       <span>{city ? `Город: ${city}` : 'Где вы ищете работу?'}</span>

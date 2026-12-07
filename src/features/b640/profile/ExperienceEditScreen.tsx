@@ -147,7 +147,14 @@ function useSave(props: EditorProps) {
 }
 
 /** Кнопки формы: на 390 — закреплённая полоса, на широком окне — под формой. */
-export function FormActions({ busy }: { readonly busy: boolean }) {
+export function FormActions({
+  busy,
+  mobileLabel = 'Сохранить',
+}: {
+  readonly busy: boolean;
+  /** Подпись закреплённой кнопки на 390 по макету. */
+  readonly mobileLabel?: string;
+}) {
   return (
     <>
       <div className="actions m-commit pf-mob pf-mbar">
@@ -155,7 +162,7 @@ export function FormActions({ busy }: { readonly busy: boolean }) {
           Отмена
         </Link>
         <Button type="submit" variant="primary" icon="check" busy={busy}>
-          Сохранить
+          {mobileLabel}
         </Button>
       </div>
       <div className="actions pf-desk">
@@ -218,7 +225,7 @@ function Editor(props: EditorProps) {
       <ResultsField form={form} onChange={change} />
       <SkillsField form={form} onChange={change} />
       {error ? <StatusLine state="err" text={error} /> : null}
-      <FormActions busy={busy} />
+      <FormActions mobileLabel="Сохранить место работы" busy={busy} />
     </form>
   );
 }

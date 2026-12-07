@@ -15,7 +15,6 @@ import {
   answerLabel,
   experienceRoles,
   moreVersionsLabel,
-  termsSummary,
   versionDate,
   versionTag,
   type TermsRow,
@@ -59,34 +58,6 @@ function OtherRoles({
         Выбрать или добавить роль
       </Link>
     </>
-  );
-}
-
-/** Телефон: условия свёрнуты в одну строку под статусом. */
-export function TermsRowMobile({
-  terms,
-  draft,
-}: {
-  readonly terms: Load<ProfileTerms>;
-  readonly draft: ResumeDraft;
-}) {
-  if (terms.state !== 'ready') return null;
-  if (terms.data.rows.length === 0 && experienceRoles(draft.experience, []).length === 0) {
-    return null;
-  }
-  return (
-    <details className="terms-row only-mob col-wide">
-      <summary>
-        <span className="terms-l">Условия</span>
-        <span className="terms-sum">{termsSummary(terms.data.rows)}</span>
-        <Icon name="down" />
-      </summary>
-      <TermsList rows={terms.data.rows} />
-      <OtherRoles draft={draft} chosen={terms.data.roles} />
-      <Link className="row-act" to={buildNodePath('s09')}>
-        Изменить
-      </Link>
-    </details>
   );
 }
 

@@ -133,7 +133,12 @@ test.describe('B652: «Цифровой след»', () => {
     await expect(
       finding.getByRole('heading', { name: 'Почта на двух старых сервисах' }),
     ).toBeVisible();
-    await expect(finding.getByText('Находка 1 из 4 · личные данные открыты')).toBeVisible();
+    // B842: на 390 подпись без категории (profile-finding).
+    const position =
+      (page.viewportSize()?.width ?? 0) < 768
+        ? 'Находка 1 из 4'
+        : 'Находка 1 из 4 · личные данные открыты';
+    await expect(finding.getByText(position)).toBeVisible();
     await expect(finding.locator('.fp-letter')).toContainText('Прошу удалить');
     await expect(finding.getByRole('link', { name: /Google/u })).toHaveAttribute(
       'target',

@@ -13,6 +13,8 @@ export interface ProfileTerms {
   /** Первая роль поиска, по-русски, если её назвала платформа; `null` — роли не выбраны. */
   readonly role: string | null;
   readonly roles: readonly string[];
+  /** Роли поиска как в кампании: по ним считается число вакансий. */
+  readonly titles: readonly string[];
 }
 
 export async function loadTerms(signal: AbortSignal): Promise<ProfileTerms> {
@@ -25,6 +27,7 @@ export async function loadTerms(signal: AbortSignal): Promise<ProfileTerms> {
     rows: termsRows(roles, conditions.conditions),
     role: roles[0] ?? null,
     roles,
+    titles: campaign.roles.value,
   };
 }
 

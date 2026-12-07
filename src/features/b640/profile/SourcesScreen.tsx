@@ -62,7 +62,7 @@ function UploadAction({ done, busy, primary, onPick }: UploadActionProps) {
   );
 }
 
-function UploadStatus({ state }: { readonly state: UploadState }) {
+export function UploadStatus({ state }: { readonly state: UploadState }) {
   if (state.step === 'checking' || state.step === 'reading') {
     return <StatusLine state="wait" text="Читаем резюме…" />;
   }
@@ -71,7 +71,7 @@ function UploadStatus({ state }: { readonly state: UploadState }) {
 }
 
 /** Выбор файла и импорт; замену уже заполненного профиля кандидат подтверждает. */
-function useUpload() {
+export function useUpload() {
   const shared = useResumeImport();
   const [local, setLocal] = useState<UploadState | null>(null);
 
@@ -101,7 +101,7 @@ interface ReplaceDialogProps {
 }
 
 /** Импорт заменяет уже заполненный профиль: это подтверждает кандидат. */
-function ReplaceDialog({ open, onCancel, onReplace }: ReplaceDialogProps) {
+export function ReplaceDialog({ open, onCancel, onReplace }: ReplaceDialogProps) {
   return (
     <Dialog
       open={open}

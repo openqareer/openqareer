@@ -1,0 +1,196 @@
+/* B842: «Что о вас в сети» и находка на 390 по макетам B821 (profile-web, profile-finding):
+   обзор — карточка с числами, находки ячейками с уровнем справа. От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 [data-b640-section='footprint'] .col {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-3);
+    }
+    .b640 [data-b640-section='footprint'] .lead,
+    .b640 [data-b640-section='footprint'] .mod {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      box-shadow: none;
+    }
+    .b640 [data-b640-section='footprint'] :is(.lead-title, .mod-title) {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .b640 [data-b640-section='footprint'] :is(.mod-title, .pf-sub) {
+      font-size: var(--career-text-md);
+      color: var(--career-text);
+    }
+
+    /* «Разобрать N находок» — капсула над таб-баром без полосы. */
+    div.b640 [data-b640-node='p02'] .lead > .actions:has(> .is-primary) {
+      padding: 0 var(--career-space-3);
+      border: 0;
+      background: transparent;
+    }
+    div.b640 [data-b640-node='p02'] .lead > .actions > .btn.is-primary {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+
+    .b640 .fp-m-counts {
+      display: grid;
+      gap: var(--career-space-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .fp-m-counts li {
+      display: flex;
+      align-items: baseline;
+      gap: var(--career-space-2);
+      font-size: var(--career-text-sm);
+      color: var(--career-text-soft);
+    }
+    .b640 .fp-m-counts b {
+      font-size: var(--career-text-lg);
+      color: var(--career-text);
+    }
+    .b640 .fp-m-counts .is-risk b {
+      color: var(--career-danger);
+    }
+    .b640 .fp-m-counts .is-good b {
+      color: var(--career-accent);
+    }
+
+    /* Находка: название слева, уровень справа, действия строкой ниже. */
+    .b640 [data-b640-section='footprint'] .fp-find > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      column-gap: var(--career-space-2);
+    }
+    .b640 [data-b640-section='footprint'] .fp-find > div > :is(.row-title, .row-sub) {
+      grid-column: 1;
+    }
+    .b640 [data-b640-section='footprint'] .fp-find .fp-risk {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+    .b640 [data-b640-section='footprint'] .fp-find .fp-acts {
+      grid-column: 1 / -1;
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 [data-b640-section='footprint'] .fp-find .fp-acts > .btn {
+      min-block-size: var(--career-target-min);
+    }
+
+    /* f03b (profile-finding): подпись «Находка 1 из 5» над названием, факты в две колонки. */
+    .b640 [data-b640-node='f03b'] .lead > .lead-sub {
+      order: -1;
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 [data-b640-node='f03b'] .fp-kv {
+      display: grid;
+      grid-template-columns: 5.5rem minmax(0, 1fr);
+      gap: var(--career-space-2) var(--career-space-3);
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    .b640 [data-b640-node='f03b'] .fp-kv dt {
+      color: var(--career-text-dim);
+    }
+    .b640 [data-b640-node='f03b'] .fp-kv dd {
+      margin: 0;
+    }
+    .b640 [data-b640-node='f03b'] .fp-ext-row {
+      flex-wrap: wrap;
+    }
+    .b640 [data-b640-node='f03b'] .fp-ext-row > .btn.fp-ext {
+      min-block-size: var(--career-target-min);
+      border: 0;
+      background: none;
+      padding-inline: 0 var(--career-space-3);
+      color: var(--career-accent);
+    }
+
+    .b640 .fp-m-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .fp-m-note {
+      margin: 0;
+      font-size: var(--career-text-sm);
+      color: var(--career-text-dim);
+    }
+    .b640 .fp-m-open {
+      display: inline-flex;
+      align-items: center;
+      justify-self: start;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      color: var(--career-accent);
+    }
+    .b640 .fp-m-steps {
+      display: grid;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding-inline-start: var(--career-space-4);
+      font-size: var(--career-text-sm);
+      list-style: decimal;
+    }
+    .b640 .fp-m-steps li[aria-current='step'] {
+      font-weight: 700;
+    }
+    .b640 [data-b640-node='f03b'] .mod .fp-dock {
+      position: static;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 [data-b640-node='f03b'] .mod .fp-dock > .btn {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+    }
+    .b640 .fp-m-pin {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+    }
+    div.b640 [data-b640-node='f03b'] .fp-m-pin > .btn {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+    div.b640:has(.fp-m-pin) #career-main {
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-8)
+      );
+    }
+  }
+}

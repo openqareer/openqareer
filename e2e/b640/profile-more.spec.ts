@@ -497,6 +497,9 @@ test.describe('B651: «Связи» (p11)', () => {
 test.describe('B651: «Добавить навык» (s01)', () => {
   test('навык записывается в профиль; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile');
+    // B842: на 390 навыки свёрнуты в облако.
+    if ((page.viewportSize()?.width ?? 0) < 768)
+      await node(page, 's01').locator('.pf-m-chip.is-more').click();
     const add = node(page, 's01').locator('.skill-add');
     await add.locator('summary').click();
     await add.getByLabel('Навык').fill('Terraform');

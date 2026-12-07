@@ -1,0 +1,298 @@
+/* B842: внутренние экраны «Профиля» на 390 по макетам B821: вкладки-сегменты, блоки — карточки,
+   списки — ячейки, главная кнопка — капсула над меню. От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Вкладки раздела — сегменты в рамке, как .tabs макета. */
+    div.b640:has([data-b640-section='profile']) .sec-tabs .sec-tabs-in,
+    div.b640:has([data-b640-section='footprint']) .sec-tabs .sec-tabs-in {
+      gap: 2px;
+      padding: 2px;
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    div.b640:has([data-b640-section='profile']) .sec-tabs a,
+    div.b640:has([data-b640-section='footprint']) .sec-tabs a {
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-3);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-xs);
+    }
+    div.b640:has([data-b640-section='profile']) .sec-tabs a[aria-current='page'],
+    div.b640:has([data-b640-section='footprint']) .sec-tabs a[aria-current='page'] {
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      box-shadow:
+        0 1px 3px color-mix(in oklab, var(--career-text) 16%, transparent),
+        inset 0 0 0 var(--career-border-width) var(--career-line);
+    }
+    div.b640:has([data-b640-section='profile']) .sec-tabs,
+    div.b640:has([data-b640-section='footprint']) .sec-tabs {
+      border: 0;
+    }
+
+    /* Блоки экрана — белые карточки без рамки. */
+    .b640 [data-b640-section='profile'] .lead,
+    .b640 [data-b640-section='profile'] .mod {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      box-shadow: none;
+    }
+    .b640 [data-b640-section='profile'] .lead-title {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    /* Главная кнопка: капсула над таб-баром без полосы под ней. */
+    div.b640:has([data-b640-section='profile']) .act-dock,
+    div.b640:has([data-b640-section='footprint']) .act-dock {
+      flex-direction: column-reverse;
+      padding: 0 var(--career-space-3) var(--career-space-2);
+      border: 0;
+      background: transparent;
+    }
+    div.b640:has([data-b640-section='profile']) .act-dock .btn.is-primary,
+    div.b640:has([data-b640-section='footprint']) .act-dock .btn.is-primary {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+    div.b640:has([data-b640-section='profile']) .act-dock .btn.is-quiet,
+    div.b640:has([data-b640-section='footprint']) .act-dock .btn.is-quiet {
+      justify-content: center;
+      inline-size: 100%;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg-elevated);
+    }
+
+    /* Форма правки: «Отменить» строкой над капсулой «Сохранить». */
+    div.b640 [data-b640-section='profile'] .actions.pf-mbar {
+      flex-direction: column-reverse;
+      gap: var(--career-space-1);
+      padding: 0 var(--career-space-3) var(--career-space-2);
+      border: 0;
+      background: transparent;
+    }
+    div.b640 [data-b640-section='profile'] .actions.pf-mbar .btn.is-primary {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+    div.b640 [data-b640-section='profile'] .actions.pf-mbar .row-act {
+      justify-content: center;
+      inline-size: 100%;
+      margin: 0;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg-elevated);
+    }
+
+    /* s02 «Статус поиска» (profile#status): карточка статуса, подпись и отметка справа. */
+    .b640 [data-b640-node='s02'] .pick label {
+      display: grid;
+      grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto;
+      align-items: center;
+      column-gap: var(--career-space-2);
+      min-block-size: 56px;
+      padding: var(--career-space-3) var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 [data-b640-node='s02'] .pick label:has(input:checked) {
+      background: var(--career-accent-soft);
+    }
+    .b640 [data-b640-node='s02'] .pick label input {
+      grid-column: 3;
+      grid-row: 1 / span 2;
+      margin: 0;
+    }
+    .b640 [data-b640-node='s02'] .pick label b {
+      grid-column: 1;
+      grid-row: 1;
+      font-size: var(--career-text-md);
+    }
+    .b640 [data-b640-node='s02'] .pick label .tag {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: start;
+    }
+    .b640 [data-b640-node='s02'] .pick label small {
+      grid-column: 1 / 3;
+      grid-row: 2;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-soft);
+    }
+
+    /* p07, p07c (profile#mesto): форма в одной карточке с акцентной рамкой. */
+    .b640 :is([data-b640-node='p07'], [data-b640-node='p07c']) .lead {
+      border: var(--career-border-width) solid var(--career-accent);
+    }
+
+    /* p10 «История» (profile-history): правка столбиком, «Отменить» под ней. */
+    .b640 [data-b640-node='p10'] .hx-d {
+      margin-block: var(--career-space-2) 0;
+      font-size: var(--career-text-sm);
+      color: var(--career-text-soft);
+    }
+    .b640 [data-b640-node='p10'] .hx-rows {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 [data-b640-node='p10'] .hx-row {
+      padding-block: var(--career-space-3);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 [data-b640-node='p10'] .hx-what {
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 [data-b640-node='p10'] .hx-chev {
+      display: none;
+    }
+    .b640 [data-b640-node='p10'] .hx-diff {
+      font-size: var(--career-text-xs);
+    }
+    .b640 [data-b640-node='p10'] .btn.hx-undo {
+      min-block-size: var(--career-target-min);
+      padding-inline: 0;
+      color: var(--career-accent);
+    }
+
+    .b640 [data-b640-node='p10'] .hx-head {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 [data-b640-node='p10'] .hx-head .lead-title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .b640 [data-b640-node='p10'] .hx-count {
+      margin: 0;
+    }
+
+    /* p11 «Мои связи» (profile-links): компания — подзаголовок, человек и кнопка под ним. */
+    .b640 [data-b640-node='p11'] .ln-list > .ln-co {
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+      background: none;
+    }
+    .b640 [data-b640-node='p11'] .ln-co-t {
+      margin-block: var(--career-space-2);
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 [data-b640-node='p11'] .ln-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-3);
+    }
+    .b640 [data-b640-node='p11'] .ln-end {
+      justify-self: start;
+    }
+  }
+}
+
+/* p08 «Фото профиля» (profile#foto, #foto-kadr): окно рисуется поверх экрана. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .ph-m-empty {
+      display: grid;
+      justify-items: center;
+      gap: var(--career-space-5);
+      text-align: center;
+    }
+    .b640 .ph-m-ini {
+      display: grid;
+      place-items: center;
+      inline-size: 160px;
+      block-size: 160px;
+      border: 2px dashed var(--career-line-strong);
+      border-radius: 50%;
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+    }
+    .b640 .ph-m-empty p,
+    .b640 .ph-m-hint {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-soft);
+    }
+    .b640 .ph-m-frame {
+      position: relative;
+      justify-self: center;
+      inline-size: 280px;
+      block-size: 280px;
+      margin-inline: auto;
+      overflow: hidden;
+      border-radius: var(--career-radius-md);
+      touch-action: none;
+      cursor: move;
+    }
+    .b640 .ph-m-frame img {
+      position: absolute;
+      inset-block-start: 50%;
+      inset-inline-start: 50%;
+      max-inline-size: none;
+      user-select: none;
+    }
+    .b640 .ph-m-circle {
+      position: absolute;
+      inset: 27px;
+      border: 2px solid var(--career-bg-elevated);
+      border-radius: 50%;
+      box-shadow: 0 0 0 100vmax var(--career-backdrop);
+      pointer-events: none;
+    }
+    .b640 .ph-m-zoom {
+      display: grid;
+      gap: var(--career-space-2);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-text-soft);
+    }
+    .b640 .ph-m-zoom input {
+      inline-size: 100%;
+      min-block-size: var(--career-target-min);
+      accent-color: var(--career-accent);
+    }
+    /* «Фото профиля» (profile#foto, #foto-kadr): лист во весь экран, кнопки столбиком. */
+    div.b640 .pf-dialog:has(.ph-m-empty, .ph-m-frame) {
+      block-size: 100%;
+      max-block-size: 100%;
+    }
+    div.b640 .pf-dialog:has(.ph-m-empty, .ph-m-frame) .pf-db {
+      align-content: start;
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .pf-df {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .pf-df > .btn {
+      flex: 0 0 auto;
+      justify-content: center;
+      min-block-size: 48px;
+    }
+  }
+}

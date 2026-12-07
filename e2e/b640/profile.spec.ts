@@ -209,7 +209,7 @@ test.describe('B651: «Статус» (s02)', () => {
     await expect(screen.locator('.pick label')).toHaveCount(5);
     await expect(
       screen.locator('.pick label', { hasText: 'Ищу работу' }).locator('.tag'),
-    ).toHaveText('сейчас');
+    ).toHaveText((page.viewportSize()?.width ?? 0) < 768 ? 'Текущий' : 'сейчас');
     await expect(screen.getByRole('radio', { name: /Ищу работу/u })).toBeChecked();
     await expect(screen.getByRole('button', { name: 'Сменить статус' })).toHaveCount(0);
 
@@ -311,18 +311,16 @@ test.describe('B651: «Профиль» (s01)', () => {
   test('шапка по фото, «Уточнить · N», пустые разделы с «Добавить» (B645); гейты', async ({
     page,
   }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 своя разметка: profile-390.spec.ts');
     await openCabinet(page, '/app/profile');
     const screen = node(page, 's01');
     // Без фото — круг 72 с инициалами, роль одной строкой.
     await expect(screen.locator('.phead-ini')).toHaveText('МС');
-    // Круг по размеру фото макета: 72 на 1440, 56 на 390; на 1440 роль одной строкой.
-    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    // Круг по размеру фото макета: 72 на широком экране; роль одной строкой.
     const pic = await screen.locator('.phead-ini').boundingBox();
-    expect(Math.round(pic?.width ?? 0)).toBe(mobile ? 56 : 72);
-    if (!mobile) {
-      const head = await screen.locator('.phead').boundingBox();
-      expect(Math.round(head?.height ?? 0)).toBe(72);
-    }
+    expect(Math.round(pic?.width ?? 0)).toBe(72);
+    const head = await screen.locator('.phead').boundingBox();
+    expect(Math.round(head?.height ?? 0)).toBe(72);
     // B641 s01g: город своей строкой «Город: Москва · Изменить», без заголовка роль не выводится.
     await expect(screen.locator('.phead-city')).toContainText('Город: Москва');
     await expect(screen.locator('.phead-city > span')).toHaveCSS('white-space', 'nowrap');
@@ -351,6 +349,7 @@ test.describe('B651: «Профиль» (s01)', () => {
   });
 
   test('шапка, статус, опыт и разделы; переходы к статусу и правке; гейты', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 своя разметка: profile-390.spec.ts');
     await openCabinet(page, '/app/profile');
     const screen = node(page, 's01');
     await expect(screen.locator('.phead-name')).toHaveText('Мария Соколова');
@@ -375,7 +374,7 @@ test.describe('B651: «Профиль» (s01)', () => {
 
   test('B720: последняя ссылка правой колонки не под закреплённой панелью', async ({ page }) => {
     await openCabinet(page, '/app/profile', { aside: true });
-    await expect(node(page, 's01').locator('.phead')).toBeVisible({ timeout: 15_000 });
+    await expect(node(page, 's01').locator('.phead, .pf-m-id')).toBeVisible({ timeout: 15_000 });
     await page.setViewportSize({ width: page.viewportSize()?.width ?? 390, height: 569 });
     await expectLastActionReachable(page);
   });
@@ -383,16 +382,13 @@ test.describe('B651: «Профиль» (s01)', () => {
   test('правая колонка: условия, связи, чего мы не знаем, резюме под роль (B645); гейты', async ({
     page,
   }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 правой колонки нет: profile-390.spec.ts',
+    );
     await openCabinet(page, '/app/profile', { aside: true });
     const screen = node(page, 's01');
-    const desk = (page.viewportSize()?.width ?? 0) >= 768;
-    const terms = desk ? screen.locator('.mod.terms') : screen.locator('details.terms-row');
-    if (!desk) {
-      await expect(terms.locator('.terms-sum')).toHaveText(
-        'Руководитель разработки · от 500 000 ₽ на руки · Москва',
-      );
-      await terms.locator('summary').click();
-    }
+    const terms = screen.locator('.mod.terms');
     await expect(terms.locator('dd')).toHaveText([
       'Руководитель разработки',
       'от 500 000 ₽ на руки',
@@ -405,14 +401,6 @@ test.describe('B651: «Профиль» (s01)', () => {
       'href',
       '/app/career/roles',
     );
-    if (!desk) {
-      // B811: ссылки раскрытых «Условий» не слипаются в одну строку.
-      const choose = await terms
-        .getByRole('link', { name: 'Выбрать или добавить роль' })
-        .boundingBox();
-      const change = await terms.getByRole('link', { name: 'Изменить' }).boundingBox();
-      expect(change?.y).toBeGreaterThanOrEqual((choose?.y ?? 0) + (choose?.height ?? 0));
-    }
     await expect(screen.locator('#ln-t')).toHaveText('Связи · 512');
     await expect(screen.locator('#unk-title')).toHaveText('Чего мы не знаем');
     await expect(screen.getByRole('link', { name: 'Ответить на 3 вопроса' })).toBeVisible();
@@ -436,7 +424,7 @@ test.describe('B651: «Профиль» (s01)', () => {
     await expect(screen.getByRole('alert')).toContainText('Профиль не загрузился');
     calls.resume.down = false;
     await screen.getByRole('button', { name: 'Повторить' }).click();
-    await expect(screen.locator('.phead-name')).toBeVisible();
+    await expect(screen.locator('.phead-name, .pf-m-name')).toBeVisible();
   });
 });
 

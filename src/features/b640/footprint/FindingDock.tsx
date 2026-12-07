@@ -16,6 +16,8 @@ interface DockProps {
   readonly data: FootprintData;
   readonly item: FootprintRiskItem;
   readonly reload: () => void;
+  /** Главная кнопка экрана уже есть (390: «Скопировать письмо») — здесь обычные. */
+  readonly secondary?: boolean;
 }
 
 function failureText(reason: unknown, fallback: string): string {
@@ -42,7 +44,15 @@ function useRemovalAction(reload: () => void) {
 }
 
 /** «Проверено DD.MM · Проверить снова»: новая проверка всего следа, ход виден в «Цифровом следе». */
-function RerunDock({ data, note }: { readonly data: FootprintData; readonly note: string | null }) {
+function RerunDock({
+  data,
+  note,
+  secondary,
+}: {
+  readonly data: FootprintData;
+  readonly note: string | null;
+  readonly secondary?: boolean;
+}) {
   const { navigate } = useShell();
   const repeat = useStartSearch(data, () => navigate(buildNodePath('p02')));
   const checked = shortDate(data.summary.checkedAt);
@@ -58,7 +68,7 @@ function RerunDock({ data, note }: { readonly data: FootprintData; readonly note
           </span>
         ) : null}
         <Button
-          variant="primary"
+          variant={secondary ? undefined : 'primary'}
           icon="refresh"
           busy={repeat.busy}
           onClick={() => void repeat.start(repeatIds(data))}
@@ -147,13 +157,15 @@ function RefusedDock({
 }
 
 /** B382: нижняя панель f03b — «Письмо отправлено», затем проверка этой находки. */
-export function FindingDock({ data, item, reload }: DockProps) {
+export function FindingDock({ data, item, reload, secondary }: DockProps) {
+  const variant = secondary ? undefined : 'primary';
   const action = useRemovalAction(reload);
   const step = removalDock(item);
   const note = removalNote(item.removal);
   const [refusing, setRefusing] = useState(false);
   const findingId = item.findingId;
-  if (step === 'rerun' || !findingId) return <RerunDock data={data} note={note} />;
+  if (step === 'rerun' || !findingId)
+    return <RerunDock data={data} note={note} secondary={secondary} />;
   if (step === 'refused') return <RefusedDock item={item} findingId={findingId} reload={reload} />;
   return (
     <>
@@ -161,7 +173,7 @@ export function FindingDock({ data, item, reload }: DockProps) {
       {step === 'request' ? (
         <div className="fp-dock">
           <Button
-            variant="primary"
+            variant={variant}
             icon="send"
             busy={action.busy}
             onClick={() =>
@@ -175,7 +187,7 @@ export function FindingDock({ data, item, reload }: DockProps) {
         <div className="fp-dock fp-dock-ico">
           {note ? <span className="fp-dock-d">{note}</span> : null}
           <Button
-            variant="primary"
+            variant={variant}
             icon="refresh"
             busy={action.busy}
             onClick={() =>

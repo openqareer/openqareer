@@ -164,16 +164,25 @@ test.describe('B666: «Фото» (p08)', () => {
     const calls = await openCabinet(page, '/app/profile/photo');
     const photo = dialog(page);
     // Под окном — сам профиль, как в макете p08.
-    await expect(node(page, 'p08').locator('.phead')).toBeVisible();
-    await expect(photo.getByText('Фото пока нет')).toBeVisible();
+    await expect(node(page, 'p08').locator('.phead, .pf-m-id')).toBeVisible();
+    // B842: на 390 вместо строки — пустой круг и «Загрузить фото» (profile#foto).
+    const empty =
+      (page.viewportSize()?.width ?? 0) < 768
+        ? photo.getByRole('button', { name: 'Загрузить фото' })
+        : photo.getByText('Фото пока нет');
+    await expect(empty).toBeVisible();
     await expect(photo.getByRole('button', { name: 'Убрать фото' })).toHaveCount(0);
-    await expect(photo.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    const save = photo.getByRole('button', { name: 'Сохранить' });
+    // B842: на 390 без фото и правок кнопки «Сохранить» нет — только крестик.
+    if (mobile) await expect(save).toHaveCount(0);
+    else await expect(save).toBeDisabled();
     await expectGates(page);
 
     await photo.locator('input[type="file"]').setInputFiles(photoFile);
-    await expect(photo.locator('img.ph-big')).toBeVisible();
+    await expect(photo.locator('img.ph-big, .ph-m-frame img')).toBeVisible();
     expect(calls.uploads).toHaveLength(0);
-    await photo.getByRole('button', { name: 'Сохранить' }).click();
+    await save.click();
     await expect(page.getByText('Фото обновлено')).toBeVisible();
     await expect(photo).toHaveCount(0);
     await expect(page).toHaveURL(/\/app\/profile$/u);
@@ -182,7 +191,7 @@ test.describe('B666: «Фото» (p08)', () => {
     const sent = Buffer.from(String(calls.uploads[0].contentBase64), 'base64');
     expect(Object.keys(calls.uploads[0])).toEqual(['contentBase64']);
     expect(sent.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
-    await expect(node(page, 's01').locator('img.phead-photo')).toBeVisible();
+    await expect(node(page, 's01').locator('img.phead-photo, img.pf-m-av')).toBeVisible();
   });
 
   test('«Отмена» и Esc ничего не отправляют и возвращают в профиль', async ({ page }) => {
@@ -221,7 +230,9 @@ test.describe('B666: «Фото» (p08)', () => {
       ),
     });
     await expect(photo.getByRole('alert')).toContainText('Файл не открылся как фото.');
-    await expect(photo.getByRole('button', { name: 'Сохранить' })).toBeDisabled();
+    const save = photo.getByRole('button', { name: 'Сохранить' });
+    if ((page.viewportSize()?.width ?? 0) < 768) await expect(save).toHaveCount(0);
+    else await expect(save).toBeDisabled();
     expect(calls.uploads).toHaveLength(0);
   });
 
@@ -241,7 +252,12 @@ test.describe('B666: «Фото» (p08)', () => {
     const photo = dialog(page);
     await expect(photo.locator('img.ph-big')).toBeVisible();
     await photo.getByRole('button', { name: 'Убрать фото' }).click();
-    await expect(photo.getByText('Фото пока нет')).toBeVisible();
+    // B842: на 390 вместо строки — пустой круг и «Загрузить фото».
+    const empty =
+      (page.viewportSize()?.width ?? 0) < 768
+        ? photo.getByRole('button', { name: 'Загрузить фото' })
+        : photo.getByText('Фото пока нет');
+    await expect(empty).toBeVisible();
     expect(calls.photoRemoved).toBe(0);
     await photo.getByRole('button', { name: 'Сохранить' }).click();
     await expect(page.getByText('Фото убрано')).toBeVisible();
@@ -305,6 +321,10 @@ test.describe('B666: «Фото» (p08)', () => {
 
 test.describe('B666: «Фото в резюме» в «Резюме под роль» (s01)', () => {
   test('переключатель сохраняется сразу и показывает сохранённое', async ({ page }) => {
+    test.skip(
+      (page.viewportSize()?.width ?? 0) < 768,
+      'на 390 переключатель — в окне «Фото» (макет G8)',
+    );
     const calls = await openCabinet(page, '/app/profile', { inResume: false });
     const resume = page.locator('section[aria-labelledby="cv-title"]');
     const toggle = resume.getByRole('switch', { name: 'Фото в резюме' });
@@ -319,7 +339,9 @@ test.describe('B666: «Фото в резюме» в «Резюме под ро�
     page,
   }) => {
     const calls = await openCabinet(page, '/app/profile');
-    const resume = page.locator('section[aria-labelledby="cv-title"]');
+    const resume = page.locator(
+      'section[aria-labelledby="cv-title"], section[aria-label="Готовые резюме"]',
+    );
     const download = page.waitForEvent('download');
     await resume.getByRole('button', { name: /^Скачать резюме/u }).click();
     expect((await download).suggestedFilename()).toMatch(/\.pdf$/u);
@@ -341,11 +363,11 @@ test.describe('B666: «Фото в резюме» в «Резюме под ро�
 test.describe('B673: доход и ожидания на «Профиле» (s01)', () => {
   test('строки видны только кандидату, правка в окне, ошибка у поля; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile');
-    const job = node(page, 's01').locator('#sec-exp .job').first();
+    const job = node(page, 's01').locator('#sec-exp .job, .pf-m-tl').first();
     await expect(job.getByText('видно только вам')).toBeVisible();
     await expect(job.getByText('Доход сейчас')).toBeVisible();
     await expect(
-      node(page, 's01').locator('#sec-exp .job').nth(1).getByText('Доход сейчас'),
+      node(page, 's01').locator('#sec-exp .job, .pf-m-tl').nth(1).getByText('Доход сейчас'),
     ).toHaveCount(0);
 
     await job.getByRole('button', { name: 'Изменить' }).click();
@@ -368,10 +390,12 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
 
   test('сохранённый доход показан при открытии', async ({ page }) => {
     await openCabinet(page, '/app/profile', { income: { current: 440000, expected: null } });
-    const job = node(page, 's01').locator('#sec-exp .job').first();
+    const job = node(page, 's01').locator('#sec-exp .job, .pf-m-tl').first();
     await expect(job.getByText('440 000 ₽ на руки')).toBeVisible();
     // Не указана команда; строки «Ожидания» в карточке нет.
-    await expect(job.getByText('Не указано')).toHaveCount(1);
+    if ((page.viewportSize()?.width ?? 0) < 768)
+      await expect(job.getByText('Не указан размер команды')).toBeVisible();
+    else await expect(job.getByText('Не указано')).toHaveCount(1);
   });
 });
 

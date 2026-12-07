@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
-import { Icon, useToast } from '../kit';
+import { Icon, useToast, type IconName } from '../kit';
 import { roleResumeFromProfile } from './roleResume';
 import { ROLE_RESUME_FAILED, roleResumePdf } from './roleResumeApi';
 
@@ -32,7 +32,14 @@ function saveFile(blob: Blob, name: string): void {
  * загрузка скачивает его. Вкладка открывается сразу по нажатию: после ожидания браузер
  * её бы не открыл. Не открылась — файл скачивается.
  */
-export function RoleResumeActions({ title }: { readonly title: string }) {
+export function RoleResumeActions({
+  title,
+  openIcon = 'arrow',
+}: {
+  readonly title: string;
+  /** На 390 в макете G8 «открыть» — глаз. */
+  readonly openIcon?: IconName;
+}) {
   const toast = useToast();
   const [busy, setBusy] = useState<Action | null>(null);
 
@@ -61,7 +68,7 @@ export function RoleResumeActions({ title }: { readonly title: string }) {
         disabled={busy !== null}
         onClick={() => void run('open')}
       >
-        <Icon name="arrow" />
+        <Icon name={openIcon} />
       </button>
       <button
         className="icon-btn"

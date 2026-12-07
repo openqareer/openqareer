@@ -35,23 +35,28 @@ export function planGroups(plan: readonly PlanItem[]): readonly PlanGroup[] {
     if (!item.available) continue;
     const key = `${item.kind}\0${item.preview}`;
     const prev = groups.get(key);
-    groups.set(key, prev
-      ? { ...prev, ids: [...prev.ids, item.id] }
-      : {
-          key,
-          kind: item.kind,
-          label: item.preview,
-          ids: [item.id],
-          ...(item.profileLink ? { profileLink: item.profileLink } : {}),
-        });
+    groups.set(
+      key,
+      prev
+        ? { ...prev, ids: [...prev.ids, item.id] }
+        : {
+            key,
+            kind: item.kind,
+            label: item.preview,
+            ids: [item.id],
+            ...(item.profileLink ? { profileLink: item.profileLink } : {}),
+          },
+    );
   }
   return [...groups.values()];
 }
 
 export function defaultSelection(plan: readonly PlanItem[]): ReadonlySet<string> {
-  return new Set(planGroups(plan)
-    .filter((group) => plan.some((item) => group.ids.includes(item.id) && item.selectedByDefault))
-    .map((group) => group.key));
+  return new Set(
+    planGroups(plan)
+      .filter((group) => plan.some((item) => group.ids.includes(item.id) && item.selectedByDefault))
+      .map((group) => group.key),
+  );
 }
 
 export function selectedIds(
@@ -68,7 +73,13 @@ const KIND_WORD: Readonly<Record<PlanItem['kind'], [string, string, string]>> = 
   profile_url: ['ссылка', 'ссылки', 'ссылок'],
   work_context: ['место работы', 'места работы', 'мест работы'],
 };
-const KIND_ORDER: readonly PlanItem['kind'][] = ['name', 'email', 'username', 'profile_url', 'work_context'];
+const KIND_ORDER: readonly PlanItem['kind'][] = [
+  'name',
+  'email',
+  'username',
+  'profile_url',
+  'work_context',
+];
 
 /** Город идёт в плане тем же видом, что места работы; формулировка — из плана поиска (B668). */
 const CITY_WORDING = /^Искать имя и город «/u;
@@ -79,7 +90,9 @@ const isCity = (group: PlanGroup): boolean =>
 export function searchByLine(groups: readonly PlanGroup[], selected: ReadonlySet<string>): string {
   const parts: string[] = [];
   for (const kind of KIND_ORDER) {
-    const count = groups.filter((group) => group.kind === kind && !isCity(group) && selected.has(group.key)).length;
+    const count = groups.filter(
+      (group) => group.kind === kind && !isCity(group) && selected.has(group.key),
+    ).length;
     if (count === 0) continue;
     const forms = KIND_WORD[kind];
     parts.push(count === 1 ? forms[0] : pluralRu(count, forms));
@@ -89,7 +102,10 @@ export function searchByLine(groups: readonly PlanGroup[], selected: ReadonlySet
 }
 
 /** Доля законченных проверок для полосы ожидания. */
-export function auditProgress(audit: CandidateFootprintAudit | null): { done: number; total: number } {
+export function auditProgress(audit: CandidateFootprintAudit | null): {
+  done: number;
+  total: number;
+} {
   const statuses = audit?.adapterStatuses.filter((status) => status.state !== 'not_run') ?? [];
   return {
     done: statuses.filter((status) => status.state !== 'pending').length,
@@ -109,7 +125,8 @@ export function uncheckedLine(count: number): string {
   const mod10 = count % 10;
   const mod100 = count % 100;
   if (mod10 === 1 && mod100 !== 11) return `${count} категория не проверена`;
-  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)) return `${count} категории не проверены`;
+  if (mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14))
+    return `${count} категории не проверены`;
   return `${count} категорий не проверены`;
 }
 
@@ -191,9 +208,7 @@ const REVIEW_ACTIONS: ReadonlySet<string> = new Set(['check_now', 'confirm_owner
  * B645 f03: главная кнопка — первая находка, которую стоит убрать (как «Убрать телефон» в
  * макете); убирать нечего — первая страница, которую нужно проверить.
  */
-export function firstToRemove(
-  risks: readonly FootprintRiskItem[],
-): FootprintRiskItem | undefined {
+export function firstToRemove(risks: readonly FootprintRiskItem[]): FootprintRiskItem | undefined {
   const paths = risks.filter(opensRemovalPath);
   return paths.find((item) => !REVIEW_ACTIONS.has(item.action?.kind ?? '')) ?? paths[0];
 }
@@ -210,18 +225,25 @@ export function confirmsOwner(item: FootprintRiskItem): boolean {
 export function letterText(item: FootprintRiskItem): string {
   const where = item.url ? ` на странице ${item.url}` : '';
   if (item.mismatch) {
-    return `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} указано: ` +
+    return (
+      `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} указано: ` +
       `${item.mismatch.field} — «${item.mismatch.foundValue}». Это неточно: верно — ` +
-      `«${item.mismatch.profileValue}». Прошу исправить и ответить на это письмо.`;
+      `«${item.mismatch.profileValue}». Прошу исправить и ответить на это письмо.`
+    );
   }
   const what = titleIsSite(item) ? '' : `: ${item.title.toLowerCase()}`;
-  return `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} опубликованы мои данные${what}. ` +
-    'Прошу удалить их и ответить на это письмо.';
+  return (
+    `Здравствуйте. ${capitalize(where.trim() || 'на вашем сайте')} опубликованы мои данные${what}. ` +
+    'Прошу удалить их и ответить на это письмо.'
+  );
 }
 
 /** Заголовок находки — просто адрес сайта: он ничего не говорит о данных. */
 function titleIsSite(item: FootprintRiskItem): boolean {
-  const title = item.title.trim().toLowerCase().replace(/^www\./u, '');
+  const title = item.title
+    .trim()
+    .toLowerCase()
+    .replace(/^www\./u, '');
   if (!item.url) return false;
   try {
     return new URL(item.url).hostname.toLowerCase().replace(/^www\./u, '') === title;
@@ -253,4 +275,19 @@ export function pageAttrs(node: B640Node, state?: string): Record<string, string
     'data-b640-section': node.section,
     ...(state ? { 'data-b640-state': state } : {}),
   };
+}
+
+/** G8b на 390: три числа обзора — убрать, решить самому и то, что в пользу кандидата. */
+export function overviewCounts(
+  items: readonly FootprintRiskItem[],
+): readonly { readonly value: number; readonly label: string; readonly tone: string }[] {
+  const open = items.filter((item) => !item.resolved);
+  const wait = open.filter((item) => item.action && REVIEW_ACTIONS.has(item.action.kind));
+  const remove = open.filter((item) => opensRemovalPath(item) && !wait.includes(item));
+  const good = items.filter((item) => item.level === 'useful');
+  return [
+    { value: remove.length, label: 'стоит убрать', tone: 'is-risk' },
+    { value: wait.length, label: 'ждёт вашего решения', tone: 'is-wait' },
+    { value: good.length, label: 'в пользу вас', tone: 'is-good' },
+  ];
 }

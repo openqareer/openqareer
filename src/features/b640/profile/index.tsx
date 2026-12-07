@@ -17,6 +17,7 @@ import { ReviewScreen } from './ReviewScreen';
 import { SourcesScreen } from './SourcesScreen';
 import { StatusChoiceScreen } from './StatusChoiceScreen';
 import { useB640Title } from '../kit/useB640Title';
+import './profile-screens-390.css';
 
 /** B792: данные «Профиля» — рядом с вопросом о сессии. */
 export function preload(code: string): void {

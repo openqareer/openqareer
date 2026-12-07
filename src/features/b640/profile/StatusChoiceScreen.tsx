@@ -7,7 +7,7 @@ import type {
 import { TARGET_PROFESSION_MAX_LENGTH } from '../../../../shared/candidateStatus';
 import { pluralRu } from '../../../../shared/pluralRu';
 import { CoachApiError } from '../../coach/apiClient';
-import { ActionDock, Button, Icon, InfoTip, Link } from '../kit';
+import { ActionDock, Button, Icon, InfoTip, Link, useIsMobile } from '../kit';
 import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -74,6 +74,7 @@ interface PickProps {
 }
 
 function StatusPick({ state, choice, onPick }: PickProps) {
+  const mobile = useIsMobile();
   return (
     <fieldset className="pick">
       <legend>
@@ -90,7 +91,10 @@ function StatusPick({ state, choice, onPick }: PickProps) {
             onChange={() => onPick({ ...choice, status: option.id })}
           />
           <b>{option.label}</b>
-          {option.id === state.current.status ? <span className="tag">сейчас</span> : null}
+          {option.id === state.current.status ? (
+            <span className="tag">{mobile ? 'Текущий' : 'сейчас'}</span>
+          ) : null}
+          {mobile && option.caption ? <small>{option.caption}</small> : null}
         </label>
       ))}
     </fieldset>

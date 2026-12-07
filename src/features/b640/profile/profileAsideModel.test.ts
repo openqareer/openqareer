@@ -5,7 +5,6 @@ import {
   moreVersionsLabel,
   searchRole,
   termsRows,
-  termsSummary,
   versionDate,
   versionTag,
 } from './profileAsideModel';
@@ -35,7 +34,6 @@ describe('s01 правая колонка', () => {
       { label: 'Где', value: 'Москва' },
       { label: 'Формат', value: 'удалённо или гибрид' },
     ]);
-    expect(termsSummary(rows)).toBe('Руководитель разработки, CTO · от 500 000 ₽ на руки · Москва');
   });
 
   it('условия без значения не показываются', () => {
@@ -44,7 +42,6 @@ describe('s01 правая колонка', () => {
       conditions(null, [], { office: false, hybrid: false, remote: false }),
     );
     expect(rows).toEqual([]);
-    expect(termsSummary(rows)).toBe('');
   });
 
   it('метка резюме по статусу и дата', () => {

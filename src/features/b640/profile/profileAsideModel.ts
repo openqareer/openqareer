@@ -81,14 +81,6 @@ export function experienceRoles(
     .slice(0, OTHER_ROLES_MAX);
 }
 
-/** Свёрнутая строка условий на телефоне: роль, деньги и место. */
-export function termsSummary(rows: readonly TermsRow[]): string {
-  return rows
-    .filter((row) => row.label !== 'Формат')
-    .map((row) => row.value)
-    .join(' · ');
-}
-
 export interface VersionTag {
   readonly tone: 'part' | 'ok';
   readonly text: string;

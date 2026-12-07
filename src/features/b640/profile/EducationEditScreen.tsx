@@ -151,7 +151,7 @@ function Editor({ entry }: { readonly entry: Education }) {
       </div>
       <StudyPeriod form={form} error={errors.period} onChange={change} />
       {error ? <StatusLine state="err" text={error} /> : null}
-      <FormActions busy={busy} />
+      <FormActions mobileLabel="Сохранить образование" busy={busy} />
     </form>
   );
 }

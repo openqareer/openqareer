@@ -112,7 +112,7 @@ export function ExperienceNewScreen({ node }: { readonly node: B640Node }) {
             <ResultsField form={form} onChange={change} />
             <SkillsField form={form} onChange={change} />
             {error ? <StatusLine state="err" text={error} /> : null}
-            <FormActions busy={busy} />
+            <FormActions mobileLabel="Сохранить место работы" busy={busy} />
           </form>
         </section>
       </div>

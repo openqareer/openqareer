@@ -1,9 +1,10 @@
 import type { FootprintRiskItem } from '../../../../shared/footprintRisk';
 import { FOOTPRINT_CATEGORY_TITLES } from '../../../../shared/footprintRisk';
-import { Icon, Link, StatusLine, useToast } from '../kit';
+import { Icon, Link, StatusLine, useIsMobile, useToast } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { FindingDock, RemovalDoneLine } from './FindingDock';
+import { MobileFinding } from './MobileFinding';
 import { removalDock } from './removalModel';
 import { reviewTarget, useReview } from './FindingRow';
 import { FootprintLoad, StartPage, hasSummary } from './FootprintScreen';
@@ -91,11 +92,9 @@ function QuietRow({
   );
 }
 
-function Letter({ item }: { readonly item: FootprintRiskItem }) {
+function useCopyLetter(text: string): () => Promise<void> {
   const toast = useToast();
-  const text = letterText(item);
-
-  async function copy() {
+  return async () => {
     try {
       await navigator.clipboard.writeText(text);
       toast.show({ text: 'Письмо скопировано' });
@@ -103,7 +102,12 @@ function Letter({ item }: { readonly item: FootprintRiskItem }) {
       reportFailure('письмо не скопировалось', reason);
       toast.show({ text: 'Не удалось скопировать. Выделите текст вручную.' });
     }
-  }
+  };
+}
+
+function Letter({ item }: { readonly item: FootprintRiskItem }) {
+  const text = letterText(item);
+  const copy = useCopyLetter(text);
 
   return (
     <div className="fp-letter-w">
@@ -223,8 +227,29 @@ function Refused({ data, item, reload }: ViewProps) {
   );
 }
 
+function MobileView({ data, item, reload, onDone }: ViewProps & { readonly onDone: () => void }) {
+  const copy = useCopyLetter(letterText(item));
+  const risks = openRisks(data.summary);
+  const index = risks.findIndex((entry) => entry.id === item.id);
+  return (
+    <MobileFinding
+      item={item}
+      position={index >= 0 ? `Находка ${index + 1} из ${risks.length}` : ''}
+      facts={<Facts item={item} />}
+      quiet={<QuietRow item={item} onDone={onDone} />}
+      letter={letterText(item)}
+      external={<ExternalRow item={item} />}
+      dock={<FindingDock data={data} item={item} reload={reload} secondary />}
+      next={index >= 0 ? risks[index + 1] : undefined}
+      nextPosition={`${index + 2} из ${risks.length}`}
+      onCopy={() => void copy()}
+    />
+  );
+}
+
 function Finding({ data, item, reload }: ViewProps) {
   const { navigate } = useShell();
+  const mobile = useIsMobile();
   useScreenChrome({ crumb: item.title });
   if (removalDock(item) === 'refused') return <Refused data={data} item={item} reload={reload} />;
   const risks = openRisks(data.summary);
@@ -234,6 +259,9 @@ function Finding({ data, item, reload }: ViewProps) {
     reload();
     navigate(buildNodePath('f03'));
   };
+  if (mobile && !confirmsOwner(item)) {
+    return <MobileView data={data} item={item} reload={reload} onDone={toSummary} />;
+  }
   return (
     <section className="lead" aria-labelledby="pf-t">
       <h2 className="lead-title is-long" id="pf-t">
