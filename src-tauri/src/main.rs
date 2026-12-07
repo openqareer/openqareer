@@ -31,6 +31,7 @@ mod linkedin_easy_apply;
 mod linkedin_form_capture;
 mod linkedin_read_guard;
 mod native_answer;
+mod native_timeout;
 mod network_probe;
 mod recording;
 mod recording_clock;
@@ -416,6 +417,8 @@ pub struct NativeHttpRequest {
     pub method: String,
     pub headers: Option<std::collections::HashMap<String, String>>,
     pub body: Option<String>,
+    #[serde(default)]
+    pub timeout_ms: Option<u64>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -434,7 +437,7 @@ async fn desktop_native_fetch(
     request: NativeHttpRequest,
     state: State<'_, AppState>,
 ) -> Result<NativeHttpResponse, String> {
-    let mut builder = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20));
+    let mut builder = reqwest::Client::builder().timeout(native_timeout::of(request.timeout_ms));
 
     // Routing through a proxy port nothing listens on turns every LinkedIn call
     // into a connect error, so ask the tunnel whether it is really up (B149).

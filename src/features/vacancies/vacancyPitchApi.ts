@@ -73,6 +73,8 @@ export async function requestVacancyPitch(
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload ?? {}),
+        // B847: первое письмо пишется 20–25 с, обычный нативный срок обрывал его.
+        nativeTimeoutMs: PITCH_DEADLINE_MS,
       }),
     (response) => readData<VacancyPitchResult>(response),
   );

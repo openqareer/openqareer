@@ -182,9 +182,8 @@ function hintOf(code: string | undefined) {
   return section ? <SectionHint section={section} /> : null;
 }
 
-/** Заголовок шапки: панель консультанта, заголовок экрана, витрина или заголовок узла. */
-function titleOf(consultant: boolean, own: string | undefined, isKit: boolean, node?: string) {
-  if (consultant) return 'ИИ-консультант';
+/** Заголовок шапки: заголовок экрана, витрина или заголовок узла. Панель его не меняет. */
+function titleOf(own: string | undefined, isKit: boolean, node?: string) {
   return own ?? (isKit ? 'Общие компоненты' : (node ?? 'Кабинет'));
 }
 
@@ -219,8 +218,7 @@ export function ShellFrame() {
   const tabs = useSecTabs(match, path);
   const { back, mode } = mobileBarOf(match, trail);
   const scrolled = useScrolled();
-  const own = titleOf(panel?.kind === 'consultant', chrome.title, isKit, node?.title);
-  const title = useDealTitle(panel ? undefined : node?.code, own);
+  const title = useDealTitle(node?.code, titleOf(chrome.title, isKit, node?.title));
   const bellCount = chrome.bellCount ?? counted.count;
   const active = navOfTrail(journey?.trail) ?? node?.nav ?? null;
   const contextHead = chrome.hasContextHead || CONTEXT_NODES.has(node?.code ?? '');

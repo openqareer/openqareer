@@ -136,7 +136,12 @@ function nativeBody({ body, body_base64 }: DesktopNativeHttpResponse): BodyInit 
     : Uint8Array.from(atob(body_base64), (char) => char.charCodeAt(0));
 }
 
-export async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+export type ApiRequestInit = RequestInit & {
+  /** Только .app: срок нативного запроса, когда обычных 20 с мало (B847). */
+  readonly nativeTimeoutMs?: number;
+};
+
+export async function apiFetch(input: string, init: ApiRequestInit = {}): Promise<Response> {
   const method = (init.method ?? 'GET').toUpperCase();
   if (method === 'GET' || method === 'HEAD') return apiFetchOnce(input, init);
   // Before and after: a read started while the write was running holds the old profile.
@@ -148,7 +153,7 @@ export async function apiFetch(input: string, init: RequestInit = {}): Promise<R
   }
 }
 
-async function apiFetchOnce(input: string, init: RequestInit): Promise<Response> {
+async function apiFetchOnce(input: string, init: ApiRequestInit): Promise<Response> {
   const baseUrl = getApiBaseUrl();
   const fullUrl = input.startsWith('http') ? input : `${baseUrl}${input}`;
   const token = getStoredSessionToken();
@@ -171,7 +176,8 @@ async function apiFetchOnce(input: string, init: RequestInit): Promise<Response>
   if (isTauriEnvironment() && typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window) {
     try {
       const body = typeof init.body === 'string' ? init.body : undefined;
-      const nativeRequest = desktopNativeFetch({ url: fullUrl, method, headers, body });
+      const timeout = init.nativeTimeoutMs ? { timeout_ms: init.nativeTimeoutMs } : {};
+      const nativeRequest = desktopNativeFetch({ url: fullUrl, method, headers, body, ...timeout });
       const nativeRes = await raceWithAbort(nativeRequest, signal);
 
       if (nativeRes) {

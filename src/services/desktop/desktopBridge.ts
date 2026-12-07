@@ -158,6 +158,8 @@ export interface DesktopNativeHttpRequest {
   method: string;
   headers?: Record<string, string>;
   body?: string;
+  /** Срок запроса, если нужен длиннее обычных 20 с. */
+  timeout_ms?: number;
 }
 
 export interface DesktopNativeHttpResponse {

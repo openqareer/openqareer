@@ -198,3 +198,33 @@
     }
   }
 }
+
+/* B847: узкая колонка (.app 1176, открытая панель консультанта) — контрол уходит под подпись,
+   как в account.html при окне ≤1240 (main ≤1167 px). Переключатель остаётся в строке. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    @container main (max-width: 1167px) {
+      .b640 .acc-main .set-row:has(> .set-r):not(:has(> .set-r > .sw-cell:only-child)) {
+        flex-wrap: wrap;
+      }
+      .b640 .acc-main .set-row:not(:has(> .set-r > .sw-cell:only-child)) > .set-r {
+        flex: 1 0 100%;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        min-inline-size: 0;
+        white-space: normal;
+      }
+      /* Меню «⋯» подключений привязано к правому краю: кнопка остаётся справа. */
+      .b640 .acc-main .set-row:not(:has(> .set-r > .sw-cell:only-child)) > .set-r.cn-end {
+        justify-content: flex-end;
+      }
+      .b640 .acc-main .set-row .seg-ctl.sec-seg {
+        max-inline-size: 100%;
+      }
+      .b640 .acc-main .set-row .seg-ctl.sec-seg span {
+        white-space: normal;
+        text-align: center;
+      }
+    }
+  }
+}

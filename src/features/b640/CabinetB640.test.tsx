@@ -99,6 +99,12 @@ describe('CabinetB640 (корень нового кабинета, B649)', () =>
     expect(plain).toMatch(/class="mob-coach"[^>]*aria-expanded="false"/u);
   });
 
+  it('при открытой панели консультанта шапка называет раздел под ней (B847)', () => {
+    const html = render('/app/consultant/history');
+    expect(html).toMatch(/<h1[^>]*>Сегодня<\/h1>/u);
+    expect(html).not.toMatch(/<h1[^>]*>ИИ-консультант<\/h1>/u);
+  });
+
   it('над «Все уведомления» вкладки аккаунта, текущая — «Уведомления» (B700)', () => {
     const html = render('/app/notifications');
     expect(html).toContain('data-active="settings"');
