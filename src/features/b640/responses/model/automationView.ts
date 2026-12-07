@@ -19,7 +19,7 @@ export interface AutomationView {
   readonly on: boolean;
   readonly sentToday: number;
   readonly dayLimit: number;
-  /** На тарифе нет автооткликов: лист зовёт на Pro. */
+  /** На тарифе нет автооткликов: лист зовёт на Max. */
   readonly needsPlan: boolean;
   /** Согласие на отправку без одобрения уже дано: можно выбирать режим письма. */
   readonly canSendAtOnce: boolean;

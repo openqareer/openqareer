@@ -1,5 +1,12 @@
 import { useId } from 'react';
-import { formatQuotaNumber, type TariffQuotaSummary } from './tariffQuotaApi';
+import {
+  CONSULTATION_LABEL,
+  consultationLeft,
+  formatQuotaNumber,
+  type TariffConsultation,
+  type TariffQuotaStatus,
+  type TariffQuotaSummary,
+} from './tariffQuotaApi';
 import { useTariffQuotas } from './useTariffQuotas';
 
 const DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', {
@@ -11,12 +18,40 @@ const DATE_FORMAT = new Intl.DateTimeFormat('ru-RU', {
 /** B579: остаток квот тарифа на экране «Тарифы». */
 export function TariffQuotaPanel() {
   const summary = useTariffQuotas();
-  if (!summary || summary.unlimited || !summary.period) return null;
+  if (!summary || (summary.unlimited && summary.plan !== 'max') || !summary.period) return null;
   return <TariffQuotaList summary={summary} />;
 }
 
+function ConsultationRow({ consultation }: { readonly consultation: TariffConsultation }) {
+  const left = consultationLeft(consultation);
+  return (
+    <li className={`career-quota-row${left === 0 ? ' is-exhausted' : ''}`}>
+      <span className="career-quota-label">{CONSULTATION_LABEL}</span>
+      <span className="career-quota-value">
+        {left === null || consultation.dialogsLimit === null
+          ? 'без ограничений'
+          : `${formatQuotaNumber(left)} из ${formatQuotaNumber(consultation.dialogsLimit)}`}
+      </span>
+    </li>
+  );
+}
+
+/** Автоотклики ещё не запущены: на Max вместо остатка — «скоро», как на лендинге. */
+function quotaValue(quota: TariffQuotaStatus): string {
+  if (quota.key === 'auto_applications') return 'скоро';
+  if (quota.limit === null || quota.remaining === null) return 'без лимита';
+  return `${formatQuotaNumber(quota.remaining)} из ${formatQuotaNumber(quota.limit)}`;
+}
+
 export function TariffQuotaList({ summary }: { readonly summary: TariffQuotaSummary }) {
-  const available = summary.quotas.filter((quota) => quota.limit === null || quota.limit > 0);
+  // Консультант считается диалогами: счётчик ходов не показываем, строку даёт `consultation`.
+  const available = summary.quotas.filter(
+    (quota) =>
+      quota.key !== 'coach_turns' &&
+      (quota.key !== 'auto_applications' || summary.plan === 'max') &&
+      (quota.limit === null || quota.limit > 0),
+  );
+  const consultation = summary.consultation ?? null;
   const resetsOn = summary.period ? DATE_FORMAT.format(new Date(summary.period.endsAt)) : null;
   const titleId = useId();
   return (
@@ -35,12 +70,11 @@ export function TariffQuotaList({ summary }: { readonly summary: TariffQuotaSumm
           >
             <span className="career-quota-label">{quota.label}</span>
             <span className="career-quota-value">
-              {quota.limit === null || quota.remaining === null
-                ? 'без лимита'
-                : `${formatQuotaNumber(quota.remaining)} из ${formatQuotaNumber(quota.limit)}`}
+              {quotaValue(quota)}
             </span>
           </li>
         ))}
+        {consultation ? <ConsultationRow consultation={consultation} /> : null}
         {summary.fitPercentLimit ? (
           <li className="career-quota-row">
             <span className="career-quota-label">Процент совпадения</span>

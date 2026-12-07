@@ -168,7 +168,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   });
 
   test('автоотклики: счётчик дня, настройка в листе, выключение', async ({ page }) => {
-    const mock = await open(page, '/app/responses', 'o01');
+    const mock = await open(page, '/app/responses', 'o01', { plan: 'max' });
     await page.route('**/api/v1/candidate/campaign', (route) =>
       route.fulfill({
         json: { data: { roles: { value: ['Руководитель проектного офиса'], origin: 'explicit' } } },
@@ -198,15 +198,15 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     expect(mock.calls.some((call) => call.endsWith('/automation/disable'))).toBe(true);
   });
 
-  test('тариф без автооткликов: лист зовёт на Pro', async ({ page }) => {
-    await open(page, '/app/responses', 'o01', { plan: 'free' });
+  test('тариф без автооткликов: лист зовёт на Max', async ({ page }) => {
+    await open(page, '/app/responses', 'o01', { plan: 'pro' });
     await page
       .getByRole('group', { name: 'Автоотклики' })
       .getByRole('button', { name: 'Настроить' })
       .click();
     const dialog = page.getByRole('dialog', { name: 'Настроить автоотклики' });
-    await expect(dialog.getByText('Автоотклики на Pro')).toBeVisible();
-    await expect(dialog.getByRole('link', { name: 'Перейти на Pro' })).toHaveAttribute(
+    await expect(dialog.getByText('Автоотклики на Max (скоро)')).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Перейти на Max' })).toHaveAttribute(
       'href',
       '/app/account/billing',
     );
@@ -216,7 +216,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   test('без согласий строка есть: включение открывает лист с согласием (B645)', async ({
     page,
   }) => {
-    const mock = await open(page, '/app/responses', 'o01', { automation: false });
+    const mock = await open(page, '/app/responses', 'o01', { automation: false, plan: 'max' });
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
     const bar = page.getByRole('group', { name: 'Автоотклики' });
     await expect(bar.getByRole('switch', { name: 'Автоотклики' })).not.toBeChecked();

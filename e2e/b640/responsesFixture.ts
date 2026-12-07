@@ -427,7 +427,7 @@ export interface ResponsesMockOptions {
   /** B786: сколько первых запросов новой формулировки строки падают. */
   readonly rewordFails?: number;
   /** Тариф: на Free автооткликов нет. По умолчанию Pro. */
-  readonly plan?: 'free' | 'pro';
+  readonly plan?: 'free' | 'pro' | 'max';
   /** Сводка B680: какие отклики — автоотклики. Без опции сводка не отвечает. */
   readonly autoIds?: readonly string[];
 }

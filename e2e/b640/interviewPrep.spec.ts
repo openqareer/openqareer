@@ -26,7 +26,7 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await expect(rows.filter({ hasText: 'Ожидания по зарплате' })).toContainText(
       'Ответ готов · от 500 000 ₽ на руки, вилка вакансии не указана',
     );
-    await expect(page.getByText('Пробные интервью: осталось 27 из 30')).toBeVisible();
+    await expect(page.getByText('Пробные интервью: осталось 12 из 15')).toBeVisible();
     await expect(rows.filter({ hasText: 'Запись интервью для разбора' })).toHaveCount(0);
     await expect(rows.locator('.tag.part').first()).toHaveText('нужен ответ');
     await expect(page.getByRole('link', { name: 'Пробное интервью' })).toHaveAttribute(

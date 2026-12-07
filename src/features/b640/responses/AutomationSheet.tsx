@@ -220,7 +220,7 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
         <>
           <Link className="btn is-primary" to={buildNodePath('t03')}>
             <Icon name="wallet" />
-            Перейти на Pro
+            Перейти на Max
           </Link>
           <Button variant="quiet" icon="close" onClick={onClose}>
             Отмена
@@ -229,7 +229,7 @@ function PlanSheet({ open, onClose }: Pick<AutomationSheetProps, 'open' | 'onClo
       }
     >
       <p className="au3-free">
-        <b>Автоотклики на Pro</b>
+        <b>Автоотклики на Max (скоро)</b>
       </p>
     </Dialog>
   );
