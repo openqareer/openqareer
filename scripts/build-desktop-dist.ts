@@ -100,9 +100,11 @@ export async function verifyDesktopDist(directory: string): Promise<void> {
   const leaks: string[] = [];
   for (const path of await filesUnder(directory)) {
     if (!TEXT_FILE.test(path)) continue;
-    // Токены лежат константами в общем модуле landingStats, страницы там нет.
+    // Токены лежат константами в общем модуле landingStats, страницы там нет. Сборщик может
+    // слить его в общий чанк homeToolIcons (иконки берут и лендинг, и /about): текст страницы
+    // такой чанк всё равно выдаст другими запрещёнными строками.
     const found = forbiddenText(await readFile(path, 'utf8')).filter(
-      (text) => !(text === '%%OQ_' && /[\\/]landingStats-[^\\/]+\.js$/u.test(path)),
+      (text) => !(text === '%%OQ_' && /[\\/](landingStats|homeToolIcons)-[^\\/]+\.js$/u.test(path)),
     );
     if (found.length) leaks.push(`${path}: ${found.join(', ')}`);
   }

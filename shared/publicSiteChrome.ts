@@ -79,6 +79,7 @@ export const PUBLIC_FOOTER_COLUMNS: readonly ChromeColumn[] = [
       { label: 'Тарифы', href: '/tariffs' },
       { label: 'Вопросы и ответы', href: '/faq' },
       { label: 'Поддержка', href: '/support' },
+      { label: 'О проекте', href: '/about' },
       { label: 'Telegram-бот', href: 'https://t.me/openqareer_bot', external: true },
       { label: 'Приложение для Mac', href: '/downloads/openqareer-macos.dmg' },
       { label: 'Приложение для Windows', href: '/downloads/openqareer-windows.exe' },

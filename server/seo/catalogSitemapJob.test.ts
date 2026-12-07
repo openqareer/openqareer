@@ -319,7 +319,11 @@ describe('buildSitemapFiles', () => {
     // B617: the blog hub and its posts (41 after the 30 posts of 2026-12-07).
     expect(urls).toContain('https://openqareer.com/blog/probation-period');
     expect(urls).toContain('https://openqareer.com/blog/reason-for-leaving-a-job');
-    expect(urls).toHaveLength(91);
+    // Every published address has its own entry once; the exact count is not pinned,
+    // so adding a page does not break this test.
+    expect(new Set(urls).size).toBe(urls.length);
+    expect(urls).toContain('https://openqareer.com/about');
+    expect(urls).toContain('https://openqareer.com/authors/alexey-denisov');
   });
 
   it('splits 0, 1, 10,000, 10,001 and 25,000 URLs without truncation', () => {

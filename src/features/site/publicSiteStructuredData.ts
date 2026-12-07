@@ -20,10 +20,10 @@ import {
   WEBSITE_ID,
 } from './publicSiteContent';
 
-type Node = Record<string, unknown>;
+export type Node = Record<string, unknown>;
 
 /** Last change of the public copy; bump together with the texts. */
-export const PUBLIC_COPY_UPDATED_AT = '2026-12-03';
+export const PUBLIC_COPY_UPDATED_AT = '2026-12-07';
 
 function question(item: { readonly question: string; readonly answer: string }): Node {
   return {
@@ -33,7 +33,7 @@ function question(item: { readonly question: string; readonly answer: string }):
   };
 }
 
-function webPage(path: string, name: string): Node {
+export function webPage(path: string, name: string): Node {
   return {
     '@type': 'WebPage',
     '@id': `${SITE_ORIGIN}${path}#webpage`,
@@ -46,7 +46,7 @@ function webPage(path: string, name: string): Node {
   };
 }
 
-const ORGANIZATION: Node = {
+export const ORGANIZATION: Node = {
   '@type': 'Organization',
   '@id': ORG_ID,
   name: 'openqareer',
@@ -54,7 +54,7 @@ const ORGANIZATION: Node = {
   logo: `${SITE_ORIGIN}/logo.png`,
   email: SUPPORT_EMAIL,
   taxID: OPERATOR_TAX_ID,
-  sameAs: [TELEGRAM_COMMUNITY_URL],
+  sameAs: [TELEGRAM_COMMUNITY_URL, TELEGRAM_BOT_URL],
 };
 
 const WEBSITE: Node = {
@@ -113,7 +113,7 @@ export function landingStructuredData(): Node {
   };
 }
 
-function breadcrumb(name: string, path: string): Node {
+export function breadcrumb(name: string, path: string): Node {
   return {
     '@type': 'BreadcrumbList',
     itemListElement: [

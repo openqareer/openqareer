@@ -7,6 +7,8 @@ import {
   type MarketLiveCounts,
   type MarketReport,
 } from '../../../shared/marketReport';
+import { MethodPanel } from './MarketMethod';
+import { METHOD_LABEL, METHOD_PATH, sourceGroupLabel } from '../../../shared/marketMethod';
 import { salaryRolePath } from '../../../shared/salaryMarketPublic';
 
 /** Yearly market report: the stock of the open catalog now, and what the year's postings say. */
@@ -156,7 +158,7 @@ function SalariesPanel({
       )}
       <p className="mr-meta">
         Вилки вакансий, опубликованных с 1 января, с явной валютой и периодом оплаты. Группы меньше{' '}
-        {MIN_REPORT_SAMPLE} наблюдений не показываем.
+        {MIN_REPORT_SAMPLE} наблюдений не показываем. <a href={METHOD_PATH}>{METHOD_LABEL}</a>
       </p>
     </section>
   );
@@ -177,9 +179,13 @@ function SourcesPanel({ extras }: { readonly extras: MarketDashboardExtras | nul
         {extras.sourceGroups.slice(0, 5).map((group) => (
           <li key={group.category}>
             <div className="mr-bars-top">
-              <span>{group.category}</span>
+              <span>{sourceGroupLabel(group.category)}</span>
               <span className="mr-bars-num">
-                {num(group.count)} ({group.sources})
+                {num(group.count)} вакансий · {num(group.sources)}{' '}
+                {pluralRu(group.sources, ['источник', 'источника', 'источников']).replace(
+                  /^\d+\s/u,
+                  '',
+                )}
               </span>
             </div>
             <div className="mr-track">
@@ -389,12 +395,17 @@ export function MarketReportsHub({
           spanClass={extras?.sourceGroups.length ? 'mr-span-7' : 'mr-span-12'}
         />
         <SourcesPanel extras={extras} />
+        <MethodPanel report={report} live={live} extras={extras} />
         <RolesAndSkillsBand
           roles={roles}
           totalVacancies={hasExtraRoles ? 0 : report.vacancies}
           skills={extras?.topSkills}
         />
       </div>
+      <p className="mr-meta">
+        <a href="#method">{METHOD_LABEL}</a>: откуда данные, как считаем зарплаты и что в отчёт не
+        входит.
+      </p>
     </main>
   );
 }

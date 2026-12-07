@@ -400,3 +400,42 @@
 .mr-w-100 {
   width: 100%;
 }
+
+/* «Как мы считаем» on /reports */
+.mr-how {
+  scroll-margin-top: var(--ps-space-8);
+}
+.mr-how-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--ps-space-6);
+}
+.mr-how-block {
+  display: grid;
+  gap: var(--ps-space-3);
+  align-content: start;
+  min-width: 0;
+}
+.mr-how-block h3 {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.mr-how-block ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  color: var(--ps-soft);
+}
+.mr-how-block a,
+.mr-meta a {
+  color: var(--ps-blue);
+  text-decoration: underline;
+}
+@media (max-width: 960px) {
+  .mr-how-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

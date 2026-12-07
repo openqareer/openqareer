@@ -42,6 +42,8 @@ const FAQ_DOCUMENT = 'faq.html';
 const HELP_DOCUMENTS: Record<string, string> = {
   '/faq': 'faq.html',
   '/support': 'support.html',
+  '/about': 'about.html',
+  '/authors/alexey-denisov': 'author.html',
   '/tariffs': 'tariffs.html',
   '/tools/resume': 'resume-builder.html',
   '/tools/relocation': 'relocation.html',

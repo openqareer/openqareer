@@ -1,3 +1,4 @@
+import { METHOD_LABEL, METHOD_PATH } from '../../../shared/marketMethod';
 import {
   skillFamilyForLabel,
   SKILL_LABEL_CLASSIFICATION_VERSION,
@@ -118,6 +119,8 @@ function MarketHeading({ snapshot }: Pick<SalaryMarketPageProps, 'snapshot'>) {
           <time dateTime={snapshot.updatedAt}>
             {new Date(snapshot.updatedAt).toLocaleDateString('ru-RU', { timeZone: 'UTC' })}
           </time>
+          {' · '}
+          <a href={METHOD_PATH}>{METHOD_LABEL}</a>
         </p>
       ) : null}
     </header>
@@ -589,7 +592,8 @@ function DirectoryHeading() {
       <h1>Сколько зарабатывают по профессиям</h1>
       <p className="ps-intro">
         Медианы зарплатных вилок из вакансий каталога. Выберите профессию, чтобы увидеть вилки,
-        навыки и размер выборки. Вилку показываем, только когда данных хватает для сравнения.
+        навыки и размер выборки. Вилку показываем, только когда данных хватает для сравнения.{' '}
+        <a href={METHOD_PATH}>{METHOD_LABEL}</a>.
       </p>
     </header>
   );

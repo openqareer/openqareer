@@ -1,15 +1,5 @@
 import React from 'react';
-import {
-  ArrowRight,
-  AppleLogo,
-  Calculator,
-  ChatCircleText,
-  FileText,
-  Globe,
-  ListBullets,
-  Target,
-  WindowsLogo,
-} from '@phosphor-icons/react';
+import { ArrowRight, AppleLogo, WindowsLogo } from '@phosphor-icons/react';
 import type { AuthUser } from '../coach/coachApi';
 import {
   LANDING_STATS_SCRIPT_ID,
@@ -34,7 +24,8 @@ import { preloadAuthPages } from './authPagesLoader';
 import { FaqAnswer, PublicFooter, PublicHeader } from './PublicSiteChrome';
 import { LandingFeed } from './LandingFeed';
 import { LandingTiers } from './LandingTiers';
-import { HOME_FAQ, HOME_TOOLS, HOW_STEPS, type ToolIcon } from './landingHomeContent';
+import { HOME_FAQ, HOME_TOOLS, HOW_STEPS } from './landingHomeContent';
+import { TOOL_ICONS } from './homeToolIcons';
 import { landingStructuredData } from './publicSiteStructuredData';
 import { LANDING_TITLE } from './siteTitles';
 
@@ -218,15 +209,6 @@ function How({ onNavigate }: { onNavigate: Navigate }) {
     </section>
   );
 }
-
-const TOOL_ICONS: Record<ToolIcon, React.ElementType> = {
-  list: ListBullets,
-  calc: Calculator,
-  target: Target,
-  doc: FileText,
-  chat: ChatCircleText,
-  globe: Globe,
-};
 
 function Tools() {
   return (

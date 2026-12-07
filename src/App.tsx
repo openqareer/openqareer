@@ -98,6 +98,14 @@ const tariffsPage = preloadablePage(() =>
   import('./features/site/publicDocsRoute').then((module) => ({ default: module.TariffsPage })),
 );
 const TariffsPage = tariffsPage.Page;
+const aboutPage = preloadablePage(() =>
+  import('./features/site/publicDocsRoute').then((module) => ({ default: module.AboutPage })),
+);
+const AboutPage = aboutPage.Page;
+const authorPage = preloadablePage(() =>
+  import('./features/site/publicDocsRoute').then((module) => ({ default: module.AuthorPage })),
+);
+const AuthorPage = authorPage.Page;
 const supportPage = preloadablePage(() => loadHelpPage('SupportPage'));
 const SupportPage = supportPage.Page;
 const notFoundPage = preloadablePage(() => loadHelpPage('NotFoundPage'));
@@ -115,6 +123,8 @@ const PUBLIC_PAGE_PRELOADS: Readonly<Record<string, () => Promise<void>>> = {
   '/faq': faqPage.preload,
   '/tariffs': tariffsPage.preload,
   '/support': supportPage.preload,
+  '/about': aboutPage.preload,
+  '/authors/alexey-denisov': authorPage.preload,
 };
 
 /**
@@ -808,10 +818,16 @@ export default function App() {
       </AppErrorBoundary>
     );
   }
-  if ((helpPath === '/faq' || helpPath === '/tariffs' || helpPath === '/support') && !isDesktop) {
-    const HelpPage = { '/faq': FaqPage, '/tariffs': TariffsPage, '/support': SupportPage }[
-      helpPath
-    ];
+  // Literal paths: importing shared/author here reshuffles chunks and bloats the /tools/resume document.
+  const HELP_PAGES_BY_PATH: Readonly<Record<string, typeof FaqPage> | undefined> = {
+    '/faq': FaqPage,
+    '/tariffs': TariffsPage,
+    '/support': SupportPage,
+    '/about': AboutPage,
+    '/authors/alexey-denisov': AuthorPage,
+  };
+  const HelpPage = HELP_PAGES_BY_PATH[helpPath];
+  if (HelpPage && !isDesktop) {
     return (
       <AppErrorBoundary>
         <Suspense fallback={null}>

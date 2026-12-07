@@ -1,18 +1,18 @@
 import Fastify from 'fastify';
 import { describe, expect, it } from 'vitest';
 import { registerAuthorRoutes } from './authorRoutes';
-import { AUTHOR_PHOTO_PATH, RETIRED_AUTHOR_PATH } from '../../shared/author';
+import { AUTHOR_PHOTO_PATH, AUTHOR_PAGE_PATH } from '../../shared/author';
 import { guideStructuredData } from '../../shared/guides/structuredData';
 import { GUIDES } from '../../shared/guides';
 import { buildLlmsFullTxt, buildLlmsTxt } from '../../shared/aeoSurface';
 
-describe('author card (no author page, owner decision 09.11)', () => {
-  it('the retired author page answers 301 to the home page', async () => {
+describe('author card and author page', () => {
+  it('the author page is no longer redirected by the author routes', async () => {
     const app = Fastify();
     registerAuthorRoutes(app, {});
-    const response = await app.inject(RETIRED_AUTHOR_PATH);
-    expect(response.statusCode).toBe(301);
-    expect(response.headers.location).toBe('/');
+    const response = await app.inject(AUTHOR_PAGE_PATH);
+    expect(response.statusCode).toBe(404);
+    expect(response.headers.location).toBeUndefined();
   });
 
   it('serves the photo from the profile reader, one source for every page', async () => {
@@ -44,10 +44,11 @@ describe('author card (no author page, owner decision 09.11)', () => {
     });
   });
 
-  it('no biography reaches llms.txt', () => {
+  it('llms.txt lists the author page and the about page, without the biography text', () => {
     for (const text of [buildLlmsTxt(), buildLlmsFullTxt()]) {
-      expect(text).not.toContain(RETIRED_AUTHOR_PATH);
-      expect(text).not.toMatch(/Kaspersky|Fishance|техническ\S* поддержк\S* и операцион/u);
+      expect(text).toContain(`https://openqareer.com${AUTHOR_PAGE_PATH}`);
+      expect(text).toContain('https://openqareer.com/about');
+      expect(text).not.toMatch(/Fishance|Россети|VK Tech/u);
     }
   });
 });

@@ -19,7 +19,7 @@ export function PublicDocShell({
   current,
   children,
 }: DocPageProps & {
-  readonly current: PublicSection;
+  readonly current?: PublicSection;
   readonly title: string;
   readonly structuredData: Record<string, unknown>;
   readonly children: React.ReactNode;

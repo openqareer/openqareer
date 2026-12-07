@@ -55,8 +55,11 @@ describe('market report routes', () => {
     expect(page.statusCode).toBe(200);
     expect(page.body).toContain('Рынок труда и вакансии 2026');
     expect(page.body).toContain('"@type":"Dataset"');
-    expect(page.body).toContain('"temporalCoverage":"2026-01-01/2026-11-01"');
-    expect(page.body).toContain('/authors/alexey-denisov');
+    expect(page.body).toContain('"temporalCoverage":"2026"');
+    expect(page.body).toContain('"creator":{"@type":"Organization","name":"openqareer"');
+    expect(page.body).not.toContain('"license"');
+    expect(page.body).toContain('id="method"');
+    expect(page.body).toContain('Как мы считаем');
     expect(page.body).toContain('1 072 319');
     expect(page.body).toContain('02.12.2026');
     expect(page.body).toContain('выборка 140');

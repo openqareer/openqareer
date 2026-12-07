@@ -34,6 +34,14 @@ import {
   SupportPage,
 } from '../src/features/site/PublicHelpPages';
 import { FAQ_DESCRIPTION, FAQ_TITLE, FaqPage } from '../src/features/site/FaqPage';
+import { AboutPage, AuthorPage } from '../src/features/site/AboutPages';
+import {
+  ABOUT_DESCRIPTION,
+  ABOUT_TITLE,
+  AUTHOR_DESCRIPTION,
+  AUTHOR_TITLE,
+} from '../src/features/site/aboutContent';
+import { ABOUT_PATH, AUTHOR_PAGE_PATH } from '../shared/author';
 import { TariffsPage } from '../src/features/site/TariffsPage';
 import { TARIFFS_DESCRIPTION, TARIFFS_TITLE } from '../src/features/site/tariffsPageContent';
 import { deferEntryScript, landingTokenStats } from '../shared/landingStats';
@@ -91,6 +99,13 @@ export const HELP_PAGES = [
     file: 'support.html',
     title: SUPPORT_TITLE,
     description: SUPPORT_DESCRIPTION,
+  },
+  { path: ABOUT_PATH, file: 'about.html', title: ABOUT_TITLE, description: ABOUT_DESCRIPTION },
+  {
+    path: AUTHOR_PAGE_PATH,
+    file: 'author.html',
+    title: AUTHOR_TITLE,
+    description: AUTHOR_DESCRIPTION,
   },
 ] as const;
 
@@ -260,8 +275,11 @@ function toolStructuredData(options: {
   return `<script type="application/ld+json">${JSON.stringify(graph).replace(/</gu, '\\u003c')}</script>`;
 }
 
-/** B567: the builder renders its sample resume and copy before the bundle loads. */
-const RESUME_BUILDER_DOCUMENT_BUDGET = 28_000;
+/**
+ * B567: the builder renders its sample resume and copy before the bundle loads.
+ * 28_500: the shared footer gained the «О проекте» link (+~60 bytes on every page).
+ */
+const RESUME_BUILDER_DOCUMENT_BUDGET = 28_500;
 
 async function writeResumeBuilderPage(
   html: string,
@@ -399,6 +417,20 @@ async function writeHelpPages(
     deferEntryScript(helpHead(html, HELP_PAGES[2])).replace(
       EMPTY_ROOT,
       bootstrapRoot(renderToStaticMarkup(<SupportPage onNavigate={() => {}} />)),
+    ),
+  );
+  await writeFile(
+    `${distDirectory}/about.html`,
+    deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[3]), docStyles)).replace(
+      EMPTY_ROOT,
+      bootstrapRoot(renderToStaticMarkup(<AboutPage onNavigate={() => {}} />)),
+    ),
+  );
+  await writeFile(
+    `${distDirectory}/author.html`,
+    deferEntryScript(withPageStyles(helpHead(html, HELP_PAGES[4]), docStyles)).replace(
+      EMPTY_ROOT,
+      bootstrapRoot(renderToStaticMarkup(<AuthorPage onNavigate={() => {}} />)),
     ),
   );
 }

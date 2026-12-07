@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import type { FastifyInstance } from 'fastify';
-import { AUTHOR_ACCOUNT, AUTHOR_PHOTO_PATH, RETIRED_AUTHOR_PATH } from '../../shared/author';
+import { AUTHOR_ACCOUNT, AUTHOR_PHOTO_PATH } from '../../shared/author';
 
 export interface AuthorPhoto {
   readonly mime: string;
@@ -47,9 +47,7 @@ export function registerAuthorRoutes(
 ): void {
   let cached: { at: number; photo: AuthorPhoto | null } | undefined;
 
-  // 09.11: the author page was removed at the owner's request; the address is permanent-redirected.
-  app.get(RETIRED_AUTHOR_PATH, (_request, reply) => reply.redirect('/', 301));
-
+  // The author page itself is the prerendered `author.html`, served by the runtime document router.
   app.get(AUTHOR_PHOTO_PATH, (request, reply) => {
     const now = Date.now();
     if (!cached || now - cached.at > PHOTO_TTL_MS) {

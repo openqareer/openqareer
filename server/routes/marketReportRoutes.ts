@@ -4,12 +4,10 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { SITE_ORIGIN } from '../../shared/aeoSurface';
-import { authorReference } from '../../shared/author';
-import { legalPath } from '../../shared/legalRegistry';
+import { METHOD_PATH } from '../../shared/marketMethod';
 import {
   MARKET_REPORTS_ROOT,
   marketReportTitle,
-  yearRange,
   type MarketDashboardExtras,
   type MarketLiveCounts,
   type MarketReport,
@@ -23,6 +21,14 @@ import { renderGuideDocument } from './guideRoutes';
 /** `/reports`: one living page for the current year, from the in-memory snapshot. */
 
 const ORGANIZATION = { '@type': 'Organization', name: 'openqareer', url: `${SITE_ORIGIN}/` };
+const DATASET_VARIABLES: readonly string[] = [
+  'Число активных вакансий каталога',
+  'Число источников вакансий по группам',
+  'Медиана нижней и верхней границы зарплатной вилки по валютам и периодам оплаты',
+  'Размер выборки зарплатных вилок',
+  'Доля удалённых вакансий',
+  'Роли с наибольшим числом вакансий',
+];
 
 export function marketReportsTitle(report: MarketReport): string {
   return `Рынок труда и статистика вакансий ${report.year} | openqareer`;
@@ -48,7 +54,6 @@ function breadcrumbs(): Record<string, unknown> {
 }
 
 export function marketReportStructuredData(report: MarketReport): Record<string, unknown>[] {
-  const range = yearRange(report.year, report.generatedAt);
   return [
     {
       '@type': 'Dataset',
@@ -56,20 +61,13 @@ export function marketReportStructuredData(report: MarketReport): Record<string,
       description: marketReportsDescription(report),
       url: `${SITE_ORIGIN}${MARKET_REPORTS_ROOT}`,
       inLanguage: 'ru-RU',
-      temporalCoverage: `${range.start}/${range.end}`,
+      temporalCoverage: report.year,
       dateModified: report.generatedAt,
-      creator: authorReference(),
+      creator: ORGANIZATION,
       publisher: ORGANIZATION,
       isAccessibleForFree: true,
-      license: `${SITE_ORIGIN}${legalPath('terms')}`,
-      variableMeasured: [
-        'Число активных вакансий каталога',
-        'Медиана нижней и верхней границы зарплатной вилки',
-        'Доля удалённых вакансий',
-        'Роли с наибольшим числом вакансий',
-      ],
-      measurementTechnique:
-        'Карточки каталога после сведения повторов; в медиану входят вилки с явным периодом оплаты; цифры из выборки меньше 5 не публикуются.',
+      variableMeasured: DATASET_VARIABLES,
+      measurementTechnique: `Карточки каталога после сведения повторов; в медиану входят вилки с явным периодом оплаты; цифры из выборки меньше 5 не публикуются. Подробно: ${SITE_ORIGIN}${METHOD_PATH}`,
     },
     breadcrumbs(),
   ];

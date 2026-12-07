@@ -44,6 +44,17 @@ describe('page registry → sitemap and llms.txt', () => {
     expect(publicPages().map((page) => page.path)).toContain(`/vacancies/${RELOCATION_PLACE}`);
   });
 
+  it('registers /about and the author page, once each, with a dated entry', () => {
+    const pages = publicPages();
+    for (const path of ['/about', '/authors/alexey-denisov']) {
+      const rows = pages.filter((page) => page.path === path);
+      expect(rows, path).toHaveLength(1);
+      expect(rows[0]?.updatedAt, path).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+      expect(staticSitemapUrls(undefined, []).map((url) => url.path)).toContain(path);
+      expect(buildLlmsTxt()).toContain(`(${SITE_ORIGIN}${path})`);
+    }
+  });
+
   it('paths are unique', () => {
     const paths = llmsPages().map((page) => page.path);
     expect(new Set(paths).size).toBe(paths.length);
