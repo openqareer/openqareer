@@ -91,8 +91,6 @@
       gap: var(--career-space-3);
     }
     .b640 .td-form-acts {
-      /* Тихие кнопки одной высоты с главной: верх ряда общий, вид как в макете. */
-      align-items: stretch;
       margin-block-start: var(--career-space-6);
     }
     .b640 .td-form {

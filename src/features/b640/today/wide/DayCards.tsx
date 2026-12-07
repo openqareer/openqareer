@@ -1,3 +1,4 @@
+import { pressSend } from '../../apply/applyIntent';
 import { Button, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { TodayDay } from '../useTodayDay';
@@ -13,7 +14,11 @@ export function LeadCard({ lead, quiet }: { readonly lead: WideLead; readonly qu
       {lead.text ? <p>{lead.text}</p> : null}
       <div className="td-acts">
         {quiet ? (
-          <Link className="btn is-line is-lg" to={lead.path}>
+          <Link
+            className="btn is-line is-lg"
+            to={lead.path}
+            onClick={() => pressSend({ label: lead.label }, lead.path)}
+          >
             {lead.label}
           </Link>
         ) : (

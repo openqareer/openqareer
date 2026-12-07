@@ -2,12 +2,17 @@ import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
 import { resumeFileRefusal, RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
-import { startResumeImport, useResumeImport } from '../profile/resumeImportStore';
+import {
+  resetResumeImport,
+  startResumeImport,
+  useResumeImport,
+} from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { DEFAULT_GOAL, START_GOALS, START_GOAL_SHORT } from './startModel';
 import { DoneStep } from './StartDone';
+import { ReadingStep } from './StartReading';
 import './start.css';
 
 interface StartScreenProps {
@@ -182,38 +187,6 @@ function ExperienceStep({
   );
 }
 
-const READING_STEPS = [
-  ['Места работы', 'идёт', 'is-run'],
-  ['Навыки и образование', 'дальше', 'is-wait'],
-  ['Кем вы можете работать', 'дальше', 'is-wait'],
-] as const;
-
-function ReadingStep({ onFinish }: { readonly onFinish: () => void }) {
-  return (
-    <section className="st-card st-next" aria-labelledby="st-next-t" aria-live="polite">
-      <h2 id="st-next-t">Читаем ваше резюме</h2>
-      <p>Можно уйти в любой раздел. Итог появится здесь и в уведомлениях.</p>
-      <ol className="st-steps">
-        {READING_STEPS.map(([title, state, tone]) => (
-          <li className={tone} key={title}>
-            <span className="st-dot" />
-            <span className="st-step-t">{title}</span>
-            <span className="st-step-s">{state}</span>
-          </li>
-        ))}
-      </ol>
-      <div className="st-act">
-        <Button variant="primary" disabled>
-          Показать роли
-        </Button>
-        <Button variant="quiet" onClick={onFinish}>
-          Пропустить
-        </Button>
-      </div>
-    </section>
-  );
-}
-
 function ImportError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <section className="st-card st-next">
@@ -267,10 +240,14 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   const state = useStartState(onGoalSaved);
   const resume = useResumeImport();
   let body;
-  if (resume.step === 'reading') body = <ReadingStep onFinish={onFinish} />;
+  if (resume.step === 'reading') body = <ReadingStep draft={resume.draft} onFinish={onFinish} />;
   else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
   else if (resume.step === 'error') {
-    body = <ImportError message={resume.message} onRetry={() => state.setFileError(null)} />;
+    const retry = () => {
+      state.setFileError(null);
+      resetResumeImport();
+    };
+    body = <ImportError message={resume.message} onRetry={retry} />;
   } else if (state.step === 'goal') {
     body = (
       <GoalStep

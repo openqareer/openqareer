@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import type { CandidateStatusToday } from '../../../../../shared/candidateStatus';
 import { loadCampaign } from '../../career/careerApi';
+import { useHintOpen } from '../../hints/hintOpen';
 import { getStatus } from '../../profile/statusChoice';
 import type { ResponseEvent } from '../responseEventsModel';
 import type { AfterInterview } from '../afterInterviewModel';
@@ -42,6 +43,7 @@ function dataOf<T>(load: Load<T>): T | null {
 /** Главное дело, остальные дела и события откликов. */
 function DayBlocks({ today, items, events, debrief }: WideTodayProps) {
   const { snapshot } = today;
+  const hintOpen = useHintOpen();
   if (!snapshot) {
     return today.failed ? (
       <ErrorCard text="«Сегодня» не загрузилось." onRetry={() => void today.refresh()} />
@@ -65,7 +67,7 @@ function DayBlocks({ today, items, events, debrief }: WideTodayProps) {
         ))}
       {debrief ? <DebriefCard data={debrief} next={snapshot.digest.nextInterview} /> : null}
       {offer ? <OfferCard offer={offer} /> : null}
-      {first ? <LeadCard lead={wideLead(first)} quiet={Boolean(debrief)} /> : null}
+      {first ? <LeadCard lead={wideLead(first)} quiet={Boolean(debrief) || hintOpen} /> : null}
       {!first && !noticed && rows.length === 0 ? <NoTasksCard /> : null}
       <TodoCard rows={rows} today={day} />
     </>

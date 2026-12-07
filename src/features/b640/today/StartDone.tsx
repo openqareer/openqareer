@@ -3,6 +3,7 @@ import { pluralRu } from '../../../../shared/pluralRu';
 import { getRoleHypotheses } from '../../coach/coachApi';
 import { getResumeStudio } from '../../resume/resumeApi';
 import type { ResumeDraft } from '../../resume/resumeTypes';
+import { loadConditions } from '../career/conditionsApi';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { useLoad } from './useLoad';
@@ -47,10 +48,17 @@ function Tags({ shown, total }: { readonly shown: readonly string[]; readonly to
 }
 
 /** g03: что прочитано из резюме. Пустые разделы не показываем. */
-function Read({ draft }: { readonly draft: ResumeDraft }) {
+function Read({
+  draft,
+  searchLocations,
+}: {
+  readonly draft: ResumeDraft;
+  readonly searchLocations: readonly string[];
+}) {
   const places = draft.experience.length;
   const skills = (draft.skills ?? []).map((skill) => skill.name);
-  const where = draft.candidate.contact?.location?.trim();
+  // Нет города в резюме — показываем ответ кандидата из вопроса o03.
+  const where = draft.candidate.contact?.location?.trim() || searchLocations.join(', ');
   return (
     <ol className="st-steps">
       {places > 0 ? (
@@ -78,6 +86,7 @@ function Read({ draft }: { readonly draft: ResumeDraft }) {
 export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
   const draft = useLoad(readDraft);
   const roles = useLoad(getRoleHypotheses);
+  const conditions = useLoad(loadConditions);
   const count = roles.state === 'ready' ? roles.data.length : 0;
   return (
     <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
@@ -87,7 +96,14 @@ export function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
           ? `По нему нашли ${pluralRu(count, ['роль', 'роли', 'ролей'])}, где вы подходите лучше всего, с зарплатой и вакансиями.`
           : 'По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.'}
       </p>
-      {draft.state === 'ready' && draft.data ? <Read draft={draft.data} /> : null}
+      {draft.state === 'ready' && draft.data ? (
+        <Read
+          draft={draft.data}
+          searchLocations={
+            conditions.state === 'ready' ? conditions.data.conditions.geography.selected : []
+          }
+        />
+      ) : null}
       <div className="st-act">
         <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
           Показать роли

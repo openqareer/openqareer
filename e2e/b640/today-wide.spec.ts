@@ -195,4 +195,24 @@ test.describe('B813: «Сегодня» на 1440 по макету v2', () => {
     await expect(today(page).getByRole('alert')).toContainText('«Сегодня» не загрузилось.');
     await expect(today(page).getByRole('button', { name: 'Повторить' })).toBeVisible();
   });
+
+  test('g32: под открытой подсказкой кнопка главного дела контурная', async ({ page }) => {
+    await openWideToday(page, {
+      routes: (target) =>
+        target.route('**/api/v1/candidate/section-hints', (route) =>
+          route.fulfill({
+            json: { data: { shown: [], hasResponses: true, interviewScheduled: false } },
+          }),
+        ),
+    });
+    const hint = page.locator('[data-rw-hint]');
+    const lead = today(page).getByRole('link', { name: 'Проверить и откликнуться' });
+    await expect(hint).toBeVisible();
+    await expect(lead).not.toHaveClass(/is-primary/u);
+    await expect(lead).toHaveClass(/is-lg/u);
+    await expect(page.locator('.b640 .is-primary:visible')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(hint).toHaveCount(0);
+    await expect(lead).toHaveClass(/is-primary/u);
+  });
 });

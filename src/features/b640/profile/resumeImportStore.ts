@@ -3,6 +3,7 @@ import { dropSectionCache, SECTION_CACHE_KEYS } from '../../shell/sectionCache';
 import { CoachApiError } from '../../coach/apiClient';
 import { getResumeRefinement, importCandidateResume } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
+import type { ResumeDraft } from '../../resume/resumeTypes';
 import { PdfResumeImportError } from '../../workspace/pdfResume';
 import { readResumeFile } from '../../workspace/readResumeFile';
 import { PROFILE_CHANGED } from './profileChanged';
@@ -13,7 +14,8 @@ import { PROFILE_CHANGED } from './profileChanged';
  */
 export type ResumeImportState =
   | { readonly step: 'idle' }
-  | { readonly step: 'reading' }
+  /** `draft` — первый ответ разбора, пока сервер дочитывает резюме (макет o03). */
+  | { readonly step: 'reading'; readonly draft?: ResumeDraft }
   | { readonly step: 'done' }
   | { readonly step: 'error'; readonly message: string };
 
@@ -82,7 +84,10 @@ export async function startResumeImport(file: File): Promise<void> {
   publish({ step: 'reading' });
   try {
     const imported = await importCandidateResume(await readResumeFile(file));
-    if (imported.refinement === 'pending') await awaitRefinement(own);
+    if (imported.refinement === 'pending' && own === run) {
+      publish({ step: 'reading', draft: imported.resume?.draft ?? undefined });
+      await awaitRefinement(own);
+    }
     if (own !== run) return;
     profileChanged();
     publish({ step: 'done' });

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { expectGates } from './gates';
@@ -81,5 +82,61 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     await openToday(page, true);
     await expect(page.locator('[data-b640-node="s03"] h2').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Что вы сейчас ищете?' })).toHaveCount(0);
+  });
+
+  test('o03: пока резюме дочитывается, спрашиваем город и сохраняем ответ', async ({ page }) => {
+    await openToday(page, false);
+    const profiles: string[] = [];
+    await page.route(`${API}/resume/import`, (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            refinement: 'pending',
+            factCount: 3,
+            structuredBy: 'rules',
+            resume: { draft: { experience: [{}, {}, {}], skills: [], candidate: {} } },
+          },
+        },
+      }),
+    );
+    await page.route(`${API}/resume/import/refinement`, (route) =>
+      route.fulfill({ json: { data: { status: 'pending' } } }),
+    );
+    await page.route(`${API}/decision-profile`, (route) => {
+      if (route.request().method() !== 'PUT') return route.fulfill({ json: { data: null } });
+      profiles.push(String(route.request().postData()));
+      return route.fulfill({ json: { data: route.request().postDataJSON() } });
+    });
+    await page.getByRole('button', { name: 'Пропустить' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'resume.pdf',
+      mimeType: 'application/pdf',
+      buffer: readFileSync('src/features/workspace/fixtures/linkedin-owner-profile.pdf'),
+    });
+    await expect(page.getByRole('heading', { name: 'Где вы ищете работу?' })).toBeVisible();
+    await expect(page.getByText('Нашли 3')).toBeVisible();
+    const moscow = page.getByRole('button', { name: 'Москва' });
+    await moscow.click();
+    await expect(moscow).toHaveAttribute('aria-pressed', 'true');
+    expect(profiles.join('')).toContain('Москва');
+    await expectGates(page);
+  });
+
+  test('разбор не удался: «Повторить» возвращает к загрузке резюме', async ({ page }) => {
+    await openToday(page, false);
+    await page.route(`${API}/resume/import`, (route) =>
+      route.fulfill({
+        status: 422,
+        json: { error: { code: 'resume_unreadable', message: 'В файле не нашли опыта работы.' } },
+      }),
+    );
+    await page.getByRole('button', { name: 'Пропустить' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'resume.pdf',
+      mimeType: 'application/pdf',
+      buffer: readFileSync('src/features/workspace/fixtures/linkedin-owner-profile.pdf'),
+    });
+    await page.getByRole('button', { name: 'Повторить' }).click();
+    await expect(page.getByRole('button', { name: 'Загрузить резюме' })).toBeVisible();
   });
 });

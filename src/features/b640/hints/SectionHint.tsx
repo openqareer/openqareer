@@ -10,6 +10,7 @@ import {
 } from 'react';
 import type { HintSection } from '../../../../shared/sectionHints';
 import { Button } from '../kit';
+import { setHintOpen } from './hintOpen';
 import { placeHint, type HintPlacement } from './hintPlacement';
 import type { HintStep } from './hintSteps';
 import { bringIntoView, resolveTarget, viewportOf } from './hintTargets';
@@ -165,6 +166,10 @@ function HintWindow({
     [last, onClose],
   );
   const placed = usePlacement(box, step, skip);
+  useEffect(() => {
+    setHintOpen(true);
+    return () => setHintOpen(false);
+  }, []);
   useDialogFocus(box, index, placed !== null, onClose);
   return (
     <div
