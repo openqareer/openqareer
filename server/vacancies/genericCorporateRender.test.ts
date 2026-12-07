@@ -2,6 +2,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { VacancySourceConfig } from '../domain/unifiedVacancy';
 import { fetchGenericCorporateVacancies } from './genericCorporateSiteAdapter';
 
+// `.test` hosts never resolve; only the DNS lookup is replaced, the literal host check stays real.
+vi.mock('../connectors/publicHost', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../connectors/publicHost')>()),
+  resolvesPublic: async () => true,
+}));
+
 const source = {
   id: 'career-acme',
   name: 'Acme',
@@ -30,6 +36,16 @@ afterEach(() => {
 });
 
 describe('рендер страниц, нарисованных скриптом (B643)', () => {
+  it('не читает адрес из справочника, ведущий во внутреннюю сеть', async () => {
+    serve(RENDERED);
+    const jobs = await fetchGenericCorporateVacancies({
+      ...source,
+      targetUrl: 'http://127.0.0.1/careers',
+    }).catch(() => []);
+    expect(jobs).toEqual([]);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it('оболочка SPA: вакансии берутся из отрисованного HTML', async () => {
     serve(SHELL);
     const render = vi.fn(async () => RENDERED);

@@ -37,7 +37,8 @@ describe('freehire feeds registry (B641)', () => {
       expect(source.type).toBe('json_api');
       expect(source.id.startsWith('src-fh-')).toBe(true);
     }
-    expect(FREEHIRE_FEED_SOURCES.length).toBe(20 + MEASURED_ATS_BOARDS.length);
+    // PR #1525: MyCareersFuture, Jobindex and the Energy Jobline sitemap join the 20 fixed feeds.
+    expect(FREEHIRE_FEED_SOURCES.length).toBe(23 + MEASURED_ATS_BOARDS.length);
   });
 
   it('routes card text through detailTextSources', () => {

@@ -17,6 +17,9 @@ export const MAINTENANCE_FILES = [
   'maintenance.mjs',
   'site-render-worker.mjs',
   'freehire-pages-worker.mjs',
+  // B645's standalone systemd unit is coupled to maintenance by PartOf; include its runner
+  // so activating new reconciliation code restarts the pages worker with the same release.
+  'freehire-pages-run.mjs',
   'heavy-read-worker.mjs',
   'data',
 ];

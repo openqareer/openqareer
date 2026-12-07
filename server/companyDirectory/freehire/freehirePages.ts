@@ -87,9 +87,17 @@ export function cardOfPageData(slug: string, body: unknown): FreehirePageCard | 
       if (link && PROFILE_KEYS.test(key)) profiles[key] = link;
     }
     const jobs = (page.initial?.items ?? []).flatMap((item) => {
-      const job = item as { source?: unknown; url?: unknown } | null;
+      const job = item as { source?: unknown; url?: unknown; apply_url?: unknown; company_slug?: unknown } | null;
       const url = str(job?.url);
-      return url ? [{ source: str(job?.source) ?? '', url: withoutFreehireTracking(url) }] : [];
+      const applyUrl = str(job?.apply_url);
+      if (!url && !applyUrl) return [];
+      const companySlug = str(job?.company_slug);
+      return [{
+        source: str(job?.source) ?? '',
+        url: url ? withoutFreehireTracking(url) : '',
+        ...(applyUrl ? { applyUrl: withoutFreehireTracking(applyUrl) } : {}),
+        ...(companySlug ? { companySlug } : {}),
+      }];
     });
     return {
       slug,

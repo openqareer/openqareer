@@ -10,6 +10,38 @@ import type { VacancySourceMeasurement } from './defaultVacancySources';
  * подряд; полный отчёт — `docs/v1-release/tasks/evidence/B199-source-probe/`.
  */
 export const MEASUREMENTS: Readonly<Record<string, readonly VacancySourceMeasurement[]>> = {
+  'src-fh-jobindex': [
+    {
+      items: 16297,
+      observedAt: '2026-12-07',
+      route: 'eu-prod',
+      note: 'полный проход адаптера около 11 минут',
+    },
+  ],
+  'src-fh-mycareersfuture': [
+    {
+      items: 100,
+      observedAt: '2026-12-07',
+      route: 'eu-prod',
+      note: 'первая страница списка: 100 из 80 667; полный проход дольше 15 минут',
+    },
+  ],
+  'src-fh-energyjobline': [
+    {
+      items: 5,
+      observedAt: '2026-12-07',
+      route: 'eu-prod',
+      note: 'выборка: 5 страниц из 5 прочитаны с агентом OpenQareerBot; в первом sitemap 49 958 вакансий',
+    },
+  ],
+  'src-crelate-careertree': [
+    {
+      items: 161,
+      observedAt: '2026-12-07',
+      route: 'eu-prod',
+      note: 'GetAllJobs 200; источник ждёт проверки атрибуции работодателей',
+    },
+  ],
   'src-company-rss-instant-impact': [
     {
       items: 30,

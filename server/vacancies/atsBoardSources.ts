@@ -1,4 +1,5 @@
-import { atsBoardContract, atsBoardSourceId, type AtsProvider } from './atsBoardAdapters';
+import { atsBoardContract, atsBoardSourceId, MOKAHR_ROBOTS_DISALLOWED_BOARDS, type AtsProvider } from './atsBoardAdapters';
+import { mokahrBoardParts } from './atsBoardExternalProviders';
 import { MEASURED_ATS_BOARDS } from './atsBoardMeasurements';
 import type { RegisteredVacancySource, VacancySourceMeasurement } from './defaultVacancySources';
 
@@ -14,6 +15,8 @@ export interface MeasuredAtsBoard {
   readonly provider: AtsProvider;
   /** Слаг доски у провайдера — то, что подставляется в адрес. */
   readonly board: string;
+  /** Human-facing careers page; the polling endpoint remains a separate contract field. */
+  readonly publicUrl?: string;
   /** Сколько вакансий отдал замер. Ноль сюда не попадает. */
   readonly jobs: number;
   readonly observedAt: string;
@@ -31,14 +34,28 @@ export const ATS_REFRESH_INTERVAL_MINUTES = 180;
 
 export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySource {
   const contract = atsBoardContract(measured.provider);
-  const forbidden = contract.crawlPermission === 'robots_forbidden';
-  // SmartRecruiters publishes a documented public Job Postings API, but its
-  // robots.txt blocks generic agents. The owner explicitly authorized this
-  // product to read that API, so the exception must travel with each source
-  // into MultiSourceVacancyEngine rather than living only in the provider
-  // contract (B202/B217).
-  const isOriginalOverride = measured.board === 'BoschGroup' || measured.board === 'visa';
-  const robotsOverride =
+  const endpointUrl = contract.endpoint(measured.board);
+  const boardUrl = contract.boardUrl(measured.board);
+  const explicitPublicUrl = measured.publicUrl?.trim() ?? '';
+  const explicitIsApiOnly = explicitPublicUrl === endpointUrl && boardUrl !== endpointUrl;
+  let explicitValid = false;
+  try {
+    const url = new URL(explicitPublicUrl);
+    explicitValid = url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password && !url.port;
+  } catch {
+    explicitValid = false;
+  }
+  const publicUrl = explicitValid && !explicitIsApiOnly ? explicitPublicUrl : boardUrl;
+  const mokahrParts = measured.provider === 'mokahr' ? mokahrBoardParts(measured.board) : null;
+  const mokahrForbidden =
+    mokahrParts !== null && MOKAHR_ROBOTS_DISALLOWED_BOARDS.has(mokahrParts.join('/').toLowerCase());
+  const boardBlockReason = contract.blockedBoards?.[measured.board.toLowerCase()];
+  const forbidden = contract.crawlPermission === 'robots_forbidden' || mokahrForbidden;
+  const permissionUnknown = contract.crawlPermission === 'unknown';
+  const readinessPending = contract.adapterReadiness === 'pending' || !publicUrl;
+  const isOriginalOverride =
+    measured.board === 'BoschGroup' || measured.board === 'visa';
+  const smartRecruitersOverride =
     measured.provider === 'smartrecruiters'
       ? {
           grantedBy: 'owner' as const,
@@ -47,21 +64,40 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
             'Владелец разрешил читать публичный SmartRecruiters Job Postings API для вакансий работодателей и показывать для SEO; API возвращает только публичный каталог и сохраняет ссылку на источник.',
         }
       : undefined;
+  const freehireProviderOverride =
+    measured.provider === 'ukg' || measured.provider === 'ukgready'
+      ? {
+          grantedBy: 'owner' as const,
+          grantedOn: '2026-12-05',
+          basis:
+            'Владелец OpenQareer подтвердил использование адаптеров FreeHire для сбора вакансий; этот source-specific коннектор переносит соответствующий публичный ATS reader.',
+        }
+      : undefined;
+  const robotsOverride = smartRecruitersOverride ?? freehireProviderOverride;
+  const disabledReason = boardBlockReason
+    ? `${contract.name}: ${boardBlockReason}`
+    : mokahrForbidden
+      ? `robots.txt запрещает доску ${measured.board} для MokaHR; API-адаптер подготовлен, источник ждёт разрешения.`
+      : forbidden
+        ? `${contract.name} запретил обход словами: ${contract.robotsNote}. Адаптер написан и ждёт права, а не догадки.`
+        : permissionUnknown
+          ? `${contract.name}: правила robots.txt конкретного работодателя не подтверждены.`
+          : !publicUrl
+            ? `${contract.name}: публичная страница работодателя не подтверждена, источник ждёт точную ссылку.`
+            : readinessPending
+              ? `${contract.name}: источник ждёт локальной проверки точного endpoint перед включением.`
+              : undefined;
   return {
     id: atsBoardSourceId(measured.provider, measured.board),
-    // Имя источника — имя работодателя. Lever и Ashby не публикуют компанию в
-    // записи, и разбор берёт её отсюда, а не выдумывает (B202).
     name: measured.company,
     type: 'json_api',
     accessClass: 'api',
     market: `Своя доска работодателя (${contract.name})`,
-    addressStatus: forbidden ? 'robots_forbidden' : 'live',
-    enabled: !forbidden,
-    ...(forbidden
-      ? {
-          disabledReason: `${contract.name} запретил обход словами: ${contract.robotsNote}. Адаптер написан и ждёт права, а не догадки.`,
-        }
-      : {}),
+    ...(publicUrl ? { publicUrl } : {}),
+    addressStatus:
+      forbidden ? 'robots_forbidden' : boardBlockReason || readinessPending || permissionUnknown ? 'route_limited' : 'live',
+    enabled: !forbidden && !boardBlockReason && !permissionUnknown && !readinessPending,
+    ...(disabledReason ? { disabledReason } : {}),
     targetUrl: contract.endpoint(measured.board),
     refreshIntervalMinutes: contract.refreshIntervalMinutes ?? ATS_REFRESH_INTERVAL_MINUTES,
     itemsFoundTotal: 0,

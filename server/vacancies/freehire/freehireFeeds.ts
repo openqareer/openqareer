@@ -7,6 +7,7 @@ import { createFeedClient, type FeedClient } from './feedClient';
 import { RUSSIAN_COMPANY_FEEDS, type FreehireFeed } from './russianCompanyFeeds';
 import { RUSSIAN_PLATFORM_FEEDS } from './russianPlatformFeeds';
 import { SITEMAP_FEEDS } from './sitemapJsonLdFeed';
+import { INTERNATIONAL_PLATFORM_FEEDS } from './internationalPlatformFeeds';
 import { atsBoardFeed, atsFeedId, ORACLE_DETAIL } from './atsFamilies';
 import { MEASURED_ATS_BOARDS } from './atsBoards';
 import { atsFuseTripped, recordAtsReading } from './atsFuse';
@@ -23,6 +24,7 @@ const REFRESH_MINUTES = 180;
 const FEEDS: readonly FreehireFeed[] = [
   ...RUSSIAN_COMPANY_FEEDS,
   ...RUSSIAN_PLATFORM_FEEDS,
+  ...INTERNATIONAL_PLATFORM_FEEDS,
   ...SITEMAP_FEEDS,
   ...MEASURED_ATS_BOARDS.map(atsBoardFeed),
 ];
@@ -116,11 +118,11 @@ const MEASURED_ITEMS: Readonly<Record<string, number>> = {
 export const FREEHIRE_FEED_MEASUREMENTS: Readonly<
   Record<string, readonly VacancySourceMeasurement[]>
 > = Object.fromEntries(
-  FEEDS.map((f) => [
+  FEEDS.filter((f) => MEASURED_ITEMS[f.id] !== undefined).map((f) => [
     `${FREEHIRE_SOURCE_PREFIX}${f.id}`,
     [
       {
-        items: MEASURED_ITEMS[f.id] ?? 0,
+        items: MEASURED_ITEMS[f.id]!,
         observedAt: '2026-11-10',
         route: 'eu-prod' as const,
         note: 'B641: адаптер перенесён из freehire, список прочитан целиком',

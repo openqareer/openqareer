@@ -26,6 +26,7 @@ export interface FeedClientOptions {
 export interface FeedClient {
   getJson(url: string, init?: FeedRequestInit): Promise<unknown>;
   getText(url: string, init?: FeedRequestInit): Promise<string>;
+  getTextResolved(url: string, init?: FeedRequestInit): Promise<{ readonly text: string; readonly url: string }>;
   /** Тело как байты: сжатый sitemap (`.xml.gz`). */
   getBytes(url: string): Promise<Uint8Array>;
   /** Пауза между страницами одной ленты. */
@@ -35,6 +36,10 @@ export interface FeedClient {
 export interface FeedRequestInit {
   readonly method?: 'GET' | 'POST';
   readonly body?: unknown;
+  /** Raw POST body for form-encoded provider APIs. */
+  readonly bodyText?: string;
+  /** Keep response cookies in this client and follow same-host redirects manually. */
+  readonly session?: boolean;
   readonly headers?: Readonly<Record<string, string>>;
 }
 
@@ -83,6 +88,7 @@ interface ClientConfig {
   readonly now: () => number;
   readonly timeoutMs: number;
   readonly retries: number;
+  readonly cookies: Map<string, Map<string, string>>;
 }
 
 async function waitForHost(config: ClientConfig, host: string): Promise<void> {
@@ -93,7 +99,7 @@ async function waitForHost(config: ClientConfig, host: string): Promise<void> {
   hostPausedUntil.delete(host);
 }
 
-function requestInit(init: FeedRequestInit, accept: string, signal: AbortSignal): RequestInit {
+function requestInit(init: FeedRequestInit, accept: string, signal: AbortSignal, cookie?: string): RequestInit {
   const isPost = init.method === 'POST';
   return {
     method: init.method ?? 'GET',
@@ -101,11 +107,67 @@ function requestInit(init: FeedRequestInit, accept: string, signal: AbortSignal)
     headers: {
       'User-Agent': FEED_USER_AGENT,
       Accept: accept,
+      ...(cookie ? { Cookie: cookie } : {}),
       ...(isPost ? { 'Content-Type': 'application/json' } : {}),
       ...init.headers,
     },
-    ...(isPost ? { body: JSON.stringify(init.body ?? {}) } : {}),
+    redirect: init.session ? 'manual' : 'follow',
+    ...(isPost ? { body: init.bodyText ?? JSON.stringify(init.body ?? {}) } : {}),
   };
+}
+
+function setCookieHeaders(headers: Headers): string[] {
+  const withSetCookie = headers as Headers & { getSetCookie?: () => string[] };
+  if (typeof withSetCookie.getSetCookie === 'function') return withSetCookie.getSetCookie();
+  const joined = headers.get('set-cookie');
+  return joined ? [joined] : [];
+}
+
+function captureCookies(config: ClientConfig, host: string, headers: Headers): void {
+  const values = setCookieHeaders(headers);
+  if (values.length === 0) return;
+  const jar = config.cookies.get(host) ?? new Map<string, string>();
+  for (const raw of values) {
+    const [pair = '', ...attributes] = raw.split(';');
+    const separator = pair.indexOf('=');
+    if (separator <= 0) continue;
+    const name = pair.slice(0, separator).trim();
+    const value = pair.slice(separator + 1).trim();
+    const expired = attributes.some((attribute) => {
+      const [key, val] = attribute.trim().split('=', 2);
+      return (key?.toLowerCase() === 'max-age' && val === '0') ||
+        (key?.toLowerCase() === 'expires' && Number.isFinite(Date.parse(val ?? '')) && Date.parse(val ?? '') <= config.now());
+    });
+    if (expired) jar.delete(name);
+    else jar.set(name, value);
+  }
+  if (jar.size > 0) config.cookies.set(host, jar);
+  else config.cookies.delete(host);
+}
+
+function cookieHeader(config: ClientConfig, host: string): string | undefined {
+  const jar = config.cookies.get(host);
+  if (!jar?.size) return undefined;
+  return [...jar.entries()].map(([name, value]) => `${name}=${value}`).join('; ');
+}
+
+async function fetchOnce(
+  config: ClientConfig,
+  url: string,
+  init: FeedRequestInit,
+  accept: string,
+): Promise<Response> {
+  const host = new URL(url).host.toLowerCase();
+  await waitForHost(config, host);
+  const res = await withRequestTimeout(config.timeoutMs, (signal) =>
+    config.fetchImpl(url, requestInit(init, accept, signal, init.session ? cookieHeader(config, host) : undefined)),
+  );
+  if (init.session) captureCookies(config, host, res.headers);
+  if (res.status === 429 || res.status === 503) {
+    const pause = retryAfterMs(res.headers, config.now()) ?? RETRY_BASE_MS * 4;
+    hostPausedUntil.set(host, config.now() + Math.min(pause, MAX_HOST_BACKOFF_MS));
+  }
+  return res;
 }
 
 async function once(
@@ -114,17 +176,33 @@ async function once(
   init: FeedRequestInit,
   accept: string,
 ): Promise<Response> {
-  const host = new URL(url).host;
-  await waitForHost(config, host);
-  const res = await withRequestTimeout(config.timeoutMs, (signal) =>
-    config.fetchImpl(url, requestInit(init, accept, signal)),
-  );
-  if (res.status === 429 || res.status === 503) {
-    const pause = retryAfterMs(res.headers, config.now()) ?? RETRY_BASE_MS * 4;
-    hostPausedUntil.set(host, config.now() + Math.min(pause, MAX_HOST_BACKOFF_MS));
+  if (!init.session) {
+    const response = await fetchOnce(config, url, init, accept);
+    if (!response.ok) throw new FeedHttpError(response.status, url, response.headers);
+    return response;
   }
-  if (!res.ok) throw new FeedHttpError(res.status, url, res.headers);
-  return res;
+  const initialHost = new URL(url).hostname.toLowerCase();
+  let nextUrl = url;
+  let nextInit = init;
+  for (let redirects = 0; redirects <= 6; redirects += 1) {
+    const response = await fetchOnce(config, nextUrl, nextInit, accept);
+    const location = response.headers.get('location');
+    if ([301, 302, 303, 307, 308].includes(response.status) && location) {
+      const destination = new URL(location, nextUrl);
+      if (destination.protocol !== 'https:' || destination.hostname.toLowerCase() !== initialHost) {
+        throw new FeedHttpError(403, destination.toString(), response.headers);
+      }
+      const switchToGet = response.status === 303 || ((response.status === 301 || response.status === 302) && nextInit.method === 'POST');
+      nextInit = switchToGet
+        ? { ...nextInit, method: 'GET', body: undefined, bodyText: undefined, headers: undefined }
+        : nextInit;
+      nextUrl = destination.toString();
+      continue;
+    }
+    if (!response.ok) throw new FeedHttpError(response.status, nextUrl, response.headers);
+    return response;
+  }
+  throw new FeedHttpError(310, nextUrl);
 }
 
 async function request(
@@ -154,6 +232,7 @@ export function createFeedClient(options: FeedClientOptions = {}): FeedClient {
     now: options.now ?? Date.now,
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     retries: options.retries ?? DEFAULT_RETRIES,
+    cookies: new Map<string, Map<string, string>>(),
   };
   return {
     async getJson(url, init = {}) {
@@ -167,6 +246,11 @@ export function createFeedClient(options: FeedClientOptions = {}): FeedClient {
     async getText(url, init = {}) {
       const accept = 'text/html,application/xhtml+xml,application/xml';
       return (await request(config, url, init, accept)).text();
+    },
+    async getTextResolved(url, init = {}) {
+      const accept = 'text/html,application/xhtml+xml,application/xml';
+      const response = await request(config, url, init, accept);
+      return { text: await response.text(), url: response.url || url };
     },
     async getBytes(url) {
       const res = await request(config, url, {}, 'application/xml,application/gzip,*/*');

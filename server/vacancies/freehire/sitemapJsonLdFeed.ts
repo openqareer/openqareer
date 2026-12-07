@@ -3,7 +3,7 @@ import type { UnifiedVacancy } from '../../domain/unifiedVacancy';
 import { buildJsonVacancy, fromIso, type JsonAdapterContext } from '../jsonVacancyRecord';
 import type { FeedClient } from './feedClient';
 import type { FeedListing, FreehireFeed } from './feedKit';
-import { readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
+import { readJobPostingMicrodata, readJsonLdPostings, type JsonLdPosting } from './jsonLdPosting';
 
 /**
  * Вакансии сайта по его sitemap и разметке JobPosting (B641, вторая очередь).
@@ -24,6 +24,10 @@ export interface SitemapBoard {
   readonly company: string;
   readonly market: string;
   readonly sitemapUrl: string;
+  /** Public employer/source listing shown to users; defaults to the sitemap for legacy entries. */
+  readonly homeUrl?: string;
+  /** Source-specific headers for public posting pages that vary their markup by crawler. */
+  readonly postingHeaders?: Readonly<Record<string, string>>;
   /** Шаблон адреса вакансии; первая группа — её идентификатор. */
   readonly vacancyPattern: RegExp;
   readonly maxNewPerSync?: number;
@@ -167,8 +171,8 @@ async function hydrate(
   sourceId: string,
 ): Promise<UnifiedVacancy | undefined> {
   const pageUrl = board.postingUrl ? board.postingUrl(hit.url, hit.id) : hit.url;
-  const html = await client.getText(pageUrl);
-  const posting = readJsonLdPostings(html)[0] ?? board.fallbackPosting?.(html);
+  const html = await client.getText(pageUrl, { headers: board.postingHeaders });
+  const posting = readJsonLdPostings(html)[0] ?? readJobPostingMicrodata(html)[0] ?? board.fallbackPosting?.(html);
   if (!posting?.title) return undefined;
   return buildJsonVacancy({
     sourceId,
@@ -227,7 +231,7 @@ export function sitemapFeed(board: SitemapBoard): FreehireFeed {
     name: board.name,
     company: board.company,
     market: board.market,
-    homeUrl: board.sitemapUrl,
+    homeUrl: board.homeUrl ?? board.sitemapUrl,
     pageDelayMs: board.pageDelayMs ?? DEFAULT_DELAY_MS,
     list: (client, context, sourceId) => listSitemapBoard(client, board, context, sourceId),
   };
@@ -235,6 +239,20 @@ export function sitemapFeed(board: SitemapBoard): FreehireFeed {
 
 /** Сайты, у которых sitemap называет вакансии, а страница несёт JobPosting (замер 10.11). */
 export const SITEMAP_BOARDS: readonly SitemapBoard[] = [
+  {
+    id: 'energyjobline',
+    name: 'Energy Jobline',
+    company: '',
+    market: 'International energy',
+    homeUrl: 'https://www.energyjobline.com/jobs',
+    sitemapUrl: 'https://www.energyjobline.com/sitemap.xml',
+    postingHeaders: { 'User-Agent': 'OpenQareerBot/1.0 (+https://openqareer.com)' },
+    vacancyPattern: /^https?:\/\/(?:www\.)?energyjobline\.com\/job\/[a-z0-9-]+-(\d+)\/?$/i,
+    // The upstream crawl paces detail pages at 1.5 seconds and hydrates at most 1,200
+    // new postings per run; preserve that budget so the sitemap backlog drains safely.
+    maxNewPerSync: 1_200,
+    pageDelayMs: 1_500,
+  },
   {
     id: 'avito',
     name: 'Авито — карьера',

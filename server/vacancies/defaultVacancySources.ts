@@ -746,6 +746,21 @@ const PLATFORM_SOURCES: readonly RegisteredVacancySource[] = [
     itemsFoundTotal: 0,
     itemsActiveTotal: 0,
   },
+  {
+    id: 'src-crelate-careertree',
+    name: 'Career Tree Network — Crelate client postings',
+    type: 'json_api',
+    accessClass: 'api',
+    market: 'Агрегатор вакансий клиентов (Crelate)',
+    addressStatus: 'live',
+    enabled: false,
+    disabledReason: 'Публичный портал и list endpoint подтверждены; агрегатор ждёт общего dry-run и проверки повторной атрибуции работодателей перед включением.',
+    publicUrl: 'https://jobs.crelate.com/portal/careertree',
+    targetUrl: 'https://jobs.crelate.com/api/candidateportal/GetAllJobs?requestEnvelope=%7B%22Locations%22%3Anull%2C%22OrganizationId%22%3A%22ec546cba-84d5-4d8a-97e5-52e8ef47db08%22%2C%22SearchText%22%3Anull%2C%22Tags%22%3Anull%7D',
+    refreshIntervalMinutes: 360,
+    itemsFoundTotal: 0,
+    itemsActiveTotal: 0,
+  },
 ];
 
 /**

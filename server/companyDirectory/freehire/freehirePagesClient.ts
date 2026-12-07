@@ -10,6 +10,7 @@ import {
   cardOfPageData,
   slugsOfSitemap,
   type FreehirePageCard,
+  withoutFreehireTracking,
 } from './freehirePages';
 
 const MIN_GAP_MS = 250;
@@ -17,6 +18,7 @@ const START_GAP_MS = 333;
 const MAX_GAP_MS = 15_000;
 const MAX_ATTEMPTS = 4;
 const LONG_RETRY_AFTER_S = 600;
+const MAX_APPLY_URLS_PER_COMPANY = 3;
 /** A 10 000-row shard is built on a cache miss: 11.11 four 30 s tries failed on prod. */
 const SITEMAP_TIMEOUT_MS = 120_000;
 
@@ -107,10 +109,96 @@ export class FreehirePagesClient {
         `/companies/${encodeURIComponent(slug)}/__data.json`,
         'application/json',
       );
-      return body ? cardOfPageData(slug, JSON.parse(body)) : null;
+      const card = body ? cardOfPageData(slug, JSON.parse(body)) : null;
+      return card ? this.resolveApplyLinks(card) : null;
     } catch (error: unknown) {
       if (error instanceof FreehirePagesLimitError) throw error;
       return undefined;
     }
+  }
+
+  /** Resolve a small per-company sample of FreeHire apply redirects to their public destination URLs. */
+  private async resolveApplyLinks(card: FreehirePageCard): Promise<FreehirePageCard> {
+    if (process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL !== '1') return card;
+    const jobs = [...card.jobs];
+    const seenSources = new Set<string>();
+    let attempted = 0;
+    for (let i = 0; i < jobs.length && attempted < MAX_APPLY_URLS_PER_COMPANY; i += 1) {
+      const job = jobs[i]!;
+      if (job.url || !job.applyUrl || job.resolvedUrl) continue;
+      const source = job.source.trim().toLowerCase();
+      if (seenSources.has(source)) continue;
+      seenSources.add(source);
+      attempted += 1;
+      const resolvedUrl = await this.resolveApplyUrl(job.applyUrl);
+      if (resolvedUrl) jobs[i] = { ...job, resolvedUrl };
+    }
+    return { ...card, jobs };
+  }
+
+  /** Resolve only FreeHire's own apply redirect; never store the redirect as the employer source URL. */
+  private async resolveApplyUrl(raw: string): Promise<string | null> {
+    let applyUrl: URL;
+    try {
+      applyUrl = new URL(raw);
+    } catch {
+      return null;
+    }
+    const supportedApplyPath =
+      /^\/api\/v1\/go\/[^/]+\/?$/i.test(applyUrl.pathname) ||
+      /^\/api\/v1\/jobs\/[^/]+\/apply\/?$/i.test(applyUrl.pathname);
+    if (
+      applyUrl.protocol !== 'https:' ||
+      applyUrl.hostname.toLowerCase() !== new URL(FREEHIRE_SITE).hostname ||
+      !supportedApplyPath
+    ) return null;
+
+    for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+      await this.slot();
+      let status = 0;
+      let retryAfter = 0;
+      let response: Response | undefined;
+      try {
+        response = await this.fetchImpl(applyUrl.toString(), {
+          headers: { accept: 'text/html,application/json', 'user-agent': PAGES_USER_AGENT },
+          redirect: 'manual',
+          signal: AbortSignal.timeout(20_000),
+        });
+        status = response.status;
+        if ([301, 302, 303, 307, 308].includes(status)) {
+          const location = response.headers.get('location');
+          if (!location) return null;
+          const destination = new URL(location, applyUrl);
+          if (
+            destination.protocol !== 'https:' ||
+            destination.username || destination.password ||
+            destination.hostname.toLowerCase() === applyUrl.hostname.toLowerCase() ||
+            destination.hostname.toLowerCase().endsWith('.freehire.me')
+          ) return null;
+          for (const key of [...destination.searchParams.keys()])
+            if (/^utm_/i.test(key)) destination.searchParams.delete(key);
+          this.gapMs = Math.max(MIN_GAP_MS, Math.round(this.gapMs * 0.98));
+          return withoutFreehireTracking(destination.toString());
+        }
+        if (status === 404 || status === 410) return null;
+        retryAfter = Number(response.headers.get('retry-after')) || 0;
+      } catch {
+        status = 0;
+      } finally {
+        if (response?.body) await response.body.cancel().catch(() => {});
+      }
+
+      if (status !== 0 && status !== 429 && status < 500) return null;
+      if (status === 429 || status >= 500) {
+        this.throttled += 1;
+        this.gapMs = Math.min(MAX_GAP_MS, this.gapMs * 2);
+      }
+      if (status === 429 && retryAfter > LONG_RETRY_AFTER_S)
+        throw new FreehirePagesLimitError(this.now() + retryAfter * 1000, status);
+      const pause = Math.max(retryAfter * 1000, 2 ** attempt * 2_000);
+      this.nextAt = Math.max(this.nextAt, this.now() + pause);
+      await this.sleep(pause);
+    }
+    return null;
   }
 }

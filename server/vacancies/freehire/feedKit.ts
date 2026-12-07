@@ -20,7 +20,12 @@ export interface FreehireFeed {
   readonly homeUrl: string;
   /** Пауза между страницами списка. */
   readonly pageDelayMs: number;
-  list(client: FeedClient, context: JsonAdapterContext, sourceId: string): Promise<FeedListing>;
+  list(
+    client: FeedClient,
+    context: JsonAdapterContext,
+    sourceId: string,
+    getKnownVacancy?: (id: string) => UnifiedVacancy | undefined,
+  ): Promise<FeedListing>;
 }
 
 export const PAGE_DELAY_MS = 700;
@@ -36,6 +41,10 @@ export interface Row {
   readonly description?: string;
   readonly publishedAt?: string;
   readonly salary?: UnifiedVacancy['salary'];
+  readonly skills?: readonly string[];
+  readonly employmentType?: string;
+  readonly experienceLevel?: string;
+  readonly fullDescription?: string;
 }
 
 export const REMOTE_RE = /удал|remote|дистанц/i;
@@ -55,7 +64,10 @@ function toVacancy(
     location: row.location?.trim() || undefined,
     isRemote: row.remote ?? REMOTE_RE.test(row.location ?? ''),
     description: row.description ?? '',
-    skills: [],
+    fullDescription: row.fullDescription,
+    skills: [...(row.skills ?? [])],
+    employmentType: row.employmentType,
+    experienceLevel: row.experienceLevel,
     salary: row.salary,
     url: row.url,
     publishedAt: row.publishedAt ?? context.observedAt,
@@ -94,20 +106,43 @@ export async function paged(
 
 export function feed(
   base: Omit<FreehireFeed, 'list' | 'pageDelayMs'> & { pageDelayMs?: number },
-  read: (client: FeedClient, delayMs: number) => Promise<{ rows: Row[]; partial: boolean }>,
+  read: (
+    client: FeedClient,
+    delayMs: number,
+    sourceId: string,
+    getKnownVacancy?: (id: string) => UnifiedVacancy | undefined,
+  ) => Promise<{ rows: Row[]; partial: boolean }>,
 ): FreehireFeed {
   const pageDelayMs = base.pageDelayMs ?? PAGE_DELAY_MS;
   const self: FreehireFeed = {
     ...base,
     pageDelayMs,
-    async list(client, context, sourceId) {
-      const { rows, partial } = await read(client, pageDelayMs);
+    async list(client, context, sourceId, getKnownVacancy) {
+      const { rows, partial } = await read(client, pageDelayMs, sourceId, getKnownVacancy);
       const seen = new Set<string>();
       const vacancies = rows
         .filter((row) => row.externalId && row.title.trim() && !seen.has(row.externalId))
         .map((row) => {
           seen.add(row.externalId);
-          return toVacancy(self, row, context, sourceId);
+          const known = getKnownVacancy?.(`${sourceId}:${row.externalId}`);
+          return toVacancy(
+            self,
+            {
+              ...row,
+              company: row.company ?? known?.company,
+              location: row.location ?? known?.location,
+              remote: row.remote ?? known?.isRemote,
+              description: row.description ?? known?.description,
+              fullDescription: row.fullDescription ?? known?.fullDescription,
+              skills: row.skills ?? known?.requiredSkills,
+              employmentType: row.employmentType ?? known?.employmentType,
+              experienceLevel: row.experienceLevel ?? known?.experienceLevel,
+              salary: row.salary ?? known?.salary,
+              publishedAt: row.publishedAt ?? known?.publishedAt,
+            },
+            context,
+            sourceId,
+          );
         });
       return { vacancies, partial };
     },

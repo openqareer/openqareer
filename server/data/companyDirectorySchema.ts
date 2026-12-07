@@ -8,7 +8,7 @@
  * - careers_url: official careers section/portal (e.g. 'https://people.uzum.com/career', 'https://plata.careers/')
  * - linkedin_url: direct link to company jobs on LinkedIn (e.g. 'https://www.linkedin.com/company/uzum-uz/jobs/')
  * - linkedin_org_id: exact organization ID (f_C) if known
- * - source_type: 'corporate_portal' | 'ats_direct' | 'linkedin_guest'
+ * - source_type: 'corporate_portal' | 'ats_direct' | 'linkedin_guest' | 'freehire_candidate'
  * - ats_provider: 'greenhouse' | 'lever' | 'ashby' | 'bamboohr' | 'smartrecruiters' | 'recruitee' | null
  * - ats_slug: ATS board slug if applicable
  * - status: 'active' | 'dormant'

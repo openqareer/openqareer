@@ -17,7 +17,7 @@ import { CompanyGroupCache } from '../companyDirectory/curation/companyGroups';
 import { applyCurationLayer } from '../companyDirectory/curation/curationSchema';
 import defaultCompanyDirectorySeed from './companyDirectorySeed.json';
 
-export type CompanySourceType = 'corporate_portal' | 'ats_direct' | 'linkedin_guest';
+export type CompanySourceType = 'corporate_portal' | 'ats_direct' | 'linkedin_guest' | 'freehire_candidate';
 export type CompanyDirectoryStatus = 'active' | 'dormant';
 
 export interface CompanyDirectoryRecord {

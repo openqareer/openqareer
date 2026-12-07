@@ -12,6 +12,7 @@ export interface JsonLdPosting {
   readonly description: string;
   readonly location: string;
   readonly datePosted: string;
+  readonly employmentType?: string;
   readonly remote: boolean;
   readonly identifier: string;
 }
@@ -73,6 +74,7 @@ function toPosting(node: Node): JsonLdPosting {
     description: str(node.description),
     location,
     datePosted: str(node.datePosted),
+    employmentType: list(node.employmentType).map(str).filter(Boolean).join(', '),
     remote: /telecommute/i.test(str(node.jobLocationType)),
     identifier: ident,
   };
@@ -100,4 +102,33 @@ export function readJsonLdPostings(html: string): JsonLdPosting[] {
     }
   }
   return out;
+}
+
+
+/** Read one schema.org JobPosting microdata record from a server-rendered detail page. */
+export function readJobPostingMicrodata(html: string): JsonLdPosting[] {
+  if (!/itemtype=["'][^"']*(?:https?:\/\/)?schema\.org\/JobPosting\b/i.test(html)) return [];
+  const field = (property: string): string => {
+    const opening = new RegExp(`<([a-z][a-z0-9:-]*)\\b(?=[^>]*\\bitemprop\\s*=\\s*["']${property}["'])[^>]*>`, 'i').exec(html);
+    if (!opening) return '';
+    const tag = opening[1]?.toLowerCase() ?? '';
+    const attribute = /\\b(?:content|datetime|href)\\s*=\\s*(["'])(.*?)\\1/i.exec(opening[0]);
+    if (attribute?.[2]) return htmlToFeedText(attribute[2]).trim();
+    if (tag === 'meta' || tag === 'link') return '';
+    const start = opening.index + opening[0].length;
+    const closing = new RegExp(`</${tag}\\s*>`, 'i').exec(html.slice(start));
+    return closing ? htmlToFeedText(html.slice(start, start + closing.index)).trim() : '';
+  };
+  const title = field('title');
+  if (!title) return [];
+  const location = [field('addressLocality'), field('addressRegion'), field('addressCountry')].filter(Boolean).join(', ');
+  return [{
+    title,
+    company: field('hiringOrganization'),
+    description: field('description') || title,
+    location,
+    datePosted: field('datePosted'),
+    remote: /remote|telecommute/i.test(`${title} ${location} ${field('jobLocationType')}`),
+    identifier: field('identifier'),
+  }];
 }

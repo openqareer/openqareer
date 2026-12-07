@@ -9,6 +9,18 @@ import tseslint from 'typescript-eslint';
 // into a rewrite of every pre-existing large module. New production files get
 // the 800/50/4 limits below; these named legacy files retain explicit debt.
 const legacyComplexityFiles = [
+  // PR #1525 size debt (owner decision 2026-12-07): split these modules, then remove.
+  'scripts/dry-run-freehire-candidate-reconcile.ts',
+  'scripts/dry-run-placement-public-urls.ts',
+  'server/companyDirectory/freehire/freehireImport.ts',
+  'server/companyDirectory/freehire/freehirePagesClient.ts',
+  'server/companyDirectory/freehire/freehireRepoImport.ts',
+  'server/companyDirectory/placement/placementPublicUrlReconcile.ts',
+  'server/companyDirectory/placement/placementWriter.ts',
+  'server/companyDirectory/siteDiscovery/atsBoards.ts',
+  'server/vacancies/atsBoardSources.ts',
+  'server/vacancies/companyDirectorySources.ts',
+  'server/vacancies/multiSourceFetcher.ts',
   'scripts/verify-built-shell.mjs',
   'server/config.ts',
   'server/connectors/connectorHarness.ts',

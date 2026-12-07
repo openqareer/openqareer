@@ -15,8 +15,8 @@ describe('recordCompanyPlacements', () => {
     }, 5);
     expect(written).toBe(3);
     expect(rows(db)).toEqual([
-      { placement_id: 'ats:greenhouse:acme', company_key: 'acme', type: 'ats', provider: 'greenhouse', slug: 'acme', url: null, priority: 2, discovered_by: 'freehire' },
-      { placement_id: 'ats:lever:acme-eu', company_key: 'acme', type: 'ats', provider: 'lever', slug: 'acme-eu', url: null, priority: 2, discovered_by: 'freehire' },
+      { placement_id: 'ats:greenhouse:acme', company_key: 'acme', type: 'ats', provider: 'greenhouse', slug: 'acme', url: 'https://boards.greenhouse.io/acme', priority: 2, discovered_by: 'freehire' },
+      { placement_id: 'ats:lever:acme-eu', company_key: 'acme', type: 'ats', provider: 'lever', slug: 'acme-eu', url: 'https://jobs.lever.co/acme-eu', priority: 2, discovered_by: 'freehire' },
       { placement_id: 'site:acme.io', company_key: 'acme', type: 'employer_site', provider: null, slug: null, url: 'https://www.acme.io/careers', priority: 1, discovered_by: 'freehire' },
     ]);
   });
@@ -43,5 +43,18 @@ describe('recordCompanyPlacements', () => {
       { placement_id: 'hh:1740', company_key: 'acme', type: 'aggregator', provider: 'hh', slug: '1740', url: 'https://hh.ru/employer/1740', priority: 4, discovered_by: 'site_discovery' },
     ]);
     expect(recordCompanyPlacements(db, 'other', { boards: [], hhEmployerIds: ['1740'], discoveredBy: 'site_discovery' }, 6)).toBe(0);
+  });
+});
+
+describe('stored placement slug (PR #1525 review)', () => {
+  it('never rewrites the case of an existing slug', async () => {
+    const { DatabaseSync: Db } = await import('node:sqlite');
+    const { recordCompanyPlacements: record } = await import('./placementWriter');
+    const db = new Db(':memory:');
+    record(db, 'acme', { boards: [{ provider: 'greenhouse', slug: 'acmecase' }], discoveredBy: 'site_discovery' }, 1);
+    db.prepare('UPDATE company_placement SET url = NULL').run();
+    record(db, 'acme', { boards: [{ provider: 'greenhouse', slug: 'AcmeCase' }], discoveredBy: 'site_discovery' }, 2);
+    const rows = db.prepare("SELECT slug FROM company_placement WHERE type = 'ats'").all() as { slug: string }[];
+    expect(rows).toEqual([{ slug: 'acmecase' }]);
   });
 });

@@ -5,20 +5,9 @@
  * directory companies share stays without a link.
  */
 import { PRIVATE_EMPLOYER, publicEmployerName } from '../../../shared/privateEmployer';
-import { nameKey } from '../freehire/freehireImport';
+import { isGenericCompanyName } from '../freehire/freehireImport';
 import { sourceKind } from '../../vacancies/poolLiveness';
 import { linkByEmployerName, type LinkageIndex } from './placementLinkage';
-
-/** nameKey forms of placeholders that name no employer. */
-const GENERIC_NAMES: ReadonlySet<string> = new Set([
-  'confidential', 'confidential-company', 'anonymous', 'anonymous-employer', 'private', 'private-company',
-  'undisclosed', 'stealth', 'stealth-startup', 'stealth-mode', 'company', 'employer', 'our-client', 'client',
-  'unknown', 'n-a', 'na', 'none', 'various', 'multiple', 'remote', 'jobs', 'careers', 'hiring', 'recruiter',
-  'recruitment', 'staffing', 'talent', 'hr', 'startup', 'agency', 'freelance', 'self-employed',
-  'компания', 'работодатель', 'не-указано', 'конфиденциально', 'кадровое-агентство', 'частный-работодатель',
-  'частныи-работодатель', 'частное-лицо', 'анонимный-работодатель', 'анонимныи-работодатель',
-]);
-const MIN_KEY = 2;
 
 export interface AggregatorRow {
   readonly sourceId: string;
@@ -55,8 +44,7 @@ export function strictNameKey(name: string): string {
 }
 
 export function isGenericEmployerName(name: string): boolean {
-  const key = nameKey(name);
-  return key.length < MIN_KEY || GENERIC_NAMES.has(key);
+  return isGenericCompanyName(name);
 }
 
 export function linkAggregatorRow(

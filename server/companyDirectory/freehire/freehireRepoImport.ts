@@ -89,17 +89,42 @@ export function importRepoChunk(
         continue;
       }
       const board = row.board.toLowerCase();
-      const existing = index.byBoard.get(`${row.provider}:${board}`) ?? index.byName.get(nameKey(row.company));
+      const boardKey = `${row.provider}:${board}`;
+      if (index.ambiguousBoards.has(boardKey)) {
+        skipped += 1;
+        continue;
+      }
+      const candidateNameKey = nameKey(row.company);
+      const existing =
+        index.byBoard.get(boardKey) ??
+        (index.ambiguousNames.has(candidateNameKey) ? undefined : index.byName.get(candidateNameKey));
       let key = existing;
       if (!key) {
         key = newKey(index, row.company, board);
-        insert.run(key, row.company, stamp, stamp, evidence);
+        const inserted = Number(insert.run(key, row.company, stamp, stamp, evidence).changes);
+        if (inserted !== 1) {
+          skipped += 1;
+          continue;
+        }
         index.byKey.set(key, key);
-        index.byName.set(nameKey(row.company), key);
+        const nameOwner = index.byName.get(candidateNameKey);
+        if (nameOwner && nameOwner !== key) index.ambiguousNames.add(candidateNameKey);
+        else if (!nameOwner) index.byName.set(candidateNameKey, key);
         added += 1;
       } else matched += 1;
-      index.byBoard.set(`${row.provider}:${board}`, key);
-      recordCompanyPlacements(database, key, { boards: [{ provider: row.provider, slug: board }], discoveredBy: 'freehire' }, now.getTime());
+      const boardOwner = index.byBoard.get(boardKey);
+      if (boardOwner && boardOwner !== key) {
+        index.ambiguousBoards.add(boardKey);
+        skipped += 1;
+        continue;
+      }
+      index.byBoard.set(boardKey, key);
+      recordCompanyPlacements(
+        database,
+        key,
+        { boards: [{ provider: row.provider, slug: board }], discoveredBy: 'freehire' },
+        now.getTime(),
+      );
     }
     database.exec('COMMIT');
   } catch (error: unknown) {

@@ -2,6 +2,8 @@ import type { UnifiedVacancy, VacancySourceConfig } from '../domain/unifiedVacan
 import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
+import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
+import { readBoundedText } from '../connectors/readBoundedJson';
 import { fetchWithStealthFallback } from './jobspyAdapters';
 import {
   IGNORE_TITLE_REGEX,
@@ -242,6 +244,47 @@ export function extractSemanticHtmlJobs(html: string, baseUrl: string): Extracte
   }
 
   return jobs;
+}
+
+export function extractCareerPageLinks(html: string, baseUrl: string): string[] {
+  let base: URL;
+  try {
+    base = new URL(baseUrl);
+  } catch {
+    return [];
+  }
+  const baseHost = base.hostname.toLowerCase().replace(/^www\./, '');
+  const links = new Map<string, { url: string; rank: number }>();
+  const anchor = /<a\b[^>]*href\s*=\s*["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
+  for (const match of html.matchAll(anchor)) {
+    const href = (match[1] ?? '').replace(/&amp;/g, '&').trim();
+    const label = cleanText(match[2] ?? '');
+    let url: URL;
+    try {
+      url = new URL(href, base);
+    } catch {
+      continue;
+    }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
+    const host = url.hostname.toLowerCase().replace(/^www\./, '');
+    const sameSite =
+      host === baseHost ||
+      host.endsWith('.' + baseHost) ||
+      baseHost.endsWith('.' + host);
+    if (!sameSite) continue;
+    const cue = url.pathname + ' ' + label;
+    if (!/(?:career|jobs?|vacan(?:cy|cies)|employment|join[-\s]?us|work[-\s]?with[-\s]?us|opportunit(?:y|ies))/i.test(cue)) continue;
+    url.search = '';
+    url.hash = '';
+    const path = url.pathname.toLowerCase();
+    const rank = /jobs?/.test(path) ? 0 : /career/.test(path) ? 1 : 2;
+    const resolved = url.toString();
+    const prior = links.get(resolved);
+    if (!prior || rank < prior.rank) links.set(resolved, { url: resolved, rank });
+  }
+  return [...links.values()]
+    .sort((a, b) => a.rank - b.rank)
+    .map((item) => item.url);
 }
 
 export {
@@ -607,15 +650,66 @@ async function fetchAdminAddress(targetUrl: string): Promise<string> {
   }
 }
 
+const MAX_CORPORATE_HTML_BYTES = 8 * 1024 * 1024;
+const MAX_CORPORATE_REDIRECTS = 3;
+const REDIRECT_STATUSES: ReadonlySet<number> = new Set([301, 302, 303, 307, 308]);
+
+/** Directory-sourced URL: the host must be public and resolve to public addresses. */
+async function isPublicTarget(raw: string | URL): Promise<boolean> {
+  try {
+    const url = new URL(raw);
+    return isPublicHost(url) && (await resolvesPublic(url.hostname));
+  } catch {
+    return false;
+  }
+}
+
+/** fetch() with redirects followed by hand, each hop re-checked as public; no https→http downgrade. */
+async function fetchPublicHops(url: string, init: RequestInit): Promise<Response> {
+  let current = new URL(url);
+  for (let hop = 0; ; hop += 1) {
+    if (!(await isPublicTarget(current))) throw new Error('company_site_host_not_public');
+    const response = await fetch(current, { ...init, redirect: 'manual' });
+    if (!REDIRECT_STATUSES.has(response.status)) return response;
+    const location = response.headers.get('location');
+    await response.body?.cancel();
+    if (!location || hop >= MAX_CORPORATE_REDIRECTS) throw new Error('company_site_redirect_rejected');
+    const next = new URL(location, current);
+    if (current.protocol === 'https:' && next.protocol !== 'https:') throw new Error('company_site_redirect_rejected');
+    current = next;
+  }
+}
+
+/** At most this many same-site career subpages are read per company site pass. */
+const MAX_CAREER_SUBPAGES = 5;
+
+async function readCareerSubpage(
+  careerUrl: string,
+  source: VacancySourceConfig,
+  observedAt: string,
+  fetchHtml: ((url: string) => Promise<string>) | undefined,
+  fetchStealth: typeof fetchWithStealthFallback | undefined,
+  renderPage: RenderScriptPage | undefined,
+): Promise<UnifiedVacancy[]> {
+  const pageHtml = fetchHtml ? await fetchHtml(careerUrl) : await fetchCorporateHtml(careerUrl, fetchStealth);
+  if (!pageHtml) return [];
+  const careerSource = { ...source, targetUrl: careerUrl };
+  const jobs = await readVacanciesFromHtml(pageHtml, careerSource, observedAt);
+  if (jobs.length > 0 || !renderPage || !hasScriptPageSigns(pageHtml)) return jobs;
+  const rendered = await renderPage(careerUrl);
+  return rendered ? readVacanciesFromHtml(rendered, careerSource, observedAt) : [];
+}
+
 async function fetchCorporateHtml(
   targetUrl: string,
   fetchStealth?: typeof fetchWithStealthFallback,
 ): Promise<string> {
+  if (!(await isPublicTarget(targetUrl))) return '';
   try {
     const res = await withRequestTimeout(CORPORATE_FETCH_TIMEOUT_MS, async (signal) => {
-      return fetch(targetUrl, { headers: BROWSER_HEADERS, signal });
+      return fetchPublicHops(targetUrl, { headers: BROWSER_HEADERS, signal });
     });
-    if (res.ok) return await res.text();
+    if (res.ok) return await readBoundedText(res, MAX_CORPORATE_HTML_BYTES);
     if (fetchStealth) {
       const stealthRes = await fetchStealth(targetUrl, { headers: BROWSER_HEADERS });
       if (stealthRes.status >= 200 && stealthRes.status < 300) return stealthRes.body;
@@ -720,11 +814,31 @@ async function readGenericCorporateVacancies(
       : await fetchCorporateHtml(targetUrl, fetchStealth);
   if (!html) return [];
 
-  const fromHtml = await readVacanciesFromHtml(html, source, observedAt);
-  if (fromHtml.length > 0 || !renderPage || !hasScriptPageSigns(html)) return fromHtml;
-  // B643: список рисует скрипт — один рендер в браузере и тот же каскад по его HTML.
-  const rendered = await renderPage(targetUrl);
-  return rendered ? readVacanciesFromHtml(rendered, source, observedAt) : [];
+  let discoveredHtml = html;
+  const discovered = new Map<string, UnifiedVacancy>();
+  for (const job of await readVacanciesFromHtml(html, source, observedAt)) {
+    discovered.set(job.id, job);
+  }
+  if (discovered.size === 0 && renderPage && hasScriptPageSigns(html)) {
+    // B643: список рисует скрипт — один рендер в браузере и тот же каскад по его HTML.
+    const rendered = await renderPage(targetUrl);
+    if (rendered) {
+      discoveredHtml = rendered;
+      for (const job of await readVacanciesFromHtml(rendered, source, observedAt)) {
+        discovered.set(job.id, job);
+      }
+    }
+  }
+
+  const careerPages = extractCareerPageLinks(discoveredHtml, targetUrl).slice(0, MAX_CAREER_SUBPAGES);
+  for (const careerUrl of careerPages) {
+    // A failed subpage is skipped: it never discards vacancies already found.
+    const jobs = await readCareerSubpage(careerUrl, source, observedAt, fetchHtml, fetchStealth, renderPage).catch(
+      () => [] as UnifiedVacancy[],
+    );
+    for (const job of jobs) discovered.set(job.id, job);
+  }
+  return [...discovered.values()];
 }
 
 async function readVacanciesFromHtml(

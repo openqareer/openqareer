@@ -24,6 +24,7 @@ function maintenanceDist(release, body = 'run()') {
     'maintenance.mjs': `const release="${release}";${body}`,
     'site-render-worker.mjs': `const release="${release}";render()`,
     'freehire-pages-worker.mjs': 'pages()',
+    'freehire-pages-run.mjs': 'pages-run()',
     'heavy-read-worker.mjs': 'reads()',
     'data/freehire/boards.tsv.gz': 'boards',
   });

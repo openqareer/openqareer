@@ -212,6 +212,8 @@ export interface VacancySourceConfig {
   name: string;
   type: VacancySourceType;
   enabled: boolean;
+  /** Public employer or ATS board page for people; `targetUrl` remains the poll endpoint. */
+  publicUrl?: string;
   targetUrl: string;
   refreshIntervalMinutes: number;
   lastSyncAt?: string;

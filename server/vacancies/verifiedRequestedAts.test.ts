@@ -18,9 +18,8 @@ it('registers the exact verified board and rejects mismatched import evidence', 
       );
       CREATE TABLE company_placement (company_key, source_id UNIQUE, type, provider, slug, evidence);
       INSERT INTO company_directory VALUES (
-        'abode', 'Abode Money', 'ashby', 'Abode%20Money', 'active', 'https://abodemoney.com/',
-        'https://jobs.ashbyhq.com/Abode%20Money', 'https://www.linkedin.com/company/abode-money/jobs/',
-        '101801760', 'United States', 'Financial Services', NULL
+        'abode', 'Abode Money', 'ashby', 'Abode%20Money', 'active',
+        NULL, NULL, NULL, NULL, NULL, NULL, NULL
       );
       INSERT INTO company_placement VALUES (
         'abode', 'ats-ashby-Abode%20Money', 'ats', 'ashby', 'Abode%20Money',

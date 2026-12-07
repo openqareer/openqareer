@@ -4,6 +4,7 @@ import { workdayBoardSource, workdaySourceId } from './workdayBoardSources';
 import { ATS_PROVIDERS, atsBoardSourceId, type AtsProvider } from './atsBoardAdapters';
 import { avatureBoardParts, mokahrBoardParts } from './atsBoardExternalProviders';
 import { atsBoardSource } from './atsBoardSources';
+import { atsPublicUrlFromCareers } from '../companyDirectory/placement/placementWriter';
 import type { RegisteredVacancySource } from './defaultVacancySources';
 
 /**
@@ -19,6 +20,8 @@ export interface DirectoryCompany {
   readonly companyName: string;
   readonly websiteUrl: string | null;
   readonly careersUrl: string | null;
+  /** Public employer-facing ATS board URL from company_placement, independent of profile careersUrl. */
+  readonly atsPublicUrl?: string | null;
   readonly linkedinOrgId: string | null;
   readonly atsProvider: string | null;
   readonly atsSlug: string | null;
@@ -42,7 +45,7 @@ export const LINKEDIN_COMPANY_SOURCE_PREFIX = 'src-company-li-';
 const LINKEDIN_COMPANY_REFRESH_MINUTES = 720;
 const KNOWN_PROVIDERS = new Set<string>(ATS_PROVIDERS.map((p) => p.provider));
 const ATS_HOSTS =
-  /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|linkedin\.com|comeet\.(co|com)|teamtailor\.com|jobs\.gem\.com|ats\.rippling\.com|avature\.net|mokahr\.com|myjobs\.adp\.com)$/i;
+  /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|taleo\.net|csod\.com|keka\.com|applitrack\.com|hrmos\.co|softgarden\.io|career\.softgarden\.de|pandape\.infojobs\.com\.br|pandape\.computrabajo\.com|linkedin\.com|gohire\.io|jobappnetwork\.com|workstream\.us|apply\.clearcompany\.com|jobs\.gusto\.com|comeet\.(co|com)|teamtailor\.com|hireology\.com|rippling\.com|gupy\.io|solides\.com\.br|careers-page\.com|careerplug\.com|applytojob\.com|betterteam\.com|saashr\.com|entertimeonline\.com|yourpayrollhr\.com|mykronos\.com|workforceready\.[a-z.]+|ultipro\.(com|ca|net)|workforcenow\.adp\.com|myjobs\.adp\.com|recruitingbypaycor\.com|dayforcehcm\.com|factorial(?:hr)?\.[a-z.]+|hiringthing\.com|prismhr-hire\.com|oasisrecruit\.com|verahr-hiring\.com|gnahiring\.com|hire\.trakstar\.com|paycomonline\.net|zohorecruit\.(com|eu)|coveto\.de|recruiterflow\.com|apply\.careers\.[a-z0-9.-]+|herp\.careers|helixjobs\.com|rexx-systems\.com|rexx-recruitment\.com|applicantstack\.com|freshteam\.com|talent-soft\.com|profils\.org|mokahr\.com|jobs\.gem\.com|pulse\.tenstreet\.com|avature\.net|careers\.hibob\.com|easyapply\.co|traffit\.com|bizneo\.cloud|inhire\.app|jobs\.feishu\.cn|jobs\.bytedance\.com|dvinci-hr\.com|dvinci-easy\.com|careers\.pageuppeople\.com|jobs\.northmemorial\.com)$/i;
 const EXTERNAL_EVIDENCE_PROVIDERS = new Set(['gem', 'rippling', 'avature', 'mokahr']);
 
 function parseCompanyEvidence(raw: string | null | undefined): Record<string, unknown> {
@@ -144,9 +147,49 @@ export const CAREERS_URL_BOARDS: readonly [RegExp, AtsProvider][] = [
   [/^https?:\/\/(?:careers|jobs)\.smartrecruiters\.com\/([\w-]+)/i, 'smartrecruiters'],
   [/^https?:\/\/([\w-]+)\.breezy\.hr/i, 'breezy'],
   [/^https?:\/\/([\w-]+)\.pinpointhq\.com/i, 'pinpoint'],
+  [/^https?:\/\/careers-([\w.-]+)\.icims\.com/i, 'icims'],
+  [/^https?:\/\/jobs\.jobvite\.com\/([\w-]+)/i, 'jobvite'],
   [/^https?:\/\/([\w-]+)\.jobs\.personio\.(?:de|com)/i, 'personio'],
   [/^https?:\/\/(?!www\.)([\w-]+)\.bamboohr\.com/i, 'bamboohr'],
   [/^https?:\/\/(?!www\.)([\w-]+)\.teamtailor\.com/i, 'teamtailor'],
+  [/^https?:\/\/(?!portal\.)([a-z0-9-]+)\.gupy\.io(?:\/|$)/i, 'gupy'],
+  [/^https?:\/\/([a-z0-9-]+)\.careerplug\.com(?:\/|$)/i, 'careerplug'],
+  [/^https?:\/\/([a-z0-9-]+)\.applytojob\.com(?:\/|$)/i, 'jazzhr'],
+  [/^https?:\/\/([a-z0-9-]+)\.betterteam\.com(?:\/|$)/i, 'betterteam'],
+  [/^https?:\/\/careers\.hireology\.com\/([\w-]+)/i, 'hireology'],
+  [/^https?:\/\/([\w-]+)\.vagas\.solides\.com\.br/i, 'solides'],
+  [/^https?:\/\/([a-z0-9-]+)\.pandape\.infojobs\.com\.br(?:\/|$)/i, 'pandape'],
+  [/^https?:\/\/([a-z0-9-]+)\.pandape\.computrabajo\.com(?:\/|$)/i, 'pandapelatam'],
+  [/^https?:\/\/jobs\.gohire\.io\/([a-z0-9-]+)(?:\/|$)/i, 'gohire'],
+  [/^https?:\/\/(k[0-9]{3,7})\.coveto\.de(?:\/|$)/i, 'coveto'],
+  [/^https?:\/\/(?:www\.)?recruiterflow\.com\/([a-z0-9-]+)(?:\/jobs)?(?:\/|$)/i, 'recruiterflow'],
+  [/^https?:\/\/apply\.jobappnetwork\.com\/clients\/([1-9][0-9]*)(?:\/|$)/i, 'jobappnetwork'],
+  [/^https?:\/\/myjobs\.adp\.com\/([a-z0-9._-]+)(?:\/|$)/i, 'adpmyjobs'],
+  [/^https?:\/\/www\.applitrack\.com\/([a-z0-9_-]+)\/onlineapp\//i, 'applitrack'],
+  [/^https?:\/\/www\.workstream\.us\/j\/([a-f0-9]{8})(?:\/|$)/i, 'workstream'],
+  [/^https?:\/\/apply\.clearcompany\.com\/([a-z0-9._-]+)(?:\/|$)/i, 'hrmdirect'],
+  [/^https?:\/\/jobs\.gusto\.com\/boards\/([a-z0-9-]+)/i, 'gusto'],
+  [/^https?:\/\/([a-z0-9-]+)\.hire\.trakstar\.com(?:\/|$)/i, 'trakstar'],
+  [/^https?:\/\/([a-z0-9.-]+\.factorial(?:hr)?\.[a-z.]+)(?:\/|$)/i, 'factorial'],
+  [/^https?:\/\/([a-z0-9-]+)\.keka\.com\/careers(?:\/|$)/i, 'keka'],
+  [/^https?:\/\/hrmos\.co\/pages\/([a-z0-9._-]+)\/jobs(?:\/|$)/i, 'hrmos'],
+  [/^https?:\/\/([a-z0-9-]+)\.career\.softgarden\.de(?:\/|$)/i, 'softgarden'],
+  [/^https?:\/\/([a-z0-9-]+)\.softgarden\.io(?:\/|$)/i, 'softgarden'],
+  [/^https?:\/\/([a-z0-9.-]+\.(?:hiringthing\.com|prismhr-hire\.com|oasisrecruit\.com|verahr-hiring\.com|gnahiring\.com))(?:\/|$)/i, 'hiringthing'],
+  [/^https?:\/\/(?:www\.)?careers-page\.com\/([a-z0-9._-]+)/i, 'manatal'],
+  [/^https?:\/\/herp\.careers\/v1\/([a-z0-9-]+)(?:\/|$)/i, 'herp'],
+  [/^https?:\/\/([a-z0-9-]+)\.applicantstack\.com(?:\/|$)/i, 'applicantstack'],
+  [/^https?:\/\/([a-z0-9-]+)\.freshteam\.com(?:\/|$)/i, 'freshteam'],
+  [/^https?:\/\/([a-z0-9.-]+\.(?:talent-soft\.com|profils\.org))(?:\/|$)/i, 'talentsoft'],
+  [/^https?:\/\/([a-z0-9-]+)\.careers\.hibob\.com(?:\/|$)/i, 'hibob'],
+  [/^https?:\/\/([a-z0-9-]+)\.easyapply\.co(?:\/|$)/i, 'gethired'],
+  [/^https?:\/\/([a-z0-9-]+)\.traffit\.com(?:\/|$)/i, 'traffit'],
+  [/^https?:\/\/([a-z0-9.-]+\.bizneo\.cloud)(?:\/|$)/i, 'bizneo'],
+  [/^https?:\/\/([a-z0-9-]+)\.inhire\.app(?:\/|$)/i, 'inhire'],
+  [/^https?:\/\/jobs\.bytedance\.com(?:\/|$)/i, 'feishujobs'],
+  [/^https?:\/\/([a-z0-9-]+\.jobs\.feishu\.cn)(?:\/|$)/i, 'feishujobs'],
+
+  [/^https?:\/\/([a-z0-9.-]+\.(?:dvinci-hr|dvinci-easy)\.com)(?:\/|$)/i, 'dvinci'],
   [/^https?:\/\/jobs\.gem\.com\/([\w-]+)/i, 'gem'],
   [
     /^https?:\/\/ats\.rippling\.com\/(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+)(?:\/jobs)?(?:[/?#]|$)/i,
@@ -160,12 +203,165 @@ export const CAREERS_URL_BOARDS: readonly [RegExp, AtsProvider][] = [
 ];
 
 /** Доска ATS из записи справочника, а если поля пусты — из адреса страницы вакансий. */
+function isUkgReadyHost(host: string): boolean {
+  const name = host.toLowerCase();
+  return (
+    name.endsWith('.saashr.com') ||
+    name.endsWith('.entertimeonline.com') ||
+    name.endsWith('.yourpayrollhr.com') ||
+    name.endsWith('.mykronos.com') ||
+    /^secure\.workforceready\.[a-z.]+$/i.test(name)
+  );
+}
+
+function isUkgReadyBoard(board: string): boolean {
+  const [host, tenant, ...rest] = board.split('/');
+  return Boolean(
+    host &&
+      tenant &&
+      rest.length === 0 &&
+      isUkgReadyHost(host) &&
+      /^[a-z0-9._-]+$/i.test(tenant),
+  );
+}
+
+function ukgReadyBoardFromCareersUrl(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    const tenant = /^\/ta\/([^/]+)\.careers\/?$/i.exec(url.pathname)?.[1];
+    if (!tenant || !isUkgReadyHost(url.hostname)) return undefined;
+    return `${url.hostname.toLowerCase()}/${tenant.toLowerCase()}`;
+  } catch {
+    return undefined;
+  }
+}
+
+function ukgProBoardFromCareersUrl(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    const host = url.hostname.toLowerCase();
+    const parts = url.pathname.split('/').filter(Boolean);
+    const supportedHost =
+      host.endsWith('.ultipro.com') ||
+      host.endsWith('.ultipro.ca') ||
+      host.endsWith('.ultipro.net');
+    if (!supportedHost || parts[1]?.toLowerCase() !== 'jobboard' || !parts[0] || !parts[2]) {
+      return undefined;
+    }
+    return `${host}/${parts[0].toLowerCase()}/${parts[2].toLowerCase()}`;
+  } catch {
+    return undefined;
+  }
+}
+
+function adpBoardFromCareersUrl(raw: string | null): string | undefined {
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    if (url.hostname.toLowerCase() !== 'workforcenow.adp.com') return undefined;
+    const cid = url.searchParams.get('cid');
+    const ccId = url.searchParams.get('ccId');
+    return cid && ccId ? `${cid}:${ccId}`.toLowerCase() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function directoryBoard(
   company: DirectoryCompany,
 ): { provider: string; board: string } | undefined {
   const provider = company.atsProvider?.trim().toLowerCase();
   const board = company.atsSlug?.trim();
   if (provider && board) return { provider, board };
+  const peopleSoft = /^https?:\/\/([^/?#]+)\/psc\/([^/]+)\/([^/]+)\/([^/]+)\/c\/HRS_HRAM_FL\.HRS_CG_SEARCH_FL\.GBL/i.exec(company.careersUrl ?? '');
+  if (peopleSoft?.[1] && peopleSoft[2] && peopleSoft[3] && peopleSoft[4]) {
+    return { provider: 'peoplesoft', board: `${peopleSoft[1].toLowerCase()}/${peopleSoft[2]}/${peopleSoft[3]}/${peopleSoft[4]}` };
+  }
+  try {
+    const url = new URL(company.careersUrl ?? '');
+    const host = url.hostname.toLowerCase();
+    if (/^apply\.careers\./i.test(host)) {
+      const domain = url.searchParams.get('domain')?.trim().toLowerCase() || rootDomain(host);
+      if (domain && /^[a-z0-9.-]+$/.test(domain)) return { provider: 'eightfold', board: `${host}/${domain}` };
+    }
+  } catch {
+    // Not an Eightfold careers URL.
+  }
+  try {
+    const url = new URL(company.careersUrl ?? '');
+    if (url.hostname.toLowerCase() === 'helixjobs.com') {
+      const instance = url.searchParams.get('iid') ?? '';
+      if (/^[1-9]\d*$/.test(instance)) return { provider: 'helixjobs', board: instance };
+      const posting = /^([1-9]\d*)[Pp]\d+$/.exec(url.searchParams.get('prj') ?? '');
+      if (posting?.[1]) return { provider: 'helixjobs', board: posting[1] };
+    }
+  } catch {
+    // Not a Helixjobs URL.
+  }
+  try {
+    const url = new URL(company.careersUrl ?? '');
+    const host = url.hostname.toLowerCase();
+    const vendorHost = host.endsWith('.rexx-systems.com') || host.endsWith('.rexx-recruitment.com');
+    const listingPage = /\/stellenangebote\.html$/i.test(url.pathname) &&
+      (vendorHost || (url.searchParams.get('all') === '1' && url.searchParams.get('mode') === 'list'));
+    if (listingPage) {
+      const prefix = url.pathname.replace(/\/stellenangebote\.html$/i, '').replace(/\/$/, '');
+      return { provider: 'rexx', board: host + prefix };
+    }
+  } catch {
+    // Not a REXX listing URL.
+  }
+  try {
+    const url = new URL(company.careersUrl ?? '');
+    if (url.hostname.toLowerCase() === 'pulse.tenstreet.com') {
+      const companyId = url.searchParams.get('company_id') ?? '';
+      if (/^[0-9]+$/.test(companyId)) return { provider: 'tenstreet', board: companyId };
+    }
+  } catch {
+    // Not a Tenstreet board URL.
+  }
+  try {
+    const url = new URL(company.careersUrl ?? '');
+    const host = url.hostname.toLowerCase();
+    if (host === 'careers.pageuppeople.com') {
+      const institution = url.pathname.split('/').filter(Boolean)[0] ?? '';
+      if (/^[0-9]+$/.test(institution)) return { provider: 'pageup', board: institution };
+    }
+    if (host === 'jobs.northmemorial.com' && url.pathname.toLowerCase().startsWith('/nmh/en-us/')) {
+      return { provider: 'pageup', board: '1023' };
+    }
+  } catch {
+    // Not a PageUp careers URL.
+  }
+  const adpBoard = adpBoardFromCareersUrl(company.careersUrl);
+  if (adpBoard) return { provider: 'adp', board: adpBoard };
+  const taleo = /^https?:\/\/([^/?#]+\.taleo\.net)\/careersection\/([^/?#]+)/i.exec(company.careersUrl ?? '');
+  if (taleo?.[1] && taleo[2]) return { provider: 'taleo', board: `${taleo[1].toLowerCase()}/${taleo[2].toLowerCase()}` };
+  const paycorUrl = company.careersUrl?.trim() ?? '';
+  if (/^https?:\/\/recruitingbypaycor\.com\/career\//i.test(paycorUrl)) {
+    try {
+      const clientId = new URL(paycorUrl).searchParams.get('clientId');
+      if (clientId && /^[0-9a-f]{32}$/i.test(clientId)) return { provider: 'paycor', board: clientId.toLowerCase() };
+    } catch {
+      // Ignore malformed direct career URLs.
+    }
+  }
+  const gusto = /^https?:\/\/jobs\.gusto\.com\/boards\/([^/?#]+)/i.exec(company.careersUrl ?? '');
+  if (gusto?.[1]) return { provider: 'gusto', board: decodeURIComponent(gusto[1]) };
+  const oracle = /^https?:\/\/([^/]+)\/hcmUI\/CandidateExperience\/[^/]*\/sites\/([^/?#]+)/i.exec(company.careersUrl ?? '');
+  if (oracle?.[1] && oracle[2]) return { provider: 'oracle', board: `${oracle[1].toLowerCase()}/${oracle[2]}` };
+  const zoho = /^https?:\/\/([^/?#]+\.zohorecruit\.(?:com|eu))(?:\/|$)/i.exec(company.careersUrl ?? '');
+  if (zoho?.[1]) return { provider: 'zohorecruit', board: zoho[1].toLowerCase() };
+  const comeet = /^https?:\/\/(?:www\.)?comeet\.com\/jobs\/([^/?#]+)\/([^/?#]+)/i.exec(company.careersUrl ?? '');
+  if (comeet?.[1] && comeet[2]) return { provider: 'comeet', board: `${comeet[1]}/${comeet[2]}`.toLowerCase() };
+  const dayforce = /^https?:\/\/jobs\.dayforcehcm\.com\/[^/]+\/([^/?#]+)\/([^/?#]+)/i.exec(company.careersUrl ?? '');
+  if (dayforce?.[1] && dayforce[2]) return { provider: 'dayforce', board: `${dayforce[1]}/${dayforce[2]}`.toLowerCase() };
+  const ukgProBoard = ukgProBoardFromCareersUrl(company.careersUrl);
+  if (ukgProBoard) return { provider: 'ukg', board: ukgProBoard };
+  const ukgReadyBoard = ukgReadyBoardFromCareersUrl(company.careersUrl);
+  if (ukgReadyBoard) return { provider: 'ukgready', board: ukgReadyBoard };
   for (const [pattern, fromUrl] of CAREERS_URL_BOARDS) {
     const match = pattern.exec(company.careersUrl ?? '');
     if (match?.[1]) {
@@ -183,6 +379,19 @@ export function directoryBoard(
   return undefined;
 }
 
+function isUkgProBoard(board: string): boolean {
+  const [host, tenant, guid, ...extra] = board.split('/');
+  return Boolean(
+    host &&
+      tenant &&
+      guid &&
+      extra.length === 0 &&
+      (host.endsWith('.ultipro.com') || host.endsWith('.ultipro.ca') || host.endsWith('.ultipro.net')) &&
+      /^[a-z0-9-]+$/i.test(tenant) &&
+      /^[a-z0-9-]+$/i.test(guid),
+  );
+}
+
 function companyAtsSource(
   company: DirectoryCompany,
   byId: ReadonlyMap<string, RegisteredVacancySource>,
@@ -192,7 +401,12 @@ function companyAtsSource(
   const { provider, board } = resolved;
   if (!atsEvidenceAllows(company, provider, board)) return undefined;
   if (provider === 'workday' && board) return companyWorkdaySource(company, board, byId);
-  if (!KNOWN_PROVIDERS.has(provider)) return undefined;
+  if (!provider || !board || !KNOWN_PROVIDERS.has(provider)) return undefined;
+  if (ATS_PROVIDERS.find((contract) => contract.provider === provider)?.blockedBoards?.[board.toLowerCase()])
+    return undefined;
+  if (provider === 'gupy' && /^\d+$/.test(board)) return undefined;
+  if (provider === 'ukg' && !isUkgProBoard(board)) return undefined;
+  if (provider === 'ukgready' && !isUkgReadyBoard(board)) return undefined;
   const id = atsBoardSourceId(provider as AtsProvider, board);
   const known = byId.get(id);
   if (known) return known.enabled ? known : undefined;
@@ -200,11 +414,31 @@ function companyAtsSource(
     company: company.companyName,
     provider: provider as AtsProvider,
     board,
+    publicUrl:
+      company.atsPublicUrl ??
+      atsPublicUrlFromCareers(provider, board, company.careersUrl) ??
+      (provider === 'apploi' ? apploiPublicUrl(company.careersUrl) ?? undefined : undefined),
     jobs: 0,
     observedAt: '',
     lists: ['company_directory'],
   });
   return built.enabled ? built : undefined;
+}
+
+/** Apploi's numeric team id has a separate employer-facing page slug. */
+function apploiPublicUrl(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (
+      url.protocol !== 'https:' ||
+      url.hostname.toLowerCase() !== 'apply-jobs.apploi.com' ||
+      !/^\/jobs\/[a-z0-9][a-z0-9-]{0,127}\/?$/i.test(url.pathname)
+    ) return null;
+    return url.toString();
+  } catch {
+    return null;
+  }
 }
 
 /** B628: доска Workday из справочника — слаг вида tenant/wdN/site, опрос адаптером Workday. */
@@ -264,8 +498,11 @@ const COMPANY_SITE_REFRESH_MINUTES = 720;
  * адаптера сайтов (JSON-LD, __NEXT_DATA__, встроенная ATS, разметка). Только
  * явный careers_url: главная страница сайта — не страница вакансий.
  */
-function companySiteSource(company: DirectoryCompany): RegisteredVacancySource | undefined {
-  const url = company.careersUrl?.trim() ?? '';
+function companySiteSource(
+  company: DirectoryCompany,
+  allowWebsite = false,
+): RegisteredVacancySource | undefined {
+  const url = company.careersUrl?.trim() || (allowWebsite ? company.websiteUrl?.trim() : '') || '';
   if (!isOwnSite(url) || !/^https?:\/\//i.test(url)) return undefined;
   return {
     id: `${COMPANY_SITE_SOURCE_PREFIX}${company.companyKey}`,
@@ -287,10 +524,11 @@ function primaryFor(
   company: DirectoryCompany,
   byDomain: ReadonlyMap<string, RegisteredVacancySource>,
   byId: ReadonlyMap<string, RegisteredVacancySource>,
+  allowWebsite: boolean,
 ): { kind: CompanyChannelKind; source: RegisteredVacancySource } | undefined {
   const site = findCareerSite(company, byDomain);
   if (site) return { kind: 'career_site', source: site };
-  const ownSite = companySiteSource(company);
+  const ownSite = companySiteSource(company, allowWebsite);
   if (ownSite) return { kind: 'career_site', source: byId.get(ownSite.id) ?? ownSite };
   const ats = companyAtsSource(company, byId);
   if (ats) return { kind: 'company_ats', source: ats };
@@ -310,8 +548,26 @@ function indexCareerSites(
   return byDomain;
 }
 
+/**
+ * PR #1525 site+ATS+LinkedIn secondary channels per company. Off by default:
+ * on production they would multiply polled sources and let a bare website_url
+ * qualify a company; switched on only with this env set to '1'.
+ */
+export const COMPANY_SECONDARY_CHANNELS_ENV = 'OPENQAREER_COMPANY_SECONDARY_CHANNELS';
+
 /** Чистый план: реестр плюс справочник → реестр с ярусами и основной канал каждой компании. */
 export function planCompanyChannels(
+  registry: readonly RegisteredVacancySource[],
+  companies: readonly DirectoryCompany[],
+  env: NodeJS.ProcessEnv = process.env,
+): CompanyChannelPlan {
+  return env[COMPANY_SECONDARY_CHANNELS_ENV] === '1'
+    ? planWithSecondaryChannels(registry, companies)
+    : planPrimaryChannels(registry, companies);
+}
+
+/** origin/main behaviour: one primary channel per company, nothing else is added. */
+function planPrimaryChannels(
   registry: readonly RegisteredVacancySource[],
   companies: readonly DirectoryCompany[],
 ): CompanyChannelPlan {
@@ -320,7 +576,7 @@ export function planCompanyChannels(
   const channels: CompanyChannel[] = [];
   const primaries = new Map<string, { companyKey: string; source: RegisteredVacancySource }>();
   for (const company of companies) {
-    const primary = primaryFor(company, byDomain, byId);
+    const primary = primaryFor(company, byDomain, byId, false);
     if (!primary || primaries.has(primary.source.id)) continue;
     primaries.set(primary.source.id, { companyKey: company.companyKey, source: primary.source });
     channels.push({
@@ -342,6 +598,91 @@ export function planCompanyChannels(
       channelTier: 1,
       companyKey,
     }));
+  return { sources: [...tiered, ...added], channels };
+}
+
+function planWithSecondaryChannels(
+  registry: readonly RegisteredVacancySource[],
+  companies: readonly DirectoryCompany[],
+): CompanyChannelPlan {
+  const byId = new Map(registry.map((source) => [source.id, source]));
+  const byDomain = indexCareerSites(registry);
+  const channels: CompanyChannel[] = [];
+  const primaries = new Map<string, { companyKey: string; source: RegisteredVacancySource }>();
+  const primarySourceByCompany = new Map<string, string>();
+  const sourceCandidates = new Map<
+    string,
+    { companyKey: string; source: RegisteredVacancySource; channelTier: 1 | 2 | 3 }
+  >();
+
+  for (const company of companies) {
+    const primary = primaryFor(company, byDomain, byId, true);
+    const site = findCareerSite(company, byDomain) ?? companySiteSource(company, true);
+    const ats = companyAtsSource(company, byId);
+    const linkedin = linkedinCompanySource(company);
+
+    if (primary && !primarySourceByCompany.has(company.companyKey)) {
+      const currentOwner = sourceCandidates.get(primary.source.id);
+      if (!currentOwner || currentOwner.companyKey === company.companyKey) {
+        primarySourceByCompany.set(company.companyKey, primary.source.id);
+        if (!primaries.has(primary.source.id)) {
+          primaries.set(primary.source.id, {
+            companyKey: company.companyKey,
+            source: primary.source,
+          });
+          channels.push({
+            companyKey: company.companyKey,
+            companyName: company.companyName,
+            kind: primary.kind,
+            sourceId: primary.source.id,
+          });
+        }
+      }
+    }
+
+    for (const candidate of [site, ats, linkedin]) {
+      if (!candidate?.enabled) continue;
+      const existing = sourceCandidates.get(candidate.id);
+      if (existing) {
+        if (
+          candidate.id === primarySourceByCompany.get(company.companyKey) &&
+          existing.companyKey === company.companyKey
+        ) {
+          sourceCandidates.set(candidate.id, { ...existing, channelTier: 1 });
+        }
+        continue;
+      }
+      sourceCandidates.set(candidate.id, {
+        companyKey: company.companyKey,
+        source: byId.get(candidate.id) ?? candidate,
+        channelTier:
+          candidate.id === primarySourceByCompany.get(company.companyKey)
+            ? 1
+            : isEmployerBoard(candidate)
+              ? 2
+              : 3,
+      });
+    }
+  }
+
+  const tiered = registry.map((source): RegisteredVacancySource => {
+    const candidate = sourceCandidates.get(source.id);
+    const primary = primaries.get(source.id);
+    if (primary) return { ...source, channelTier: 1, companyKey: primary.companyKey };
+    if (candidate)
+      return { ...source, channelTier: candidate.channelTier, companyKey: candidate.companyKey };
+    return { ...source, channelTier: isEmployerBoard(source) ? 2 : 3 };
+  });
+  const known = new Set(byId.keys());
+  const added = [...sourceCandidates.values()]
+    .filter(({ source }) => !known.has(source.id))
+    .map(
+      ({ source, companyKey, channelTier }): RegisteredVacancySource => ({
+        ...source,
+        channelTier,
+        companyKey,
+      }),
+    );
   return { sources: [...tiered, ...added], channels };
 }
 
@@ -383,6 +724,7 @@ export function readDirectoryCompanies(database: DatabaseSync): readonly Directo
     linkedinOrgId: row.linkedin_org_id,
     atsProvider: row.ats_provider,
     atsSlug: row.ats_slug,
+    atsPublicUrl: null,
     evidence: row.evidence,
   }));
 }

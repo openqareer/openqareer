@@ -6,7 +6,17 @@ import type { RegisteredVacancySource } from './defaultVacancySources';
 
 const SEGMENT = /^[A-Za-z0-9._~%-]{1,200}$/;
 
+/** Providers whose board key is a compound path rather than one URL segment. */
+const COMPOUND_SLUG: Partial<Record<AtsProvider, RegExp>> = {
+  ukgready: /^[a-z0-9.-]+\/(?:[a-z0-9._-]+)$/i,
+  ukg: /^[a-z0-9.-]+\/[a-z0-9-]+\/[a-z0-9-]+$/i,
+  adp: /^[a-z0-9._~-]+:[a-z0-9._~-]+$/i,
+};
+
 function validProviderSlug(provider: AtsProvider, slug: string): boolean {
+  const compound = COMPOUND_SLUG[provider];
+  if (compound) return compound.test(slug) && !/^[.]+$/.test(slug);
+  if (provider === 'gupy' && /^\d+$/.test(slug)) return false;
   if (!SEGMENT.test(slug) || /%(?![0-9a-f]{2})/i.test(slug) || /^[.]+$/.test(slug)) return false;
   let decoded: string;
   try {

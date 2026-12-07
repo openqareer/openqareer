@@ -28,7 +28,13 @@ export interface FreehireCompanyListItem {
 
 export interface FreehireJobLink {
   readonly source: string;
+  /** Direct employer or board URL; FreeHire leaves it empty when only apply_url is public. */
   readonly url: string;
+  /** FreeHire's apply redirect. Resolve it before using it as a vacancy source URL. */
+  readonly applyUrl?: string;
+  /** External URL reached by the apply redirect; never the FreeHire redirect itself. */
+  readonly resolvedUrl?: string;
+  readonly companySlug?: string;
 }
 
 export interface FreehireCompanyCard {
@@ -103,7 +109,7 @@ export class FreehireClient {
     const body = (await this.getJson(`/companies/${encodeURIComponent(slug)}`)) as {
       data?: {
         company?: { slug?: unknown; name?: unknown; company_info?: { website?: unknown } | null };
-        jobs?: { source?: unknown; url?: unknown }[];
+        jobs?: { source?: unknown; url?: unknown; apply_url?: unknown; company_slug?: unknown }[];
       };
     } | null;
     const company = body?.data?.company;
@@ -113,9 +119,17 @@ export class FreehireClient {
       slug,
       name: company.name,
       website: typeof website === 'string' && website.trim() ? website.trim() : null,
-      jobs: (body?.data?.jobs ?? []).flatMap((job) =>
-        typeof job.source === 'string' && typeof job.url === 'string' ? [{ source: job.source, url: job.url }] : [],
-      ),
+      jobs: (body?.data?.jobs ?? []).flatMap((job) => {
+        const url = typeof job.url === 'string' ? job.url.trim() : '';
+        const applyUrl = typeof job.apply_url === 'string' ? job.apply_url.trim() : '';
+        if (!url && !applyUrl) return [];
+        return [{
+          source: typeof job.source === 'string' ? job.source.trim() : '',
+          url,
+          ...(applyUrl ? { applyUrl } : {}),
+          ...(typeof job.company_slug === 'string' ? { companySlug: job.company_slug } : {}),
+        }];
+      }),
     };
   }
 }

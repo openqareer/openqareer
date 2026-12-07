@@ -3,6 +3,7 @@ import { himalayasSalaryPeriod } from '../../shared/vacancySalaryPeriod';
 import { freehireFeedFor } from './freehire/freehireFeeds';
 import { repairMojibake, unescapeLiteralBreaks } from './mojibake';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
+import { htmlToFeedText } from '../connectors/feedText';
 import {
   asArray,
   buildJsonVacancy as build,
@@ -426,6 +427,39 @@ const ADAPTERS: Readonly<Record<string, Adapter>> = {
       });
       return employerSite ? { ...vacancy, employerSite } : vacancy;
     }),
+
+  // The Career Tree Network Crelate portal is an aggregator, not an employer ATS board.
+  // Keep the employer from CompanyName so those postings are never attributed to the portal.
+  'src-crelate-careertree': (payload, context, sourceId) => {
+    const root = record(payload);
+    if (root.IsError === true) throw new Error('crelate: public portal returned an error');
+    const jobs = root.Jobs;
+    if (!Array.isArray(jobs) || jobs.length > 50_000)
+      throw new Error('crelate: complete Jobs array is missing or exceeds the safety limit');
+    return jobs.map((raw) => {
+      const job = record(raw);
+      const id = text(job.Id).trim();
+      const title = htmlToFeedText(text(job.Title)).trim();
+      const company = htmlToFeedText(text(job.CompanyName)).trim();
+      const jobCode = text(job.JobCode).trim() || text(job.Url).replace(/^\/+/, '').trim();
+      if (!id || !title || !company || !jobCode)
+        throw new Error('crelate: public posting is missing its id, title, employer, or public code');
+      const location = [text(job.City), text(job.State)].map((part) => part.trim()).filter(Boolean).join(', ') || text(job.Country).trim();
+      return build({
+        sourceId,
+        context,
+        externalId: id,
+        title,
+        company,
+        location: location || undefined,
+        isRemote: /\bremote\b/i.test(location),
+        description: text(job.Description),
+        skills: [],
+        url: `https://jobs.crelate.com/portal/careertree/job/${encodeURIComponent(jobCode)}`,
+        publishedAt: fromLooseDate(text(job.LastPostedOnDate)) ?? context.observedAt,
+      });
+    });
+  },
 };
 
 /**

@@ -131,13 +131,14 @@ function buildFetcher(
   options: ComposeVacancyEngineOptions,
   hhCrawlCoordinator: HhCrawlCoordinator,
   readLinkedinPoolJobs: NonNullable<MultiSourceFetcherDeps['readLinkedinPoolJobs']>,
+  getKnownVacancy: NonNullable<MultiSourceFetcherDeps['getKnownVacancy']>,
 ) {
   return buildMultiSourceFetcher(searchHhVacancies, searchRemotiveVacancies, hhCrawlCoordinator, {
     readLinkedinPoolJobs,
+    getKnownVacancy,
     ...(options.linkedinBudget ? { linkedinBudget: options.linkedinBudget } : {}),
     ...(options.linkedinFetch ? { linkedinFetch: options.linkedinFetch } : {}),
     ...(options.renderScriptPage ? { renderScriptPage: options.renderScriptPage } : {}),
-    // B817 этап 4: правила чтения читает только обслуживатель, он же обходит источники.
     ...(options.registerRequestedAts
       ? { readingRules: new DatabaseRuleRuntime(options.databasePath) }
       : {}),
@@ -194,7 +195,7 @@ export function composeVacancyEngine(options: ComposeVacancyEngineOptions): Comp
       : {}),
     // Во время паузы бюджета LinkedIn-источники не занимают места в волне (B622).
     holdSource: holdForWorker(options),
-    fetcher: options.fetcher ?? buildFetcher(options, hhCrawlCoordinator, poolJobs.read),
+    fetcher: options.fetcher ?? buildFetcher(options, hhCrawlCoordinator, poolJobs.read, (id) => pool.getVacancy(id)),
     pool,
     // Право обхода спрашивается у самой площадки, а не берётся из записи,
     // сделанной когда-то руками; `Crawl-delay` тоже приходит оттуда (B204).
