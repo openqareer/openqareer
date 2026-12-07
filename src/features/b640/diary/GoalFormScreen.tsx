@@ -155,8 +155,17 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
   );
 }
 
-function GoalForm({ card }: { readonly card: CareerDiaryGoalCard | null }) {
-  const [draft, setDraft] = useState<GoalDraft>(() => (card ? draftOf(card) : emptyDraft()));
+function GoalForm({
+  card,
+  title,
+}: {
+  readonly card: CareerDiaryGoalCard | null;
+  /** Название новой цели из вопроса «Сегодня». */
+  readonly title: string;
+}) {
+  const [draft, setDraft] = useState<GoalDraft>(() =>
+    card ? draftOf(card) : { ...emptyDraft(), title },
+  );
   const { busy, failed, errors, save } = useSave(card);
   const change = (patch: Partial<GoalDraft>) => setDraft((previous) => ({ ...previous, ...patch }));
   return (
@@ -229,7 +238,12 @@ export function GoalFormScreen({ node }: { readonly node: B640Node }) {
       </h2>
       {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем цель" /> : null}
       {loaded.state === 'error' ? <StatusLine state="err" text="Цель не загрузилась" /> : null}
-      {loaded.state === 'ready' ? <GoalForm card={loaded.card} /> : null}
+      {loaded.state === 'ready' ? (
+        <GoalForm
+          card={loaded.card}
+          title={(new URLSearchParams(search).get('title') ?? '').slice(0, 200)}
+        />
+      ) : null}
     </div>
   );
 }

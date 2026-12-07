@@ -1,5 +1,31 @@
 /* Стартовый экран «Сегодня» (макет today-start.html, o01–o03, g03): только от 768 px. */
 @layer b640.sections {
+  /* g03 «Ваш опыт из резюме»: отметка шага и теги прочитанного — на всех ширинах. */
+  .b640 [data-b640-start] .st-steps .is-ok .st-dot {
+    display: grid;
+    place-items: center;
+    border-color: var(--career-accent);
+    background: var(--career-accent);
+    color: var(--career-accent-ink);
+  }
+  .b640 [data-b640-start] .st-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+    margin: var(--career-space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 [data-b640-start] .st-steps .st-tags li {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 28px;
+    padding: 0 var(--career-space-3);
+    border: 0;
+    border-radius: var(--career-radius-pill);
+    background: var(--career-surface);
+    font-size: var(--career-text-xs);
+  }
   @media (min-width: 768px) {
     .b640 [data-b640-start] .col {
       gap: var(--career-space-6);

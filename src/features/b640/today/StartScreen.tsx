@@ -7,6 +7,7 @@ import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { DEFAULT_GOAL, START_GOALS, START_GOAL_SHORT } from './startModel';
+import { DoneStep } from './StartDone';
 import './start.css';
 
 interface StartScreenProps {
@@ -181,44 +182,33 @@ function ExperienceStep({
   );
 }
 
+const READING_STEPS = [
+  ['Места работы', 'идёт', 'is-run'],
+  ['Навыки и образование', 'дальше', 'is-wait'],
+  ['Кем вы можете работать', 'дальше', 'is-wait'],
+] as const;
+
 function ReadingStep({ onFinish }: { readonly onFinish: () => void }) {
   return (
     <section className="st-card st-next" aria-labelledby="st-next-t" aria-live="polite">
       <h2 id="st-next-t">Читаем ваше резюме</h2>
       <p>Можно уйти в любой раздел. Итог появится здесь и в уведомлениях.</p>
       <ol className="st-steps">
-        <li className="is-run">
-          <span className="st-dot" />
-          <span className="st-step-t">Места работы, навыки и образование</span>
-          <span className="st-step-s">идёт</span>
-        </li>
-        <li className="is-wait">
-          <span className="st-dot" />
-          <span className="st-step-t">Кем вы можете работать</span>
-          <span className="st-step-s">дальше</span>
-        </li>
+        {READING_STEPS.map(([title, state, tone]) => (
+          <li className={tone} key={title}>
+            <span className="st-dot" />
+            <span className="st-step-t">{title}</span>
+            <span className="st-step-s">{state}</span>
+          </li>
+        ))}
       </ol>
       <div className="st-act">
+        <Button variant="primary" disabled>
+          Показать роли
+        </Button>
         <Button variant="quiet" onClick={onFinish}>
           Пропустить
         </Button>
-      </div>
-    </section>
-  );
-}
-
-function DoneStep({ onFinish }: { readonly onFinish: () => void }) {
-  return (
-    <section className="st-card st-next st-done" aria-labelledby="st-next-t" aria-live="polite">
-      <h2 id="st-next-t">Ваш опыт из резюме</h2>
-      <p>По нему найдём роли, где вы подходите лучше всего, с зарплатой и вакансиями.</p>
-      <div className="st-act">
-        <Link className="btn is-primary" to={buildNodePath('s10')} onClick={onFinish}>
-          Показать роли
-        </Link>
-        <Link className="btn is-quiet" to={buildNodePath('p04')} onClick={onFinish}>
-          Проверить опыт
-        </Link>
       </div>
     </section>
   );

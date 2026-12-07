@@ -91,6 +91,17 @@ async function openConsultant(page: Page, path: string, mocks: ConsultantMocks =
   return calls;
 }
 
+/** Раздел под панелью живой: с 1100 px «Сегодня» без полосы статуса (макет v2). */
+async function expectTodayUnderPanel(page: Page) {
+  const today = page.locator('[data-b640-node="s03"]');
+  await expect(today).toBeVisible();
+  if ((page.viewportSize()?.width ?? 0) >= 1100) {
+    await expect(today.getByRole('heading', { level: 2 }).first()).toBeVisible();
+  } else {
+    await expect(today).toContainText('Ищу работу');
+  }
+}
+
 /** Открыть панель кнопкой над экраном: на 390 — ссылкой в шапке, на 1440 — кнопкой панели. */
 async function openPanelOver(page: Page, mobile: boolean) {
   const open = mobile
@@ -560,8 +571,7 @@ test.describe('B660: «Консультант» нового кабинета', 
   test('B700: адрес консультанта открывает панель над «Сегодня», гейты', async ({ page }) => {
     await openConsultant(page, '/app/consultant', { memory: [] });
     await expect(page.getByTestId('cabinet-b640')).toHaveAttribute('data-active', 'today');
-    await expect(page.locator('[data-b640-node="s03"]')).toBeVisible();
-    await expect(page.locator('[data-b640-node="s03"]')).toContainText('Ищу работу');
+    await expectTodayUnderPanel(page);
     await expect(page.locator('.b640 .bell:visible .dot')).toHaveText('2');
     await expect(page.locator('.b640 aside.panel-col .ph-conv')).toHaveText(
       'ИИ-консультант · Сегодня',
@@ -604,7 +614,7 @@ test.describe('B660: «Консультант» нового кабинета', 
           await page.setViewportSize({ width, height });
           await openConsultant(page, view.path, view.mocks);
           await page.locator('.b640 .chat').locator('> *').first().waitFor();
-          await expect(page.locator('[data-b640-node="s03"]')).toContainText('Ищу работу');
+          await expectTodayUnderPanel(page);
           await page.screenshot({ path: `.s13-shots/${view.name}-${width}-${theme}.png` });
         }
       }

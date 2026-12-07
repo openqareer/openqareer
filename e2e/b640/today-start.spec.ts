@@ -79,7 +79,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
 
   test('статус выбран — стартового экрана нет', async ({ page }) => {
     await openToday(page, true);
-    await expect(page.getByText('Статус:')).toBeVisible();
+    await expect(page.locator('[data-b640-node="s03"] h2').first()).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Что вы сейчас ищете?' })).toHaveCount(0);
   });
 });

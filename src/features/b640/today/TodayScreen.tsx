@@ -24,9 +24,12 @@ import { getStatusToday } from './statusApi';
 import { StatusSignalBlock } from './StatusSignalBlock';
 import { StatusStrip } from './StatusStrip';
 import { moduleLayout, withoutEvents } from './todayModel';
-import { useLoad } from './useLoad';
+import { useLoad, type Load } from './useLoad';
 import { useRoleSkip } from './useRoleSkip';
 import { StartScreen } from './StartScreen';
+import { useWideList } from '../vacancies/list/useWideList';
+import { WideToday } from './wide/WideToday';
+import { ErrorCard, LoadingCard } from './wide/cards';
 import { readStartSkipped, rememberStartSkipped, startFlowAtEntry } from './startModel';
 
 function weeklyTitle(today: TodayDay, fallback: string): string {
@@ -167,32 +170,64 @@ function useStartFlow(status: ReturnType<typeof useLoad<CandidateStatusToday>>) 
   return { flowOn, setStartFlow };
 }
 
+/** От 1100 px — состав макета B813 v2; уже — модули по статусу ниже. */
+function WideBody({
+  status,
+  today,
+  onChanged,
+}: {
+  readonly status: CandidateStatusToday;
+  readonly today: TodayDay;
+  readonly onChanged: () => void;
+}) {
+  const applications = useApplicationsToday();
+  return <WideToday status={status} today={today} onChanged={onChanged} {...applications} />;
+}
+
+function pageClass(wide: boolean, twoColumns: boolean): string {
+  if (wide) return 'page td-page';
+  return twoColumns ? 'page two' : 'page one';
+}
+
+/** Чтение статуса на 1440: загрузка и ошибка карточками макета. */
+function WideRead({ status }: { readonly status: Load<CandidateStatusToday> }) {
+  if (status.state === 'loading') return <LoadingCard label="Загружаем «Сегодня»" />;
+  if (status.state !== 'error') return null;
+  return <ErrorCard text="«Сегодня» не загрузилось." onRetry={status.retry} />;
+}
+
+/** То же ниже 1100 px. */
+function NarrowRead({ status }: { readonly status: Load<CandidateStatusToday> }) {
+  if (status.state === 'ready') return null;
+  return (
+    <div className="col">
+      {status.state === 'loading' ? (
+        <BlockSkeleton label="Загружаем «Сегодня»" rows={3} />
+      ) : (
+        <BlockError text="Не удалось загрузить «Сегодня»." onRetry={status.retry} />
+      )}
+    </div>
+  );
+}
+
 /** s03 «Сегодня»: модули по выбранному статусу кандидата (B650, B665). */
 export function TodayScreen({ node }: { readonly node: B640Node }) {
   const status = useLoad(getStatusToday);
   const [revertedTitle, setRevertedTitle] = useState<string | null>(null);
   const today = useTodayDay();
   const { flowOn, setStartFlow } = useStartFlow(status);
+  const wide = useWideList();
   const twoColumns =
     status.state === 'ready' &&
     !flowOn &&
     moduleLayout(status.data.status, status.data.modules).side.length > 0;
   return (
     <div
-      className={twoColumns ? 'page two' : 'page one'}
+      className={pageClass(wide, twoColumns)}
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
-      {status.state === 'loading' ? (
-        <div className="col">
-          <BlockSkeleton label="Загружаем «Сегодня»" rows={3} />
-        </div>
-      ) : null}
-      {status.state === 'error' ? (
-        <div className="col">
-          <BlockError text="Не удалось загрузить «Сегодня»." onRetry={status.retry} />
-        </div>
-      ) : null}
+      {wide ? <WideRead status={status} /> : <NarrowRead status={status} />}
       {status.state === 'ready' && flowOn ? (
         <StartScreen
           onGoalSaved={() => setStartFlow(true)}
@@ -203,7 +238,10 @@ export function TodayScreen({ node }: { readonly node: B640Node }) {
           }}
         />
       ) : null}
-      {status.state === 'ready' && !flowOn ? (
+      {status.state === 'ready' && !flowOn && wide ? (
+        <WideBody status={status.data} today={today} onChanged={status.retry} />
+      ) : null}
+      {status.state === 'ready' && !flowOn && !wide ? (
         <TodayBody
           status={status.data}
           today={today}

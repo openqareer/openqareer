@@ -57,19 +57,19 @@ const TODAY = {
     key: 'today-lead',
     title: 'Проверьте письмо и откликнитесь',
     result: 'Отклик уйдёт с готовым письмом и резюме.',
-    targets: ['.lead', ...col(1)],
+    targets: ['.td-next', '.lead', ...col(1)],
   },
   todo: {
     key: 'today-todo',
     title: 'Закройте дела из списка',
     result: 'У каждой строки готовое действие: откликнуться или открыть пост.',
-    targets: col(2),
+    targets: ['.td-todo', ...col(2)],
   },
   vacancy: {
     key: 'today-vacancy',
     title: 'Откройте новую вакансию',
     result: 'Увидите деньги и совпадение с профилем и откликнетесь из строки.',
-    targets: col(3),
+    targets: ['.td-vl', ...col(3)],
   },
 } satisfies Record<string, HintStep>;
 
