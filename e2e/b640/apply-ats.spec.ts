@@ -4,6 +4,7 @@ import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../src/features/legal/cap
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
 import { expectGates } from './gates';
 import { mockResponses } from './responsesFixture';
+import { phone } from './applyPhone';
 
 const SHOTS = process.env.B640_SHOTS;
 const VACANCY = 'v-ats';
@@ -412,7 +413,7 @@ test.describe('B787: отклик на сайте работодателя в п
     await answerQuestion(page);
     await withForm(page).first().click();
     await send(page).click();
-    const field = page.getByLabel('Код', { exact: true });
+    const field = page.getByLabel(phone(page) ? 'Код из письма на почте' : 'Код', { exact: true });
     await expect(field).toBeFocused();
     await expect(page.getByRole('heading', { name: 'На почту пришёл код' })).toBeVisible();
     for (const theme of ['light', 'dark'] as const) {
@@ -431,7 +432,7 @@ test.describe('B787: отклик на сайте работодателя в п
     await shot(page, 'code-wrong', info.project.name);
     await field.fill(' aB3d E9x0 ');
     await expect(field).toHaveValue('aB3dE9x0');
-    await send(page).click();
+    await (phone(page) ? page.getByRole('button', { name: 'Подтвердить' }) : send(page)).click();
     await expect(page.getByText(new RegExp(`^Отправлено .* · ${HOST}$`, 'u'))).toBeVisible();
     expect(await commands(page, 'ats_form_code')).toHaveLength(2);
     expect(await commands(page, 'ats_form_submit')).toHaveLength(1);

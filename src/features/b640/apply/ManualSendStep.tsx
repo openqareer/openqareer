@@ -3,7 +3,7 @@ import { manualApplyReasonText, manualApplyUrl } from '../../../../shared/manual
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
 import { loadLetterResumePreview } from '../../vacancies/vacancyLetterResumePreview';
-import { Button, Icon, Link, ResultLine, StatusLine } from '../kit';
+import { Button, Icon, Link, ResultLine, StatusLine, useIsMobile } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
@@ -115,8 +115,9 @@ interface FooterProps {
 function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) {
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
+  const mobile = useIsMobile();
   return (
-    <div className="actions">
+    <div className="actions ap-state">
       {fillAction}
       {missing > 0 ? (
         <Button variant="primary" icon="edit" onClick={onForm}>
@@ -130,7 +131,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
         disabled={busy}
         onClick={() => onClose('sent')}
       >
-        Отправлено
+        {mobile ? 'Отправил' : 'Отправлено'}
       </Button>
       <Button
         variant="quiet"

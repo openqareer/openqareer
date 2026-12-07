@@ -7,6 +7,7 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { chatAskLabel, chatMeta } from './model/chatFormModel';
 import { answerOf, readiness, readinessTitle, type FormReadiness } from './model/formModel';
 import { useChatQuestionnaire, type ChatQuestionnaireState } from './hh/useChatQuestionnaire';
+import { chatReadyLine } from './model/phoneTexts';
 
 /** Пройденный шаг: ссылка-заглушка без адреса, как в макете, — отклик уже ушёл. */
 function DoneStep({ label, checked }: { readonly label: string; readonly checked: boolean }) {
@@ -156,8 +157,13 @@ function ChatForm({
       <div className="col">
         <section className="lead" aria-labelledby="tt-title">
           <h2 className="lead-title is-long" id="tt-title">
-            {readinessTitle(ready)}
+            {mobile ? 'Работодатель прислал анкету в чат hh.ru' : readinessTitle(ready)}
           </h2>
+          {mobile ? (
+            <p className="ap-note-line">
+              {ready.nextRequired ? readinessTitle(ready) : chatReadyLine(ready.total)}
+            </p>
+          ) : null}
           <Questions form={form} chat={chat} />
           {chat.saveError ? <StatusLine state="err" text={chat.saveError} /> : null}
           <SentLine chat={chat} />

@@ -2,11 +2,12 @@ import { useCallback } from 'react';
 import { getApplicationFunnel, type ApplicationFunnel } from '../../applications/applicationsApi';
 import { TARIFF_LEVELS } from '../../tariffs/tariffsData';
 import { QUOTA_PLAN_NAMES, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
-import { Icon, Link } from '../kit';
+import { Icon, Link, useIsMobile } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
 import type { ApplyHead } from './model/applyModel';
+import { quotaLine } from './model/phoneTexts';
 
 const FREE = [
   'Вакансии',
@@ -53,16 +54,42 @@ export interface QuotaBlockProps {
   readonly quota: TariffQuotaStatus;
 }
 
+/** g06z: на 390 — заголовок, свои итоги и два действия в карточке, каждое своим рядом. */
+function PhoneQuota({ funnel }: { readonly funnel: ApplicationFunnel | null | undefined }) {
+  return (
+    <div className="col">
+      <section className="lead ap-quota" aria-labelledby="pm-title">
+        <h2 className="lead-title is-long" id="pm-title">
+          Отклики закончились
+        </h2>
+        {funnel ? <p className="lead-sub">{quotaLine(funnel)}</p> : null}
+        <div className="actions ap-state">
+          <Link className="btn" to={buildNodePath('t03')}>
+            Выбрать тариф с откликами
+          </Link>
+        </div>
+        <div className="actions ap-state is-link">
+          <Link className="btn" to={buildNodePath('o01')}>
+            Отложить
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}
+
 /** «Отклики закончились» (T2): следующий тариф, свои итоги и что остаётся бесплатно. */
 export function QuotaBlock({ head, quota }: QuotaBlockProps) {
   const load = useCallback((signal: AbortSignal) => getApplicationFunnel(signal), []);
   const { state } = useAsync(load, '');
   const plan = quota.upgradePlan ? QUOTA_PLAN_NAMES[quota.upgradePlan] : null;
   const level = TARIFF_LEVELS.find((item) => item.name === plan);
+  const mobile = useIsMobile();
+  if (mobile) return <PhoneQuota funnel={state.data} />;
   return (
     <>
       <div className="col">
-        <section className="lead" aria-labelledby="pm-title">
+        <section className="lead ap-quota" aria-labelledby="pm-title">
           <h2 className="lead-title is-long" id="pm-title">
             Отклики закончились
           </h2>

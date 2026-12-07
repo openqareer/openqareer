@@ -152,9 +152,11 @@ test.describe('B807: o04t — анкета из чата hh.ru', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await mockChatForm(page);
     await page.goto('/app/responses/a-tt/letter?step=chat', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: '2 ответа из 4 готовы' })).toBeVisible({
-      timeout: 15_000,
-    });
+    // g06z на 390: заголовок говорит, что пришло, счётчик стоит строкой под ним.
+    await expect(
+      page.getByRole('heading', { name: 'Работодатель прислал анкету в чат hh.ru' }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText('2 ответа из 4 готовы', { exact: true })).toBeVisible();
     const mobileActions = page.locator('.qa-mob');
     await expect(
       mobileActions.getByRole('button', { name: 'Ответьте на 2 вопроса' }),

@@ -4,7 +4,9 @@ import { pluralRu } from '../../../../../shared/pluralRu';
 import { grantAccountCapabilityConsent } from '../../../account/accountCapabilityConsentApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../../account/consentParts';
-import { Button, Dialog, Icon, Link, ResultLine, StatusLine, useToast } from '../../kit';
+import { Button, Dialog, Icon, Link, ResultLine, StatusLine, useIsMobile, useToast } from '../../kit';
+import { hhConfirmLine } from '../model/phoneTexts';
+import { HhAlready, HhFormSent, HhSending, HhSignIn } from './HhPhoneStates';
 import { buildNodePath } from '../../routes';
 import { UNKNOWN_VACANCY_TITLE, type ApplyHead } from '../model/applyModel';
 import { showHhCaptcha, showHhResponse } from './hhDesktop';
@@ -79,7 +81,7 @@ function Parts({ props, resumes }: PartsProps) {
         <li className="row">
           <div>
             <button className="row-title ap-pick" type="button" onClick={props.form.open}>
-              {`${props.form.answered} ${pluralRu(props.form.answered, ['ответ', 'ответа', 'ответов'])} анкеты`}
+              {`${pluralRu(props.form.answered, ['ответ', 'ответа', 'ответов'])} анкеты`}
             </button>
           </div>
           {props.form.complete ? <span className="tag ok">готово</span> : null}
@@ -118,11 +120,12 @@ function FormNeeded({ answersText }: { readonly answersText: string }) {
 /** Вопрос hh.ru до отклика: ответ кандидата на месте, отклик уходит снова с ним. */
 function HhQuestion({ about, apply }: { readonly about: HhSendQuestion; readonly apply: HhApplyControls }) {
   const { text, yes } = QUESTION_TEXT[about];
+  const mobile = useIsMobile();
   return (
     <>
       <StatusLine state="err" text={`Не отправлен · ${text}`} />
-      <div className="actions">
-        <Button variant="primary" icon="send" onClick={apply.agree}>
+      <div className={mobile ? 'actions ap-state' : 'actions'}>
+        <Button {...(mobile ? {} : { variant: 'primary' as const, icon: 'send' as const })} onClick={apply.agree}>
           {yes}
         </Button>
         <Button onClick={apply.cancel}>Отмена</Button>
@@ -150,16 +153,20 @@ function isSent(kind: string): kind is keyof typeof SENT_TEXT {
 
 function Outcome({ apply, resumes, responsePath, props }: OutcomeProps) {
   const { state } = apply;
+  const mobile = useIsMobile();
   if (state.kind === 'sending') {
-    return <StatusLine state="wait" text={`Ждём ответа hh.ru · ${elapsedLabel(state.seconds)}`} />;
+    const text = `Ждём ответа hh.ru · ${elapsedLabel(state.seconds)}`;
+    return mobile ? <HhSending text={text} /> : <StatusLine state="wait" text={text} />;
   }
   if (state.kind === 'signin') {
+    // На 390 вход возвращает шаг к отправке: после него снова есть «Отправить отклик».
+    if (mobile) return <HhSignIn onSignIn={() => { apply.cancel(); resumes.signIn(); }} />;
     const signIn = (
       <button className="res-act" type="button" onClick={resumes.signIn}>
         Войти в hh.ru
       </button>
     );
-    return <StatusLine state="err" text="Не отправлен · нужен вход в hh.ru" action={signIn} />;
+    return <StatusLine state="err" text="Не отправлен · нужен вход в hh.ru" action={signIn} className="ap-signin" />;
   }
   if (state.kind === 'form') {
     return <FormNeeded answersText={props.form?.answersText ?? ''} />;
@@ -174,12 +181,14 @@ function Outcome({ apply, resumes, responsePath, props }: OutcomeProps) {
     return <StatusLine state="err" text={state.text} action={state.inWindow ? open : undefined} />;
   }
   if (!isSent(state.kind)) return null;
+  if (mobile && state.kind === 'already') return <HhAlready path={responsePath} />;
   return (
     <>
       <ResultLine
         text={SENT_TEXT[state.kind]}
       />
-      <div className="actions">
+      {mobile && state.kind === 'sent' && props.form?.complete ? <HhFormSent answers={props.form.answered} /> : null}
+      <div className={state.kind === 'already' ? 'actions ap-state is-link' : 'actions'}>
         <Link className="btn is-primary" to={responsePath}>
           <Icon name="right" />К отклику
         </Link>
@@ -188,7 +197,8 @@ function Outcome({ apply, resumes, responsePath, props }: OutcomeProps) {
   );
 }
 
-function ConfirmDialog({ apply, title }: { apply: HhApplyControls; title: string }) {
+function ConfirmDialog({ apply, title, summary }: { apply: HhApplyControls; title: string; summary: string }) {
+  const mobile = useIsMobile();
   const footer = (
     <>
       <Button onClick={apply.cancel}>Отмена</Button>
@@ -200,7 +210,7 @@ function ConfirmDialog({ apply, title }: { apply: HhApplyControls; title: string
   return (
     <>
       <Dialog className="hh-ask" open={apply.state.kind === 'confirm'} onClose={apply.cancel} title="Отправить отклик на hh.ru?" footer={footer}>
-        <p>Отклик на «{title}» уйдёт от вашего имени из вашего входа в hh.ru.</p>
+        <p>{mobile ? summary : `Отклик на «${title}» уйдёт от вашего имени из вашего входа в hh.ru.`}</p>
       </Dialog>
       <MandateDialog apply={apply} />
     </>
@@ -261,6 +271,10 @@ export function HhSendStep(props: HhSendStepProps) {
   const selected = resumes.snapshot?.selected;
   const resumeId = selected?.id ?? null;
   const apply = useStepApply(props, resumes);
+  const mobile = useIsMobile();
+  const summary = hhConfirmLine(selected?.title, props.form?.answered ?? 0);
+  // g06z: пока hh.ru просит вход, на 390 главной кнопки выше нет.
+  const signingIn = mobile && apply.state.kind === 'signin';
   const sent = isSent(apply.state.kind);
   const responsePath = buildNodePath('o01c', { responseId: props.applicationId });
   if (reviewing && editsLoading) return <StatusLine state="wait" text="Готовим правки" />;
@@ -275,9 +289,11 @@ export function HhSendStep(props: HhSendStepProps) {
       <Parts props={props} resumes={resumes} />
       {sent ? null : (
         <div className="actions">
-          <Button variant="primary" icon="send" busy={apply.state.kind === 'sending'} disabled={!resumeId || resumes.loading} onClick={apply.ask}>
-            Отправить отклик
-          </Button>
+          {signingIn ? null : (
+            <Button variant="primary" icon="send" busy={apply.state.kind === 'sending'} disabled={!resumeId || resumes.loading} onClick={apply.ask}>
+              Отправить отклик
+            </Button>
+          )}
           <a className="btn m-ico" href={props.head.url ?? undefined} target="_blank" rel="noopener noreferrer">
             <Icon name="out" />
             Вакансия на hh.ru
@@ -285,7 +301,7 @@ export function HhSendStep(props: HhSendStepProps) {
         </div>
       )}
       <Outcome apply={apply} resumes={resumes} responsePath={responsePath} props={props} />
-      <ConfirmDialog apply={apply} title={props.head.title} />
+      <ConfirmDialog apply={apply} title={props.head.title} summary={summary} />
       <HhResumeSheet
         picker={resumes.picker}
         currentId={resumeId}

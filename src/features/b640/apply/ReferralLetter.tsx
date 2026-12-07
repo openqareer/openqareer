@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { dayMonth } from '../footprint/footprintModel';
 import { chainNames, crossedNote, type ReferralPick } from './model/referralModel';
-import { Button, Icon, InfoTip, StatusLine } from '../kit';
+import { Button, Icon, InfoTip, StatusLine, useIsMobile } from '../kit';
 import { listB640ContactMessages, type B640ContactMessage } from '../messages/contactMessageApi';
 import { useContactMessage } from '../messages/useContactMessage';
 import { VariantButton, VariantSwitch } from './VariantControls';
@@ -40,27 +40,30 @@ export function ReferralChain({ path, pick }: Pick<ReferralLetterProps, 'path' |
 type Draft = ReturnType<typeof useContactMessage>;
 
 function DraftActions({ state }: { readonly state: Draft }) {
+  // g06z: на 390 «Одобрить» и «Отправил» — обводкой в карточке письма, не в нижней полосе.
+  const mobile = useIsMobile();
+  const main = mobile ? {} : { variant: 'primary' as const, icon: 'check' as const };
+  const group = mobile ? 'actions ap-state' : 'actions m-commit';
   if (state.step === 'approved') {
     return (
-      <div className="actions m-commit">
-        <Button variant="primary" icon="check" busy={state.pending} onClick={state.markSent}>
+      <div className={group}>
+        <Button {...main} busy={state.pending} onClick={state.markSent}>
           Отправил
         </Button>
       </div>
     );
   }
   return (
-    <div className="actions m-commit">
+    <div className={group}>
       <Button
-        variant="primary"
-        icon="check"
+        {...main}
         disabled={!state.message || !state.text.trim() || state.variants.busy}
         busy={state.pending}
         onClick={state.approve}
       >
         Одобрить
       </Button>
-      {state.message ? <VariantButton variants={state.variants} /> : null}
+      {state.message ? <VariantButton variants={state.variants} phoneWish /> : null}
       <Button variant="quiet" onClick={state.discard}>
         Не отправлять
       </Button>

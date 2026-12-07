@@ -53,6 +53,8 @@ export function VariantSwitch({
 interface WishProps {
   readonly popId: string;
   readonly variants: VariantControlsState;
+  /** Лист «Что поменять» окна отклика на 390 (g06z): свои подписи, действие обводкой. */
+  readonly phoneWish?: boolean;
 }
 
 interface ChipsProps {
@@ -111,14 +113,15 @@ function usePopFocus(onClose: () => void) {
 }
 
 /** «Что поменять»: чипы и своё пожелание к другому варианту. */
-export function WishPop({ popId, variants }: WishProps) {
+export function WishPop({ popId, variants, phoneWish }: WishProps) {
+  const phone = useIsMobile() && phoneWish === true;
   const [chips, setChips] = useState<readonly VariantWishChip[]>([]);
   const [text, setText] = useState('');
   const ref = usePopFocus(() => variants.setWishOpen(false));
   const toggle = (chip: VariantWishChip) =>
     setChips(chips.includes(chip) ? chips.filter((item) => item !== chip) : [...chips, chip]);
   return (
-    <div className="va-pop" id={popId} ref={ref} role="dialog" aria-labelledby={`${popId}-t`} tabIndex={-1}>
+    <div className={phone ? 'va-pop ap-wish' : 'va-pop'} id={popId} ref={ref} role="dialog" aria-labelledby={`${popId}-t`} tabIndex={-1}>
       <h3 className="va-pop-t" id={`${popId}-t`}>
         Что поменять
       </h3>
@@ -132,7 +135,7 @@ export function WishPop({ popId, variants }: WishProps) {
           id={`${popId}-w`}
           rows={2}
           maxLength={VARIANT_WISH_MAX_LENGTH}
-          placeholder="Например, начать с результата"
+          placeholder={phone ? 'Например, упомянуть 1С:ERP' : 'Например, начать с результата'}
           value={text}
           onChange={(event) => setText(event.currentTarget.value)}
         />
@@ -140,11 +143,11 @@ export function WishPop({ popId, variants }: WishProps) {
       {variants.error ? <StatusLine state="err" text={variants.error} /> : null}
       <div className="va-pop-foot">
         <Button
-          variant="primary"
+          variant={phone ? undefined : 'primary'}
           busy={variants.busy}
           onClick={() => variants.create({ chips, text: text.trim() })}
         >
-          Переписать с ИИ
+          {phone ? 'Сделать вариант' : 'Переписать с ИИ'}
         </Button>
         <Button onClick={() => variants.setWishOpen(false)}>Отмена</Button>
       </div>
@@ -157,8 +160,10 @@ export function VariantButton({
   variants,
   className = 'btn',
   label,
+  phoneWish,
 }: {
   readonly variants: VariantControlsState;
+  readonly phoneWish?: boolean;
   /** На ленте a05 кнопка — строчное действие `row-act`, как в макете. */
   readonly className?: string;
   /** Своя подпись без значка и счётчика (g06s «Что поменять»). */
@@ -176,7 +181,7 @@ export function VariantButton({
     wasOpen.current = open;
   }, [open]);
   if (variants.remaining <= 0) return null;
-  const pop = open ? <WishPop popId={popId} variants={variants} /> : null;
+  const pop = open ? <WishPop popId={popId} variants={variants} phoneWish={phoneWish} /> : null;
   // На 390 лист встаёт в корень кабинета: внутри закреплённой полосы его закрыло бы затемнение.
   const root = mobile ? cabinet : null;
   return (

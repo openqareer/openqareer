@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { MobileSheet } from './MobileSheet';
 import { InlineApply } from './inlineApply';
 import type { QuestionnaireState } from './FormStep';
@@ -9,6 +8,7 @@ import type { LetterScreenState } from '../../vacancies/vacancyLetterController'
 import type { LetterVariantsState } from './useLetterVariants';
 import type { ApplyStep } from './model/applyModel';
 import { answerOf } from './model/formModel';
+import { missingRequiredLine } from './model/phoneTexts';
 
 const SHEET_TITLES: Readonly<Record<ApplyStep, string>> = {
   resume: 'Резюме под эту вакансию',
@@ -160,10 +160,8 @@ function pending(props: MobileApplyProps): string | null {
     const { form, draft } = props.questionnaire;
     const missing = (form?.questions ?? []).filter(
       (question) => question.required && !answerOf(draft, question.id).trim(),
-    ).length;
-    return missing
-      ? `Ответьте ещё на ${missing} ${pluralRu(missing, ['вопрос', 'вопроса', 'вопросов'])}`
-      : null;
+    );
+    return missing.length ? missingRequiredLine(missing.map((question) => question.text)) : null;
   }
   return props.resumeOk ? 'Осталось одобрить письмо' : 'Осталось одобрить письмо и резюме';
 }

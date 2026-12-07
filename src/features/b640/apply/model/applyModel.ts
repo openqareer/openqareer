@@ -72,6 +72,8 @@ export interface ApplyHead {
   readonly platform: Platform | null;
   /** Id отклика, который уже ушёл: отправлять его второй раз нечего. */
   readonly sentId?: string;
+  /** Когда он ушёл, если это известно. */
+  readonly sentAt?: string;
 }
 
 interface HeadSources {
@@ -168,7 +170,9 @@ export function buildHead({ application, known, cluster }: HeadSources): ApplyHe
     url: route.url,
     source: platform?.label ?? null,
     platform,
-    ...(application && wasSent(application) ? { sentId: application.id } : {}),
+    ...(application && wasSent(application)
+      ? { sentId: application.id, ...(application.appliedAt ? { sentAt: application.appliedAt } : {}) }
+      : {}),
   };
 }
 

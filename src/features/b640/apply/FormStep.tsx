@@ -41,6 +41,7 @@ import {
   type AnswerDraft,
   type FormReadiness,
 } from './model/formModel';
+import { missingRequiredLine } from './model/phoneTexts';
 
 type Mark =
   { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
@@ -342,6 +343,24 @@ function SiteLink({ form, onSend }: Pick<ActionsProps, 'form' | 'onSend'>) {
   );
 }
 
+/** g06z: на 390 названы обязательные вопросы, без которых отклик не уйдёт. */
+function MissingRequired({
+  form,
+  state,
+  shown,
+}: {
+  readonly form: { readonly questions: readonly QuestionnaireQuestion[] };
+  readonly state: QuestionnaireState;
+  readonly shown: boolean;
+}) {
+  const mobile = useIsMobile();
+  const missing = form.questions.filter(
+    (question) => question.required && !answerOf(state.draft, question.id).trim(),
+  );
+  if (!mobile || !shown || missing.length === 0) return null;
+  return <StatusLine state="err" text={missingRequiredLine(missing.map((item) => item.text))} />;
+}
+
 function SubmittedBlock({
   state,
   onHh,
@@ -459,6 +478,7 @@ function InlineForm(props: InlineFormProps) {
             </ul>
           ) : null}
           {state.saveError ? <StatusLine state="err" text={state.saveError} /> : null}
+          <MissingRequired form={form} state={state} shown={Boolean(send)} />
           <div className="actions m-commit qa-mob">
             {actions}
             <SiteLink form={form} onSend={send} />

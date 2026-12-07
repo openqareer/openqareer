@@ -1,6 +1,19 @@
-import { Button, StatusLine } from '../kit';
+import { Button, StatusLine, useIsMobile } from '../kit';
 
 export function LoadingApply() {
+  const mobile = useIsMobile();
+  if (mobile) {
+    return (
+      <div className="ap-loading" role="status" aria-busy="true">
+        <p>Загружаем отклик</p>
+        <span aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </span>
+      </div>
+    );
+  }
   return (
     <p className="ls-state" role="status">
       Загружаем отклик…

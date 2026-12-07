@@ -8,7 +8,7 @@ export function AtsAgain({ onAgain }: { readonly onAgain: () => Promise<void> })
   const { busy, failed, run } = useAction(() => setAsking(false));
   if (!asking) {
     return (
-      <div className="actions">
+      <div className="actions ap-state">
         <Button icon="send" onClick={() => setAsking(true)}>
           Отправить снова
         </Button>
@@ -18,7 +18,7 @@ export function AtsAgain({ onAgain }: { readonly onAgain: () => Promise<void> })
   return (
     <>
       <StatusLine state="wait" text="Отклик точно не ушёл?" />
-      <div className="actions">
+      <div className="actions ap-state">
         <Button variant="primary" busy={busy} onClick={() => run(onAgain)}>
           Не ушёл
         </Button>

@@ -3,7 +3,8 @@ import { listApplications, patchApplication } from '../../applications/applicati
 import { recordVacancyApplication } from '../../coach/coachApi';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
-import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
+import { Button, Icon, Link, ResultLine, StatusLine, useIsMobile, useToast } from '../kit';
+import { HhAlready } from './hh/HhPhoneStates';
 import { buildNodePath } from '../routes';
 import { sendFrom, viaPlatform } from '../responses/model/platform';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
@@ -17,9 +18,10 @@ type Sent =
 interface CopyItemProps {
   readonly label: string;
   readonly text: string;
+  readonly onCopied?: () => void;
 }
 
-export function CopyItem({ label, text }: CopyItemProps) {
+export function CopyItem({ label, text, onCopied }: CopyItemProps) {
   const toast = useToast();
   const labelId = useId();
   const copy = () => {
@@ -27,7 +29,10 @@ export function CopyItem({ label, text }: CopyItemProps) {
     try {
       void navigator.clipboard
         .writeText(text)
-        .then(() => toast.show({ text: 'Текст скопирован' }))
+        .then(() => {
+          toast.show({ text: 'Текст скопирован' });
+          onCopied?.();
+        })
         .catch(failed);
     } catch {
       failed();
@@ -87,10 +92,16 @@ export async function markApplied({
 
 /** «одобрено 18.11» — дата одобрения письма. */
 export function approvedLabel(approvedAt: string): string {
-  const date = new Date(approvedAt);
-  if (Number.isNaN(date.getTime())) return 'одобрено';
+  const day = dayMonthDigits(approvedAt);
+  return day ? `одобрено ${day}` : 'одобрено';
+}
+
+/** «28.11»; непрочитанная дата — пусто. */
+function dayMonthDigits(iso: string | undefined): string | undefined {
+  const date = new Date(iso ?? '');
+  if (Number.isNaN(date.getTime())) return undefined;
   const pad = (value: number) => String(value).padStart(2, '0');
-  return `одобрено ${pad(date.getDate())}.${pad(date.getMonth() + 1)}`;
+  return `${pad(date.getDate())}.${pad(date.getMonth() + 1)}`;
 }
 
 export function NeedsLetter({ onLetter }: { readonly onLetter: () => void }) {
@@ -125,17 +136,18 @@ export function NeedsResume({ onResume }: { readonly onResume: () => void }) {
 }
 
 interface SentActionsProps {
+  readonly mobile: boolean;
   readonly sent: Sent;
   readonly responsePath: string;
   readonly onConfirm: () => void;
 }
 
-function SentActions({ sent, responsePath, onConfirm }: SentActionsProps) {
+function SentActions({ mobile, sent, responsePath, onConfirm }: SentActionsProps) {
   if (sent.kind !== 'done') {
     return (
-      <div className="actions">
+      <div className="actions ap-state">
         <Button variant="primary" icon="checkc" busy={sent.kind === 'busy'} onClick={onConfirm}>
-          Я откликнулся
+          {mobile ? 'Отправил' : 'Я откликнулся'}
         </Button>
       </div>
     );
@@ -155,14 +167,23 @@ function SentActions({ sent, responsePath, onConfirm }: SentActionsProps) {
 interface AlreadySentProps {
   readonly platform: ApplyHead['platform'];
   readonly responseId: string;
+  readonly sentAt?: string;
 }
 
 /** Отклик уже ушёл: площадка отправки и переход к нему. */
-function AlreadySent({ platform, responseId }: AlreadySentProps) {
+function AlreadySent({ platform, responseId, sentAt }: AlreadySentProps) {
+  const mobile = useIsMobile();
+  if (mobile && platform && platform.label === 'hh.ru') {
+    return (
+      <section className="lead" aria-label="Отправка">
+        <HhAlready path={buildNodePath('o01c', { responseId })} date={dayMonthDigits(sentAt)} />
+      </section>
+    );
+  }
   return (
     <section className="lead" aria-label="Отправка">
       <ResultLine text={platform ? `Отправлен ${viaPlatform(platform)}` : 'Отклик отправлен'} />
-      <div className="actions">
+      <div className="actions ap-state is-link">
         <Link className="btn is-primary" to={buildNodePath('o01c', { responseId })}>
           <Icon name="right" />К отклику
         </Link>
@@ -194,7 +215,7 @@ export function SendStep(props: SendStepProps) {
   // Отклик, ушедший с этого шага, показывает его итог; «Отправлен» — только ушедший до открытия.
   const [opened] = useState({ vacancyId, sentId: head.sentId });
   if (opened.sentId && opened.vacancyId === vacancyId) {
-    return <AlreadySent platform={head.platform} responseId={opened.sentId} />;
+    return <AlreadySent platform={head.platform} responseId={opened.sentId} sentAt={head.sentAt} />;
   }
   const hhVacancyId =
     approved && isTauriEnvironment() && head.url ? hhVacancyIdFromUrl(head.url) : null;
@@ -222,6 +243,8 @@ export function SendStep(props: SendStepProps) {
 function WebSendStep(props: SendStepProps) {
   const { vacancyId, head, sourceType, approved, letterText, onLetter } = props;
   const [sent, setSent] = useState<Sent>({ kind: 'idle' });
+  const [copied, setCopied] = useState(false);
+  const mobile = useIsMobile();
   if (!approved) return <NeedsLetter onLetter={onLetter} />;
   const applicationId = approved.applicationId;
   function confirm() {
@@ -236,10 +259,12 @@ function WebSendStep(props: SendStepProps) {
       );
   }
 
+  const fromApp = head.url && !isTauriEnvironment() ? <FromAppLink /> : null;
+  const title = head.platform ? `Отправьте отклик ${sendFrom(head.platform)}` : 'Отправьте отклик';
   return (
     <section className="lead" aria-labelledby="w-title">
       <h2 className="lead-title is-long" id="w-title">
-        {head.platform ? `Отправьте отклик ${sendFrom(head.platform)}` : 'Отправьте отклик'}
+        {mobile && copied ? 'Письмо скопировано' : title}
       </h2>
       {head.url ? (
         <div className="actions cb-top">
@@ -247,24 +272,30 @@ function WebSendStep(props: SendStepProps) {
             <Icon name="out" />
             Открыть вакансию на сайте
           </a>
-          {isTauriEnvironment() ? null : (
-            <Link className="row-act" to={buildNodePath('n06')}>
-              Отправлять из приложения
-              <Icon name="right" />
-            </Link>
-          )}
+          {mobile ? null : fromApp}
         </div>
       ) : null}
       <ul className="cb-list" aria-label="Письмо для отклика">
-        <CopyItem label="Сопроводительное письмо" text={letterText} />
+        <CopyItem label="Сопроводительное письмо" text={letterText} onCopied={() => setCopied(true)} />
         {props.answersText ? <CopyItem label="Ответы анкеты" text={props.answersText} /> : null}
       </ul>
       <SentActions
+        mobile={mobile}
         sent={sent}
         responsePath={buildNodePath('o01c', { responseId: applicationId })}
         onConfirm={confirm}
       />
+      {mobile && fromApp ? <div className="actions cb-top ap-from-app">{fromApp}</div> : null}
       {sent.kind === 'error' ? <StatusLine state="err" text={sent.text} /> : null}
     </section>
+  );
+}
+
+function FromAppLink() {
+  return (
+    <Link className="row-act" to={buildNodePath('n06')}>
+      Отправлять из приложения
+      <Icon name="right" />
+    </Link>
   );
 }

@@ -1,6 +1,7 @@
 import { useContext, useId, useState, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
-import { Button, Icon, ResultLine, StatusLine } from '../kit';
+import { Button, Icon, StatusLine, useIsMobile } from '../kit';
+import { LetterApproved } from './LetterApproved';
 import type { LetterVariantsState } from './useLetterVariants';
 import { VariantButton, VariantSwitch } from './VariantControls';
 import { InlineApply } from './inlineApply';
@@ -173,11 +174,12 @@ interface ApprovalProps {
 /** Не собрался снимок резюме: письмо не одобряется, пока резюме не готово. */
 function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
   const failure = letter.approval.resumeFailure;
+  const mobile = useIsMobile();
   if (!failure) return null;
   return (
     <StatusLine
       state="err"
-      text="Резюме под эту вакансию не собралось"
+      text={mobile ? 'Резюме под эту вакансию не собралось.' : 'Резюме под эту вакансию не собралось'}
       action={
         <>
           {failure.retried ? null : (
@@ -200,8 +202,8 @@ function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
 function StaleFacts({ letter }: { readonly letter: LetterScreenState }) {
   return (
     <>
-      <StatusLine state="err" text="Факты профиля изменились" />
-      <div className="actions m-commit">
+      <StatusLine state="err" text="Факты профиля изменились" className="ap-stale" />
+      <div className="actions m-commit ap-state">
         <Button variant="primary" icon="repeat" onClick={letter.approval.rebuild}>
           Пересобрать письмо
         </Button>
@@ -230,7 +232,7 @@ function InlineApproval({ letter, variants }: Omit<ApprovalProps, 'onSend'>) {
   const { approval } = letter;
   return (
     <>
-      {approval.saved ? <ResultLine text="Письмо одобрено" /> : <ResumeGate letter={letter} />}
+      {approval.saved ? <LetterApproved /> : <ResumeGate letter={letter} />}
       {approval.saved ? null : <DraftSaveFailure letter={letter} />}
       {approval.error ? <StatusLine state="err" text={approval.error} /> : null}
       <InlineLetterActions letter={letter} variants={variants} />
@@ -246,7 +248,7 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
   if (approval.saved) {
     return (
       <>
-        <ResultLine text="Письмо одобрено" />
+        <LetterApproved />
         <div className="actions m-commit">
           <Button variant="primary" icon="send" onClick={onSend}>
             К отправке
@@ -273,7 +275,7 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
         >
           Одобрить
         </Button>
-        <VariantButton variants={variants} />
+        <VariantButton variants={variants} phoneWish />
         {approval.revert ? (
           <Button variant="quiet" icon="undo" onClick={approval.revert}>
             Вернуть прежний
@@ -286,10 +288,11 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
 
 function DraftFailure({ letter }: { readonly letter: LetterScreenState }) {
   const { draft } = letter;
+  const mobile = useIsMobile();
   return (
     <StatusLine
       state="err"
-      text="Письмо не собралось"
+      text={mobile ? 'Письмо не собралось.' : 'Письмо не собралось'}
       action={
         <Button size="sm" variant="primary" icon="repeat" onClick={draft.retry}>
           Повторить

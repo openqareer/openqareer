@@ -492,6 +492,9 @@ async function expectResumeDone(page: Page, done: boolean): Promise<void> {
 const expectFormGates = (page: Page) =>
   expectGates(page, phone(page) ? { only: ['field_height'] } : {});
 
+/** Действие листа «Что поменять»: на 390 — по макету g06z. */
+const wishSubmit = (page: Page) => (phone(page) ? 'Сделать вариант' : 'Переписать с ИИ');
+
 test.describe('B657: единый экран отклика', () => {
   test('длинный текст вакансии прокручивается внутри и не растягивает страницу (B645)', async ({
     page,
@@ -537,7 +540,7 @@ test.describe('B657: единый экран отклика', () => {
     const copy = (await page.locator('.cb-copy').first().boundingBox())!;
     expect([copy.width, copy.height]).toEqual([44, 44]);
     await expectGates(page);
-    await page.getByRole('button', { name: 'Я откликнулся' }).click();
+    await page.getByRole('button', { name: phone(page) ? 'Отправил' : 'Я откликнулся' }).click();
     await expect(page.getByText('Отклик отмечен как отправленный')).toBeVisible();
     expect(mock.calls).toContain('sent cluster-a-draft applied');
     await expect(page.getByRole('link', { name: 'К отклику' })).toHaveAttribute(
@@ -670,7 +673,9 @@ test.describe('B657: единый экран отклика', () => {
       waitUntil: 'domcontentloaded',
     });
     const main = page.locator('[data-b640-node="o02"]');
-    await expect(main.getByText('Загружаем отклик…')).toBeVisible({ timeout: 15_000 });
+    await expect(
+      main.getByText(phone(page) ? 'Загружаем отклик' : 'Загружаем отклик…', { exact: true }),
+    ).toBeVisible({ timeout: 15_000 });
     await expect(main.getByText(/getmatch/iu)).toHaveCount(0);
     await expect(main.locator('a, button')).toHaveCount(0);
 
@@ -736,14 +741,19 @@ test.describe('B657: единый экран отклика', () => {
       plan: 'free',
     });
     await expect(page.getByRole('heading', { name: 'Отклики закончились' })).toBeVisible();
-    await expect(page.getByText('20 откликов → 5 ответов → 1 интервью')).toBeVisible();
+    await expect(
+      page.getByText(
+        phone(page) ? '20 откликов, 1 приглашение.' : '20 откликов → 5 ответов → 1 интервью',
+      ),
+    ).toBeVisible();
     // Макет t02: ни шагов, ни шапки отклика.
     await expect(page.getByRole('navigation', { name: 'Отклик', exact: true })).toHaveCount(0);
     await expect(page.locator('.ctx-head')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Перейти на Standard' })).toHaveAttribute(
-      'href',
-      '/app/account/billing',
-    );
+    await expect(
+      page.getByRole('link', {
+        name: phone(page) ? 'Выбрать тариф с откликами' : 'Перейти на Standard',
+      }),
+    ).toHaveAttribute('href', '/app/account/billing');
     await expect(page.getByRole('link', { name: 'Отложить' })).toHaveAttribute(
       'href',
       '/app/responses',
@@ -778,7 +788,7 @@ test.describe('B657: единый экран отклика', () => {
     await page.getByRole('button', { name: /Переписать с ИИ · 3/u }).click();
     await page
       .getByRole('dialog', { name: 'Что поменять' })
-      .getByRole('button', { name: 'Переписать с ИИ', exact: true })
+      .getByRole('button', { name: wishSubmit(page), exact: true })
       .click();
     await expect(letter).toHaveValue(/Другой вариант письма, короче/u);
     await letter.fill('Вариант, моя правка');
@@ -807,7 +817,7 @@ test.describe('B657: единый экран отклика', () => {
     await expect(pop.getByLabel('Своё пожелание')).toHaveCSS('padding-left', '12px');
     await pop.getByRole('button', { name: 'Короче' }).click();
     await pop.getByLabel('Своё пожелание').fill('начать с результата');
-    await pop.getByRole('button', { name: 'Переписать с ИИ', exact: true }).click();
+    await pop.getByRole('button', { name: wishSubmit(page), exact: true }).click();
     await expect(pop).toHaveCount(0);
     await expect(letter).toHaveValue(/Другой вариант письма, короче/u);
     expect(mock.calls).toContain('variant shorter начать с результата');
@@ -825,7 +835,7 @@ test.describe('B657: единый экран отклика', () => {
         .click();
       await page
         .getByRole('dialog', { name: 'Что поменять' })
-        .getByRole('button', { name: 'Переписать с ИИ', exact: true })
+        .getByRole('button', { name: wishSubmit(page), exact: true })
         .click();
       await expect(pager).toContainText(`${5 - left} из ${5 - left}`);
     }
@@ -1315,6 +1325,22 @@ test.describe('B843: окно отклика на 390 по макету g06', ()
   });
 });
 
+test.describe('B843: состояния окна отклика на 390 по макету g06z', () => {
+  test('письмо не собралось: «Повторить» с обводкой под текстом ошибки', async ({ page }) => {
+    test.skip(!phone(page), 'только 390');
+    await open(page, '/app/responses/a-draft/letter', { failPitch: 1 });
+    const line = page.getByRole('alert');
+    const retry = line.getByRole('button', { name: 'Повторить' });
+    await expect(line).toHaveCSS('font-size', '13px');
+    await expect(retry).toHaveCSS('background-color', 'oklch(1 0 0)');
+    await expect(retry).toHaveCSS('border-radius', '12px');
+    const text = (await line.locator('span').boundingBox())!;
+    const box = (await retry.boundingBox())!;
+    expect(box.height).toBe(44);
+    expect(box.y).toBeGreaterThan(text.y + text.height);
+  });
+});
+
 test.describe('Отклик, который кандидат отправляет сам (B787)', () => {
   test('очередь в «Откликах», всё собрано, «Отправлено» записывает отклик', async ({
     page,
@@ -1363,7 +1389,7 @@ test.describe('Отклик, который кандидат отправляе�
         fullPage: true,
       });
     }
-    await page.getByRole('button', { name: 'Отправлено' }).click();
+    await page.getByRole('button', { name: phone(page) ? 'Отправил' : 'Отправлено' }).click();
     await expect(page.getByText('Отклик отмечен как отправленный')).toBeVisible();
     expect(closed).toEqual(['sent']);
   });

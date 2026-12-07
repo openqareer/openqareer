@@ -30,13 +30,16 @@ export interface StatusLineProps {
   readonly text: string;
   /** Кнопка или ссылка справа: «Повторить», «Войти». */
   readonly action?: ReactNode;
+  /** Крючок для стиля состояния, на вид сам по себе не влияет. */
+  readonly className?: string;
 }
 
 const STATUS_ICON = { wait: 'clock', ok: 'checkc', err: 'warn' } as const;
 
 /** `p.re-line`: ожидание, успех, ошибка (у ошибки `role=alert`). */
-export function StatusLine({ state, text, action }: StatusLineProps) {
-  const className = state === 'wait' ? 're-line' : `re-line is-${state}`;
+export function StatusLine({ state, text, action, className: hook }: StatusLineProps) {
+  const base = state === 'wait' ? 're-line' : `re-line is-${state}`;
+  const className = hook ? `${base} ${hook}` : base;
   const live =
     state === 'err'
       ? { role: 'alert' as const }

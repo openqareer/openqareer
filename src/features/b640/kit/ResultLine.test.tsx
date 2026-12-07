@@ -38,4 +38,8 @@ describe('StatusLine', () => {
     expect(html).toContain('role="alert"');
     expect(html).toContain('Повторить');
   });
+  it('крючок стиля добавляется к классам строки', () => {
+    const html = renderToStaticMarkup(<StatusLine state="err" text="Нет" className="ap-stale" />);
+    expect(html).toContain('class="re-line is-err ap-stale"');
+  });
 });

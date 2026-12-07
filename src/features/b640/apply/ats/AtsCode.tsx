@@ -7,7 +7,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Button, Icon } from '../../kit';
+import { Button, Icon, useIsMobile } from '../../kit';
 import type { AtsCodeError } from './atsSession';
 
 const CODE_CHARS = 8;
@@ -36,9 +36,10 @@ const codeOf = (text: string): string => text.replace(/[^a-z0-9]/giu, '').slice(
 
 function CodeField({ field, value, readOnly, error, onChange }: CodeFieldProps) {
   const id = useId();
+  const mobile = useIsMobile();
   return (
     <div className="field ap-code">
-      <label htmlFor={id}>Код</label>
+      <label htmlFor={id}>{mobile ? 'Код из письма на почте' : 'Код'}</label>
       <input
         ref={field}
         id={id}
@@ -70,6 +71,7 @@ export function AtsCode({ sending, error, onSend, children }: AtsCodeProps) {
   const [code, setCode] = useState('');
   const [edited, setEdited] = useState(false);
   const shown = edited || sending ? undefined : error;
+  const mobile = useIsMobile();
   useEffect(() => {
     if (!sending) input.current?.focus();
   }, [sending]);
@@ -92,7 +94,7 @@ export function AtsCode({ sending, error, onSend, children }: AtsCodeProps) {
           setEdited(true);
         }}
       />
-      <div className="actions">
+      <div className="actions ap-state">
         <Button
           variant="primary"
           icon="send"
@@ -100,7 +102,7 @@ export function AtsCode({ sending, error, onSend, children }: AtsCodeProps) {
           busy={sending}
           disabled={code.length !== CODE_CHARS}
         >
-          Отправить отклик
+          {mobile ? 'Подтвердить' : 'Отправить отклик'}
         </Button>
         {children}
       </div>

@@ -80,7 +80,7 @@ export function InlineLetterActions({
       </div>
       <div className="ap-acts">
         {approval.saved ? null : (
-          <VariantButton variants={variants} className="btn is-quiet" label="Что поменять" />
+          <VariantButton variants={variants} className="btn is-quiet" label="Что поменять" phoneWish />
         )}
         <CopyLetter text={draft.text} />
         {!approval.saved && approval.revert ? (

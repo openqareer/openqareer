@@ -2,12 +2,13 @@ import { useId, useState } from 'react';
 import { showHhCaptcha } from './hhDesktop';
 import type { HhResumeFit } from '../../../../../shared/hhCandidateSession';
 import type { HhResumeItem } from '../../../connections/hhSessionPoll';
-import { Button, Dialog, InfoTip, StatusLine } from '../../kit';
+import { Button, Dialog, InfoTip, StatusLine, useIsMobile } from '../../kit';
 import { editsWord } from './HhResumeEdits';
+import { PhoneChoices } from './HhPhoneChoices';
 import type { HhResumeVacancyReview } from './hhSessionApi';
 import type { HhPicker } from './useHhResumes';
 
-interface ResumeChoicesProps {
+export interface ResumeChoicesProps {
   readonly resumes: readonly HhResumeItem[];
   readonly review: HhResumeVacancyReview | null;
   readonly selectedId: string | null;
@@ -118,10 +119,11 @@ function SheetStop({ picker, onSignIn, onRetry }: Pick<SheetBodyProps, 'picker' 
 
 function SheetBody(props: SheetBodyProps) {
   const { picker } = props;
+  const Choices = useIsMobile() ? PhoneChoices : ResumeChoices;
   if (picker.kind === 'reading') return <StatusLine state="wait" text="Читаем резюме в hh.ru" />;
   if (picker.kind === 'choose') {
     return (
-      <ResumeChoices
+      <Choices
         resumes={picker.resumes}
         review={picker.review}
         selectedId={props.selectedId}
