@@ -91,6 +91,8 @@ describe('B797: сверка живости верха подборок', () => 
     expect(pool.getVacancy(`${HH}:2`)).toBeDefined();
     expect(pool.getCluster(`cluster-${HH}:1`)?.status).not.toBe('active');
     expect(engine.isKnownVacancyGone(`cluster-${HH}:1`)).toBe(true);
+    expect(Date.parse(engine.goneSince(`cluster-${HH}:1`) ?? '')).not.toBeNaN();
+    expect(engine.goneSince(`cluster-${HH}:2`)).toBeUndefined();
     expect(await step(engine)).toMatchObject({ checked: 0 });
   });
 

@@ -123,6 +123,7 @@ export function estimateView(result: EstimateResult): MarketSalaryEstimateView {
     tax,
     computedAt,
     ...(isWide(result) ? { wide: true } : {}),
+    ...(!isWide(result) && result.precision.endsWith('-city') ? { inCity: true } : {}),
     ...(count > 0 ? { vacancyCount: count } : {}),
   };
 }

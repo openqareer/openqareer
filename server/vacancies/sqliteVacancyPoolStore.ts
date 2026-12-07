@@ -706,6 +706,13 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     return this.readVacancies(`${PAYLOAD_OF} WHERE i.id = ?`, [id])[0];
   }
 
+  expiredAtOf(id: string): string | undefined {
+    const row = this.database
+      .prepare('SELECT expired_at FROM vacancy_pool WHERE id = ?')
+      .get(id) as { expired_at: string | null } | undefined;
+    return row?.expired_at ?? undefined;
+  }
+
   hasVacancy(id: string): boolean {
     return (
       this.database

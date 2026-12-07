@@ -32,6 +32,8 @@ export type CardLoad = 'loading' | 'ready' | 'missing' | 'closed' | 'failed';
 
 export interface CardData {
   readonly load: CardLoad;
+  /** Когда сняли вакансию; известно только при `load: 'closed'`. */
+  readonly closedAt?: string;
   readonly item: MatchedVacancyItem | undefined;
   readonly campaign: CampaignMetaView | undefined;
   readonly rates: CurrencyRates | undefined;
@@ -71,15 +73,18 @@ function useOptional<T>(load: () => Promise<T>, key: string): T | undefined {
 const HH_ID_PREFIX = 'cluster-src-hh-search:';
 
 /** B797: вакансия hh.ru, которую площадка сняла; сбой сверки карточку не трогает. */
-function useClosedOnPlatform(vacancyId: string, shown: boolean): boolean {
-  const [closedId, setClosedId] = useState('');
+function useClosedOnPlatform(
+  vacancyId: string,
+  shown: boolean,
+): { readonly closedAt?: string } | undefined {
+  const [found, setFound] = useState<{ readonly id: string; readonly closedAt?: string }>();
   const enabled = shown && vacancyId.startsWith(HH_ID_PREFIX);
   useEffect(() => {
     if (!enabled) return undefined;
     let alive = true;
     postVacancyLiveness(vacancyId).then(
-      ({ closed }) => {
-        if (alive && closed) setClosedId(vacancyId);
+      ({ closed, closedAt }) => {
+        if (alive && closed) setFound({ id: vacancyId, closedAt });
       },
       () => undefined,
     );
@@ -87,19 +92,29 @@ function useClosedOnPlatform(vacancyId: string, shown: boolean): boolean {
       alive = false;
     };
   }, [vacancyId, enabled]);
-  return closedId === vacancyId && closedId !== '';
+  return found?.id === vacancyId ? found : undefined;
 }
 
 type SingleRead =
   | { readonly key: string; readonly state: 'loading' }
   | { readonly key: string; readonly state: 'ready'; readonly item: MatchedVacancyItem }
-  | { readonly key: string; readonly state: 'missing' | 'closed' | 'failed' };
+  | {
+      readonly key: string;
+      readonly state: 'missing' | 'closed' | 'failed';
+      readonly closedAt?: string;
+    };
 
 /** Код ответа карточки: снята с площадки (B797), неизвестна или сбой чтения. */
-function failedRead(reason: unknown): 'missing' | 'closed' | 'failed' {
-  const code = reason instanceof CoachApiError ? reason.code : undefined;
-  if (code === 'vacancy_gone') return 'closed';
-  return code === 'vacancy_not_found' ? 'missing' : 'failed';
+function failedRead(reason: unknown): {
+  readonly state: 'missing' | 'closed' | 'failed';
+  readonly closedAt?: string;
+} {
+  const error = reason instanceof CoachApiError ? reason : undefined;
+  if (error?.code === 'vacancy_gone') {
+    const closedAt = error.details.closedAt;
+    return { state: 'closed', closedAt: typeof closedAt === 'string' ? closedAt : undefined };
+  }
+  return { state: error?.code === 'vacancy_not_found' ? 'missing' : 'failed' };
 }
 
 /**
@@ -121,7 +136,7 @@ function useSingleVacancy(
       (item) => setRead({ key: vacancyId, state: 'ready', item }),
       (reason: unknown) => {
         if (controller.signal.aborted) return;
-        setRead({ key: vacancyId, state: failedRead(reason) });
+        setRead({ key: vacancyId, ...failedRead(reason) });
       },
     );
     return () => controller.abort();
@@ -189,6 +204,7 @@ export function useCardData(vacancyId: string): CardData {
   // B797: карточка показана сразу, ответ площадки её закрывает.
   const closed = useClosedOnPlatform(vacancyId, listed !== undefined);
   const item = closed ? undefined : listed;
+  const goneRead = single.read && 'closedAt' in single.read ? single.read : undefined;
   const contacts = useOptional(() => getRecruiterContacts(vacancyId), vacancyId);
   const circles = useOptional(() => getVacancyConnectionCircles(vacancyId), vacancyId);
   const company = item?.cluster.canonicalCompany ?? '';
@@ -212,6 +228,7 @@ export function useCardData(vacancyId: string): CardData {
   }, [reloadPool, single.retry]);
   return {
     load: closed ? 'closed' : cardLoad(item, pool.loading, single.read),
+    closedAt: closed?.closedAt ?? goneRead?.closedAt,
     item,
     campaign: pool.campaign,
     rates,

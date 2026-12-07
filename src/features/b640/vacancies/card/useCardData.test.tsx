@@ -106,7 +106,7 @@ describe('B715: карточка v04 по id вакансии пула', () => {
   });
   it('B797: карточка hh показана сразу, ответ площадки её закрывает', async () => {
     vi.mocked(useMatchedPool).mockReturnValue(pool({ matched: [item(HH_ID)] }));
-    let answer: (value: { closed: boolean }) => void = () => undefined;
+    let answer: (value: { closed: boolean; closedAt?: string }) => void = () => undefined;
     vi.mocked(postVacancyLiveness).mockReturnValue(
       new Promise((resolve) => {
         answer = resolve;
@@ -114,8 +114,9 @@ describe('B715: карточка v04 по id вакансии пула', () => {
     );
     await render(HH_ID);
     expect(seen?.load).toBe('ready');
-    await act(async () => answer({ closed: true }));
+    await act(async () => answer({ closed: true, closedAt: '2026-11-29T08:00:00.000Z' }));
     expect(seen?.load).toBe('closed');
+    expect(seen?.closedAt).toBe('2026-11-29T08:00:00.000Z');
     expect(seen?.item).toBeUndefined();
   });
   it('B797: сбой сверки карточку не закрывает', async () => {
@@ -127,10 +128,19 @@ describe('B715: карточка v04 по id вакансии пула', () => {
   it('B797: вакансия снята с площадки — «закрыта»', async () => {
     vi.mocked(useMatchedPool).mockReturnValue(pool({}));
     readCard.mockRejectedValueOnce(
-      new CoachApiError('Вакансия снята с площадки.', 'vacancy_gone', false),
+      new CoachApiError(
+        'Вакансия снята с площадки.',
+        'vacancy_gone',
+        false,
+        {},
+        {
+          closedAt: '2026-11-29T08:00:00.000Z',
+        },
+      ),
     );
     await render(HH_ID);
     expect(seen?.load).toBe('closed');
+    expect(seen?.closedAt).toBe('2026-11-29T08:00:00.000Z');
   });
   it('B770: карточка читает одну страницу подборки, а не все 46', async () => {
     vi.mocked(useMatchedPool).mockReturnValue(pool({ matched: [item(HH_ID)] }));

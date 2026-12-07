@@ -47,6 +47,8 @@ export interface MarketSalaryEstimateView {
   readonly tax: 'gross' | 'net' | 'unknown';
   /** Оценка выведена шире страны и уровня вакансии: не точная ступень. */
   readonly wide?: boolean;
+  /** Оценка посчитана по городу вакансии: карточка вправе назвать город. */
+  readonly inCity?: boolean;
   /** ISO time of the computation: the date the screen shows. */
   readonly computedAt: string;
   /** B800: вакансий с указанной зарплатой, на которых посчитана вилка; неизвестно или 0 — нет. */

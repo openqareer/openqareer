@@ -66,9 +66,32 @@ function getVacancyCard(deps: CardDeps, request: FastifyRequest, reply: FastifyR
   const item = id && id.length <= ID_MAX ? cardItem(deps, candidate.id, id) : undefined;
   if (item) return { data: item, meta: { requestId: request.id } };
   if (id && deps.multiSourceEngine.isKnownVacancyGone?.(id)) {
-    return sendError(reply, request, 410, 'vacancy_gone', 'Вакансия снята с площадки.', false);
+    const closedAt = deps.multiSourceEngine.goneSince?.(id);
+    const details = closedAt ? { closedAt } : undefined;
+    const message = 'Вакансия снята с площадки.';
+    return sendError(reply, request, 410, 'vacancy_gone', message, false, undefined, details);
   }
   return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+}
+
+/**
+ * C5: рынок роли для шкалы «Деньги». Страница подборки оценивает только вакансии без зарплаты,
+ * карточка показывает рынок и рядом с названной вилкой.
+ */
+function getVacancyMarket(deps: CardDeps, request: FastifyRequest, reply: FastifyReply) {
+  const principal = requireCabinetB640(request, reply, deps);
+  if (!principal) return reply;
+  const candidate = sessionCandidate(request, reply, principal.candidate);
+  if (!candidate) return reply;
+  const id = (request.params as { id?: string }).id ?? '';
+  const cluster = id && id.length <= ID_MAX ? cardCluster(deps, candidate.id, id) : undefined;
+  if (!cluster)
+    return sendError(reply, request, 404, 'vacancy_not_found', 'Вакансия не найдена.', false);
+  const market = deps.marketSalaryEstimates?.estimate(
+    cluster,
+    (key) => deps.titleParseStore.getByKey(key) ?? undefined,
+  );
+  return { data: { market: market ?? null }, meta: { requestId: request.id } };
 }
 
 async function openedClusterGone(
@@ -100,7 +123,8 @@ async function postVacancyLiveness(deps: CardDeps, request: FastifyRequest, repl
   const closed = cluster
     ? await openedClusterGone(deps, request, { ...cluster, id })
     : (deps.multiSourceEngine.detachedRowGone?.(id) ?? true);
-  return { data: { closed }, meta: { requestId: request.id } };
+  const closedAt = closed ? deps.multiSourceEngine.goneSince?.(id) : undefined;
+  return { data: { closed, closedAt }, meta: { requestId: request.id } };
 }
 
 /** B787: кандидат открыл отклик — адрес трекера раскрывается одним переходом и запоминается. */
@@ -131,5 +155,6 @@ export function registerB640VacancyCardRoutes(app: FastifyInstance, deps: RouteD
   const bound: CardDeps = { ...deps, hh };
   app.post(`${BASE}/:id/apply-target`, withDeps(bound, postApplyTarget));
   app.post(`${BASE}/:id/liveness`, withDeps(bound, postVacancyLiveness));
+  app.get(`${BASE}/:id/market`, withDeps(bound, getVacancyMarket));
   app.get(`${BASE}/:id`, withDeps(bound, getVacancyCard));
 }

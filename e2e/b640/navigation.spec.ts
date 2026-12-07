@@ -88,7 +88,11 @@ test.describe('B798: список → объект → назад', () => {
     await expectSameList(page, list);
     await page.goForward();
     await expect(page.locator('[data-b640-node="v04"]').first()).toBeVisible();
-    await page.getByRole('link', { name: 'Назад к вакансиям' }).locator('visible=true').click();
+    // На 390 «Назад» в шапке, от 768 px — «Все вакансии» из макета v2.
+    await page
+      .getByRole('link', { name: /Назад к вакансиям|Все вакансии/u })
+      .locator('visible=true')
+      .click();
     await expectSameList(page, list);
     expect(poolReads()).toBe(before);
   });

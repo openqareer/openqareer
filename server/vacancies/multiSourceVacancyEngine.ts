@@ -1192,6 +1192,11 @@ export class MultiSourceVacancyEngine {
     return this.memberRecordExists(clusterId);
   }
 
+  /** C5: когда сняли запись, давшую строке `cluster-<id>` её номер. */
+  public goneSince(clusterId: string): string | undefined {
+    return this.pool.expiredAtOf?.(clusterId.replace(/^cluster-/u, ''));
+  }
+
   private memberRecordExists(clusterId: string): boolean {
     const prefix = 'cluster-';
     if (!clusterId.startsWith(prefix)) return false;

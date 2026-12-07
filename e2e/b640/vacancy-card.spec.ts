@@ -122,7 +122,15 @@ async function openCard(
   await expect(page.locator('.v4-fit-n').first()).toContainText('Совпадение 75 %');
 }
 
+/** От 768 px карточка построена по макету v2 и проверяется в `vacancy-card-v2.spec.ts`. */
+function phoneOnly(projectName: string): void {
+  test.skip(projectName === 'desktop-1440', 'на 1440 карточка по макету v2');
+}
+
 test.describe('B654: карточка вакансии нового кабинета', () => {
+  // eslint-disable-next-line no-empty-pattern -- Playwright требует разбор первым аргументом
+  test.beforeEach(({}, info) => phoneOnly(info.project.name));
+
   test('открывается по адресу: шапка, совпадение, шаги', async ({ page }) => {
     await openCard(page, 3, HIDDEN_DETAIL);
     await expect(page.locator('.r6-steps [aria-current="page"]')).toHaveText('Вакансия');
@@ -310,11 +318,14 @@ async function openLadoga(page: Page, options: LadogaOptions = {}): Promise<void
   await mockLadoga(page, options);
   await page.goto(`/app/vacancies/${LADOGA_ID}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-b640-node="v04"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.v4-head .lead-title')).toHaveText('Руководитель разработки');
+  await expect(page.locator('.v4-head .lead-title, .vc2-head h2')).toHaveText(
+    'Руководитель разработки',
+  );
 }
 
 test.describe('B645: карточка вакансии — способы отклика, компания, знакомые', () => {
-  test('все модули на месте и в порядке макета', async ({ page }) => {
+  test('все модули на месте и в порядке макета', async ({ page }, testInfo) => {
+    phoneOnly(testInfo.project.name);
     await openLadoga(page);
     const ways = page.locator('.ha-item');
     await expect(ways).toHaveCount(3);
@@ -360,7 +371,7 @@ test.describe('B645: карточка вакансии — способы отк
     await expect(page.locator('.lk-inline textarea')).toHaveValue(/Мы работали вместе/u);
     await expect(page.locator('.r6-steps [aria-current="page"]')).toHaveText('Отклик');
     await page.getByRole('button', { name: 'Не отправлять' }).click();
-    await expect(page.locator('.ha-item')).toHaveCount(3);
+    await expect(page.locator('.ha-item, .vc2-ways li')).toHaveCount(3);
   });
 
   test('B682: «Другой вариант» сообщения — «Что поменять», листание, поле 44 (a02d)', async ({
@@ -418,7 +429,8 @@ test.describe('B645: карточка вакансии — способы отк
     await expectGates(page);
   });
 
-  test('знакомых нет: «Как откликнуться» остаётся с hh.ru и сайтом', async ({ page }) => {
+  test('знакомых нет: «Как откликнуться» остаётся с hh.ru и сайтом', async ({ page }, testInfo) => {
+    phoneOnly(testInfo.project.name);
     await openLadoga(page, { noPeople: true });
     const ways = page.locator('.ha-item');
     await expect(ways).toHaveCount(2);

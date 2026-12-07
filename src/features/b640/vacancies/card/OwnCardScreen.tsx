@@ -9,7 +9,9 @@ import { NO_COMPANY } from '../companyPath';
 import { safeHttpUrl } from '../format';
 import { OwnRequirements, OwnTextBody } from '../list/OwnDetailParts';
 import { getOwnVacancy } from '../ownVacancyApi';
+import { useDesktopWidth } from '../../account/useDesktopWidth';
 import './card.css';
+import { DesktopOwnCard } from './desktop/DesktopOwnCard';
 
 /** «Руководитель группы» длиннее этого набирается мельче, как в шапке обычной карточки. */
 const LONG_TITLE = 40;
@@ -81,6 +83,8 @@ function Card({ detail }: { readonly detail: OwnVacancyDetail }) {
 export function OwnCardScreen({ vacancyId }: { readonly vacancyId: string }) {
   const read = useCallback((signal: AbortSignal) => getOwnVacancy(vacancyId, signal), [vacancyId]);
   const load = useLoad(read);
+  const wide = useDesktopWidth();
+  if (wide) return <DesktopOwnCard load={load} />;
   return (
     <div className="page v4" data-b640-node="v04" data-b640-section="vacancies">
       {load.state === 'loading' ? (

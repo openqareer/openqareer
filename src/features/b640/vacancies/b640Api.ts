@@ -139,7 +139,9 @@ export async function getVacancyCard(vacancyId: string, signal?: AbortSignal): P
 }
 
 /** B797: сверить открытую карточку с площадкой. */
-export async function postVacancyLiveness(vacancyId: string): Promise<{ readonly closed: boolean }> {
+export async function postVacancyLiveness(
+  vacancyId: string,
+): Promise<{ readonly closed: boolean; readonly closedAt?: string }> {
   const data = await readDataObject<{ closed: boolean }>(
     await apiFetch(`${BASE}/vacancies/${encodeURIComponent(vacancyId)}/liveness`, {
       method: 'POST',

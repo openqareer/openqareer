@@ -901,11 +901,16 @@ test.describe('B676: своя вакансия', () => {
         },
       }),
     );
+    // Своя строка приходит отдельным ответом: без ожидания клик попадает в строку подборки.
+    await expect(page.locator(ROWS).first()).toContainText(OWN.title);
     await page.locator(ROWS).first().locator('.vt-toggle').click();
     await page.getByRole('link', { name: 'Открыть полностью' }).click();
     await expect(page).toHaveURL(new RegExp(`/app/vacancies/${OWN.id}$`, 'u'));
     await expect(page.locator('#vc-title')).toHaveText(OWN.title);
-    await expect(page.locator('.v4-co-sub')).toHaveText('Москва · офис');
+    const wide = testInfo.project.name === 'desktop-1440';
+    await expect(page.locator(wide ? '.vc2-co' : '.v4-co-sub')).toHaveText(
+      wide ? 'Ритм Ритейл · Москва, офис' : 'Москва · офис',
+    );
     await expectGates(page);
     await page.screenshot({ path: `.s13-shots/v04c-${testInfo.project.name}.png` });
     await page.getByRole('button', { name: 'Текст вакансии' }).click();

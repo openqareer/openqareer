@@ -14,6 +14,8 @@ import { CompanyBlock } from './CompanyBlock';
 import { ComposeView } from './ComposeView';
 import { fitBlockState } from './fitRows';
 import { countryRiskText } from './countryRisk';
+import { DesktopCard, DesktopNotice } from './desktop/DesktopCard';
+import { useDesktopWidth } from '../../account/useDesktopWidth';
 import { FitBlock } from './FitBlock';
 import { Head } from './Head';
 import { LetterBlock } from './LetterBlock';
@@ -256,9 +258,13 @@ function Notice({ data }: { readonly data: CardData }) {
   );
 }
 
-function Page({ children }: { readonly children: ReactNode }) {
+function Page({ children, wide }: { readonly children: ReactNode; readonly wide?: boolean }) {
   return (
-    <div className="page two v4" data-b640-node="v04" data-b640-section="vacancies">
+    <div
+      className={wide ? 'page vc2' : 'page two v4'}
+      data-b640-node="v04"
+      data-b640-section="vacancies"
+    >
       {children}
     </div>
   );
@@ -270,12 +276,30 @@ interface LoadedCardProps {
   readonly data: CardData;
 }
 
-/** Карточка или её шаг «Отклик» (a02d): «Написать <имя>» открывает черновик, «Не отправлять» и «Отправил» — назад. */
+/**
+ * Карточка или её шаг «Отклик» (a02d): «Написать <имя>» открывает черновик, «Не отправлять» и
+ * «Отправил» — назад. От 768 px карточка по макету v2 (`desktop/`), на телефоне прежняя.
+ */
 function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
   const [compose, setCompose] = useState<ComposeAction | null>(null);
+  const wide = useDesktopWidth();
   const company = item.cluster.canonicalCompany;
   const companyPath = companyNodePath(company);
   const back = () => setCompose(null);
+  if (wide && !compose) {
+    return (
+      <Page wide>
+        <DesktopCard
+          vacancyId={vacancyId}
+          item={item}
+          data={data}
+          ways={waysFor(item, data)}
+          companyPath={companyPath}
+          onCompose={setCompose}
+        />
+      </Page>
+    );
+  }
   return (
     <>
       <StepTabs vacancyId={vacancyId} composing={compose !== null} onBack={back} />
@@ -308,9 +332,20 @@ function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
 /** Карточка вакансии (узел v04): совпадение, деньги, способы отклика, компания и знакомые. */
 export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
   const data = useCardData(vacancyId);
-  useScreenChrome({ crumb: data.item?.cluster.canonicalTitle });
+  const wide = useDesktopWidth();
+  useScreenChrome({
+    crumb: data.item?.cluster.canonicalTitle,
+    ...(wide ? { title: 'Вакансии' } : {}),
+  });
   if (data.item) {
     return <LoadedCard key={vacancyId} vacancyId={vacancyId} item={data.item} data={data} />;
+  }
+  if (wide) {
+    return (
+      <Page wide>
+        <DesktopNotice data={data} />
+      </Page>
+    );
   }
   return (
     <>
