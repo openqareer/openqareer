@@ -164,19 +164,13 @@ test.describe('B666: «Фото» (p08)', () => {
     const calls = await openCabinet(page, '/app/profile/photo');
     const photo = dialog(page);
     // Под окном — сам профиль, как в макете p08.
-    await expect(node(page, 'p08').locator('.phead, .pf-m-id')).toBeVisible();
-    // B842: на 390 вместо строки — пустой круг и «Загрузить фото» (profile#foto).
-    const empty =
-      (page.viewportSize()?.width ?? 0) < 768
-        ? photo.getByRole('button', { name: 'Загрузить фото' })
-        : photo.getByText('Фото пока нет');
-    await expect(empty).toBeVisible();
+    await expect(node(page, 'p08').locator('.o13-me, .pf-m-id')).toBeVisible();
+    // Пустой круг и «Загрузить фото» (profile#foto).
+    await expect(photo.getByRole('button', { name: 'Загрузить фото' })).toBeVisible();
     await expect(photo.getByRole('button', { name: 'Убрать фото' })).toHaveCount(0);
-    const mobile = (page.viewportSize()?.width ?? 0) < 768;
     const save = photo.getByRole('button', { name: 'Сохранить' });
-    // B842: на 390 без фото и правок кнопки «Сохранить» нет — только крестик.
-    if (mobile) await expect(save).toHaveCount(0);
-    else await expect(save).toBeDisabled();
+    // Без фото и правок кнопки «Сохранить» нет — только крестик.
+    await expect(save).toHaveCount(0);
     await expectGates(page);
 
     await photo.locator('input[type="file"]').setInputFiles(photoFile);
@@ -191,7 +185,7 @@ test.describe('B666: «Фото» (p08)', () => {
     const sent = Buffer.from(String(calls.uploads[0].contentBase64), 'base64');
     expect(Object.keys(calls.uploads[0])).toEqual(['contentBase64']);
     expect(sent.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
-    await expect(node(page, 's01').locator('img.phead-photo, img.pf-m-av')).toBeVisible();
+    await expect(node(page, 's01').locator('img.avatar, img.pf-m-av')).toBeVisible();
   });
 
   test('«Отмена» и Esc ничего не отправляют и возвращают в профиль', async ({ page }) => {
@@ -230,9 +224,7 @@ test.describe('B666: «Фото» (p08)', () => {
       ),
     });
     await expect(photo.getByRole('alert')).toContainText('Файл не открылся как фото.');
-    const save = photo.getByRole('button', { name: 'Сохранить' });
-    if ((page.viewportSize()?.width ?? 0) < 768) await expect(save).toHaveCount(0);
-    else await expect(save).toBeDisabled();
+    await expect(photo.getByRole('button', { name: 'Сохранить' })).toHaveCount(0);
     expect(calls.uploads).toHaveLength(0);
   });
 
@@ -252,12 +244,8 @@ test.describe('B666: «Фото» (p08)', () => {
     const photo = dialog(page);
     await expect(photo.locator('img.ph-big')).toBeVisible();
     await photo.getByRole('button', { name: 'Убрать фото' }).click();
-    // B842: на 390 вместо строки — пустой круг и «Загрузить фото».
-    const empty =
-      (page.viewportSize()?.width ?? 0) < 768
-        ? photo.getByRole('button', { name: 'Загрузить фото' })
-        : photo.getByText('Фото пока нет');
-    await expect(empty).toBeVisible();
+    // Вместо фото — пустой круг и «Загрузить фото».
+    await expect(photo.getByRole('button', { name: 'Загрузить фото' })).toBeVisible();
     expect(calls.photoRemoved).toBe(0);
     await photo.getByRole('button', { name: 'Сохранить' }).click();
     await expect(page.getByText('Фото убрано')).toBeVisible();
@@ -302,11 +290,11 @@ test.describe('B666: «Фото» (p08)', () => {
     expect(calls.uploads).toEqual([]);
   });
 
-  test('1440: окно 512 по центру, как в макете p08', async ({ page }, testInfo) => {
+  test('1440: панель 560 справа, как в макете g08p', async ({ page }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-1440', 'только 1440');
     await openCabinet(page, '/app/profile/photo');
     const box = await dialog(page).boundingBox();
-    expect([box?.x, box?.width].map((value) => Math.round(value ?? 0))).toEqual([464, 512]);
+    expect([box?.x, box?.width].map((value) => Math.round(value ?? 0))).toEqual([856, 560]);
   });
 
   test('390: нижний лист во всю ширину', async ({ page }, testInfo) => {
@@ -319,28 +307,13 @@ test.describe('B666: «Фото» (p08)', () => {
   });
 });
 
-test.describe('B666: «Фото в резюме» в «Резюме под роль» (s01)', () => {
-  test('переключатель сохраняется сразу и показывает сохранённое', async ({ page }) => {
-    test.skip(
-      (page.viewportSize()?.width ?? 0) < 768,
-      'на 390 переключатель — в окне «Фото» (макет G8)',
-    );
-    const calls = await openCabinet(page, '/app/profile', { inResume: false });
-    const resume = page.locator('section[aria-labelledby="cv-title"]');
-    const toggle = resume.getByRole('switch', { name: 'Фото в резюме' });
-    await expect(toggle).not.toBeChecked();
-    await expect(resume.getByText('На hh.ru резюме с фото принято.')).toBeVisible();
-    await toggle.click();
-    await expect(toggle).toBeChecked();
-    expect(calls.inResumePuts).toEqual([{ inResume: true }]);
-  });
-
+test.describe('B666: «Готовые резюме» (s01)', () => {
   test('«Скачать» отдаёт PDF резюме под роль, «Открыть» — тот же файл в новой вкладке', async ({
     page,
   }) => {
     const calls = await openCabinet(page, '/app/profile');
     const resume = page.locator(
-      'section[aria-labelledby="cv-title"], section[aria-label="Готовые резюме"]',
+      'section[aria-labelledby="mx-rr"], section[aria-label="Готовые резюме"]',
     );
     const download = page.waitForEvent('download');
     await resume.getByRole('button', { name: /^Скачать резюме/u }).click();
@@ -363,39 +336,42 @@ test.describe('B666: «Фото в резюме» в «Резюме под ро�
 test.describe('B673: доход и ожидания на «Профиле» (s01)', () => {
   test('строки видны только кандидату, правка в окне, ошибка у поля; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile');
-    const job = node(page, 's01').locator('#sec-exp .job, .pf-m-tl').first();
+    const job = node(page, 's01').locator('.tl > li, .pf-m-tl').first();
     await expect(job.getByText('видно только вам')).toBeVisible();
     await expect(job.getByText('Доход сейчас')).toBeVisible();
     await expect(
-      node(page, 's01').locator('#sec-exp .job, .pf-m-tl').nth(1).getByText('Доход сейчас'),
+      node(page, 's01').locator('.tl > li, .pf-m-tl').nth(1).getByText('Доход сейчас'),
     ).toHaveCount(0);
 
     await job.getByRole('button', { name: 'Изменить' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Доход сейчас' });
-    // Ожидания живут в «Условиях поиска», в карточке работы и окне их нет (B645 s01).
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    // На 390 правка в окне, на 1440 — на месте (макет g08).
+    const editor = mobile
+      ? page.getByRole('dialog', { name: 'Доход сейчас' })
+      : job.locator('form.mx-edit');
+    const field = editor.getByLabel(/^Доход сейчас, ₽ в месяц/u);
+    // Ожидания живут в «Условиях поиска», в карточке работы и правке их нет (B645 s01).
     await expect(job.getByText('Ожидания')).toHaveCount(0);
-    await expect(dialog.getByLabel('Ожидания, ₽ в месяц на руки')).toHaveCount(0);
     await expectGates(page);
-    await dialog.getByLabel('Доход сейчас, ₽ в месяц на руки').fill('много');
-    await dialog.getByRole('button', { name: 'Сохранить' }).click();
-    await expect(dialog.getByText('Только число')).toBeVisible();
+    await field.fill('много');
+    await editor.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(editor.getByText('Только число')).toBeVisible();
     expect(calls.incomePuts).toHaveLength(0);
 
-    await dialog.getByLabel('Доход сейчас, ₽ в месяц на руки').fill('440 000');
-    await dialog.getByRole('button', { name: 'Сохранить' }).click();
-    await expect(dialog).toHaveCount(0);
-    await expect(job.getByText('440 000 ₽ на руки', { exact: true })).toBeVisible();
+    await field.fill('440 000');
+    await editor.getByRole('button', { name: 'Сохранить' }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(job.getByText(/^440\s000\s₽\s(на руки|в месяц)$/u)).toBeVisible();
     expect(calls.incomePuts).toEqual([{ current: 440000, expected: null }]);
   });
 
   test('сохранённый доход показан при открытии', async ({ page }) => {
     await openCabinet(page, '/app/profile', { income: { current: 440000, expected: null } });
-    const job = node(page, 's01').locator('#sec-exp .job, .pf-m-tl').first();
-    await expect(job.getByText('440 000 ₽ на руки')).toBeVisible();
+    const job = node(page, 's01').locator('.tl > li, .pf-m-tl').first();
+    await expect(job.getByText(/440\s000\s₽\s(на руки|в месяц)/u)).toBeVisible();
     // Не указана команда; строки «Ожидания» в карточке нет.
-    if ((page.viewportSize()?.width ?? 0) < 768)
-      await expect(job.getByText('Не указан размер команды')).toBeVisible();
-    else await expect(job.getByText('Не указано')).toHaveCount(1);
+    await expect(job.getByText('Не указан размер команды')).toBeVisible();
+    await expect(job.getByText('Ожидания')).toHaveCount(0);
   });
 });
 

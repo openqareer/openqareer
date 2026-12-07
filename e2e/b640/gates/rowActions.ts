@@ -21,7 +21,7 @@ interface Probe {
 // Исполняется в странице: без ссылок на внешние переменные модуля.
 const probe = (): Probe => {
   const ROW =
-    'li, tr, .notif, .resp-card, .au-cards li, .ir-fact, .dn-goal, .lk-card, .au-q-row, .rec-mark, .acc-card, dd.rec, .cv-row, .ha-item, .src, .step';
+    'li, tr, .notif, .resp-card, .au-cards li, .ir-fact, .dn-goal, .lk-card, .au-q-row, .rec-mark, .acc-card, dd.rec, .cv-row, .ha-item, .src, .step, .inc';
   const CTL = 'a, button, [role=button], .btn, input[type=button], input[type=submit]';
   const shown = (el: Element): boolean => {
     const r = el.getBoundingClientRect();
@@ -100,6 +100,7 @@ const probe = (): Probe => {
     )
       continue;
     if (c.matches('.chip, [role=radio], [role=tab]')) continue; // выбор из набора, а не действие строки
+    if (c.closest('form.mx-edit')) continue; // B813 g08: правка на месте внутри карточки — форма, а не строка
     let r = owner(c);
     if (!r) continue;
     // строка таблицы сравнения: у каждой ячейки своя кнопка, считаем по ячейке

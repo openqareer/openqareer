@@ -17,6 +17,7 @@ import { ReviewScreen } from './ReviewScreen';
 import { SourcesScreen } from './SourcesScreen';
 import { StatusChoiceScreen } from './StatusChoiceScreen';
 import { useB640Title } from '../kit/useB640Title';
+import { useIsMobile } from '../kit';
 import './profile-screens-390.css';
 
 /** B792: данные «Профиля» — рядом с вопросом о сессии. */
@@ -31,10 +32,12 @@ export function preload(code: string): void {
 /** Вход раздела «Профиль»: экран по коду узла (см. ../README.md). */
 export default function Section({ node, params }: SectionProps) {
   useB640Title('Профиль');
+  const mobile = useIsMobile();
   if (node.code === 's01') return <ProfileScreen node={node} />;
   if (node.code === 's02') return <StatusChoiceScreen node={node} />;
   if (node.code === 'p06') return <ReviewScreen node={node} />;
   if (node.code === 'p07') {
+    if (!mobile) return <ProfileScreen node={node} editId={params.entryId ?? ''} />;
     if (params.entryId === NEW_ENTRY_ID) return <ExperienceNewScreen node={node} />;
     return <ExperienceEditScreen node={node} entryId={params.entryId ?? ''} />;
   }

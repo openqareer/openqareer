@@ -1,13 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
-import {
-  answerLabel,
-  moreVersionsLabel,
-  searchRole,
-  termsRows,
-  versionDate,
-  versionTag,
-} from './profileAsideModel';
+import { moreVersionsLabel, searchRole, termsRows, versionDate } from './profileAsideModel';
 
 function conditions(
   amount: number | null,
@@ -44,17 +37,12 @@ describe('s01 правая колонка', () => {
     expect(rows).toEqual([]);
   });
 
-  it('метка резюме по статусу и дата', () => {
-    expect(versionTag('draft')).toEqual({ tone: 'part', text: 'черновик' });
-    expect(versionTag('approved')).toEqual({ tone: 'ok', text: 'одобрено' });
-    expect(versionTag('sent')).toEqual({ tone: 'ok', text: 'отправлено' });
+  it('дата резюме под вакансию', () => {
     expect(versionDate('2026-11-10T09:00:00.000Z')).toBe('10 ноября');
     expect(versionDate('нет даты')).toBeNull();
   });
 
   it('подписи с числом склоняются', () => {
-    expect(answerLabel(1)).toBe('Ответить на 1 вопрос');
-    expect(answerLabel(3)).toBe('Ответить на 3 вопроса');
     expect(moreVersionsLabel(14, 3)).toBe('Ещё 11 — в «Откликах»');
     expect(moreVersionsLabel(3, 3)).toBeNull();
   });

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useToast } from '../kit';
-import { getResumePhoto, saveResumePhoto } from './profileExtrasApi';
+import { getResumePhoto } from './profileExtrasApi';
 
 interface SwitchProps {
   readonly id: string;
@@ -46,38 +45,4 @@ export function useResumePhotoSetting(): boolean | null {
     return () => controller.abort();
   }, []);
   return inResume;
-}
-
-/** s01 «Резюме под роль»: переключатель сохраняет сразу, при ошибке возвращается назад. */
-export function ResumePhotoSwitch() {
-  const loaded = useResumePhotoSetting();
-  const [chosen, setChosen] = useState<boolean | null>(null);
-  const [saving, setSaving] = useState(false);
-  const toast = useToast();
-  const checked = chosen ?? loaded;
-  if (checked === null) return null;
-
-  async function change(next: boolean) {
-    setChosen(next);
-    setSaving(true);
-    try {
-      const saved = await saveResumePhoto(next);
-      setChosen(saved.inResume);
-    } catch {
-      setChosen(!next);
-      toast.show({ text: 'Не удалось сохранить. Попробуйте ещё раз.' });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <PhotoInResumeSwitch
-      id="cv-photo"
-      checked={checked}
-      disabled={saving}
-      note="На hh.ru резюме с фото принято."
-      onChange={(next) => void change(next)}
-    />
-  );
 }

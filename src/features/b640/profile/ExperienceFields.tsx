@@ -10,7 +10,13 @@ export interface FieldsProps {
   readonly onChange: (patch: Partial<ExperienceForm>) => void;
 }
 
-export function FieldError({ id, text }: { readonly id: string; readonly text: string | undefined }) {
+export function FieldError({
+  id,
+  text,
+}: {
+  readonly id: string;
+  readonly text: string | undefined;
+}) {
   if (!text) return null;
   return (
     <small className="is-err" id={id}>
@@ -228,7 +234,14 @@ const MAX_SKILLS = 30;
 const SKILL_MAX_LENGTH = 60;
 
 /** «Системы и инструменты»: метки с удалением и поле добавления (Enter). */
-export function SkillsField({ form, onChange }: Pick<FieldsProps, 'form' | 'onChange'>) {
+export function SkillsField({
+  form,
+  onChange,
+  addButton = false,
+}: Pick<FieldsProps, 'form' | 'onChange'> & {
+  /** В макете g09 у поля есть кнопка добавления. */
+  readonly addButton?: boolean;
+}) {
   const [text, setText] = useState('');
 
   function add() {
@@ -254,7 +267,7 @@ export function SkillsField({ form, onChange }: Pick<FieldsProps, 'form' | 'onCh
         type="text"
         value={text}
         maxLength={SKILL_MAX_LENGTH}
-        placeholder="Добавить систему или инструмент"
+        placeholder={addButton ? 'Например, Primavera' : 'Добавить систему или инструмент'}
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key !== 'Enter') return;
@@ -263,6 +276,11 @@ export function SkillsField({ form, onChange }: Pick<FieldsProps, 'form' | 'onCh
         }}
         onBlur={add}
       />
+      {addButton ? (
+        <button className="btn pf-skill-add" type="button" onClick={add}>
+          Добавить систему или инструмент
+        </button>
+      ) : null}
     </div>
   );
 }

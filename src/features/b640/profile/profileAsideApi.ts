@@ -1,6 +1,5 @@
 import type { ResumeVersionSummary } from '../../../../server/domain/resumeVersions';
 import { getCandidateCampaign } from '../../coach/matchedVacancyApi';
-import { listCandidateConnectionContacts } from '../../outreach/connectionContactsApi';
 import { getResumeVersions } from '../../resume/resumeVersionsApi';
 import { loadConditions } from '../career/conditionsApi';
 import { searchRoles, termsRows, type TermsRow } from './profileAsideModel';
@@ -29,10 +28,6 @@ export async function loadTerms(signal: AbortSignal): Promise<ProfileTerms> {
     roles,
     titles: campaign.roles.value,
   };
-}
-
-export async function loadLinksTotal(): Promise<number> {
-  return (await listCandidateConnectionContacts(0)).total;
 }
 
 export interface ProfileVersions {

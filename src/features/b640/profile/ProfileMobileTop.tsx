@@ -1,10 +1,7 @@
-import { useEffect, useState } from 'react';
 import type { CandidateStatusState } from '../../../../shared/candidateStatus';
-import { pluralRu } from '../../../../shared/pluralRu';
 import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
 import type { ResumeDraft } from '../../resume/resumeTypes';
 import { initialsFor } from '../../shell/accountIdentity';
-import { loadSelectionTotal } from '../career/careerApi';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { PROFILE_TABS } from '../routes/profile';
@@ -15,6 +12,7 @@ import { CityRow } from './CityRow';
 import { Cell, MobileGroup } from './MobileCells';
 import type { ProfileTerms } from './profileAsideApi';
 import { headLine } from './profileModel';
+import { rolesTotalLine, useNudgeLater, useRolesTotal } from './useSearchRoles';
 
 interface IdentityProps {
   readonly draft: ResumeDraft;
@@ -70,29 +68,6 @@ export function ProfileTabsInline() {
   return <SecTabs label={PROFILE_TABS.label} tabs={tabs} className="pf-m-tabs" />;
 }
 
-/** Число вакансий по ролям считается после показа экрана: расчёт подборки долгий. */
-function useRolesTotal(titles: readonly string[]): number | null {
-  const [total, setTotal] = useState<number | null>(null);
-  const key = titles.join('\n');
-  useEffect(() => {
-    setTotal(null);
-    if (!key) return undefined;
-    const controller = new AbortController();
-    loadSelectionTotal(key.split('\n'), controller.signal)
-      .then((value) => {
-        if (!controller.signal.aborted) setTotal(value);
-      })
-      .catch(() => setTotal(null));
-    return () => controller.abort();
-  }, [key]);
-  return total;
-}
-
-function totalLine(total: number | null): string | null {
-  if (!total) return null;
-  return `${pluralRu(total, ['вакансия', 'вакансии', 'вакансий'])} за месяц по этим ролям`;
-}
-
 /** «Ищу работу как»: роли поиска ячейками, своя роль и переход к вакансиям. */
 export function SearchRoles({ terms }: { readonly terms: Load<ProfileTerms> }) {
   const titles = terms.state === 'ready' ? terms.data.titles : [];
@@ -100,7 +75,7 @@ export function SearchRoles({ terms }: { readonly terms: Load<ProfileTerms> }) {
   if (terms.state !== 'ready') return null;
   return (
     <>
-      <MobileGroup title="Ищу работу как" foot={totalLine(total)}>
+      <MobileGroup title="Ищу работу как" foot={rolesTotalLine(total)}>
         <ul className="pf-m-list">
           {terms.data.roles.map((role) => (
             <Cell key={role} to={buildNodePath('s09')} title={role} />
@@ -120,11 +95,9 @@ export function SearchRoles({ terms }: { readonly terms: Load<ProfileTerms> }) {
   );
 }
 
-const LATER_KEY = 'oq.profile.nudge.later';
-
 /** Просьба рассказать о результатах: пока есть место работы без них. */
 export function ResultsNudge() {
-  const [later, setLater] = useState(() => window.sessionStorage.getItem(LATER_KEY) === '1');
+  const { later, dismiss } = useNudgeLater();
   if (later) return null;
   return (
     <section className="pf-m-card is-tint" aria-labelledby="pf-m-next">
@@ -135,14 +108,7 @@ export function ResultsNudge() {
           <Icon name="chat" />
           Рассказать
         </Link>
-        <button
-          type="button"
-          className="pf-m-link"
-          onClick={() => {
-            window.sessionStorage.setItem(LATER_KEY, '1');
-            setLater(true);
-          }}
-        >
+        <button type="button" className="pf-m-link" onClick={dismiss}>
           Не сейчас
         </button>
       </div>

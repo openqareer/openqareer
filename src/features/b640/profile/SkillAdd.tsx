@@ -5,7 +5,7 @@ import { freshDraft, PROFILE_CHANGED } from './ExperienceEditScreen';
 import { SKILL_NAME_MAX, withSkill } from './skillAddModel';
 
 /** Накладываем навык на свежий профиль: чужие правки не затираются. */
-async function addSkill(name: string): Promise<void> {
+export async function addSkill(name: string): Promise<void> {
   const draft = await freshDraft();
   const next = withSkill(draft, name, crypto.randomUUID());
   if (next !== draft) await saveResumeStudioDraft(next);

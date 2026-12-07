@@ -105,7 +105,7 @@ async function undoEntry(
 }
 
 /** Сохранение правки: после него — в профиль, тост даёт отменить. */
-function useSave(props: EditorProps) {
+function useSave(props: EditorProps, savedText: string) {
   const { entry } = props;
   // Тексты, записанные до сбоя: «Отменить» после повтора вернёт и их.
   const saved = useRef<readonly SavedTexts[]>([]);
@@ -135,7 +135,7 @@ function useSave(props: EditorProps) {
         saved.current = [...saved.current, outcome];
       });
       window.dispatchEvent(new Event(PROFILE_CHANGED));
-      toast.show({ text: 'Сохранено', undo: { label: 'Отменить', onUndo: () => void undo() } });
+      toast.show({ text: savedText, undo: { label: 'Отменить', onUndo: () => void undo() } });
       const similar = saved.current.flatMap(({ proposals }) => proposals);
       if (similar.length === 0) navigate(PROFILE_PATH);
       else setPending(similar);
@@ -206,12 +206,12 @@ function NameFields({ form, errors, onChange }: FieldsProps) {
   return <div className="pf-two">{mobile ? [position, company] : [company, position]}</div>;
 }
 
-function Editor(props: EditorProps) {
+/** Поля, проверка и сохранение правки: общие для экрана на 390 и формы в «Опыте». */
+export function useEditor(props: EditorProps, savedText = 'Сохранено') {
   const { entry, initial } = props;
   const [form, setForm] = useState<ExperienceForm>(initial);
   const [errors, setErrors] = useState<ExperienceFormErrors>({});
-  const { busy, error, save, pending } = useSave(props);
-  const mobile = useIsMobile();
+  const { busy, error, save, pending } = useSave(props, savedText);
   const change = (patch: Partial<ExperienceForm>) => {
     setForm((current) => ({ ...current, ...patch }));
     setErrors({});
@@ -224,6 +224,13 @@ function Editor(props: EditorProps) {
     if (Object.keys(found).length === 0) void save(form);
   }
 
+  return { form, errors, change, submit, busy, error, pending };
+}
+
+function Editor(props: EditorProps) {
+  const { entry } = props;
+  const { form, errors, change, submit, busy, error, pending } = useEditor(props);
+  const mobile = useIsMobile();
   if (pending.length > 0) return <Similar proposals={pending} />;
   const fields = { form, errors, onChange: change };
   return (
@@ -246,7 +253,7 @@ function Editor(props: EditorProps) {
 }
 
 /** Похожие записи после правки: меняются только с согласия кандидата. */
-function Similar({ proposals }: { readonly proposals: readonly FactCorrectionProposal[] }) {
+export function Similar({ proposals }: { readonly proposals: readonly FactCorrectionProposal[] }) {
   return (
     <>
       <FactCorrectionList proposals={proposals} />

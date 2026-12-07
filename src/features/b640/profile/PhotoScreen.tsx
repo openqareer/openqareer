@@ -2,7 +2,7 @@ import { useRef, type ChangeEvent } from 'react';
 import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
 import { getResumeStudio } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
-import { Button, Dialog, Icon, Link, useToast, useIsMobile } from '../kit';
+import { Button, Dialog, Icon, Link, useToast } from '../kit';
 import { initialsFor } from '../../shell/accountIdentity';
 import { CropFrame } from './CropFrame';
 import { buildNodePath, type B640Node } from '../routes';
@@ -13,6 +13,7 @@ import { PhotoInResumeSwitch } from './PhotoInResume';
 import { getResumePhoto } from './profileExtrasApi';
 import { ProfileScreen } from './ProfileScreen';
 import { usePhotoDraft, type PhotoStep } from './usePhotoDraft';
+import './my-experience-sheets.css';
 
 interface PhotoProfile {
   readonly hasProfile: boolean;
@@ -54,7 +55,7 @@ function WorkLine({ work }: { readonly work: PhotoStep }) {
   );
 }
 
-/** Пустое фото на 390: пунктирный круг с инициалами и главная кнопка (profile#foto). */
+/** Пустое фото: пунктирный круг с инициалами и главная кнопка (profile#foto). */
 function EmptyPhoto({ name, onUpload }: { readonly name: string; readonly onUpload: () => void }) {
   return (
     <div className="ph-m-empty">
@@ -69,8 +70,7 @@ function EmptyPhoto({ name, onUpload }: { readonly name: string; readonly onUplo
   );
 }
 
-function CurrentPhoto({ src }: { readonly src: string | null | undefined }) {
-  if (!src) return <p className="mod-text">Фото пока нет</p>;
+function CurrentPhoto({ src }: { readonly src: string }) {
   return (
     <div className="ph-crop">
       <img
@@ -102,7 +102,7 @@ interface ActionsProps {
   readonly hasPhoto: boolean;
   readonly onUpload: () => void;
   readonly uploadLabel: string;
-  /** Пустое фото на 390: «Загрузить фото» уже стоит под кругом. */
+  /** Пустое фото: «Загрузить фото» уже стоит под кругом. */
   readonly hideUpload: boolean;
 }
 
@@ -154,7 +154,6 @@ function PhotoEditor({ profile, draft }: EditorProps) {
   const { pending, work } = draft;
   const shown = shownPhoto(pending, saved, linkedin);
   const busy = work.step === 'reading' || work.step === 'saving';
-  const mobile = useIsMobile();
   const upload = () => input.current?.click();
 
   function onFile(event: ChangeEvent<HTMLInputElement>) {
@@ -165,9 +164,9 @@ function PhotoEditor({ profile, draft }: EditorProps) {
 
   return (
     <>
-      {mobile && pending?.kind === 'file' ? (
+      {pending?.kind === 'file' ? (
         <CropFrame src={pending.preview} view={draft.crop} onChange={draft.setCrop} />
-      ) : mobile && !shown ? (
+      ) : !shown ? (
         <EmptyPhoto name={profile.fullName} onUpload={upload} />
       ) : (
         <CurrentPhoto src={shown} />
@@ -187,8 +186,8 @@ function PhotoEditor({ profile, draft }: EditorProps) {
         linkedinId={profile.linkedinPhotoMediaId}
         hasPhoto={Boolean(shown)}
         onUpload={upload}
-        uploadLabel={mobile && shown ? 'Загрузить другое' : 'Загрузить'}
-        hideUpload={mobile && !shown}
+        uploadLabel="Загрузить другое"
+        hideUpload={!shown}
       />
       <PhotoInResumeSwitch
         id="ph-cv"
@@ -242,13 +241,13 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
     toast.show({ text });
     onClose();
   });
-  // 390, фото ещё нет (макет profile#foto): только «Загрузить фото» и крестик.
-  const mobile = useIsMobile();
-  const bare = mobile && ready !== null && !ready.photoMediaId && !draft.changed;
+  // Фото ещё нет (макет profile#foto): только «Загрузить фото» и крестик.
+  const bare = ready !== null && !ready.photoMediaId && !draft.changed;
   return (
     <Dialog
       open
       title="Фото профиля"
+      className="mx-sheet is-photo"
       onClose={onClose}
       footer={ready && !bare ? <Footer draft={draft} onClose={onClose} /> : undefined}
     >
@@ -262,7 +261,7 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
   );
 }
 
-/** p08 «Фото» по макету: окно над «Профилем», на 390 — нижний лист (B666, B645). */
+/** p08 «Фото» по макету g08p: панель справа над «Профилем», на 390 — нижний лист. */
 export function PhotoScreen({ node }: { readonly node: B640Node }) {
   const { navigate } = useShell();
   return (

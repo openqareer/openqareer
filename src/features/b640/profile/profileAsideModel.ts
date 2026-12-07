@@ -1,5 +1,3 @@
-import { pluralRu } from '../../../../shared/pluralRu';
-import type { ResumeVersionStatus } from '../../../../server/domain/resumeVersions';
 import { formatGeography, formatSalaryFloor } from '../../career-map/careerConditionsStorage';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
 
@@ -62,40 +60,6 @@ export function searchRoles(
   });
 }
 
-const OTHER_ROLES_MAX = 5;
-
-/** B811: должности из мест работы, которых нет среди ролей поиска. */
-export function experienceRoles(
-  experience: readonly { readonly title?: string }[],
-  chosen: readonly string[],
-): readonly string[] {
-  const seen = new Set(chosen.map((role) => role.trim().toLocaleLowerCase('ru')));
-  return experience
-    .flatMap((place) => {
-      const title = place.title?.trim();
-      const key = title?.toLocaleLowerCase('ru');
-      if (!title || !key || seen.has(key)) return [];
-      seen.add(key);
-      return [title];
-    })
-    .slice(0, OTHER_ROLES_MAX);
-}
-
-export interface VersionTag {
-  readonly tone: 'part' | 'ok';
-  readonly text: string;
-}
-
-const TAGS: Readonly<Record<ResumeVersionStatus, VersionTag>> = {
-  draft: { tone: 'part', text: 'черновик' },
-  approved: { tone: 'ok', text: 'одобрено' },
-  sent: { tone: 'ok', text: 'отправлено' },
-};
-
-export function versionTag(status: ResumeVersionStatus): VersionTag {
-  return TAGS[status];
-}
-
 const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', {
   day: 'numeric',
   month: 'long',
@@ -105,10 +69,6 @@ const DAY_MONTH = new Intl.DateTimeFormat('ru-RU', {
 export function versionDate(iso: string): string | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : DAY_MONTH.format(date);
-}
-
-export function answerLabel(count: number): string {
-  return `Ответить на ${pluralRu(count, ['вопрос', 'вопроса', 'вопросов'])}`;
 }
 
 /** Ссылка на остальные резюме под вакансии; все показаны — ссылки нет. */

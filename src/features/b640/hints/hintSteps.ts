@@ -78,25 +78,25 @@ const PROFILE = {
     key: 'profile-experience',
     title: 'Добавьте место работы',
     result: 'Результаты и деньги попадут в резюме и письма.',
-    targets: ['.psec > summary', '.psec'],
+    targets: ['.mx-add', '.psec > summary', '.psec'],
   },
   roles: {
     key: 'profile-roles',
     title: 'Проверьте роли и город',
     result: 'Вакансии подберутся под них, число видно сразу.',
-    targets: ['.phead-city', '.phead-main', '.phead'],
+    targets: ['.fork-r', '.phead-city', '.phead-main', '.phead'],
   },
   place: {
     key: 'profile-place',
     title: 'Поправьте место работы',
     result: 'Нажмите «Изменить»: результаты и деньги попадут в резюме и письма.',
-    targets: ['.job', '.psec'],
+    targets: ['.prof', '.job', '.psec'],
   },
   linkedin: {
     key: 'profile-linkedin',
     title: 'Подключите LinkedIn',
     result: 'Опыт добавится оттуда, и вы увидите, что в профиле LinkedIn поправить.',
-    targets: ['a[href="/app/profile/sources"]'],
+    targets: ['.srcs', 'a[href="/app/profile/sources"]'],
   },
 } satisfies Record<string, HintStep>;
 

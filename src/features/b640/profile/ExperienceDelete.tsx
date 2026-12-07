@@ -51,7 +51,7 @@ function useDelete(entry: ResumeExperienceInput) {
   return { busy, error, remove };
 }
 
-/** «Удалить место работы» под формой на 390: сразу, с «Отменить» в тосте. */
+/** «Удалить место работы» под формой: сразу, с «Отменить» в тосте. */
 export function ExperienceDelete({ entry }: { readonly entry: ResumeExperienceInput }) {
   const { busy, error, remove } = useDelete(entry);
   return (

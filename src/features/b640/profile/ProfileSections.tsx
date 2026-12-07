@@ -6,12 +6,10 @@ import { SkillItem } from './SkillItem';
 import {
   LANGUAGE_SCALE_STEPS,
   splitVisible,
-  type JobRow,
   type LanguageRow,
   type RecordRow,
 } from './profileModel';
 
-const JOBS_VISIBLE = 2;
 const RECORDS_VISIBLE = 3;
 
 interface SectionProps {
@@ -34,111 +32,6 @@ export function ProfileSection({ id, title, count, open = false, children }: Sec
       </summary>
       <div className="psec-body">{children}</div>
     </details>
-  );
-}
-
-function JobFacts({ job, extra }: { readonly job: JobRow; readonly extra?: ReactNode }) {
-  return (
-    <dl className="job-kv">
-      <dt>Команда</dt>
-      <dd className="rec">
-        {job.team ? (
-          <span className="rec-text">{job.team}</span>
-        ) : (
-          <>
-            <span className="rec-text dim">Не указано</span>
-            <Link className="row-act" to={job.editPath}>
-              Добавить
-            </Link>
-          </>
-        )}
-      </dd>
-      {job.results.length > 0 ? (
-        <>
-          <dt>Результаты</dt>
-          <dd>
-            <ul className="job-res">
-              {job.results.map((result) => (
-                <li className="rec" key={result}>
-                  <span className="rec-text">{result}</span>
-                </li>
-              ))}
-            </ul>
-          </dd>
-        </>
-      ) : null}
-      {job.stack ? (
-        <>
-          <dt>Стек</dt>
-          <dd>{job.stack}</dd>
-        </>
-      ) : null}
-      {extra}
-    </dl>
-  );
-}
-
-function Job({ job, extra }: { readonly job: JobRow; readonly extra?: ReactNode }) {
-  const titleId = `job-${job.id}`;
-  return (
-    <article className="job" aria-labelledby={titleId}>
-      <header className="job-head">
-        <span className="job-ico">
-          <Icon name="building" />
-        </span>
-        <div>
-          <h3 className="job-title" id={titleId}>
-            {job.title}
-          </h3>
-          <p className="job-org">
-            {job.employer}
-            {job.period ? <span className="num">{` · ${job.period}`}</span> : null}
-          </p>
-        </div>
-        <Link
-          className="icon-btn"
-          to={job.editPath}
-          aria-label={`Изменить запись: ${job.employer || job.title}`}
-        >
-          <Icon name="edit" />
-        </Link>
-      </header>
-      <JobFacts job={job} extra={extra} />
-    </article>
-  );
-}
-
-/** Места работы: первые два на виду, остальные — под «Ещё N мест работы». */
-export interface JobListProps {
-  readonly jobs: readonly JobRow[];
-  /** Строки в карточке первого, нынешнего места: доход и ожидания. */
-  readonly firstExtra?: ReactNode;
-}
-
-export function JobList({ jobs, firstExtra }: JobListProps) {
-  const { shown, rest } = splitVisible(jobs, JOBS_VISIBLE);
-  const names = rest
-    .map((job) => job.employer)
-    .filter(Boolean)
-    .join(', ');
-  return (
-    <div className="jobs">
-      {shown.map((job, index) => (
-        <Job job={job} key={job.id} extra={index === 0 ? firstExtra : undefined} />
-      ))}
-      {rest.length > 0 ? (
-        <details className="more-n">
-          <summary>
-            <Icon name="down" />
-            {`Ещё ${pluralRu(rest.length, ['место работы', 'места работы', 'мест работы'])}`}
-            {names ? <span className="dim">{` · ${names}`}</span> : null}
-          </summary>
-          {rest.map((job) => (
-            <Job job={job} key={job.id} />
-          ))}
-        </details>
-      ) : null}
-    </div>
   );
 }
 

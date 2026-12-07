@@ -497,18 +497,20 @@ test.describe('B651: «Связи» (p11)', () => {
 test.describe('B651: «Добавить навык» (s01)', () => {
   test('навык записывается в профиль; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile');
-    // B842: на 390 навыки свёрнуты в облако.
-    if ((page.viewportSize()?.width ?? 0) < 768)
-      await node(page, 's01').locator('.pf-m-chip.is-more').click();
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    // B842: на 390 навыки свёрнуты в облако, поле под «Добавить»; на 1440 поле открыто.
+    if (mobile) await node(page, 's01').locator('.pf-m-chip.is-more').click();
     const add = node(page, 's01').locator('.skill-add');
-    await add.locator('summary').click();
-    await add.getByLabel('Навык').fill('Terraform');
+    if (mobile) await add.locator('summary').click();
+    const field = add.getByLabel(mobile ? 'Навык' : 'Новый навык');
+    await field.fill('Terraform');
     await expectGates(page);
-    await add.getByLabel('Навык').press('Enter');
+    await field.press('Enter');
     await expect.poll(() => calls.resumePuts.length).toBe(1);
     const { skills } = calls.resumePuts[0] as unknown as { skills: Array<{ name: string }> };
     expect(skills.at(-1)?.name).toBe('Terraform');
-    await expect(add).not.toHaveAttribute('open', '');
+    if (mobile) await expect(add).not.toHaveAttribute('open', '');
+    else await expect(field).toHaveValue('');
   });
 });
 

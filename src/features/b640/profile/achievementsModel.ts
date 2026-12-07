@@ -72,3 +72,11 @@ export function missingAchievementKinds(draft: ResumeDraft): readonly string[] {
     (kind) => LABEL[kind],
   );
 }
+
+/** «Добавить:» на 1440 (макет g08): патенты и публикации, которых в профиле нет. */
+export function offeredAchievements(draft: ResumeDraft): readonly string[] {
+  const kinds: readonly ResumeAchievementKind[] = ['patent', 'publication'];
+  return kinds
+    .filter((kind) => rowsOf(draft, kind).length === 0)
+    .map((kind) => (kind === 'patent' ? 'Патенты' : 'Публикации'));
+}
