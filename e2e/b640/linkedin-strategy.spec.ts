@@ -111,7 +111,10 @@ test.describe('B820: стратегия → тема → черновик', () =
     });
 
     await page.goto(POSTS, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('button', { name: 'Настроить стратегию' }).click({ timeout: 15_000 });
+    // На 1440 переходы — ссылки, на 390 — кнопки.
+    const action = (name: string) =>
+      page.getByRole('button', { name }).or(page.getByRole('link', { name }));
+    await action('Настроить стратегию').click({ timeout: 15_000 });
     await expect(page.getByRole('heading', { name: 'Стратегия' })).toBeVisible();
     await expect(page.getByLabel('Раз в 2 недели')).toBeChecked();
     await expect(page.getByLabel('Раз в неделю')).toBeVisible();
@@ -119,6 +122,10 @@ test.describe('B820: стратегия → тема → черновик', () =
 
     await page.getByLabel('Для кого пишете').fill('Руководители логистики');
     for (const topic of ['Склад', 'Транспорт', 'Команда']) {
+      // 1440: поле своей темы открывает чип «Добавить тему».
+      if (!(await page.getByLabel('Своя тема').isVisible())) {
+        await page.getByRole('button', { name: 'Добавить тему' }).click();
+      }
       await page.getByLabel('Своя тема').fill(topic);
       await page.getByRole('button', { name: 'Добавить тему' }).click();
     }
@@ -139,7 +146,7 @@ test.describe('B820: стратегия → тема → черновик', () =
     await expectGates(page);
 
     await page.getByRole('button', { name: 'К постам' }).click();
-    await page.getByRole('button', { name: 'Новый пост' }).click();
+    await action('Новый пост').click();
     await expect(page.getByRole('heading', { name: 'О чём пост' })).toBeVisible();
     await expect(page.getByText('Из вашего профиля')).toBeVisible();
     await expect(page.getByText('Из ваших тем')).toBeVisible();

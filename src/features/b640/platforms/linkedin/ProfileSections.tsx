@@ -1,22 +1,38 @@
 import { useState } from 'react';
 import { pluralRu } from '../../../../../shared/pluralRu';
-import type { LinkedinOffer, LinkedinPlace, LinkedinSectionView } from '../../../../../shared/b640LinkedinProfile';
+import type {
+  LinkedinOffer,
+  LinkedinPlace,
+  LinkedinSectionView,
+} from '../../../../../shared/b640LinkedinProfile';
 import { Icon } from '../../kit';
 import { LiError } from './LiError';
 import { markOffersDone } from './linkedinProfileApi';
-import { changeTitle, pendingKeys, SECTION_TITLES, withDone, withOffer } from './profileSectionModel';
+import {
+  changeTitle,
+  pendingKeys,
+  SECTION_TITLES,
+  withDone,
+  withOffer,
+} from './profileSectionModel';
 import { SectionOffer } from './SectionOffer';
 
 /** Как в «Профиле»: два места работы на виду, остальные — под «Ещё N мест работы». */
 const PLACES_VISIBLE = 2;
 
-interface OfferHandlers {
+export interface OfferHandlers {
   readonly onDone: (key: string) => Promise<void>;
   readonly onVariant: (offer: LinkedinOffer) => void;
   readonly locked: boolean;
 }
 
-function Place({ place, handlers }: { readonly place: LinkedinPlace; readonly handlers: OfferHandlers }) {
+function Place({
+  place,
+  handlers,
+}: {
+  readonly place: LinkedinPlace;
+  readonly handlers: OfferHandlers;
+}) {
   return (
     <div className="li-rec">
       <p className="li-rec-l">{place.label}</p>
@@ -26,7 +42,13 @@ function Place({ place, handlers }: { readonly place: LinkedinPlace; readonly ha
   );
 }
 
-function Places({ places, handlers }: { readonly places: readonly LinkedinPlace[]; readonly handlers: OfferHandlers }) {
+function Places({
+  places,
+  handlers,
+}: {
+  readonly places: readonly LinkedinPlace[];
+  readonly handlers: OfferHandlers;
+}) {
   const shown = places.slice(0, PLACES_VISIBLE);
   const rest = places.slice(PLACES_VISIBLE);
   const names = rest.map((place) => place.label.split(' · ')[0]).join(', ');
@@ -51,7 +73,13 @@ function Places({ places, handlers }: { readonly places: readonly LinkedinPlace[
   );
 }
 
-function Section({ section, handlers }: { readonly section: LinkedinSectionView; readonly handlers: OfferHandlers }) {
+function Section({
+  section,
+  handlers,
+}: {
+  readonly section: LinkedinSectionView;
+  readonly handlers: OfferHandlers;
+}) {
   const title = SECTION_TITLES[section.id];
   const titleId = `ls-${section.id}`;
   const empty = !section.current && !section.offer && !section.places?.length;
@@ -65,14 +93,16 @@ function Section({ section, handlers }: { readonly section: LinkedinSectionView;
         <div className="li-rec">
           {section.current ? <p className="li-cur">{section.current}</p> : null}
           {empty ? <p className="li-cur">В импорте LinkedIn этого раздела нет</p> : null}
-          {section.offer ? <SectionOffer offer={section.offer} label={title} {...handlers} /> : null}
+          {section.offer ? (
+            <SectionOffer offer={section.offer} label={title} {...handlers} />
+          ) : null}
         </div>
       )}
     </section>
   );
 }
 
-function useProfile(initial: readonly LinkedinSectionView[]) {
+export function useProfile(initial: readonly LinkedinSectionView[]) {
   const [sections, setSections] = useState<readonly LinkedinSectionView[]>(initial);
   const [allBusy, setAllBusy] = useState(false);
   const [allFailed, setAllFailed] = useState(false);
@@ -111,13 +141,21 @@ export function ProfileSections({ initial }: { readonly initial: readonly Linked
         </h2>
         {pending ? (
           <div className="actions li-all">
-            <button className="btn is-primary" type="button" aria-busy={allBusy || undefined} disabled={allBusy} onClick={() => void doneAll()}>
+            <button
+              className="btn is-primary"
+              type="button"
+              aria-busy={allBusy || undefined}
+              disabled={allBusy}
+              onClick={() => void doneAll()}
+            >
               <Icon name="check" />
               Отметить все выполненными
             </button>
           </div>
         ) : null}
-        {allFailed ? <LiError text="Не удалось сохранить отметки" onRetry={() => void doneAll()} /> : null}
+        {allFailed ? (
+          <LiError text="Не удалось сохранить отметки" onRetry={() => void doneAll()} />
+        ) : null}
       </section>
       {sections.map((section) => (
         <Section key={section.id} section={section} handlers={handlers} />

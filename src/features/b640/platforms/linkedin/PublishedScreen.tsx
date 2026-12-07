@@ -9,6 +9,9 @@ import { LinkedinNav } from './LinkedinNav';
 import { draftDate, draftTag, visibleDrafts } from './linkedinModel';
 import { useLinkedinDrafts } from './useLinkedinDrafts';
 import { useLinkedinPlan } from './useLinkedinPlan';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { DeskPage } from './desk/DeskPage';
+import { PostsDesk } from './desk/PostsDesk';
 
 function Item({ draft, slot }: { readonly draft: LinkedinDraft; readonly slot?: string }) {
   const post = draft.kind === 'post';
@@ -65,6 +68,19 @@ function List({
 
 /** Узел a03p: посты и комментарии одним списком по 20. */
 export function PublishedScreen({ node }: SectionProps) {
+  const narrow = useNarrowScreen();
+  // На 1440 «Публикации» и «Посты» — один список (linkedin.html).
+  if (!narrow)
+    return (
+      <DeskPage node={node} tab="posts">
+        <PostsDesk />
+      </DeskPage>
+    );
+  return <PublishedNarrow node={node} />;
+}
+
+/** Разметка 390: прежняя. */
+function PublishedNarrow({ node }: Pick<SectionProps, 'node'>) {
   const load = useLinkedinDrafts();
   const { plan } = useLinkedinPlan();
   return (

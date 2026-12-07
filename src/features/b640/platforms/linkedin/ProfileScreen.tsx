@@ -12,6 +12,9 @@ import { LinkedinNav } from './LinkedinNav';
 import { getLinkedinProfile } from './linkedinProfileApi';
 import { ProfileSections } from './ProfileSections';
 import './linkedin.css';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { DeskError, DeskPage, DeskWait } from './desk/DeskPage';
+import { NotConnectedDesk, ProfileDesk } from './desk/ProfileDesk';
 
 /** a03n: импорта LinkedIn нет — разделов не показываем, ручной вставки нет (решение владельца 19.11). */
 function NoImport() {
@@ -89,13 +92,35 @@ function Next() {
   );
 }
 
+function DeskBody({ load }: { readonly load: ProfileLoad }) {
+  if (load.state === 'loading') return <DeskWait text="Загружаем LinkedIn…" />;
+  if (load.state === 'error')
+    return <DeskError text="Не удалось загрузить LinkedIn" onRetry={load.retry} />;
+  if (load.data.kind === 'no_import')
+    return isTauriEnvironment() ? <NotConnectedDesk /> : <AppWorks platform="linkedin" />;
+  const { rewriting, sections } = load.data;
+  return (
+    <>
+      {rewriting ? <DeskWait text="Готовим тексты для «О себе» и опыта…" /> : null}
+      <ProfileDesk key={rewriting ? 'rewriting' : 'ready'} initial={sections} />
+    </>
+  );
+}
+
 /** Узел a03 и его состояние a03n: семь разделов из импорта LinkedIn или «Подключить». */
 export function ProfileScreen({ node }: SectionProps) {
+  const narrow = useNarrowScreen();
   const load = useLoad(getLinkedinProfile);
   useRewriteRefresh(load);
   const connected = load.state === 'ready' && load.data.kind === 'ready';
   // Признак макета a03: плотные строки на 390; у a03n его нет.
   useScreenChrome({ rootData: connected ? { mtight: '1' } : {} });
+  if (!narrow)
+    return (
+      <DeskPage node={node} tab={connected ? 'profile' : null}>
+        <DeskBody load={load} />
+      </DeskPage>
+    );
   return (
     <div className="page two" data-b640-node={node.code} data-b640-section={node.section}>
       {connected ? <LinkedinNav node="a03" /> : null}

@@ -15,6 +15,9 @@ import { useLinkedinDrafts } from './useLinkedinDrafts';
 import { buildNodePath } from '../../routes';
 import { NewPostView } from './NewPostView';
 import { StrategyView } from './StrategyView';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { DeskPage } from './desk/DeskPage';
+import { PostsDesk } from './desk/PostsDesk';
 
 function Prepared({ onNew }: { readonly onNew: () => void }) {
   return (
@@ -127,6 +130,18 @@ function Bar({ onOpen }: { readonly onOpen: (view: Exclude<View, 'list'>) => voi
 
 /** Узел a03b: черновик поста, «Настроить стратегию», «Новый пост» и список постов по 20. */
 export function PostsScreen({ node }: SectionProps) {
+  const narrow = useNarrowScreen();
+  if (!narrow)
+    return (
+      <DeskPage node={node} tab="posts">
+        <PostsDesk />
+      </DeskPage>
+    );
+  return <PostsNarrow node={node} />;
+}
+
+/** Разметка 390: прежняя. */
+function PostsNarrow({ node }: Pick<SectionProps, 'node'>) {
   const load = useLinkedinDrafts();
   const { plan, retry: reloadPlan } = useLinkedinPlan();
   const { search, navigate } = useShell();

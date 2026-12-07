@@ -105,6 +105,10 @@ const publications = [
 ];
 
 test.describe('B664: LinkedIn нового кабинета', () => {
+  test.skip(
+    ({ viewport }) => (viewport?.width ?? 0) >= 768,
+    'разметка 390; 1440 — linkedin-desk.spec.ts',
+  );
   test('профиль: семь разделов из импорта, без полей вставки и «Применить»', async ({ page }) => {
     await mock(page);
     await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });

@@ -23,16 +23,18 @@ interface DraftActionsProps extends CardProps {
   readonly setText: (text: string) => void;
 }
 
-/**
- * Действия черновика по макету a05: «Одобрить», «Переписать с ИИ · N», «Пропустить».
- * Одобряется то, что в поле: правка сохраняется до постановки в очередь.
- */
-function DraftActions({ post, first, approve, onChanged, text, setText }: DraftActionsProps) {
-  const variants = usePostVariants('comment', post.draftId, {
-    draftText: post.comment,
-    text,
-    setText,
-  });
+/** «Одобрить» сохраняет правку и ставит в очередь; «Пропустить» снимает пост с ленты. */
+export function useFeedDraft({
+  post,
+  approve,
+  onChanged,
+  text,
+}: {
+  readonly post: FeedPostItem;
+  readonly approve: Approve;
+  readonly onChanged: () => void;
+  readonly text: string;
+}) {
   const [error, setError] = useState<{ readonly text: string; readonly retry: () => void } | null>(
     null,
   );
@@ -50,6 +52,20 @@ function DraftActions({ post, first, approve, onChanged, text, setText }: DraftA
       await skipFeedPost(post.draftId);
       onChanged();
     }, 'Не удалось пропустить пост');
+  return { error, onApprove, onSkip };
+}
+
+/**
+ * Действия черновика по макету a05: «Одобрить», «Переписать с ИИ · N», «Пропустить».
+ * Одобряется то, что в поле: правка сохраняется до постановки в очередь.
+ */
+function DraftActions({ post, first, approve, onChanged, text, setText }: DraftActionsProps) {
+  const variants = usePostVariants('comment', post.draftId, {
+    draftText: post.comment,
+    text,
+    setText,
+  });
+  const { error, onApprove, onSkip } = useFeedDraft({ post, approve, onChanged, text });
   return (
     <>
       {error ? <LiError text={error.text} onRetry={error.retry} /> : null}

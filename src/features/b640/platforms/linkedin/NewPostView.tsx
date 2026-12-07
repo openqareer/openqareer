@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Button, StatusLine } from '../../kit';
-import { createDraft, listDraftTopics } from '../../../today/linkedinDraftApi';
+import { Button, Link, StatusLine } from '../../kit';
+import { createDraft, DraftApiError, listDraftTopics } from '../../../today/linkedinDraftApi';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { buildNodePath } from '../../routes';
 import { PlatformRetry } from '../PlatformRetry';
 import { useLoad } from '../../today/useLoad';
 import { LiError } from './LiError';
@@ -9,6 +11,7 @@ import { getStrategy } from './strategyApi';
 import { postTopicGroups } from './strategyModel';
 
 const PROFILE_TOPICS = 6;
+const QUOTA_TOPICS = 3;
 
 interface Topics {
   readonly strategy: readonly string[];
@@ -92,18 +95,59 @@ function OwnTopic({
   );
 }
 
-function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: () => void }) {
+/** g31f: черновики кончились по тарифу — темы остаются, текст открывает Max. */
+function QuotaTopics({
+  topics,
+  message,
+}: {
+  readonly topics: readonly Choice[];
+  readonly message: string;
+}) {
+  return (
+    <section className="li2-card b6-nc" aria-labelledby="qt-t">
+      <h2 id="qt-t" className="q-title">
+        Темы для постов
+      </h2>
+      <ul className="b6-topics">
+        {topics.slice(0, QUOTA_TOPICS).map(({ from, title }) => (
+          <li key={`${from}:${title}`}>{title}</li>
+        ))}
+      </ul>
+      <p className="b6-now">{message}</p>
+      <div>
+        <Link className="btn is-primary" to={buildNodePath('t03')}>
+          Перейти на Max
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function topicChoices(topics: Topics) {
+  return {
+    profileItems: topics.profile.map((item) => ({ from: 'profile' as const, ...item })),
+    strategyItems: topics.strategy.map((title) => ({ from: 'strategy' as const, title })),
+  };
+}
+
+type Done = (draftId?: string) => void;
+
+function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Done }) {
   const [choice, setChoice] = useState<Choice | null>(null);
   const [own, setOwn] = useState('');
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   const [error, setError] = useState('');
+  const [spent, setSpent] = useState('');
+  const narrow = useNarrowScreen();
   const topic = own.trim() || choice?.title || '';
   async function start() {
     setState('busy');
     try {
-      await createDraft(draftInput(topic, own.trim() ? null : choice));
-      onDone();
+      const draft = await createDraft(draftInput(topic, own.trim() ? null : choice));
+      onDone(draft.id);
     } catch (reason) {
+      if (reason instanceof DraftApiError && reason.code === 'quota_exhausted')
+        setSpent(reason.message);
       setError(draftErrorText(reason));
       setState('error');
     }
@@ -114,8 +158,9 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: ()
     setOwn('');
     setChoice(next);
   };
-  const profileItems = topics.profile.map((item) => ({ from: 'profile' as const, ...item }));
-  const strategyItems = topics.strategy.map((title) => ({ from: 'strategy' as const, title }));
+  const { profileItems, strategyItems } = topicChoices(topics);
+  if (spent && !narrow)
+    return <QuotaTopics topics={[...strategyItems, ...profileItems]} message={spent} />;
   return (
     <section className="card rw-wr" aria-labelledby="wr-t">
       <h2 id="wr-t" className="q-title">
@@ -129,7 +174,7 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: ()
         <Button variant="primary" disabled={!topic} onClick={() => void start()}>
           Подготовить черновик
         </Button>
-        <Button variant="quiet" onClick={onDone}>
+        <Button variant="quiet" onClick={() => onDone()}>
           Отмена
         </Button>
       </div>
@@ -138,7 +183,7 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: ()
 }
 
 /** g31m «Новый пост»: тема из профиля, из стратегии или своя, затем черновик от ИИ. */
-export function NewPostView({ onDone }: { readonly onDone: () => void }) {
+export function NewPostView({ onDone }: { readonly onDone: Done }) {
   const load = useLoad(readTopics);
   if (load.state === 'loading') return <StatusLine state="wait" text="Загружаем темы…" />;
   if (load.state === 'error')

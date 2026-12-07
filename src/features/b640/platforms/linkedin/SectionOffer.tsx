@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { LINKEDIN_VARIANTS_MAX, type LinkedinOffer } from '../../../../../shared/b640LinkedinProfile';
+import {
+  LINKEDIN_VARIANTS_MAX,
+  type LinkedinOffer,
+} from '../../../../../shared/b640LinkedinProfile';
 import { CoachApiError } from '../../../coach/apiClient';
 import { Icon } from '../../kit';
 import { CopyButton } from './CopyButton';
@@ -8,7 +11,7 @@ import { requestOfferVariant } from './linkedinProfileApi';
 
 type Busy = 'done' | 'variant' | null;
 
-interface SectionOfferProps {
+export interface SectionOfferProps {
   readonly offer: LinkedinOffer;
   /** Название в подписях кнопок: раздел или «Компания» места работы. */
   readonly label: string;
@@ -19,7 +22,12 @@ interface SectionOfferProps {
 }
 
 /** «‹ 2 из 3 ›» (как o02): у единственного текста листать нечего. */
-function VariantSwitch({ label, index, total, onSelect }: {
+export function OfferVariantSwitch({
+  label,
+  index,
+  total,
+  onSelect,
+}: {
   readonly label: string;
   readonly index: number;
   readonly total: number;
@@ -28,11 +36,23 @@ function VariantSwitch({ label, index, total, onSelect }: {
   if (total < 2) return null;
   return (
     <div className="var-sw" role="group" aria-label={`Варианты: ${label}`}>
-      <button className="icon-btn" type="button" aria-label="Предыдущий вариант" disabled={index === 0} onClick={() => onSelect(index - 1)}>
+      <button
+        className="icon-btn"
+        type="button"
+        aria-label="Предыдущий вариант"
+        disabled={index === 0}
+        onClick={() => onSelect(index - 1)}
+      >
         <Icon name="left" />
       </button>
       <span className="num">{`${index + 1} из ${total}`}</span>
-      <button className="icon-btn" type="button" aria-label="Следующий вариант" disabled={index >= total - 1} onClick={() => onSelect(index + 1)}>
+      <button
+        className="icon-btn"
+        type="button"
+        aria-label="Следующий вариант"
+        disabled={index >= total - 1}
+        onClick={() => onSelect(index + 1)}
+      >
         <Icon name="right" />
       </button>
     </div>
@@ -40,11 +60,15 @@ function VariantSwitch({ label, index, total, onSelect }: {
 }
 
 /** Показанный вариант: по умолчанию последний; новый вариант сразу на экране. */
-function useShownVariant(offer: LinkedinOffer) {
+export function useShownVariant(offer: LinkedinOffer) {
   const total = offer.variants.length;
   const [picked, setPicked] = useState({ total, index: total - 1 });
   const index = picked.total === total ? picked.index : total - 1;
-  return { index, text: offer.variants[index] ?? '', select: (next: number) => setPicked({ total, index: next }) };
+  return {
+    index,
+    text: offer.variants[index] ?? '',
+    select: (next: number) => setPicked({ total, index: next }),
+  };
 }
 
 const VARIANT_FAILED = 'Не получилось предложить другой вариант';
@@ -52,16 +76,25 @@ const DONE_FAILED = 'Не удалось сохранить отметку';
 
 function errorText(error: unknown, fallback: string): string {
   // Варианты кончились или ещё готовятся — сервер говорит своими словами.
-  const own = error instanceof CoachApiError && ['variant_limit_reached', 'variant_in_progress', 'variant_attempts_exhausted'].includes(error.code);
+  const own =
+    error instanceof CoachApiError &&
+    ['variant_limit_reached', 'variant_in_progress', 'variant_attempts_exhausted'].includes(
+      error.code,
+    );
   return own ? error.message : fallback;
 }
 
 /** Варианты кончились (например, в другой вкладке): повтор запроса ответа не изменит. */
-const limitReached = (error: unknown) => error instanceof CoachApiError && error.code === 'variant_limit_reached';
+const limitReached = (error: unknown) =>
+  error instanceof CoachApiError && error.code === 'variant_limit_reached';
 
-function useOfferActions({ offer, onDone, onVariant }: SectionOfferProps) {
+export function useOfferActions({ offer, onDone, onVariant }: SectionOfferProps) {
   const [busy, setBusy] = useState<Busy>(null);
-  const [failed, setFailed] = useState<{ readonly kind: Exclude<Busy, null>; readonly text: string; readonly final: boolean } | null>(null);
+  const [failed, setFailed] = useState<{
+    readonly kind: Exclude<Busy, null>;
+    readonly text: string;
+    readonly final: boolean;
+  } | null>(null);
   async function run(kind: Exclude<Busy, null>) {
     setBusy(kind);
     setFailed(null);
@@ -69,7 +102,11 @@ function useOfferActions({ offer, onDone, onVariant }: SectionOfferProps) {
       if (kind === 'done') await onDone(offer.key);
       else onVariant(await requestOfferVariant(offer.key));
     } catch (error) {
-      setFailed({ kind, text: errorText(error, kind === 'done' ? DONE_FAILED : VARIANT_FAILED), final: limitReached(error) });
+      setFailed({
+        kind,
+        text: errorText(error, kind === 'done' ? DONE_FAILED : VARIANT_FAILED),
+        final: limitReached(error),
+      });
     } finally {
       setBusy(null);
     }
@@ -77,7 +114,13 @@ function useOfferActions({ offer, onDone, onVariant }: SectionOfferProps) {
   return { busy, failed, run };
 }
 
-function DoneControl({ offer, label, textId, busy, onDone }: {
+export function DoneControl({
+  offer,
+  label,
+  textId,
+  busy,
+  onDone,
+}: {
   readonly offer: LinkedinOffer;
   readonly label: string;
   readonly textId: string;
@@ -133,7 +176,12 @@ export function SectionOffer(props: SectionOfferProps) {
         <p className="li-new" id={textId} aria-live="polite">
           {shown.text}
         </p>
-        <VariantSwitch label={label} index={shown.index} total={offer.variants.length} onSelect={shown.select} />
+        <OfferVariantSwitch
+          label={label}
+          index={shown.index}
+          total={offer.variants.length}
+          onSelect={shown.select}
+        />
         <div className="li-offer-a">
           <CopyButton text={shown.text} label={label} />
           <button
@@ -146,10 +194,21 @@ export function SectionOffer(props: SectionOfferProps) {
           >
             <Icon name="refresh" />
           </button>
-          <DoneControl offer={offer} label={label} textId={textId} busy={busy === 'done'} onDone={() => void run('done')} />
+          <DoneControl
+            offer={offer}
+            label={label}
+            textId={textId}
+            busy={busy === 'done'}
+            onDone={() => void run('done')}
+          />
         </div>
       </div>
-      {failed ? <LiError text={failed.text} onRetry={failed.final ? undefined : () => void run(failed.kind)} /> : null}
+      {failed ? (
+        <LiError
+          text={failed.text}
+          onRetry={failed.final ? undefined : () => void run(failed.kind)}
+        />
+      ) : null}
     </>
   );
 }

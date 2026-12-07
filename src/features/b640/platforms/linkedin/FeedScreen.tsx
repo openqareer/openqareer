@@ -14,6 +14,9 @@ import { CommentQueue } from './CommentQueue';
 import { FeedHead, TopicsLink } from './FeedHead';
 import { useCommentPlan, type CommentPlan } from './useCommentPlan';
 import { useScreenChrome } from '../../shell/ShellContext';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { CommentsDesk } from './desk/CommentsDesk';
+import { DeskPage } from './desk/DeskPage';
 
 const REASONS: Readonly<Record<string, string>> = {
   not_found: 'черновик не найден',
@@ -63,10 +66,13 @@ function Item({
   );
 }
 
-function useApprove(reload: () => void) {
+export function useApprove(reload: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // «Повторить» повторяет ту же отправку, а не одобряет все черновики.
+  const [last, setLast] = useState<Parameters<Approve>[0]>([]);
   const run: Approve = (ids) => {
+    setLast(ids);
     setBusy(true);
     setError(null);
     approveFeedPosts(ids)
@@ -81,7 +87,7 @@ function useApprove(reload: () => void) {
       .catch(() => setError('Не удалось одобрить. Попробуйте ещё раз'))
       .finally(() => setBusy(false));
   };
-  return { busy, error, run };
+  return { busy, error, run, retry: () => run(last) };
 }
 
 function Comments({
@@ -105,7 +111,7 @@ function Comments({
         onApproveAll={() => approve.run(open.slice(0, 20))}
       />
       {approve.error ? (
-        <LiError text={approve.error} onRetry={() => approve.run(open.slice(0, 20))} />
+        <LiError text={approve.error} onRetry={approve.retry} />
       ) : null}
       <LinkedinList
         items={posts}
@@ -142,6 +148,18 @@ const readFeed = () => listFeedPosts();
 
 /** Узел a05 и его пустое состояние a05h: радар ленты по постам, которые приносит кандидат. */
 export function FeedScreen({ node }: SectionProps) {
+  const narrow = useNarrowScreen();
+  if (!narrow)
+    return (
+      <DeskPage node={node} tab="comments">
+        <CommentsDesk />
+      </DeskPage>
+    );
+  return <FeedNarrow node={node} />;
+}
+
+/** Разметка 390: прежняя. */
+function FeedNarrow({ node }: Pick<SectionProps, 'node'>) {
   const load = useLoad(readFeed);
   const { plan, reload: reloadPlan } = useCommentPlan();
   const reload = () => (load.retry(), reloadPlan());

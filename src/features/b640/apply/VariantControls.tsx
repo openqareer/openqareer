@@ -55,6 +55,8 @@ interface WishProps {
   readonly variants: VariantControlsState;
   /** Лист «Что поменять» окна отклика на 390 (g06z): свои подписи, действие обводкой. */
   readonly phoneWish?: boolean;
+  /** Счётчик под своим пожеланием (g31n, LinkedIn). */
+  readonly counter?: boolean;
 }
 
 interface ChipsProps {
@@ -113,7 +115,7 @@ function usePopFocus(onClose: () => void) {
 }
 
 /** «Что поменять»: чипы и своё пожелание к другому варианту. */
-export function WishPop({ popId, variants, phoneWish }: WishProps) {
+export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
   const phone = useIsMobile() && phoneWish === true;
   const [chips, setChips] = useState<readonly VariantWishChip[]>([]);
   const [text, setText] = useState('');
@@ -139,6 +141,11 @@ export function WishPop({ popId, variants, phoneWish }: WishProps) {
           value={text}
           onChange={(event) => setText(event.currentTarget.value)}
         />
+        {counter ? (
+          <span className="s num">
+            {text.length} из {VARIANT_WISH_MAX_LENGTH}
+          </span>
+        ) : null}
       </div>
       {variants.error ? <StatusLine state="err" text={variants.error} /> : null}
       <div className="va-pop-foot">
@@ -161,9 +168,11 @@ export function VariantButton({
   className = 'btn',
   label,
   phoneWish,
+  counter,
 }: {
   readonly variants: VariantControlsState;
   readonly phoneWish?: boolean;
+  readonly counter?: boolean;
   /** На ленте a05 кнопка — строчное действие `row-act`, как в макете. */
   readonly className?: string;
   /** Своя подпись без значка и счётчика (g06s «Что поменять»). */
@@ -181,7 +190,9 @@ export function VariantButton({
     wasOpen.current = open;
   }, [open]);
   if (variants.remaining <= 0) return null;
-  const pop = open ? <WishPop popId={popId} variants={variants} phoneWish={phoneWish} /> : null;
+  const pop = open ? (
+    <WishPop popId={popId} variants={variants} phoneWish={phoneWish} counter={counter} />
+  ) : null;
   // На 390 лист встаёт в корень кабинета: внутри закреплённой полосы его закрыло бы затемнение.
   const root = mobile ? cabinet : null;
   return (

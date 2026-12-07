@@ -65,7 +65,7 @@ function MoveDialog({
   );
 }
 
-function RowMenu({ item, timezone, onChanged }: RowProps) {
+export function RowMenu({ item, timezone, onChanged }: RowProps) {
   const [open, setOpen] = useState(false);
   const [moving, setMoving] = useState(false);
   const [failed, setFailed] = useState(false);

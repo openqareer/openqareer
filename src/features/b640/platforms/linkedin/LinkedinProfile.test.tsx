@@ -6,6 +6,8 @@ import { click, mount } from '../../kit/testDom';
 import { nodeByCode } from '../../routes';
 import Section from '../index';
 
+// Эти проверки — разметка 390; 1440 проверяет desk/LinkedinDesk.test.tsx.
+vi.mock('../../career/useNarrowScreen', () => ({ useNarrowScreen: () => true }));
 // a03n — состояние в приложении; на сайте без импорта показывается a10.
 vi.mock('../../../../services/desktop/desktopBridge', () => ({ isTauriEnvironment: () => true }));
 vi.mock('../../shell/ShellContext', () => ({

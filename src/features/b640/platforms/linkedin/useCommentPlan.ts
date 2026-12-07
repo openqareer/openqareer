@@ -22,5 +22,6 @@ async function readPlan(): Promise<CommentPlan | null> {
 /** a05: ритм и очередь комментариев; нет данных — блок не показываем, лента от этого не падает. */
 export function useCommentPlan() {
   const load = useLoad(readPlan);
-  return { plan: load.state === 'ready' ? load.data : null, reload: load.retry };
+  const plan = load.state === 'ready' ? load.data : null;
+  return { plan, state: load.state, reload: load.retry };
 }

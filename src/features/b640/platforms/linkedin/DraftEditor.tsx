@@ -47,7 +47,7 @@ function Actions({
   );
 }
 
-function SaveStatus({
+export function SaveStatus({
   save,
   dirty,
   onRetry,
@@ -62,7 +62,7 @@ function SaveStatus({
   return null;
 }
 
-function useDraftActions(
+export function useDraftActions(
   draft: LinkedinDraft,
   text: string,
   after: { readonly onChanged: () => void; readonly onPlaced: (scheduledAt: string) => void },

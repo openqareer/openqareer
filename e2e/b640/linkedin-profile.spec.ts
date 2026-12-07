@@ -136,6 +136,10 @@ async function expectNotCovered(page: Page, selector: string) {
 }
 
 test.describe('B645 a03: профиль LinkedIn по макету', () => {
+  test.skip(
+    ({ viewport }) => (viewport?.width ?? 0) >= 768,
+    'разметка 390; 1440 — linkedin-desk.spec.ts',
+  );
   test('семь разделов из импорта, без полей вставки и строки фактов', async ({ page }) => {
     await mock(page);
     await open(page);

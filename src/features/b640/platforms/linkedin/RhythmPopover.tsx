@@ -182,25 +182,28 @@ export function RhythmPopover({
   rhythm,
   onSaved,
   primary = false,
+  quiet,
 }: {
   readonly rhythm: LinkedinRhythm;
   readonly onSaved: (rhythm: LinkedinRhythm) => void;
   /** a05b: на 390 главная кнопка уходит в полосу над навигацией, всплывашка — листом. */
   readonly primary?: boolean;
+  /** Тихая ссылка с этой подписью вместо кнопки (1440, «Настроить» у очереди). */
+  readonly quiet?: string;
 }) {
   const [open, setOpen] = useState(false);
   const titleId = useId();
   return (
     <span className="va-popwrap">
       <Button
-        variant={primary ? 'primary' : 'default'}
-        icon="sliders"
+        variant={quiet ? 'quiet' : primary ? 'primary' : 'default'}
+        icon={quiet ? undefined : 'sliders'}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-controls="va-pop-rh"
         onClick={() => setOpen((value) => !value)}
       >
-        Настроить ритм
+        {quiet ?? 'Настроить ритм'}
       </Button>
       {open ? (
         <RhythmForm
