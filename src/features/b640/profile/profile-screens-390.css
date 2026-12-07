@@ -296,3 +296,17 @@
     }
   }
 }
+
+/* B842: «Удалить место работы» под формой (profile.html#mesto). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 [data-b640-section='profile'] .pf-del {
+      display: grid;
+      justify-items: start;
+    }
+    .b640 [data-b640-section='profile'] .pf-del > .btn {
+      min-block-size: var(--career-target-min);
+      color: var(--career-danger);
+    }
+  }
+}

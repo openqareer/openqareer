@@ -490,6 +490,21 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     expect(restored).toMatchObject({ employer: 'Ozon' });
   });
 
+  test('B842: на 390 первой идёт должность; место удаляется и возвращается', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 768, 'только 390');
+    const calls = await openCabinet(page, '/app/profile/experience/exp-2');
+    const screen = node(page, 'p07');
+    await expect(screen.locator('.pf-two label').first()).toHaveText('Должность');
+
+    await screen.getByRole('button', { name: 'Удалить место работы' }).click();
+    await expect(page).toHaveURL(/\/app\/profile$/u);
+    expect(calls.resumePuts[0].experience.map((entry) => entry.id)).not.toContain('exp-2');
+
+    await page.getByRole('button', { name: 'Отменить' }).click();
+    await expect.poll(() => calls.resumePuts.length).toBe(2);
+    expect(calls.resumePuts[1].experience.map((entry) => entry.id)).toContain('exp-2');
+  });
+
   test('окончание раньше начала: ошибка периода; месяц выбирается в окне', async ({ page }) => {
     await openCabinet(page, '/app/profile/experience/exp-2');
     const screen = node(page, 'p07');

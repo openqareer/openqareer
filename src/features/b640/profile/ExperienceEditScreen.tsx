@@ -9,7 +9,7 @@ import { getResumeStudio, saveResumeStudioDraft } from '../../resume/resumeApi';
 import { forgetSharedRead } from '../../resume/sharedRead';
 import type { ResumeDraft, ResumeExperienceInput } from '../../resume/resumeTypes';
 import { FactCorrectionList } from '../consultant/FactCorrectionList';
-import { Button, Icon, Link, StatusLine, useToast } from '../kit';
+import { Button, Icon, Link, StatusLine, useIsMobile, useToast } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -21,7 +21,9 @@ import {
   SkillsField,
   TeamField,
   TextField,
+  type FieldsProps,
 } from './ExperienceFields';
+import { ExperienceDelete } from './ExperienceDelete';
 import {
   applyForm,
   formOf,
@@ -178,11 +180,38 @@ export function FormActions({
   );
 }
 
+/** На 390 первой идёт должность (макет B821), на широком окне — компания. */
+function NameFields({ form, errors, onChange }: FieldsProps) {
+  const mobile = useIsMobile();
+  const company = (
+    <TextField
+      key="co"
+      id="co"
+      label="Компания"
+      value={form.employer}
+      error={errors.employer}
+      onChange={(employer) => onChange({ employer })}
+    />
+  );
+  const position = (
+    <TextField
+      key="po"
+      id="po"
+      label="Должность"
+      value={form.title}
+      error={errors.title}
+      onChange={(title) => onChange({ title })}
+    />
+  );
+  return <div className="pf-two">{mobile ? [position, company] : [company, position]}</div>;
+}
+
 function Editor(props: EditorProps) {
   const { entry, initial } = props;
   const [form, setForm] = useState<ExperienceForm>(initial);
   const [errors, setErrors] = useState<ExperienceFormErrors>({});
   const { busy, error, save, pending } = useSave(props);
+  const mobile = useIsMobile();
   const change = (patch: Partial<ExperienceForm>) => {
     setForm((current) => ({ ...current, ...patch }));
     setErrors({});
@@ -199,22 +228,7 @@ function Editor(props: EditorProps) {
   const fields = { form, errors, onChange: change };
   return (
     <form className="pf-form" aria-label="Правка места работы" noValidate onSubmit={submit}>
-      <div className="pf-two">
-        <TextField
-          id="co"
-          label="Компания"
-          value={form.employer}
-          error={errors.employer}
-          onChange={(employer) => change({ employer })}
-        />
-        <TextField
-          id="po"
-          label="Должность"
-          value={form.title}
-          error={errors.title}
-          onChange={(title) => change({ title })}
-        />
-      </div>
+      <NameFields {...fields} />
       <PeriodFields {...fields} />
       <div className="pf-three">
         <CityField {...fields} />
@@ -226,6 +240,7 @@ function Editor(props: EditorProps) {
       <SkillsField form={form} onChange={change} />
       {error ? <StatusLine state="err" text={error} /> : null}
       <FormActions mobileLabel="Сохранить место работы" busy={busy} />
+      {mobile ? <ExperienceDelete entry={entry} /> : null}
     </form>
   );
 }
