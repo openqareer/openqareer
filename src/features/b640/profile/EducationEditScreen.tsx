@@ -68,9 +68,10 @@ interface PeriodProps {
   readonly form: EducationForm;
   readonly error: string | undefined;
   readonly onChange: (patch: Partial<EducationForm>) => void;
+  readonly calendar?: boolean;
 }
 
-export function StudyPeriod({ form, error, onChange }: PeriodProps) {
+export function StudyPeriod({ form, error, onChange, calendar }: PeriodProps) {
   const describedBy = error ? 'ed-pe' : undefined;
   return (
     <fieldset className="pf-dates">
@@ -78,6 +79,7 @@ export function StudyPeriod({ form, error, onChange }: PeriodProps) {
       <div className="pf-per">
         <MonthField
           id="ed1"
+          calendar={calendar}
           label="Начало"
           value={form.start}
           invalid={Boolean(error)}
@@ -86,6 +88,7 @@ export function StudyPeriod({ form, error, onChange }: PeriodProps) {
         />
         <MonthField
           id="ed2"
+          calendar={calendar}
           label="Окончание"
           value={form.studying ? '' : form.end}
           disabled={form.studying}

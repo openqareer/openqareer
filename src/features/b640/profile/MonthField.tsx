@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Button, Dialog } from '../kit';
+import { useState, type KeyboardEvent } from 'react';
+import { Button, Dialog, Icon } from '../kit';
 import { monthLabel } from './experienceForm';
 
 const MONTHS = Array.from({ length: 12 }, (_, index) => {
@@ -77,6 +77,15 @@ export interface MonthFieldProps {
   readonly disabled?: boolean;
   readonly invalid?: boolean;
   readonly describedBy?: string;
+  /** 1440 (макет g09): значок календаря и подпись у выключенного окончания. */
+  readonly calendar?: boolean;
+}
+
+/** Поле только для чтения: Enter и пробел открывают выбор, как нажатие. */
+function openByKey(event: KeyboardEvent, show: () => void) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  show();
 }
 
 /** Месяц и год одной строкой: поле открывает окно выбора (на 390 — лист). */
@@ -96,9 +105,11 @@ export function MonthField(props: MonthFieldProps) {
   return (
     <div className="pf-f">
       <label htmlFor={id}>{label}</label>
+      {props.calendar ? <Icon name="calendar" className="pf-pick-i" /> : null}
       <input
         id={id}
         type="text"
+        placeholder={props.calendar && disabled ? 'по настоящее время' : undefined}
         className="pf-pick"
         readOnly
         aria-haspopup="dialog"
@@ -107,12 +118,7 @@ export function MonthField(props: MonthFieldProps) {
         disabled={disabled}
         value={monthLabel(value)}
         onClick={show}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault();
-            show();
-          }
-        }}
+        onKeyDown={(event) => openByKey(event, show)}
       />
       <MonthDialog
         id={id}

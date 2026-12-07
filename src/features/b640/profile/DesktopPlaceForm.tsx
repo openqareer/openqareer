@@ -50,7 +50,7 @@ function PlaceForm({ label, busy, error, onSubmit, children, ...fields }: FormPr
           onChange={(employer) => onChange({ employer })}
         />
       </div>
-      <PeriodFields {...fields} />
+      <PeriodFields {...fields} calendar />
       <div className="pf-two">
         <CityField {...fields} />
         <FormatField form={form} onChange={onChange} />

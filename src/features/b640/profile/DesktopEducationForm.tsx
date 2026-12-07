@@ -32,7 +32,7 @@ export function EducationInline({ entry }: { readonly entry: ResumeDraft['educat
         error={undefined}
         onChange={(qualification) => change({ qualification })}
       />
-      <StudyPeriod form={form} error={errors.period} onChange={change} />
+      <StudyPeriod form={form} error={errors.period} onChange={change} calendar />
       {error ? <SaveFailed text={error} /> : null}
       <div className="mx-place-acts">
         <Button type="submit" busy={busy}>

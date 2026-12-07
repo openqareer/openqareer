@@ -371,3 +371,118 @@
     }
   }
 }
+/* g09, g09z: поле даты со значком календаря и переключатель макета (40×24, без обводки). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-per .pf-f {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > .pf-pick-i {
+      grid-area: 2 / 1;
+      place-self: center end;
+      z-index: 1;
+      inline-size: 18px;
+      block-size: 18px;
+      margin-inline-end: var(--career-space-3);
+      color: var(--career-text-dim);
+      pointer-events: none;
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > label {
+      grid-area: 1 / 1;
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > input {
+      grid-area: 2 / 1;
+      padding-inline-end: var(--career-space-8);
+      cursor: pointer;
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > input:disabled {
+      color: var(--career-text-dim);
+      cursor: default;
+    }
+    .b640 .mx .mx-place .pf-sw {
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .mx .mx-place .pf-sw label {
+      font-weight: 400;
+      cursor: pointer;
+    }
+    .b640 .mx .mx-place .pf-sw input.sw {
+      inline-size: 40px;
+      block-size: 24px;
+      border: 0;
+      background: var(--career-line-strong);
+    }
+    .b640 .mx .mx-place .pf-sw input.sw::after {
+      inset-block-start: 3px;
+      inset-inline-start: 3px;
+      inline-size: 18px;
+      block-size: 18px;
+      background: var(--career-bg-elevated);
+    }
+    .b640 .mx .mx-place .pf-sw input.sw:checked {
+      background: var(--career-accent);
+    }
+    .b640 .mx .mx-place .pf-sw input.sw:checked::after {
+      transform: translateX(16px);
+    }
+  }
+}
+/* g09: подписи приглушены, рамка полей как у прочих полей экрана, месяц со строчной. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-f label,
+    .b640 .mx .mx-place .pf-f .pf-lbl,
+    .b640 .mx .mx-place .pf-per .pf-f > label {
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+    .b640 .mx .mx-place .pf-f input[type='text'],
+    .b640 .mx .mx-place .pf-f textarea {
+      border-color: var(--career-line-strong);
+    }
+    .b640 .mx .mx-place .pf-f input[aria-invalid='true'] {
+      border-color: var(--career-danger);
+    }
+    .b640 .mx .mx-place .pf-per input.pf-pick {
+      padding-inline-start: var(--career-space-4);
+      text-transform: lowercase;
+    }
+    .b640 .mx .mx-place .pf-f input[type='text'] {
+      padding-inline-start: var(--career-space-4);
+    }
+  }
+}
+/* Замер g09: отступы значка и переключателя, цвет подписи и заготовки как в макете. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-per {
+      column-gap: var(--career-space-4);
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > .pf-pick-i {
+      margin-inline-end: var(--career-space-4);
+    }
+    .b640 .mx .mx-place .pf-per .pf-f > input::placeholder {
+      color: var(--career-text-dim);
+      opacity: 1;
+    }
+    .b640 .mx .mx-place .pf-per > .pf-sw {
+      padding: 0;
+    }
+    .b640 .mx .mx-place .pf-sw label {
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+  }
+}
+/* Замер g09: колонки и ряды формы через 16 px. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-two {
+      column-gap: var(--career-space-4);
+    }
+    .b640 .mx .mx-place .pf-two + .pf-dates {
+      margin-block-start: var(--career-space-1);
+    }
+  }
+}
