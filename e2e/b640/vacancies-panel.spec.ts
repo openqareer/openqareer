@@ -4,7 +4,7 @@ import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 
 const LONG_ROLE = 'Vice President of Engineering';
 const ROLE_CELL = '.b640 table.vt tbody tr.vt-row .vt-role';
-const ROLE_TEXT = '.b640 table.vt tbody tr.vt-row .vt-toggle span';
+const ROLE_TEXT = '.b640 table.vt tbody tr.vt-row .vt-role h3 a';
 /** Запас на округление и полосу прокрутки между окнами. */
 const TOLERANCE = 8;
 const READABLE_CHARS = 20;

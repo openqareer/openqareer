@@ -58,22 +58,19 @@ async function openCabinet(
   await expect(page.locator('[data-b640-node]').first()).toBeVisible({ timeout: 15_000 });
 }
 
-/** Раздел бокового листа фильтров (от 1280 px, g15) по началу заголовка: «Локации · 0», «Деньги». */
-function sheetSection(page: Page, name: string) {
-  return page.locator('.vt-sheet details.vt-sec', {
-    has: page.locator('summary', { hasText: new RegExp(`^${name}`) }),
+/** Имя строки: на 1440 ссылка в названии, на 390 кнопка раскрытия. */
+const NAME = `${ROWS} .vt-role [title]`;
+
+/** Группа широкого листа фильтров (g15) по заголовку. */
+function sheetGroup(page: Page, name: string) {
+  return page.locator('.vt-sheet .vw-grp', {
+    has: page.locator('> legend, > label', { hasText: new RegExp(`^${name}`) }),
   });
 }
 
-/** «Все фильтры» открывает боковой лист; нужный раздел раскрывается. */
-async function openFilter(page: Page, name: string): Promise<void> {
-  if (!(await page.locator('.vt-sheet').isVisible())) {
-    await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
-  }
-  const section = sheetSection(page, name);
-  if (!(await section.evaluate((node) => (node as HTMLDetailsElement).open))) {
-    await section.locator('summary').click();
-  }
+async function openFilters(page: Page): Promise<void> {
+  if (await page.locator('.vt-sheet').isVisible()) return;
+  await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
 }
 
 function isMobile(project: string): boolean {
@@ -86,7 +83,8 @@ async function openHide(page: Page, mobile: boolean): Promise<void> {
     await row.getByRole('button', { name: 'Ещё действия' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Не подходит' }).click();
   } else {
-    await row.getByRole('button', { name: 'Не подходит' }).click();
+    // На 1440 первая строка раскрыта сразу, «Не подходит» стоит под «Откликнуться».
+    await page.locator('.vw-no').getByRole('button', { name: 'Не подходит' }).click();
   }
 }
 
@@ -106,13 +104,11 @@ const HIDDEN_ROW = {
   hidden: { reasonId: 'comp-below', at: '2026-11-11T09:00:00Z' },
 };
 
-async function showHidden(page: Page, mobile: boolean): Promise<void> {
-  if (mobile) await page.getByRole('button', { name: /^Фильтры/ }).click();
-  else await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
+async function showHidden(page: Page): Promise<void> {
+  await page.getByRole('button', { name: /^Фильтры/ }).click();
   await page.getByRole('button', { name: 'Показать скрытые' }).click();
   // На 390 лист фильтров закрывает кнопка «Показать N» в его шапке.
-  if (mobile) await page.locator('.vt-sheet-go').click();
-  else await page.locator('.vt-sheet-show').click();
+  await page.locator('.vt-sheet-go').click();
 }
 
 interface TriageBody {
@@ -244,38 +240,27 @@ test.describe('B654: раздел «Вакансии», подборка и со
     const count = page.locator('.vl-count .num');
     await expect(count).toBeVisible();
     const before = Number(await count.innerText());
-    await openFilter(page, 'Локации');
+    await openFilters(page);
     await expect(page.getByRole('dialog', { name: /Фильтры/ })).toBeVisible();
-    await sheetSection(page, 'Локации').locator('.vt-opt input').first().check();
+    await sheetGroup(page, 'Где работать').locator('.vw-chips .vw-chip').first().click();
     const after = Number(await count.innerText());
     expect(after).toBeLessThan(before);
     await page.locator('.vt-sheet-show').click();
     await expect(page.locator('.vt-sheet')).toHaveCount(0);
-    await page.locator('.vt-chips').getByRole('button', { name: 'Сбросить всё' }).click();
+    await page.locator('.vw-fbar').getByRole('button', { name: 'Сбросить всё' }).click();
     await expect(count).toHaveText(String(before));
   });
 
-  test('B728: число у периода «Даты» = число списка после выбора', async ({ page }, testInfo) => {
+  test('B728: «Показать N» = число списка после выбора периода', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo.project.name), 'на 390 фильтры — нижний лист');
     await openCabinet(page, '/app/vacancies');
-    await openFilter(page, 'Дата');
-    const counts = sheetSection(page, 'Дата').locator('.vt-opt .vt-opt-n');
-    // Числа появляются, когда подборка дочитана, — у всех периодов сразу и больше не меняются.
-    await expect(counts).toHaveCount(4);
-    const numbers = (await counts.allInnerTexts()).map((text) => Number.parseInt(text, 10));
-    const index = numbers.findIndex((value) => value > 0);
-    expect(index).toBeGreaterThanOrEqual(0);
-    const expected = numbers[index]!;
-    await page
-      .locator('.vt-sheet details.vt-sec', { has: page.locator('summary', { hasText: /^Дата/ }) })
-      .locator('.vt-opt')
-      .nth(index + 1)
-      .getByRole('radio')
-      .check();
+    await openFilters(page);
+    await sheetGroup(page, 'Опубликована').getByRole('button', { name: 'За месяц' }).click();
     const show = page.locator('.vt-sheet-show');
-    await expect(show).toHaveText(new RegExp(`^Показать ${expected} `));
+    await expect(show).toHaveText(/^Показать \d+ /);
+    const expected = (await show.innerText()).match(/\d+/u)![0];
     await show.click();
-    await expect(page.locator('.vl-count .num')).toHaveText(String(expected));
+    await expect(page.locator('.vl-count .num')).toHaveText(expected);
   });
 
   test('B645: роли «Карьеры» — фильтр по умолчанию; чип убирается, «Сбросить всё» очищает', async ({
@@ -285,30 +270,28 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await openCabinet(page, '/app/vacancies', {
       campaignRoles: ['Руководитель разработки', 'Директор по разработке'],
     });
-    const chips = page.locator('.vt-chips .vt-chip');
-    await expect(chips).toHaveCount(2);
-    await page.getByRole('button', { name: 'Убрать: Директор по разработке' }).click();
-    await expect(chips).toHaveCount(1);
-    await page.locator('.vt-chips').getByRole('button', { name: 'Сбросить всё' }).click();
+    const chips = page.locator('.vw-chip.is-x');
+    await expect(chips).toHaveText('Роли · 2');
+    await expect(page.locator('.vw-roles')).toContainText('директор по разработке');
+    await page.getByRole('button', { name: 'Убрать: Роли' }).click();
     await expect(chips).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Все фильтры', exact: true })).toBeVisible();
   });
 
-  test('B726: чип роли из «Вакансий по роли» — русское название роли поиска', async ({ page }) => {
+  test('B726: «Вакансии по роли» называют роль по-русски', async ({ page }, testInfo) => {
     await openCabinet(page, '/app/vacancies?role=CTO&date=30', {
       campaignRoles: ['CTO', 'Руководитель продукта'],
       titlesRu: { CTO: 'Технический директор (CTO)' },
     });
-    const chips = page.locator('.vt-chips .vt-chip');
-    await expect(chips.first()).toHaveText('Технический директор (CTO)');
-    await expect(
-      page.getByRole('button', { name: 'Убрать: Технический директор (CTO)' }),
-    ).toBeVisible();
+    const name = isMobile(testInfo.project.name)
+      ? page.locator('.vt-chips .vt-chip').first()
+      : page.locator('.vw-sec-h h2');
+    await expect(name).toHaveText('Технический директор (CTO)');
   });
 
   test('B768: «Вакансии по роли» читают подборку сразу с ролью, снятая роль — вся подборка', async ({
     page,
-  }) => {
+  }, testInfo) => {
     const rows: string[] = [];
     page.on('request', (request) => {
       const url = new URL(request.url());
@@ -319,12 +302,17 @@ test.describe('B654: раздел «Вакансии», подборка и со
       campaignRoles: ['CTO', 'Руководитель продукта'],
       titlesRu: { CTO: 'Технический директор (CTO)' },
     });
-    await expect(page.locator('.vt-chips .vt-chip').first()).toHaveText(
+    const mobile = isMobile(testInfo.project.name);
+    await expect(page.locator(mobile ? '.vt-chips .vt-chip' : '.vw-sec-h h2').first()).toHaveText(
       'Технический директор (CTO)',
     );
     await expect.poll(() => rows.length).toBeGreaterThan(0);
     expect(rows.every((roles) => roles !== '')).toBe(true);
-    await page.getByRole('button', { name: 'Убрать: Технический директор (CTO)' }).click();
+    await page
+      .getByRole('button', {
+        name: mobile ? 'Убрать: Технический директор (CTO)' : 'Все вакансии',
+      })
+      .click();
     await expect.poll(() => rows.includes('')).toBe(true);
   });
 
@@ -337,7 +325,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
       if (url.pathname.endsWith('matched-vacancies')) reads.push(url);
     });
     await openCabinet(page, '/app/vacancies', { campaignRoles: ['CTO'], total: 450 });
-    await expect(page.locator('.vt-chips .vt-chip').first()).toBeVisible();
+    await expect(page.locator('.vt-chips .vt-chip, .vw-chip.is-x').first()).toBeVisible();
     await expect(page.locator(ROWS)).toHaveCount(20);
     await page.waitForLoadState('networkidle');
     expect(reads.map((url) => url.search)).toHaveLength(1);
@@ -375,12 +363,10 @@ test.describe('B654: раздел «Вакансии», подборка и со
     });
     await openCabinet(page, '/app/vacancies?role=Руководитель+продукта');
     await expect.poll(() => asked).toContain('Руководитель продукта');
-    await openFilter(page, 'Роли');
+    await openFilters(page);
     await expect(
-      sheetSection(page, 'Роли')
-        .locator('.vt-opt', { hasText: 'Руководитель продукта' })
-        .getByRole('checkbox'),
-    ).toBeChecked();
+      sheetGroup(page, 'Роли').getByRole('button', { name: /^Руководитель продукта/ }),
+    ).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('B726: «Вакансии по роли» — роль и «Дата: 30 дней» из адреса, строк столько же, сколько в счёте', async ({
@@ -388,7 +374,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
   }, testInfo) => {
     test.skip(isMobile(testInfo.project.name), 'на 390 фильтры — нижний лист');
     await openCabinet(page, '/app/vacancies?role=Руководитель+продукта&date=30');
-    await expect(page.locator('.vt-chips')).toContainText('Дата: 30 дней');
+    await expect(page.locator('.vw-fbar')).toContainText('Дата: 30 дней');
     const count = page.locator('.vl-count .num');
     await expect(count).toBeVisible();
     await expect(page.locator(ROWS)).toHaveCount(Number(await count.innerText()));
@@ -397,15 +383,15 @@ test.describe('B654: раздел «Вакансии», подборка и со
   test('B726: «Дата» не из фильтра в адресе не ставится', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo.project.name), 'на 390 фильтры — нижний лист');
     await openCabinet(page, '/app/vacancies?role=Руководитель+продукта&date=45');
-    await expect(page.locator('.vt-chips')).not.toContainText('Дата');
+    await expect(page.locator('.vw-fbar')).not.toContainText('Дата');
   });
 
   test('вкладка «Роли» показывает роли с числом вакансий', async ({ page }, testInfo) => {
     test.skip(isMobile(testInfo.project.name), 'на 390 фильтры — нижний лист');
     await openCabinet(page, '/app/vacancies');
-    await openFilter(page, 'Роли');
+    await openFilters(page);
     await expect(
-      sheetSection(page, 'Роли').locator('.vt-opt', { hasText: 'Руководитель продукта' }),
+      sheetGroup(page, 'Роли').getByRole('button', { name: /^Руководитель продукта/ }),
     ).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.locator('.vt-sheet')).toHaveCount(0);
@@ -447,11 +433,9 @@ test.describe('B654: раздел «Вакансии», подборка и со
   }, testInfo) => {
     test.skip(isMobile(testInfo.project.name), 'отбор ставится поповером');
     await openCabinet(page, '/app/vacancies');
-    await openFilter(page, 'Дата');
-    await page.getByRole('radio', { name: /^сегодня/ }).check();
-    await page.locator('.vt-sheet-show').click();
-    await openFilter(page, 'Деньги');
-    await page.getByLabel('Зарплата от', { exact: true }).fill('9000');
+    await openFilters(page);
+    await sheetGroup(page, 'Опубликована').getByRole('button', { name: 'Сегодня' }).click();
+    await page.getByLabel('Деньги от, в месяц').fill('9000');
     await page.locator('.vt-sheet-show').click();
     const empty = page.locator('.vl-empty');
     await expect(empty).toBeVisible();
@@ -486,8 +470,10 @@ test.describe('B654: раздел «Вакансии», подборка и со
       return Math.round(box.x + box.width);
     };
     const edge = await right();
-    await openFilter(page, 'Формат');
-    await page.getByRole('checkbox', { name: /^гибрид/i }).check();
+    await openFilters(page);
+    await sheetGroup(page, 'Формат')
+      .getByRole('button', { name: /^Гибрид/ })
+      .click();
     await page.locator('.vt-sheet-show').click();
     // Гибридная каждая вторая: в первой порции их 10, список дочитывает до 20.
     await expect(page.locator(ROWS)).toHaveCount(20);
@@ -501,31 +487,38 @@ test.describe('B654: раздел «Вакансии», подборка и со
 
   test('скрыть с причиной: строка уходит, «Отменить» возвращает', async ({ page }, testInfo) => {
     await openCabinet(page, '/app/vacancies');
-    const first = await page.locator(`${ROWS} .vt-toggle`).first().getAttribute('title');
+    const first = await page.locator(NAME).first().getAttribute('title');
     await openHide(page, isMobile(testInfo.project.name));
-    await page.getByRole('radio', { name: 'Зарплата ниже ожиданий' }).check();
-    await page.getByRole('button', { name: 'Скрыть', exact: true }).click();
+    const mobile = isMobile(testInfo.project.name);
+    await page
+      .getByRole('radio', { name: mobile ? 'Зарплата ниже ожиданий' : 'Мало денег' })
+      .check();
+    await page
+      .getByRole('button', { name: mobile ? 'Скрыть' : 'Скрыть вакансию', exact: true })
+      .click();
     await expect(page.locator('.va-snack')).toContainText('Скрыто');
-    await expect(page.locator(`${ROWS} .vt-toggle`).first()).not.toHaveAttribute(
-      'title',
-      first ?? '',
-    );
+    await expect(page.locator(NAME).first()).not.toHaveAttribute('title', first ?? '');
     await page.getByRole('button', { name: 'Отменить' }).click();
-    await expect(page.locator(`${ROWS} .vt-toggle`).first()).toHaveAttribute('title', first ?? '');
+    await expect(page.locator(NAME).first()).toHaveAttribute('title', first ?? '');
   });
 
-  test('«уже откликнулись»: неверная дата — ошибка, верная — метка в строке', async ({ page }) => {
+  test('«уже откликнулись»: неверная дата — ошибка, верная — метка в строке', async ({
+    page,
+  }, testInfo) => {
+    const mobile = isMobile(testInfo.project.name);
     await openCabinet(page, '/app/vacancies');
     const row = page.locator(ROWS).first();
     await row.getByRole('button', { name: 'Ещё действия' }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Уже откликнулись' }).click();
-    const date = page.getByLabel('Дата', { exact: true });
+    const date = page.getByLabel(mobile ? 'Дата' : 'Когда откликнулись, дд.мм', { exact: true });
+    const save = page.getByRole('button', { name: mobile ? 'Сохранить' : 'Отметить', exact: true });
     await date.fill('31.13');
-    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
+    await save.click();
     await expect(page.getByText('Нет такой даты')).toBeVisible();
     await date.fill('05.11');
-    await page.getByRole('button', { name: 'Сохранить', exact: true }).click();
-    await expect(page.locator(ROWS).first().locator('.va-tag.ok:visible').first()).toBeVisible();
+    await save.click();
+    const tag = mobile ? '.va-tag.ok:visible' : '.vw-pill:has-text("Откликнулись")';
+    await expect(page.locator(ROWS).first().locator(tag).first()).toBeVisible();
   });
 
   test('☆ сохраняет вакансию, она видна в «Сохранённых»', async ({ page }) => {
@@ -549,38 +542,43 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expectGates(page);
   });
 
-  test('раскрытая строка: сводка и кнопки, одна раскрытая за раз', async ({ page }) => {
+  test('раскрытая строка: сводка и кнопки, одна раскрытая за раз', async ({ page }, testInfo) => {
+    const mobile = isMobile(testInfo.project.name);
     await openCabinet(page, '/app/vacancies');
-    const toggles = page.locator(`${ROWS} .vt-toggle`);
-    await toggles.nth(0).click();
-    await expect(page.locator('.vt-detail-row .vs')).toHaveCount(1);
-    await expect(page.getByRole('link', { name: 'Откликнуться' })).toBeVisible();
+    const toggles = page.locator(`${ROWS} ${mobile ? '.vt-toggle' : '.vw-toggle'}`);
+    const open = page.locator(mobile ? '.vt-detail-row .vs' : '.vt-detail-row .vw-more');
+    // На 1440 первая строка раскрыта сразу (макет g14).
+    if (mobile) await toggles.nth(0).click();
+    await expect(open).toHaveCount(1);
     // Макет v06b (M9-2): «Откликнуться» в самой раскрытой строке, без закреплённой полосы.
-    await expect(
-      page.locator('.vt-detail-row .vs-acts').getByRole('link', { name: 'Откликнуться' }),
-    ).toBeVisible();
+    await expect(open.getByRole('link', { name: 'Откликнуться' })).toBeVisible();
     await expect(page.locator('.act-dock')).toHaveCount(0);
     await toggles.nth(1).click();
-    await expect(page.locator('.vt-detail-row .vs')).toHaveCount(1);
+    await expect(open).toHaveCount(1);
+    await toggles.nth(1).click();
+    await expect(open).toHaveCount(0);
   });
 
-  test('«Показать скрытые»: строка с меткой, «Вернуть в подборку» убирает её', async ({
-    page,
-  }, testInfo) => {
+  test('скрытые: строка с меткой, «Вернуть в подборку» убирает её', async ({ page }, testInfo) => {
     const mobile = isMobile(testInfo.project.name);
     await openCabinet(page, '/app/vacancies', { hidden: [HIDDEN_ROW] });
-    await showHidden(page, mobile);
-    const hidden = page.locator('tbody.vt-hid tr.vt-row.is-hid');
+    if (mobile) await showHidden(page);
+    else await page.locator('.vw-hidden summary').click();
+    const hidden = page.locator(mobile ? 'tbody.vt-hid tr.vt-row.is-hid' : '.vw-hid-row');
     await expect(hidden).toHaveCount(1);
-    await expect(hidden.locator('.va-hid')).toHaveText('скрыто');
+    await expect(hidden).toContainText('скрыто');
     await expect(hidden.locator('[role="tooltip"]')).toHaveText(
       'Скрыто 11.11 · Зарплата ниже ожиданий',
     );
     // Курсор остался на кнопке «Показать» в поповере и теперь лежит над ссылкой компании.
     await page.mouse.move(0, 0);
     await expectGates(page);
-    await hidden.getByRole('button', { name: 'Ещё действия' }).click();
-    await page.getByRole('dialog').getByRole('button', { name: 'Вернуть в подборку' }).click();
+    if (mobile) {
+      await hidden.getByRole('button', { name: 'Ещё действия' }).click();
+      await page.getByRole('dialog').getByRole('button', { name: 'Вернуть в подборку' }).click();
+    } else {
+      await hidden.getByRole('button', { name: 'Вернуть в подборку' }).click();
+    }
     await expect(page.getByText('Скрытых вакансий нет')).toBeVisible();
   });
 
@@ -611,7 +609,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
       skips.push(route.request().method());
       return route.fulfill({ status: 201, json: { data: { clusterId: 'x', reasonId: 'x' } } });
     });
-    const first = await page.locator(`${ROWS} .vt-toggle`).first().getAttribute('title');
+    const first = await page.locator(NAME).first().getAttribute('title');
 
     await page.locator('.va-review').click();
     await expect(page.locator('.va-review')).toHaveAttribute('aria-current', 'true');
@@ -642,13 +640,10 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expect(page.locator('.va-snack')).toContainText('Скрыто');
     await expect(page.locator('.vz-bar')).toHaveCount(0);
     expect(skips.filter((method) => method === 'POST')).toHaveLength(4);
-    await expect(page.locator(`${ROWS} .vt-toggle`).first()).not.toHaveAttribute(
-      'title',
-      first ?? '',
-    );
+    await expect(page.locator(NAME).first()).not.toHaveAttribute('title', first ?? '');
 
     await page.getByRole('button', { name: 'Отменить' }).click();
-    await expect(page.locator(`${ROWS} .vt-toggle`).first()).toHaveAttribute('title', first ?? '');
+    await expect(page.locator(NAME).first()).toHaveAttribute('title', first ?? '');
   });
 
   test('«Помочь выбрать»: снятый флажок уменьшает счётчик, «Отмена» ничего не меняет', async ({
@@ -690,7 +685,9 @@ test.describe('B654: раздел «Вакансии», подборка и со
     expect(calls).toHaveLength(1);
     expect(calls[0]?.query).toBe('');
     expect(calls[0]?.clusterIds).toBeUndefined();
-    await expect(page.locator('.vl-foot .btn')).toContainText('осталось 430');
+    await expect(page.locator('.vl-foot')).toContainText(
+      isMobile(test.info().project.name) ? 'осталось 430' : 'Показано 20 из 450',
+    );
     expect(calls).toHaveLength(1);
     await page.locator('.vz-q1-a').getByRole('button', { name: 'Да' }).click();
     await expect(page.locator(PRIMARY)).toContainText('4');
@@ -780,7 +777,7 @@ async function openOwnPanel(page: Page): Promise<void> {
 }
 
 test.describe('B676: своя вакансия', () => {
-  test('вставленный текст — строка «ваша» первой, «3 из 5» без процента', async ({ page }) => {
+  test('вставленный текст — своя вакансия первой строкой', async ({ page }, testInfo) => {
     await openCabinet(page, '/app/vacancies');
     const bodies: unknown[] = [];
     await page.route('**/api/v1/candidate/b640/own-vacancies', (route) => {
@@ -797,9 +794,15 @@ test.describe('B676: своя вакансия', () => {
     await page.locator('#va-add .va-add-foot .btn').click();
     await expect(page.locator('#va-add')).toHaveCount(0);
     const first = page.locator(ROWS).first();
-    await expect(first.locator('.va-mine')).toContainText('ваша');
-    await expect(first.locator('.vt-fitc')).toContainText('3 из 5');
-    await expect(first.locator('.vt-fitc')).not.toContainText('%');
+    if (isMobile(testInfo.project.name)) {
+      await expect(first.locator('.va-mine')).toContainText('ваша');
+      await expect(first.locator('.vt-fitc')).toContainText('3 из 5');
+      await expect(first.locator('.vt-fitc')).not.toContainText('%');
+    } else {
+      // Макет g14: у своей вакансии метка «Вы добавили» и процент, как у остальных.
+      await expect(first).toContainText('Вы добавили');
+      await expect(first.locator('.vt-fitc')).toContainText('60 %');
+    }
     expect(bodies).toEqual([{ text: 'Руководитель группы бэкенда\n\nТребования:\n- Go\n- Kafka' }]);
     // Указатель остался там, где была «Добавить»: под ним строка с подчёркнутой при наведении ссылкой.
     await page.mouse.move(0, 0);
@@ -851,10 +854,7 @@ test.describe('B676: своя вакансия', () => {
     await expect(page).toHaveURL(/\/app\/vacancies\/cluster-hh-1$/u);
   });
 
-  test('удалить свою вакансию: 1440 — корзина, 390 — «…» → «Удалить»', async ({
-    page,
-  }, testInfo) => {
-    const mobile = isMobile(testInfo.project.name);
+  test('удалить свою вакансию: «…» → «Удалить»', async ({ page }) => {
     await openCabinet(page, '/app/vacancies', { own: [OWN] });
     const deleted: string[] = [];
     await page.route('**/api/v1/candidate/b640/own-vacancies/*', (route) => {
@@ -862,28 +862,18 @@ test.describe('B676: своя вакансия', () => {
       deleted.push(route.request().url().split('/').pop() ?? '');
       return route.fulfill({ status: 204 });
     });
-    const row = page.locator(ROWS).first();
-    await expect(row.locator('.va-mine')).toBeVisible();
-    const trash = row.getByRole('button', { name: `Удалить: ${OWN.title}` });
-    const more = row.getByRole('button', { name: 'Ещё действия' });
-    await expect(mobile ? more : trash).toBeVisible();
-    await expect(mobile ? trash : more).toBeHidden();
-    const target = mobile ? more : trash;
-    const hit = await target.evaluate((node) => {
+    const more = page.locator(ROWS).first().getByRole('button', { name: 'Ещё действия' });
+    const hit = await more.evaluate((node) => {
       const box = node.getBoundingClientRect();
       const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
       return Boolean(top && node.contains(top));
     });
     expect(hit).toBe(true);
-    if (mobile) {
-      await more.click();
-      await page
-        .getByRole('dialog', { name: `Действия: ${OWN.title}` })
-        .getByRole('button', { name: 'Удалить' })
-        .click();
-    } else {
-      await trash.click();
-    }
+    await more.click();
+    await page
+      .getByRole('dialog', { name: `Действия: ${OWN.title}` })
+      .getByRole('button', { name: 'Удалить' })
+      .click();
     await expect.poll(() => deleted).toEqual([OWN.id]);
   });
 
@@ -903,7 +893,11 @@ test.describe('B676: своя вакансия', () => {
     );
     // Своя строка приходит отдельным ответом: без ожидания клик попадает в строку подборки.
     await expect(page.locator(ROWS).first()).toContainText(OWN.title);
-    await page.locator(ROWS).first().locator('.vt-toggle').click();
+    await page
+      .locator(ROWS)
+      .first()
+      .locator(isMobile(testInfo.project.name) ? '.vt-toggle' : '.vw-toggle')
+      .click();
     await page.getByRole('link', { name: 'Открыть полностью' }).click();
     await expect(page).toHaveURL(new RegExp(`/app/vacancies/${OWN.id}$`, 'u'));
     await expect(page.locator('#vc-title')).toHaveText(OWN.title);

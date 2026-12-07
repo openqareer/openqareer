@@ -2,14 +2,11 @@ import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import { workFormatLabel, type VacancyWorkFormat } from '../../../../../shared/vacancyWorkFormat';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { VacanciesScreenState } from '../../../vacancies/vacanciesScreenState';
-import {
-  filterByScreenState,
-  normalizeSalaryCurrency,
-  vacancyFormat,
-} from '../../../vacancies/vacancyScreenCriteria';
+import { filterByScreenState, normalizeSalaryCurrency, vacancyFormat } from '../../../vacancies/vacancyScreenCriteria';
 import type { ServerMoney } from '../b640Api';
 import type { MoneyCurrency } from '../format';
 import { roleLabel, type RoleTitlesRu } from '../../career/roleLabel';
+import { matchesRemoteFrom, matchesWhere, type RemoteFrom, type WhereId } from './whereModel';
 
 export type FilterKind = 'roles' | 'locations' | 'formats' | 'money' | 'dates';
 export type DateId = 'any' | 'today' | '7' | '30' | '90';
@@ -62,6 +59,11 @@ export interface ListFilters {
   /** Порог «Зарплата от» в тысячах; `null` — не задан. */
   readonly moneyFrom: number | null;
   readonly date: DateId;
+  /** Плитки «Где работать» широкого листа фильтров. */
+  readonly where?: readonly WhereId[];
+  readonly remoteFrom?: RemoteFrom;
+  /** «Скрыть: где уже откликнулись». */
+  readonly hideApplied?: boolean;
 }
 
 export const EMPTY_FILTERS: ListFilters = {
@@ -94,9 +96,7 @@ function currencyWord(currency: MoneyCurrency): string {
 export function labelOf(kind: FilterKind, filters: ListFilters, currency: MoneyCurrency): string {
   const name = FILTER_KINDS.find((entry) => entry.kind === kind)?.name ?? '';
   if (kind === 'money') {
-    return filters.moneyFrom === null
-      ? `${name} · ${currencyWord(currency)}`
-      : `${name} · от ${filters.moneyFrom} тыс. ${currencySymbol(currency)}`;
+    return filters.moneyFrom === null ? `${name} · ${currencyWord(currency)}` : `${name} · от ${filters.moneyFrom} тыс. ${currencySymbol(currency)}`;
   }
   if (kind === 'dates') return filters.date === 'any' ? name : `${name} · ${dateLabel(filters.date)}`;
   if (kind === 'roles') {
@@ -108,13 +108,7 @@ export function labelOf(kind: FilterKind, filters: ListFilters, currency: MoneyC
 
 /** Число в «Фильтры · N» на 390: выбранные значения, дата — всегда одно значение. */
 export function activeCount(filters: ListFilters): number {
-  return (
-    filters.roles.length +
-    filters.locations.length +
-    filters.formats.length +
-    (filters.moneyFrom === null ? 0 : 1) +
-    1
-  );
+  return filters.roles.length + filters.locations.length + filters.formats.length + (filters.moneyFrom === null ? 0 : 1) + 1;
 }
 
 export interface FilterChip {
@@ -125,32 +119,35 @@ export interface FilterChip {
 
 export const CHIP_LIMIT = 3;
 
-export function chipsOf(
-  filters: ListFilters,
-  currency: MoneyCurrency,
-  titlesRu: RoleTitlesRu = {},
-): readonly FilterChip[] {
+export function chipsOf(filters: ListFilters, currency: MoneyCurrency, titlesRu: RoleTitlesRu = {}): readonly FilterChip[] {
   const symbol = currencySymbol(currency);
   return [
     ...filters.roles.map((id) => ({ kind: 'roles' as const, id, label: roleLabel(id, titlesRu) })),
     ...filters.locations.map((id) => ({ kind: 'locations' as const, id, label: id })),
     ...filters.formats.map((id) => ({ kind: 'formats' as const, id, label: formatLabel(id) })),
-    ...(filters.moneyFrom === null
-      ? []
-      : [{ kind: 'money' as const, id: 'money', label: `от ${filters.moneyFrom} тыс. ${symbol}` }]),
-    ...(filters.date === 'any'
-      ? []
-      : [{ kind: 'dates' as const, id: 'date', label: `Дата: ${dateLabel(filters.date)}` }]),
+    ...(filters.moneyFrom === null ? [] : [{ kind: 'money' as const, id: 'money', label: `от ${filters.moneyFrom} тыс. ${symbol}` }]),
+    ...(filters.date === 'any' ? [] : [{ kind: 'dates' as const, id: 'date', label: `Дата: ${dateLabel(filters.date)}` }]),
   ];
 }
 
-export function hasChosen(filters: ListFilters): boolean {
-  return chipsOf(filters, 'RUB').length > 0 || filters.reloc;
+/** Условия, которые задаёт только широкий лист фильтров. */
+export function hasWideChoice(filters: ListFilters): boolean {
+  return (filters.where?.length ?? 0) > 0 || Boolean(filters.remoteFrom) || filters.hideApplied === true;
 }
 
+export function hasChosen(filters: ListFilters): boolean {
+  return chipsOf(filters, 'RUB').length > 0 || filters.reloc || hasWideChoice(filters);
+}
+
+export type BlockerKind = FilterKind | 'reloc' | 'where' | 'applied';
+
 /** Фильтры без одного вида (для «Снять: …»). */
-export function withoutKind(filters: ListFilters, kind: FilterKind | 'reloc'): ListFilters {
+export function withoutKind(filters: ListFilters, kind: BlockerKind): ListFilters {
   switch (kind) {
+    case 'where':
+      return { ...filters, where: [], remoteFrom: undefined };
+    case 'applied':
+      return { ...filters, hideApplied: false };
     case 'roles':
       return { ...filters, roles: [] };
     case 'locations':
@@ -228,25 +225,29 @@ export function serverMoney(filters: ListFilters, currency: MoneyCurrency): Serv
 export function applyFilters(
   items: readonly MatchedVacancyItem[],
   filters: ListFilters,
-  context: { readonly currency: MoneyCurrency; readonly rates?: CurrencyRates; readonly now: Date },
+  context: {
+    readonly currency: MoneyCurrency;
+    readonly rates?: CurrencyRates;
+    readonly now: Date;
+    /** Вакансии с отправленным откликом — для «Скрыть: где уже откликнулись». */
+    readonly appliedIds?: ReadonlySet<string>;
+  },
 ): MatchedVacancyItem[] {
-  const byMoney = filterByScreenState(
-    items,
-    salaryState(filters, context.currency),
-    context.now.toISOString(),
-    context.rates,
-  );
+  const byMoney = filterByScreenState(items, salaryState(filters, context.currency), context.now.toISOString(), context.rates);
   return byMoney.filter(
     (item) =>
       matchesLocations(item, filters.locations) &&
       (filters.formats.length === 0 || filters.formats.includes(vacancyFormat(item))) &&
       (!filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
+      matchesWhere(item, filters.where ?? []) &&
+      matchesRemoteFrom(item, filters.remoteFrom) &&
+      !(filters.hideApplied && context.appliedIds?.has(item.cluster.id)) &&
       matchesDate(item, filters.date, context.now),
   );
 }
 
 export interface Blocker {
-  readonly kind: FilterKind | 'reloc';
+  readonly kind: BlockerKind;
   readonly label: string;
 }
 
@@ -255,25 +256,38 @@ function blockerLabel(one: string, many: string, values: readonly string[]): str
   return values.length === 1 ? `${one} «${values[0]}»` : `${many} · ${values.length}`;
 }
 
-function activeKinds(
-  filters: ListFilters,
-  currency: MoneyCurrency,
-  titlesRu: RoleTitlesRu = {},
-): readonly Blocker[] {
+function activeKinds(filters: ListFilters, currency: MoneyCurrency, titlesRu: RoleTitlesRu = {}): readonly Blocker[] {
   const roles = filters.roles.map((id) => roleLabel(id, titlesRu));
   return [
     ...(filters.roles.length ? [{ kind: 'roles' as const, label: blockerLabel('Роль', 'Роли', roles) }] : []),
     ...(filters.locations.length
-      ? [{ kind: 'locations' as const, label: blockerLabel('Локация', 'Локации', filters.locations) }]
+      ? [
+          {
+            kind: 'locations' as const,
+            label: blockerLabel('Локация', 'Локации', filters.locations),
+          },
+        ]
       : []),
     ...(filters.formats.length
-      ? [{ kind: 'formats' as const, label: `Формат «${filters.formats.map(formatLabel).join(', ')}»` }]
+      ? [
+          {
+            kind: 'formats' as const,
+            label: `Формат «${filters.formats.map(formatLabel).join(', ')}»`,
+          },
+        ]
       : []),
     ...(filters.reloc ? [{ kind: 'reloc' as const, label: 'Релокация' }] : []),
     ...(filters.moneyFrom !== null
-      ? [{ kind: 'money' as const, label: `Деньги от ${filters.moneyFrom} тыс. ${currencySymbol(currency)}` }]
+      ? [
+          {
+            kind: 'money' as const,
+            label: `Деньги от ${filters.moneyFrom} тыс. ${currencySymbol(currency)}`,
+          },
+        ]
       : []),
     ...(filters.date !== 'any' ? [{ kind: 'dates' as const, label: `Дата: ${dateLabel(filters.date)}` }] : []),
+    ...((filters.where?.length ?? 0) > 0 || filters.remoteFrom ? [{ kind: 'where' as const, label: 'Где работать' }] : []),
+    ...(filters.hideApplied ? [{ kind: 'applied' as const, label: 'Без откликов' }] : []),
   ];
 }
 
@@ -288,15 +302,11 @@ export function blockersOf(
     readonly titlesRu?: RoleTitlesRu;
     /** Строки уже срезаны сервером по деньгам и дате: что вернёт их снятие, клиент не видит. */
     readonly serverCut?: boolean;
+    readonly appliedIds?: ReadonlySet<string>;
   },
 ): readonly Blocker[] {
   const active = activeKinds(filters, context.currency, context.titlesRu);
-  const unseen = (kind: Blocker['kind']) =>
-    kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates'));
-  const freeing = active.filter(
-    (entry) =>
-      unseen(entry.kind) ||
-      applyFilters(items, withoutKind(filters, entry.kind), context).length > 0,
-  );
+  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates'));
+  const freeing = active.filter((entry) => unseen(entry.kind) || applyFilters(items, withoutKind(filters, entry.kind), context).length > 0);
   return freeing.length > 0 ? freeing : active;
 }

@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { Icon } from '../../kit';
 import { vacanciesWord } from '../format';
 import { useScreenActive } from '../../kit/screenActive';
@@ -8,6 +9,8 @@ import { FilterPane, type PaneProps } from './FilterPanes';
 import { HiddenChip, type HiddenChipProps } from './HiddenChip';
 import { dateLabel, labelOf, type FilterKind } from './filterModel';
 import { SORT_COLUMNS, type SortKey, type SortState } from './sortModel';
+import { useWideList } from './useWideList';
+import { WideSheetBody } from './WideSheetBody';
 
 export interface FilterSheetProps extends PaneProps, HiddenChipProps {
   readonly open: boolean;
@@ -17,17 +20,14 @@ export interface FilterSheetProps extends PaneProps, HiddenChipProps {
   readonly onSort: (key: SortKey) => void;
   readonly onClose: () => void;
   readonly onReset: () => void;
+  /** Поля широкого листа (g15). */
+  readonly onSetSort: (sort: SortState) => void;
+  readonly loaded: { readonly items: readonly MatchedVacancyItem[]; readonly complete: boolean };
+  readonly hiddenMuted: boolean;
+  readonly onMuteHidden: (muted: boolean) => void;
 }
 
-function Section({
-  title,
-  open,
-  children,
-}: {
-  title: string;
-  open?: boolean;
-  children: ReactNode;
-}) {
+function Section({ title, open, children }: { title: string; open?: boolean; children: ReactNode }) {
   return (
     <details className="vt-sec" open={open}>
       <summary>
@@ -46,19 +46,10 @@ function SortPane({ sort, onSort }: Pick<FilterSheetProps, 'sort' | 'onSort'>) {
       {SORT_COLUMNS.map((column) => (
         <li key={column.key}>
           <label className="vt-opt">
-            <input
-              type="radio"
-              name={name}
-              checked={sort.key === column.key}
-              onChange={() => onSort(column.key)}
-            />
+            <input type="radio" name={name} checked={sort.key === column.key} onChange={() => onSort(column.key)} />
             <span className="vt-opt-t">
               {column.label}
-              {sort.key === column.key
-                ? sort.dir === 'desc'
-                  ? ' · по убыванию'
-                  : ' · по возрастанию'
-                : ''}
+              {sort.key === column.key ? (sort.dir === 'desc' ? ' · по убыванию' : ' · по возрастанию') : ''}
             </span>
           </label>
         </li>
@@ -102,29 +93,20 @@ function SheetBody(props: FilterSheetProps) {
 }
 
 function SheetFoot(props: FilterSheetProps) {
+  const wide = useWideList();
   return (
     <div className="vt-sheet-foot">
       <button className="btn is-primary vt-sheet-show" type="button" onClick={props.onClose}>
-        {props.shown === null
-          ? 'Показать'
-          : `Показать ${props.shown} ${vacanciesWord(props.shown)}`}
+        {props.shown === null ? 'Показать' : `Показать ${props.shown} ${vacanciesWord(props.shown)}`}
       </button>
       <button className="btn is-quiet" type="button" onClick={props.onReset}>
-        Сбросить всё
+        {wide ? 'Сбросить фильтры' : 'Сбросить всё'}
       </button>
     </div>
   );
 }
 
-function SheetHead({
-  titleId,
-  shown,
-  onClose,
-}: {
-  titleId: string;
-  shown: number | null;
-  onClose: () => void;
-}) {
+function SheetHead({ titleId, shown, onClose }: { titleId: string; shown: number | null; onClose: () => void }) {
   return (
     <div className="vt-sheet-head">
       <h2 id={titleId}>Фильтры</h2>
@@ -141,6 +123,7 @@ function SheetHead({
 /** Нижний лист фильтров на 390: модальный, фокус внутри, Esc закрывает. */
 export function FilterSheet(props: FilterSheetProps) {
   const { open, onClose } = props;
+  const wide = useWideList();
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
@@ -163,24 +146,11 @@ export function FilterSheet(props: FilterSheetProps) {
       {shown
         ? createPortal(
             <>
-              <div
-                ref={back}
-                className="backdrop only-mob vt-sheet-back"
-                aria-hidden="true"
-                onClick={onClose}
-              />
-              <div
-                ref={dialog}
-                className="vt-sheet"
-                id="vt-sheet"
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={titleId}
-                tabIndex={-1}
-              >
+              <div ref={back} className="backdrop only-mob vt-sheet-back" aria-hidden="true" onClick={onClose} />
+              <div ref={dialog} className="vt-sheet" id="vt-sheet" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
                 <span className="grab" aria-hidden="true" />
                 <SheetHead titleId={titleId} shown={props.shown} onClose={onClose} />
-                <SheetBody {...props} />
+                {wide ? <WideSheetBody {...props} /> : <SheetBody {...props} />}
                 <SheetFoot {...props} />
               </div>
             </>,

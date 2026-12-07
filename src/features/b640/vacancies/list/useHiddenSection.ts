@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { useHiddenVacancies, type HiddenVacancies } from './useHiddenVacancies';
 import type { RowInteractions } from './useRowInteractions';
+import { useWideList } from './useWideList';
 
 export interface HiddenSection {
   readonly show: boolean;
@@ -14,8 +15,10 @@ export interface HiddenSection {
 /** «Показать скрытые»: чип, порции с сервера и возврат строки в подборку с перечитыванием подборки. */
 export function useHiddenSection(rows: RowInteractions, refresh: (() => void) | undefined): HiddenSection {
   const [show, setShow] = useState(false);
+  // g14: на широком экране «Скрытые вами · N» всегда под списком — число читается сразу.
+  const wide = useWideList();
   const [menuId, setMenuId] = useState<string | null>(null);
-  const hidden = useHiddenVacancies(show, rows.hiddenRows);
+  const hidden = useHiddenVacancies(show || wide, rows.hiddenRows);
   const { remove } = hidden;
   const { unhide: unhideRow } = rows;
   const unhide = useCallback(

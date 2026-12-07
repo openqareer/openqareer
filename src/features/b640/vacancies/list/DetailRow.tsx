@@ -11,28 +11,19 @@ import { buildNodePath } from '../../routes';
 import { BarPart } from '../Bar';
 import { BriefBlock } from './BriefBlock';
 import { AppliedLink } from '../card/AppliedLink';
-import {
-  detailMoneyNote,
-  detailMoneyText,
-  expectationCaption,
-  expectationMark,
-} from './detailMoney';
+import { detailMoneyNote, detailMoneyText, expectationCaption, expectationMark } from './detailMoney';
 import { useDetailCompany, useExpectation } from './useDetailFacts';
+import { useWideList } from './useWideList';
+import { WideDetail } from './WideDetail';
 import { CompanyName, type RowEnv } from './VacancyRow';
+import type { RowMenuActions } from './RowMenu';
 
 function SourceTip({ label, text }: { label: string; text: string }) {
   const id = useId();
   const [open, setOpen] = useState(false);
   return (
     <span className="v4-src">
-      <button
-        className="icon-btn info"
-        type="button"
-        aria-label={label}
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
-      >
+      <button className="icon-btn info" type="button" aria-label={label} aria-expanded={open} aria-controls={id} onClick={() => setOpen((value) => !value)}>
         <Icon name="info" />
       </button>
       <span className="v4-pop" id={id} role="note" hidden={!open}>
@@ -49,9 +40,7 @@ function useFriend(clusterId: string): string | null {
     let alive = true;
     getVacancyConnectionCircles(clusterId)
       .then((result) => {
-        const first = result.circles.find(
-          (circle) => circle.circle === 1 && circle.state === 'available',
-        );
+        const first = result.circles.find((circle) => circle.circle === 1 && circle.state === 'available');
         const known = first?.paths.find((path) => path.source !== 'cold');
         const person = known?.recipient.fullName?.trim();
         if (alive) setName(person || null);
@@ -110,10 +99,7 @@ function FitScale({ item }: { item: MatchedVacancyItem }) {
       <span className="vs-bar" role="img" aria-label={`Совпадение ${mark.percent} %`}>
         <BarPart className={tone} size={mark.percent} />
       </span>
-      <SourceTip
-        label="Откуда это число"
-        text="Требования из текста вакансии сверены с опытом в профиле: есть в профиле — целиком, частично — наполовину."
-      />
+      <SourceTip label="Откуда это число" text="Требования из текста вакансии сверены с опытом в профиле: есть в профиле — целиком, частично — наполовину." />
     </div>
   );
 }
@@ -126,9 +112,7 @@ function MoneyScale({ item, env }: { item: MatchedVacancyItem; env: RowEnv }) {
   return (
     <div className="vs-sc">
       <span className="vs-k">Деньги</span>
-      <span className="vs-v num">
-        {detailMoneyText(item, { currency: env.currency, rates: env.rates })}
-      </span>
+      <span className="vs-v num">{detailMoneyText(item, { currency: env.currency, rates: env.rates })}</span>
       {fork ? (
         <span className="vs-bar is-money" role="img" aria-label={`Вилка ${fork.caption}`}>
           <BarPart className="vs-fork" start={fork.start} size={fork.size} />
@@ -142,36 +126,18 @@ function MoneyScale({ item, env }: { item: MatchedVacancyItem; env: RowEnv }) {
 }
 
 /** Макет v06b (M9-2): «Откликнуться» и «Открыть» в самой раскрытой строке на всех ширинах. */
-function RowActions({
-  vacancyId,
-  responseId,
-}: {
-  vacancyId: string;
-  responseId?: string | undefined;
-}) {
+function RowActions({ vacancyId, responseId }: { vacancyId: string; responseId?: string | undefined }) {
   const apply = (
-    <Link
-      className="btn is-primary"
-      to={buildNodePath('o02', { responseId: vacancyId })}
-      onClick={() => pressApply(vacancyId)}
-    >
+    <Link className="btn is-primary" to={buildNodePath('o02', { responseId: vacancyId })} onClick={() => pressApply(vacancyId)}>
       <Icon name="responses" />
       Откликнуться
     </Link>
   );
-  const primary = responseId ? (
-    <AppliedLink responseId={responseId} className="btn is-primary" />
-  ) : (
-    apply
-  );
+  const primary = responseId ? <AppliedLink responseId={responseId} className="btn is-primary" /> : apply;
   return (
     <div className="actions vd-actions vs-acts">
       {primary}
-      <Link
-        className="row-act vs-open"
-        to={buildNodePath('v04', { vacancyId })}
-        aria-label="Открыть полностью"
-      >
+      <Link className="row-act vs-open" to={buildNodePath('v04', { vacancyId })} aria-label="Открыть полностью">
         <Icon name="out" />
         <span className="vs-open-t">Открыть полностью</span>
       </Link>
@@ -184,10 +150,25 @@ export interface DetailRowProps {
   readonly env: RowEnv;
   /** Отклик уже отправлен. */
   readonly responseId?: string | undefined;
+  /** «Не подходит» в раскрытой строке широкого экрана. */
+  readonly actions?: RowMenuActions | undefined;
+}
+
+/** Раскрытая строка: широкий экран — макет g14, уже — сводка v06b. */
+export function DetailRow(props: DetailRowProps) {
+  const wide = useWideList();
+  if (!wide) return <SummaryRow {...props} />;
+  return (
+    <tr className="vt-detail-row is-next">
+      <td colSpan={8}>
+        <WideDetail {...props} />
+      </td>
+    </tr>
+  );
 }
 
 /** Сводка раскрытой строки (v06b): шкалы, компания, знакомый, «Откликнуться». */
-export function DetailRow({ item, env, responseId }: DetailRowProps) {
+function SummaryRow({ item, env, responseId }: DetailRowProps) {
   const { cluster } = item;
   const friend = useFriend(cluster.id);
   const company = cluster.canonicalCompany ?? '';
@@ -196,11 +177,7 @@ export function DetailRow({ item, env, responseId }: DetailRowProps) {
   return (
     <tr className="vt-detail-row">
       <td colSpan={8}>
-        <section
-          className="vd vs"
-          id={`vacancy-details-${cluster.id}`}
-          aria-label={`Сводка: ${cluster.canonicalTitle} · ${company}`}
-        >
+        <section className="vd vs" id={`vacancy-details-${cluster.id}`} aria-label={`Сводка: ${cluster.canonicalTitle} · ${company}`}>
           <div className="vs-scales">
             <FitScale item={item} />
             <MoneyScale item={item} env={env} />

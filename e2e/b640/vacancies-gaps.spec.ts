@@ -59,7 +59,7 @@ test.describe('B801: пустой профиль и роль не выбрана
     await mockSignedInCabinet(page, { cabinetB640: true, vacancyTotal: 12 });
     await serveNoProfilePool(page);
     await openList(page);
-    const strip = page.getByRole('region', { name: 'Профиль пуст' });
+    const strip = page.locator('.vw-noexp, section[aria-label="Профиль пуст"]');
     await expect(strip).toContainText('Опыта в профиле нет');
     await strip.getByRole('link', { name: 'Добавить опыт' }).click();
     await expect(page).toHaveURL(/\/app\/profile\/sources$/u);
@@ -67,7 +67,7 @@ test.describe('B801: пустой профиль и роль не выбрана
 
   test('v06o: роль не выбрана — полоса «Роль поиска не выбрана» ведёт к выбору роли', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await mockSignedInCabinet(page, {
       cabinetB640: true,
       vacancyTotal: 12,
@@ -75,7 +75,9 @@ test.describe('B801: пустой профиль и роль не выбрана
     });
     await openList(page);
     const strip = page.getByRole('region', { name: 'Роль не выбрана' });
-    await expect(strip).toContainText('Роль поиска не выбрана');
+    await expect(strip).toContainText(
+      testInfo.project.name === 'mobile-390' ? 'Роль поиска не выбрана' : 'Выберите роль',
+    );
     await strip.getByRole('link', { name: 'Выбрать роль' }).click();
     await expect(page).toHaveURL(/\/app\/career\/roles$/u);
   });

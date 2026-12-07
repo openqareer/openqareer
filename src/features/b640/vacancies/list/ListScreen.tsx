@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { linkedRole } from '../../career/careerPaths';
+import { roleLabel } from '../../career/roleLabel';
+import { buildNodePath } from '../../routes';
+import { useShell } from '../../shell/ShellContext';
 import { poolFilterQuery } from '../b640Api';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { vacanciesWord } from '../format';
@@ -6,17 +10,9 @@ import { useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
 import { FilterSheet } from './FilterSheet';
 import { HiddenRows } from './HiddenRows';
 import { FiltersBar } from './FiltersBar';
-import { withoutKind, type FilterKind } from './filterModel';
+import { withoutKind, type BlockerKind } from './filterModel';
 import { withRoleLabels } from './filterOptions';
-import {
-  CountTitle,
-  EmptyByFilters,
-  GapStrip,
-  LoadErrors,
-  LoadingLine,
-  MoreFoot,
-  SortError,
-} from './ListParts';
+import { CountTitle, EmptyByFilters, GapStrip, LoadErrors, LoadingLine, MoreFoot, SortError } from './ListParts';
 import { RoleLimitLine } from './RoleLimitLine';
 import { SkillLine } from './SkillLine';
 import { TableBlock } from './TableBlock';
@@ -32,6 +28,9 @@ import { usePoolRetry } from './usePoolRetry';
 import { useOwnSection, type OwnSection } from './useOwnSection';
 import { useTriage, type Triage } from './useTriage';
 import { isNarrowed, useVacancyList, type VacancyList } from './useVacancyList';
+import { useWideList } from './useWideList';
+import { joinRoles } from './wideModel';
+import { AllVacancies, NoExperienceCard, RolesHead, WideFoot, WideHidden } from './WideParts';
 
 /** Профиль пуст: у каждой загруженной вакансии процента нет из-за отсутствия опыта. */
 function profileIsEmpty(list: VacancyList): boolean {
@@ -59,6 +58,15 @@ function filterProps(list: VacancyList, section: HiddenSection) {
 }
 
 function EmptyList({ list }: { list: VacancyList }) {
+  const wide = useWideList();
+  if (list.blockers.length === 0 && wide) {
+    return (
+      <div className="vw-card vw-state" role="status">
+        <b>Подходящих вакансий пока нет</b>
+        <p>Напишем, когда появятся новые.</p>
+      </div>
+    );
+  }
   if (list.blockers.length === 0) {
     return (
       <p className="st-var-line" role="status">
@@ -66,13 +74,7 @@ function EmptyList({ list }: { list: VacancyList }) {
       </p>
     );
   }
-  return (
-    <EmptyByFilters
-      blockers={list.blockers}
-      onRemove={(kind) => list.setFilters(withoutKind(list.filters, kind as FilterKind | 'reloc'))}
-      onReset={list.resetFilters}
-    />
-  );
+  return <EmptyByFilters blockers={list.blockers} onRemove={(kind) => list.setFilters(withoutKind(list.filters, kind as BlockerKind))} onReset={list.resetFilters} />;
 }
 
 /** Флажок и причина строки, которую режим «Помочь выбрать» предлагает скрыть. */
@@ -80,7 +82,11 @@ function pickOf(triage: Triage, item: MatchedVacancyItem): RowPick | undefined {
   const id = item.cluster.id;
   const row = triage.rowFor(id);
   if (row?.verdict !== 'hide') return undefined;
-  return { checked: triage.isPicked(id), reason: row.reasonLabel ?? '', onToggle: () => triage.toggle(id) };
+  return {
+    checked: triage.isPicked(id),
+    reason: row.reasonLabel ?? '',
+    onToggle: () => triage.toggle(id),
+  };
 }
 
 interface ListTableProps {
@@ -94,19 +100,14 @@ interface ListTableProps {
 }
 
 function ListTable({ list, rows, section, env, links, triage, own }: ListTableProps) {
+  const wide = useWideList();
   if (list.all.length === 0 && own.items.length === 0 && !section.show && !list.server.active) return null;
   const { status, retry } = list.server;
-  const hidden = section.show ? (
-    <HiddenRows
-      hidden={section.hidden}
-      env={env}
-      openId={rows.openId}
-      menuId={section.menuId}
-      onToggleOpen={rows.toggleOpen}
-      onMenu={section.setMenuId}
-      onUnhide={section.unhide}
-    />
-  ) : undefined;
+  const currency = { value: list.currency, onChange: list.setCurrency };
+  const hidden =
+    section.show && !wide ? (
+      <HiddenRows hidden={section.hidden} env={env} openId={rows.openId} menuId={section.menuId} onToggleOpen={rows.toggleOpen} onMenu={section.setMenuId} onUnhide={section.unhide} />
+    ) : undefined;
   return (
     <>
       <TableBlock
@@ -120,15 +121,30 @@ function ListTable({ list, rows, section, env, links, triage, own }: ListTablePr
         hidden={hidden}
         own={<OwnRows items={own.items} money={env} onRemove={own.removeWithToast} />}
         pickFor={(item) => pickOf(triage, item)}
+        collapsed={triage.active || profileIsEmpty(list)}
+        currency={currency}
       />
-      {status === 'loading' || (list.hunting && status !== 'failed') ? (
-        <LoadingLine text={list.hunting ? undefined : 'Сортируем подборку…'} />
-      ) : null}
+      {status === 'loading' || (list.hunting && status !== 'failed') ? <LoadingLine text={list.hunting ? undefined : 'Сортируем подборку…'} /> : null}
       {status === 'failed' ? <SortError onRetry={retry} /> : null}
-      {status === 'loading' || status === 'failed' || list.hunting ? null : (
+      {status === 'loading' || status === 'failed' || list.hunting ? null : wide ? (
+        <WideFoot total={list.more.total} shown={list.more.shown} own={own.items.length} onMore={list.showMore} />
+      ) : (
         <MoreFoot total={list.more.total} shown={list.more.shown} onMore={list.showMore} />
       )}
     </>
+  );
+}
+
+/** «Вакансии по роли» (g05): переход ко всей подборке, в том числе когда по роли пусто. */
+function ToAll({ list }: { list: VacancyList }) {
+  const { navigate } = useShell();
+  return (
+    <AllVacancies
+      onClick={() => {
+        list.resetFilters();
+        navigate(buildNodePath('s07'));
+      }}
+    />
   );
 }
 
@@ -151,22 +167,22 @@ function useReviewStart(list: VacancyList, start: () => void): () => void {
 /** Строка счётчика: число вакансий слева, «Проверить свою вакансию» и «Помочь выбрать» справа. */
 function CountBar({ list, hideCount, triage, own }: { list: VacancyList; hideCount: boolean; triage: Triage; own: OwnSection }) {
   const start = useReviewStart(list, triage.start);
+  const wide = useWideList();
+  const titlesRu = list.pool.campaign?.titlesRu;
+  const roles = joinRoles(list.filters.roles.map((id) => roleLabel(id, titlesRu ?? {})));
+  const review = list.all.length > 0 || triage.active || list.blockers.length > 0 ? <ReviewButton active={triage.active} onClick={triage.active ? triage.cancel : start} /> : null;
+  const add = <OwnAddButton open={own.panelOpen} onClick={own.togglePanel} />;
   return (
     <>
       <div className="vl-top vl-countbar">
-        {hideCount || !list.countKnown ? null : (
-          <CountTitle count={list.count} word={vacanciesWord(list.count)} tip />
-        )}
+        {hideCount || !list.countKnown ? null : <CountTitle count={list.count} word={vacanciesWord(list.count)} tip={!wide} />}
+        {wide && roles && list.countKnown && !hideCount ? <span className="vw-roles">{roles}</span> : null}
         <div className="va-lact vl-acts">
-          <OwnAddButton open={own.panelOpen} onClick={own.togglePanel} />
-          {list.all.length > 0 || triage.active || list.blockers.length > 0 ? (
-            <ReviewButton active={triage.active} onClick={triage.active ? triage.cancel : start} />
-          ) : null}
+          {wide ? review : add}
+          {wide ? add : review}
         </div>
       </div>
-      {own.panelOpen ? (
-        <OwnVacancyPanel status={own.status} onAdd={own.add} onClose={own.closePanel} onEdit={own.resetStatus} />
-      ) : null}
+      {own.panelOpen ? <OwnVacancyPanel status={own.status} onAdd={own.add} onClose={own.closePanel} onEdit={own.resetStatus} /> : null}
     </>
   );
 }
@@ -190,6 +206,57 @@ function useListTriage(list: VacancyList, rows: RowInteractions): Triage {
   return triage;
 }
 
+interface ListSheetProps {
+  list: VacancyList;
+  section: HiddenSection;
+  shown: number | null;
+  hiddenMuted: boolean;
+  onMuteHidden: (muted: boolean) => void;
+}
+
+function ListSheet({ list, section, shown, hiddenMuted, onMuteHidden }: ListSheetProps) {
+  return (
+    <FilterSheet
+      {...filterProps(list, section)}
+      open={list.sheetOpen}
+      shown={shown}
+      sort={list.sort}
+      onSetSort={list.setSort}
+      loaded={{ items: list.loaded, complete: list.pool.complete }}
+      hiddenMuted={hiddenMuted}
+      onMuteHidden={onMuteHidden}
+      onSort={list.toggleSort}
+      onClose={() => list.setSheetOpen(false)}
+      onReset={list.resetFilters}
+    />
+  );
+}
+
+type ListControlsProps = { list: VacancyList; section: HiddenSection; shown: number | null; hideCount: boolean; triage: Triage; own: OwnSection; linked: boolean };
+
+/** Счётчик с действиями и строка фильтров. */
+function ListControls({ list, section, shown, hideCount, triage, own, linked }: ListControlsProps) {
+  const wide = useWideList();
+  const count = linked ? null : <CountBar list={list} hideCount={hideCount} triage={triage} own={own} />;
+  return (
+    <>
+      {wide ? null : count}
+      <FiltersBar
+        linked={linked}
+        {...filterProps(list, section)}
+        openKind={list.openKind}
+        sheetOpen={list.sheetOpen}
+        shown={shown}
+        onOpenKind={list.setOpenKind}
+        onOpenSheet={() => list.setSheetOpen(true)}
+        onReset={list.resetFilters}
+      />
+      {wide && !linked ? count : null}
+      {linked && !hideCount && list.countKnown ? <CountTitle count={list.count} word={vacanciesWord(list.count)} tip={false} /> : null}
+    </>
+  );
+}
+
 /** Узел s07: подборка вакансий с фильтрами, сортировкой и порциями по 20. */
 export function ListScreen() {
   const links = useVacancyLinks();
@@ -206,37 +273,32 @@ export function ListScreen() {
   const unread = empty && (pool.loading || retrying || pool.failed);
   const strip = list.noRole ? 'role' : profileIsEmpty(list) ? 'profile' : null;
   const own = useOwnSection();
+  const wide = useWideList();
+  const { search } = useShell();
+  const [hiddenMuted, setHiddenMuted] = useState(false);
+  const linked = wide && linkedRole(search) !== null;
+  const noExperience = wide && strip === 'profile';
+  const titlesRu = pool.campaign?.titlesRu;
+  const env = { currency: list.currency, rates: list.rates, noRole: list.noRole };
+  const shownCount = list.countKnown ? list.count : null;
   return (
     <div className="page" data-b640-node="s07" data-b640-section="vacancies">
-      {strip ? <GapStrip kind={strip} /> : null}
+      {linked ? <RolesHead title={joinRoles(list.filters.roles.map((id) => roleLabel(id, titlesRu ?? {})))} /> : null}
+      {noExperience ? <NoExperienceCard count={shownCount} onFilter={() => list.setSheetOpen(true)} /> : null}
+      {strip && !noExperience ? <GapStrip kind={strip} /> : null}
       <section className={`col vl vt-wrap${strip || triage.active ? ' is-v6' : ''}${triage.active ? ' is-triage' : ''}`} aria-labelledby="list-title">
-        <CountBar list={list} hideCount={unread} triage={triage} own={own} />
-        <FiltersBar
-          {...filterProps(list, section)}
-          openKind={list.openKind}
-          sheetOpen={list.sheetOpen}
-          shown={list.countKnown ? list.count : null}
-          onOpenKind={list.setOpenKind}
-          onOpenSheet={() => list.setSheetOpen(true)}
-          onReset={list.resetFilters}
-        />
+        {noExperience ? null : <ListControls list={list} section={section} shown={shownCount} hideCount={unread} triage={triage} own={own} linked={linked} />}
         <RoleLimitLine />
         <SkillLine roles={pool.campaign?.roles.value ?? []} ready={!pool.loading} />
         <TriagePanel triage={triage} />
         <LoadErrors pool={pool} links={links} poolFailed={pool.failed && !retrying} />
         {empty && (pool.loading || retrying) ? <LoadingLine /> : null}
         {!unread && list.all.length === 0 && !searching ? <EmptyList list={list} /> : null}
-        <ListTable list={list} rows={rows} section={section} env={{ currency: list.currency, rates: list.rates, noRole: list.noRole }} links={links} triage={triage} own={own} />
+        <ListTable list={list} rows={rows} section={section} env={env} links={links} triage={triage} own={own} />
+        {linked && !unread ? <ToAll list={list} /> : null}
+        {wide && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}
       </section>
-      <FilterSheet
-        {...filterProps(list, section)}
-        open={list.sheetOpen}
-        shown={list.countKnown ? list.count : null}
-        sort={list.sort}
-        onSort={list.toggleSort}
-        onClose={() => list.setSheetOpen(false)}
-        onReset={list.resetFilters}
-      />
+      <ListSheet list={list} section={section} shown={shownCount} hiddenMuted={hiddenMuted} onMuteHidden={setHiddenMuted} />
     </div>
   );
 }

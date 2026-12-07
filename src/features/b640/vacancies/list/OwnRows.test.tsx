@@ -28,7 +28,7 @@ let mobileScreen = false;
 beforeEach(() => {
   mobileScreen = false;
   window.matchMedia = ((query: string) => ({
-    matches: mobileScreen, media: query, addEventListener: () => {}, removeEventListener: () => {},
+    matches: query.includes('max-width') && mobileScreen, media: query, addEventListener: () => {}, removeEventListener: () => {},
   })) as unknown as typeof window.matchMedia;
 });
 

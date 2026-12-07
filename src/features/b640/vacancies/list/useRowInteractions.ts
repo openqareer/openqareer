@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import { listCandidateCompanyWants } from '../../../vacancies/candidateCompaniesApi';
-import {
-  companyLookupKey,
-  toggleCompanyWantByName,
-  wantedCompanyRecords,
-} from '../../../vacancies/vacancyScreenCollections';
+import { companyLookupKey, toggleCompanyWantByName, wantedCompanyRecords } from '../../../vacancies/vacancyScreenCollections';
 import { useShell } from '../../shell/ShellContext';
 import { useToast } from '../../kit';
 import { useOnReveal } from '../../kit/screenActive';
@@ -21,7 +17,9 @@ import type { MenuView, RowMenuActions } from './RowMenu';
 import type { TableMenu } from './VacancyTable';
 
 export interface RowInteractions {
-  readonly openId: string | null;
+  /** `undefined` — кандидат ещё не раскрывал и не сворачивал строки. */
+  readonly openId: string | null | undefined;
+  readonly setOpen: (id: string | null) => void;
   readonly menu: TableMenu | null;
   readonly hiddenIds: ReadonlySet<string>;
   /** Скрытые в этой сессии, свежие первыми: видны в «Показать скрытые» без перечитывания. */
@@ -121,9 +119,7 @@ function useHiding(refresh: () => void) {
       setHiddenRows((rows) => [row, ...rows.filter((entry) => entry.cluster.id !== id)]);
       refresh();
       const onUndo = () => {
-        unhide(id).catch((failure: unknown) =>
-          toast.show({ text: errorText(failure, 'Не удалось вернуть вакансию') }),
-        );
+        unhide(id).catch((failure: unknown) => toast.show({ text: errorText(failure, 'Не удалось вернуть вакансию') }));
       };
       toast.show({ text: 'Скрыто', undo: { label: 'Отменить', onUndo } });
     },
@@ -147,15 +143,12 @@ function useHiding(refresh: () => void) {
 export function useRowInteractions(links: VacancyLinks): RowInteractions {
   const { navigate } = useShell();
   const records = useWantRecords();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null | undefined>(undefined);
   const [menu, setMenu] = useState<TableMenu | null>(null);
   const { hiddenRows, hiddenIds, unhide, hideMany, onHidden } = useHiding(links.refresh);
   const wantedKeys = useMemo(() => new Set(records.keys()), [records]);
 
-  const toggleOpen = useCallback(
-    (id: string) => setOpenId((current) => (current === id ? null : id)),
-    [],
-  );
+  const toggleOpen = useCallback((id: string) => setOpenId((current) => (current === id ? null : id)), []);
   const openMenu = useCallback((id: string, view: MenuView) => setMenu({ id, view }), []);
   const closeMenu = useCallback(() => setMenu(null), []);
 
@@ -176,6 +169,7 @@ export function useRowInteractions(links: VacancyLinks): RowInteractions {
 
   return {
     openId,
+    setOpen: setOpenId,
     menu,
     hiddenIds,
     hiddenRows,

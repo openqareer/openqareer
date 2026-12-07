@@ -8,6 +8,8 @@ import { fitTierWord, rowMoneyView, rowDate, rowFormat, rowGeo, type MoneyCurren
 import { appliedOn, isSaved } from '../vacancyLinks';
 import { NO_COMPANY, companyNodePath } from '../companyPath';
 import { RowMenu, type MenuView, type RowMenuActions } from './RowMenu';
+import { useWideList } from './useWideList';
+import { WideActions, WideDateCell, WideFit, WideGeo, WideRole } from './WideRowCells';
 
 export interface RowEnv {
   readonly currency: MoneyCurrency;
@@ -51,7 +53,9 @@ export function FitCell({ item, env }: { item: MatchedVacancyItem; env: RowEnv }
             <i key={tick} className={tick <= Math.min(4, Math.max(1, Math.floor(mark.percent / 20))) ? 'on' : ''} />
           ))}
         </span>
-        <small className="vt-fit-n" aria-hidden="true">{mark.caption}</small>
+        <small className="vt-fit-n" aria-hidden="true">
+          {mark.caption}
+        </small>
       </span>
     );
   }
@@ -131,23 +135,25 @@ function Actions(props: VacancyRowProps) {
   const more = menuView !== null && !hiding;
   const toggle = (view: MenuView, current: boolean) => (current ? props.onCloseMenu() : props.onMenu(view));
   return (
-    <div
-      className={`va${menuView ? ' has-m' : ''}`}
-      role="group"
-      aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}
-    >
+    <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}>
       <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={favLabel} aria-pressed={saved} onClick={props.onToggleSaved}>
         <Icon name={saved ? 'starf' : 'star'} />
       </button>
-      <button className="va-b va-no" type="button" title="Не подходит" aria-label="Не подходит" aria-expanded={hiding} aria-controls={hiding ? menuId : undefined} onClick={() => toggle('hide', hiding)}>
+      <button
+        className="va-b va-no"
+        type="button"
+        title="Не подходит"
+        aria-label="Не подходит"
+        aria-expanded={hiding}
+        aria-controls={hiding ? menuId : undefined}
+        onClick={() => toggle('hide', hiding)}
+      >
         <Icon name="close" />
       </button>
       <button className="va-b va-more" type="button" title="Ещё действия" aria-label="Ещё действия" aria-expanded={more} aria-controls={more ? menuId : undefined} onClick={() => toggle('list', more)}>
         <Icon name="more" />
       </button>
-      {menuView ? (
-        <RowMenu key={menuView} item={item} initialView={menuView} actions={props.menuActions} onClose={props.onCloseMenu} />
-      ) : null}
+      {menuView ? <RowMenu key={menuView} item={item} initialView={menuView} actions={props.menuActions} onClose={props.onCloseMenu} /> : null}
     </div>
   );
 }
@@ -158,15 +164,7 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
   return (
     <td className="vt-c vt-role">
       <div className="vt-rl">
-        {pick ? (
-          <input
-            className="vz-ck"
-            type="checkbox"
-            checked={pick.checked}
-            aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`}
-            onChange={pick.onToggle}
-          />
-        ) : null}
+        {pick ? <input className="vz-ck" type="checkbox" checked={pick.checked} aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`} onChange={pick.onToggle} /> : null}
         <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${cluster.id}` : undefined} title={cluster.canonicalTitle} onClick={onToggleOpen}>
           <span>{cluster.canonicalTitle}</span>
           <Icon name="down" className="vt-chev" />
@@ -186,33 +184,41 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
   );
 }
 
+/** Город и, на 390, формат работы рядом с ним. */
+function NarrowGeo({ item, geo }: { item: MatchedVacancyItem; geo: string }) {
+  const format = rowFormat(item);
+  return (
+    <>
+      {geo}
+      {format && format.toLowerCase() !== geo.toLowerCase() ? <small className="vt-fmt-u">{format}</small> : null}
+    </>
+  );
+}
+
 /** Строка таблицы подборки: разметка и классы макета s07. */
 export function VacancyRow(props: VacancyRowProps) {
   const { item, env, application, open, pick } = props;
   const { cluster } = item;
   const geo = rowGeo(item);
   const pending = vacancyFitMark(item.explanation.fitView).kind === 'pending';
+  const wide = useWideList();
+  const done = Boolean(appliedOn(application));
   return (
-    <tr className={`vt-row${open ? ' is-open' : ''}${pending ? ' is-counting' : ''}${pick?.checked ? ' is-pick' : ''}`}>
-      <RoleCell {...props} />
+    <tr className={`vt-row${open ? ' is-open' : ''}${pending ? ' is-counting' : ''}${pick?.checked ? ' is-pick' : ''}${wide && done ? ' is-done' : ''}`}>
+      {wide ? <WideRole {...props} /> : <RoleCell {...props} />}
       <td className="vt-c vt-company" title={cluster.canonicalCompany}>
         <CompanyCell item={item} application={application} />
       </td>
       <td className="vt-c vt-money">
         <MoneyCell item={item} env={env} />
       </td>
-      <td className="vt-c vt-fitc">
-        <FitCell item={item} env={env} />
-      </td>
+      <td className="vt-c vt-fitc">{wide ? <WideFit item={item} env={env} /> : <FitCell item={item} env={env} />}</td>
       <td className="vt-c vt-geo" title={geo}>
-        {geo}
-        {rowFormat(item) && rowFormat(item).toLowerCase() !== geo.toLowerCase() ? <small className="vt-fmt-u">{rowFormat(item)}</small> : null}
+        {wide ? <WideGeo item={item} /> : <NarrowGeo item={item} geo={geo} />}
       </td>
       <td className="vt-c vt-format">{rowFormat(item)}</td>
-      <td className="vt-c vt-date num">{rowDate(item)}</td>
-      <td className="vt-c vt-acts">
-        <Actions {...props} />
-      </td>
+      <td className="vt-c vt-date num">{wide ? <WideDateCell item={item} /> : rowDate(item)}</td>
+      <td className="vt-c vt-acts">{wide ? <WideActions {...props} /> : <Actions {...props} />}</td>
     </tr>
   );
 }

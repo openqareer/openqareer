@@ -48,13 +48,22 @@ async function openList(page: Page): Promise<{ poolReads: () => number }> {
 async function arrangeList(page: Page) {
   await page.getByRole('button', { name: /Показать ещё/u }).click();
   await expect(page.locator(ROWS)).toHaveCount(40);
-  const toggle = page.locator(ROWS).nth(30).locator('.vt-toggle');
+  // От 1100 px — раскладка макета v2: своя кнопка раскрытия, карточка открывается по названию.
+  const wide = (page.viewportSize()?.width ?? 0) >= 1100;
+  const row = page.locator(ROWS).nth(30);
+  const toggle = row.locator(wide ? '.vw-toggle' : '.vt-toggle');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
-  const apply = page.locator('.vs-acts, .act-dock').getByRole('link', { name: 'Откликнуться' });
+  const apply = page
+    .locator(wide ? '.vw-more' : '.vs-acts, .act-dock')
+    .getByRole('link', { name: 'Откликнуться' });
   await apply.scrollIntoViewIfNeeded();
-  const title = (await toggle.getAttribute('title')) ?? '';
-  return { toggle, apply, title, scroll: await page.evaluate(() => window.scrollY) };
+  const name = wide ? row.locator('.vt-role h3 a') : toggle;
+  const title = (await name.getAttribute('title')) ?? '';
+  const open = wide
+    ? name
+    : page.locator('.vs-acts').getByRole('link', { name: 'Открыть полностью' });
+  return { toggle, apply, open, title, scroll: await page.evaluate(() => window.scrollY) };
 }
 
 async function expectSameList(
@@ -75,7 +84,7 @@ test.describe('B798: список → объект → назад', () => {
     const list = await arrangeList(page);
     const before = poolReads();
     expect(list.scroll).toBeGreaterThan(300);
-    await page.locator('.vs-acts').getByRole('link', { name: 'Открыть полностью' }).click();
+    await list.open.click();
     await expect(page.locator('[data-b640-node="v04"]').first()).toBeVisible();
     await expect(page.locator('[data-b640-node="s07"]')).toHaveCount(0);
     const text = page.getByRole('button', { name: /Текст вакансии/u }).first();

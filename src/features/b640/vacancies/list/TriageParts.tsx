@@ -3,6 +3,7 @@ import { Icon, Link } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { pluralRu } from '../format';
 import type { CurrentQuestion } from './triageModel';
+import { useWideList } from './useWideList';
 
 /** Признак режима «Помочь выбрать» в адресе подборки (v09 — состояние s07). */
 export const REVIEW_PARAM = 'mode=review';
@@ -24,9 +25,10 @@ export function useReviewDeepLink(rows: number, start: () => void): void {
 
 /** «Помочь выбрать»: ссылка на режим списка v09 (состояние узла s07); нажатие включает режим на месте. */
 export function ReviewButton({ active, onClick }: { active: boolean; onClick: () => void }) {
+  const wide = useWideList();
   return (
     <Link
-      className="btn va-review"
+      className={wide ? 'btn is-quiet va-review' : 'btn va-review'}
       to={reviewPath()}
       aria-current={active ? 'true' : undefined}
       onClick={(event) => {
@@ -34,20 +36,14 @@ export function ReviewButton({ active, onClick }: { active: boolean; onClick: ()
         onClick();
       }}
     >
-      <Icon name="chat" />
+      {wide ? null : <Icon name="chat" />}
       Помочь выбрать
     </Link>
   );
 }
 
 /** Один вопрос разбора: «k из N», текст, «Да» и «Нет». */
-export function TriageQuestion({
-  question,
-  onAnswer,
-}: {
-  question: CurrentQuestion;
-  onAnswer: (value: boolean) => void;
-}) {
+export function TriageQuestion({ question, onAnswer }: { question: CurrentQuestion; onAnswer: (value: boolean) => void }) {
   return (
     <div className="vz-q1" role="group" aria-labelledby="vz-q1-t">
       <p className="vz-q1-t" id="vz-q1-t">
@@ -86,13 +82,7 @@ export function TriageBar({
   return (
     <div className="vz-bar" role="group" aria-label="Помочь выбрать">
       {count > 0 ? (
-        <button
-          className="btn is-primary"
-          type="button"
-          disabled={busy || loading}
-          aria-busy={busy || undefined}
-          onClick={onHide}
-        >
+        <button className="btn is-primary" type="button" disabled={busy || loading} aria-busy={busy || undefined} onClick={onHide}>
           Скрыть выбранные · <span className="num">{count}</span>
         </button>
       ) : null}
@@ -125,8 +115,7 @@ export function TriageStatus(props: TriageStatusProps) {
     const pool = props.pool ?? props.total;
     return (
       <p className="vz-st" role="status">
-        {props.kind === 'nothing' ? 'Скрывать нечего: разобраны' : 'Разобраны'} первые{' '}
-        <span className="num">{props.total}</span> из <span className="num">{pool}</span>{' '}
+        {props.kind === 'nothing' ? 'Скрывать нечего: разобраны' : 'Разобраны'} первые <span className="num">{props.total}</span> из <span className="num">{pool}</span>{' '}
         {pluralRu(pool, 'вакансии', 'вакансий', 'вакансий')}
       </p>
     );
@@ -138,8 +127,7 @@ export function TriageStatus(props: TriageStatusProps) {
           'Скрывать нечего: вакансия подходит'
         ) : (
           <>
-            Скрывать нечего: все <span className="num">{props.total}</span>{' '}
-            {pluralRu(props.total, 'вакансия', 'вакансии', 'вакансий')} подходят
+            Скрывать нечего: все <span className="num">{props.total}</span> {pluralRu(props.total, 'вакансия', 'вакансии', 'вакансий')} подходят
           </>
         )}
       </p>
@@ -147,8 +135,7 @@ export function TriageStatus(props: TriageStatusProps) {
   }
   return (
     <p className="vz-st" role="status">
-      Подборка слабо совпадает · подходит <span className="num">{props.keep}</span> из{' '}
-      <span className="num">{props.total}</span>
+      Подборка слабо совпадает · подходит <span className="num">{props.keep}</span> из <span className="num">{props.total}</span>
     </p>
   );
 }

@@ -13,9 +13,7 @@ vi.mock('../../shell/ShellContext', () => ({
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-const OPTIONS = Object.fromEntries(
-  FILTER_KINDS.map((entry) => [entry.kind, []]),
-) as unknown as FilterOptions;
+const OPTIONS = Object.fromEntries(FILTER_KINDS.map((entry) => [entry.kind, []])) as unknown as FilterOptions;
 
 function props(onClose: () => void, open: boolean): FilterSheetProps {
   return {
@@ -25,6 +23,10 @@ function props(onClose: () => void, open: boolean): FilterSheetProps {
     onSort: vi.fn(),
     onClose,
     onReset: vi.fn(),
+    onSetSort: vi.fn(),
+    loaded: { items: [], complete: true },
+    hiddenMuted: false,
+    onMuteHidden: vi.fn(),
     filters: EMPTY_FILTERS,
     options: OPTIONS,
     currency: 'RUB' as FilterSheetProps['currency'],

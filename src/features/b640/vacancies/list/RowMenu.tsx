@@ -8,6 +8,7 @@ import { HIDE_REASONS } from '../skipApi';
 import { parseShortDate } from '../vacancyLinks';
 import { sourceLinkLabel } from '../sourceLinkLabel';
 import { companyNodePath } from '../companyPath';
+import { useWideList } from './useWideList';
 
 export type MenuView = 'list' | 'hide' | 'applied';
 
@@ -36,11 +37,7 @@ export function todayField(now: Date = new Date()): string {
 }
 
 /** Закрытие по Esc и по нажатию мимо; фокус уходит в окно и возвращается на открывшую кнопку. */
-export function useMenuDismiss(
-  dialog: RefObject<HTMLDivElement>,
-  view: MenuView,
-  onClose: () => void,
-): void {
+export function useMenuDismiss(dialog: RefObject<HTMLDivElement>, view: MenuView, onClose: () => void): void {
   const closeRef = useRef(onClose);
   useEffect(() => {
     closeRef.current = onClose;
@@ -144,6 +141,7 @@ export function MenuButton({ icon, label, onClick, cls = 'va-mi', disabled, go }
 
 function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem; runner: Runner; actions: RowMenuActions; onView: (view: MenuView) => void }) {
   const [copied, setCopied] = useState(false);
+  const wide = useWideList();
   const { cluster } = item;
   const href = safeHttpUrl(cluster.primaryUrl);
   const copy = () =>
@@ -156,9 +154,8 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
     <>
       <ul className="va-m-list">
         {/* B726: без компании отметить некого — как v04 без «О компании» (companyNodePath). */}
-        {companyNodePath(cluster.canonicalCompany) ? (
-          <MenuButton icon="building" label="Хочу в компанию" disabled={runner.pending} onClick={() => runner.run(actions.want)} />
-        ) : null}
+        {/* g14z: на широком экране «Хочу» живёт на странице компании, «Не подходит» — в раскрытой строке. */}
+        {!wide && companyNodePath(cluster.canonicalCompany) ? <MenuButton icon="building" label="Хочу в компанию" disabled={runner.pending} onClick={() => runner.run(actions.want)} /> : null}
         <MenuButton icon="check" label="Уже откликнулись" go onClick={() => onView('applied')} />
         <MenuButton icon="close" label="Не подходит" go cls="va-mi only-mob" onClick={() => onView('hide')} />
         {href ? (
@@ -169,9 +166,7 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
             </a>
           </li>
         ) : null}
-        {href ? (
-          <MenuButton icon={copied ? 'check' : 'copy'} label={copied ? 'Ссылка скопирована' : 'Скопировать ссылку'} onClick={copy} />
-        ) : null}
+        {href ? <MenuButton icon={copied ? 'check' : 'copy'} label={copied ? 'Ссылка скопирована' : 'Скопировать ссылку'} onClick={copy} /> : null}
         <li>
           <Link className="va-mi" to={buildNodePath('o02', { responseId: cluster.id })}>
             <Icon name="mail" />
@@ -184,24 +179,28 @@ function ListView({ item, runner, actions, onView }: { item: MatchedVacancyItem;
   );
 }
 
+/** Подписи причин на чипах макета g14z: те же причины, короче. */
+const SHORT_REASONS: Readonly<Record<string, string>> = {
+  company: 'Не та компания',
+  'comp-below': 'Мало денег',
+  'geo-format': 'Не те условия',
+  stale: 'Уже неактуально',
+};
+
 function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; onBack: () => void }) {
   const [reason, setReason] = useState<SkipReasonId>(HIDE_REASONS[0]!.id);
+  const wide = useWideList();
   return (
     <>
-      <Head id={`va-m-t-${uid}`} title="Не подходит" onBack={onBack} />
+      <Head id={`va-m-t-${uid}`} title={wide ? 'Почему не подходит?' : 'Не подходит'} onBack={onBack} />
       <fieldset className="va-m-b">
         <legend className="vh">Причина</legend>
         <ul className="va-m-opts">
           {HIDE_REASONS.map((entry) => (
             <li key={entry.id}>
               <label className="va-m-opt">
-                <input
-                  type="radio"
-                  name={`va-why-${uid}`}
-                  checked={reason === entry.id}
-                  onChange={() => setReason(entry.id)}
-                />
-                <span>{entry.label}</span>
+                <input type="radio" name={`va-why-${uid}`} checked={reason === entry.id} onChange={() => setReason(entry.id)} />
+                <span>{(wide ? SHORT_REASONS[entry.id] : undefined) ?? entry.label}</span>
               </label>
             </li>
           ))}
@@ -209,8 +208,8 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
       </fieldset>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">
-        <button className="btn is-primary" type="button" disabled={runner.pending} onClick={() => runner.run(() => actions.hide(reason))}>
-          {runner.pending ? 'Скрываем…' : 'Скрыть'}
+        <button className={wide ? 'btn is-line' : 'btn is-primary'} type="button" disabled={runner.pending} onClick={() => runner.run(() => actions.hide(reason))}>
+          {runner.pending ? 'Скрываем…' : wide ? 'Скрыть вакансию' : 'Скрыть'}
         </button>
       </div>
     </>
@@ -220,6 +219,7 @@ function HideView({ uid, runner, actions, onBack }: { uid: string; runner: Runne
 function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Runner; actions: RowMenuActions; onBack: () => void }) {
   const [text, setText] = useState(todayField);
   const [badDate, setBadDate] = useState(false);
+  const wide = useWideList();
   const save = () => {
     const iso = parseShortDate(text);
     setBadDate(iso === null);
@@ -231,7 +231,7 @@ function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Ru
       <div className="va-m-b">
         <div className="va-m-row">
           <div className="va-m-f is-date">
-            <label htmlFor={`va-d-${uid}`}>Дата</label>
+            <label htmlFor={`va-d-${uid}`}>{wide ? 'Когда откликнулись, дд.мм' : 'Дата'}</label>
             <input
               id={`va-d-${uid}`}
               type="text"
@@ -253,8 +253,8 @@ function AppliedView({ uid, runner, actions, onBack }: { uid: string; runner: Ru
       </div>
       {runner.error ? <ErrorLine text={runner.error} onRetry={runner.retry} /> : null}
       <div className="va-m-foot">
-        <button className="btn is-primary" type="button" disabled={runner.pending} onClick={save}>
-          {runner.pending ? 'Сохраняем…' : 'Сохранить'}
+        <button className={wide ? 'btn is-line' : 'btn is-primary'} type="button" disabled={runner.pending} onClick={save}>
+          {runner.pending ? 'Сохраняем…' : wide ? 'Отметить' : 'Сохранить'}
         </button>
       </div>
     </>

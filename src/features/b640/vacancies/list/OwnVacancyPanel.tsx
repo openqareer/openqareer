@@ -1,3 +1,4 @@
+import { useWideList } from './useWideList';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { OWN_VACANCY_MAX } from '../../../../../shared/b640OwnVacancy';
 import { Icon } from '../../kit';
@@ -5,9 +6,10 @@ import type { OwnAddStatus } from './useOwnVacancies';
 
 /** «Проверить свою вакансию» в строке счётчика; на 390 подпись короче (макет v06q). */
 export function OwnAddButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const wide = useWideList();
   return (
-    <button className="btn va-addbtn" type="button" aria-expanded={open} aria-controls={open ? 'va-add' : undefined} onClick={onClick}>
-      <Icon name="plus" />
+    <button className={wide ? 'btn is-quiet va-addbtn' : 'btn va-addbtn'} type="button" aria-expanded={open} aria-controls={open ? 'va-add' : undefined} onClick={onClick}>
+      {wide ? null : <Icon name="plus" />}
       <span className="vl-lg">Проверить свою вакансию</span>
       <span className="vl-sm">Своя вакансия</span>
     </button>
@@ -47,10 +49,23 @@ function AddStatus({ status, onRetry, onPasteText }: StatusProps) {
   const paste = status.kind === 'unreadable';
   return (
     <div className="va-add-st is-err" id="va-add-st" role="alert">
-      <span><Icon name="warn" />{text}</span>
+      <span>
+        <Icon name="warn" />
+        {text}
+      </span>
       {/* Макет v06q: «Повторить» — кнопка с иконкой repeat, «Вставить текст» — действие строки с edit. */}
-      {retry ? <button className="btn is-sm" type="button" onClick={onRetry}><Icon name="repeat" />Повторить</button> : null}
-      {paste ? <button className="row-act" type="button" onClick={onPasteText}><Icon name="edit" />Вставить текст</button> : null}
+      {retry ? (
+        <button className="btn is-sm" type="button" onClick={onRetry}>
+          <Icon name="repeat" />
+          Повторить
+        </button>
+      ) : null}
+      {paste ? (
+        <button className="row-act" type="button" onClick={onPasteText}>
+          <Icon name="edit" />
+          Вставить текст
+        </button>
+      ) : null}
     </div>
   );
 }
@@ -120,12 +135,23 @@ export function OwnVacancyPanel({ status, onAdd, onClose, onEdit }: OwnVacancyPa
       <section className={`va-add is-panel${failed ? ' is-err' : ''}`} id="va-add" aria-labelledby="va-add-t">
         <span className="grab" aria-hidden="true" />
         <div className="va-add-h">
-          <h3 className="va-add-t" id="va-add-t">Своя вакансия</h3>
+          <h3 className="va-add-t" id="va-add-t">
+            Своя вакансия
+          </h3>
           <button className="icon-btn" type="button" aria-label="Закрыть: своя вакансия" onClick={onClose}>
             <Icon name="close" />
           </button>
         </div>
-        <AddField field={field} value={value} failed={failed} described={status.kind !== 'idle'} onChange={(next) => { setValue(next); if (failed) onEdit(); }} />
+        <AddField
+          field={field}
+          value={value}
+          failed={failed}
+          described={status.kind !== 'idle'}
+          onChange={(next) => {
+            setValue(next);
+            if (failed) onEdit();
+          }}
+        />
         <AddStatus status={status} onRetry={() => void submit()} onPasteText={pasteText} />
         <div className="va-add-foot">
           <button className="btn is-primary" type="button" aria-disabled={reading || !value.trim() ? true : undefined} onClick={() => void submit()}>

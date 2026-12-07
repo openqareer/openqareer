@@ -12,7 +12,7 @@ import { CompanyCell, FitCell, MoneyCell, type RowEnv } from './VacancyRow';
 export interface HiddenRowsProps {
   readonly hidden: HiddenVacancies;
   readonly env: RowEnv;
-  readonly openId: string | null;
+  readonly openId: string | null | undefined;
   readonly menuId: string | null;
   readonly onToggleOpen: (id: string) => void;
   readonly onMenu: (id: string | null) => void;
@@ -31,6 +31,26 @@ function StateRow({ children }: { children: React.ReactNode }) {
   );
 }
 
+function HiddenActions({ item, name, menuOpen, props }: { item: HiddenRow; name: string; menuOpen: boolean; props: HiddenRowsProps }) {
+  const id = item.cluster.id;
+  return (
+    <div className={`va${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
+      <button
+        className="va-b va-more"
+        type="button"
+        title="Ещё действия"
+        aria-label="Ещё действия"
+        aria-expanded={menuOpen}
+        aria-controls={menuOpen ? `va-m-${id}` : undefined}
+        onClick={() => props.onMenu(menuOpen ? null : id)}
+      >
+        <Icon name="more" />
+      </button>
+      {menuOpen ? <HiddenMenu item={item} onUnhide={() => props.onUnhide(id)} onClose={() => props.onMenu(null)} /> : null}
+    </div>
+  );
+}
+
 function HiddenRowView({ item, env, open, menuOpen, props }: { item: HiddenRow; env: RowEnv; open: boolean; menuOpen: boolean; props: HiddenRowsProps }) {
   const { cluster } = item;
   const id = cluster.id;
@@ -42,7 +62,14 @@ function HiddenRowView({ item, env, open, menuOpen, props }: { item: HiddenRow; 
       <tr className={`vt-row is-hid${open ? ' is-open' : ''}${mark.kind === 'pending' ? ' is-counting' : ''}`}>
         <td className="vt-c vt-role">
           <div className="vt-rl">
-            <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${id}` : undefined} title={cluster.canonicalTitle} onClick={() => props.onToggleOpen(id)}>
+            <button
+              className="vt-toggle"
+              type="button"
+              aria-expanded={open}
+              aria-controls={open ? `vacancy-details-${id}` : undefined}
+              title={cluster.canonicalTitle}
+              onClick={() => props.onToggleOpen(id)}
+            >
               <span>{cluster.canonicalTitle}</span>
               <Icon name="down" className="vt-chev" />
             </button>
@@ -65,12 +92,7 @@ function HiddenRowView({ item, env, open, menuOpen, props }: { item: HiddenRow; 
         <td className="vt-c vt-format">{rowFormat(item)}</td>
         <td className="vt-c vt-date num">{rowDate(item)}</td>
         <td className="vt-c vt-acts">
-          <div className={`va${menuOpen ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
-            <button className="va-b va-more" type="button" title="Ещё действия" aria-label="Ещё действия" aria-expanded={menuOpen} aria-controls={menuOpen ? `va-m-${id}` : undefined} onClick={() => props.onMenu(menuOpen ? null : id)}>
-              <Icon name="more" />
-            </button>
-            {menuOpen ? <HiddenMenu item={item} onUnhide={() => props.onUnhide(id)} onClose={() => props.onMenu(null)} /> : null}
-          </div>
+          <HiddenActions item={item} name={name} menuOpen={menuOpen} props={props} />
         </td>
       </tr>
       {open ? <DetailRow item={item} env={env} /> : null}

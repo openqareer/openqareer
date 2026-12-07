@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useWideList } from './useWideList';
 import type { MatchedPool, MatchedPoolOptions } from '../../../vacancies/useMatchedPool';
 import { useMatchedPool } from '../../../vacancies/useMatchedPool';
 import { useCurrencyRates } from '../../../vacancies/useCurrencyRates';
@@ -7,40 +8,14 @@ import { useShell } from '../../shell/ShellContext';
 import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { MoneyCurrency } from '../format';
-import type { VacancyLinks } from '../vacancyLinks';
-import {
-  DATE_OPTIONS,
-  EMPTY_FILTERS,
-  applyFilters,
-  blockersOf,
-  serverMoney,
-  type Blocker,
-  type DateId,
-  type FilterKind,
-  type ListFilters,
-} from './filterModel';
+import { appliedOn, type VacancyLinks } from '../vacancyLinks';
+import { DATE_OPTIONS, EMPTY_FILTERS, applyFilters, blockersOf, hasWideChoice, serverMoney, type Blocker, type DateId, type FilterKind, type ListFilters } from './filterModel';
 import { defaultRoles } from './defaultRoles';
 import { buildOptions, countPending, listCount, serverCountState, type FilterOptions } from './filterOptions';
-import {
-  firstPortionOf,
-  useServerSortedList,
-  type FirstPortion,
-  type ServerListStatus,
-  type ServerSortedList,
-} from './useServerSortedList';
+import { firstPortionOf, useServerSortedList, type FirstPortion, type ServerListStatus, type ServerSortedList } from './useServerSortedList';
 import { getFirstListPage } from '../b640Api';
 import { usePreferredMoneyCurrency } from '../../account/usePreferredMoneyCurrency';
-import {
-  PAGE_SIZE,
-  DEFAULT_LIST_SORT,
-  nextSort,
-  serverSortApplies,
-  serverFoot,
-  sortItems,
-  visibleSlice,
-  type SortKey,
-  type SortState,
-} from './sortModel';
+import { PAGE_SIZE, DEFAULT_LIST_SORT, nextSort, serverSortApplies, serverFoot, sortItems, visibleSlice, type SortKey, type SortState } from './sortModel';
 
 export interface VacancyList {
   readonly pool: MatchedPool;
@@ -53,6 +28,10 @@ export interface VacancyList {
   readonly setCurrency: (currency: MoneyCurrency) => void;
   readonly sort: SortState;
   readonly toggleSort: (key: SortKey) => void;
+  /** «Сначала …» листа фильтров: порядок задаётся сразу, без переключения направления. */
+  readonly setSort: (sort: SortState) => void;
+  /** Строки прочитанной подборки без скрытых: по ним считаются числа листа фильтров. */
+  readonly loaded: readonly MatchedVacancyItem[];
   readonly openKind: FilterKind | null;
   readonly setOpenKind: (kind: FilterKind | null) => void;
   readonly sheetOpen: boolean;
@@ -151,29 +130,19 @@ interface RowsInput {
   readonly rolesReady: boolean;
   readonly server: ServerSortedList;
   readonly shown: number;
+  readonly appliedIds: ReadonlySet<string>;
 }
 
-type DerivedRows = Pick<
-  VacancyList,
-  'options' | 'all' | 'visible' | 'count' | 'blockers' | 'more' | 'countKnown' | 'hunting'
-> & {
+type DerivedRows = Pick<VacancyList, 'options' | 'all' | 'visible' | 'count' | 'blockers' | 'more' | 'countKnown' | 'hunting' | 'loaded'> & {
   /** Строки режет клиентский фильтр: порция сервера не равна порции списка. */
   readonly rowsNarrowed: boolean;
 };
 
 type FilterContext = Parameters<typeof blockersOf>[2];
 
-function useBlockers(
-  empty: boolean,
-  base: readonly MatchedVacancyItem[],
-  filters: ListFilters,
-  context: FilterContext,
-): readonly Blocker[] {
-  const { currency, rates, now, titlesRu, serverCut } = context;
-  return useMemo(
-    () => (empty ? blockersOf(base, filters, context) : []),
-    [empty, base, filters, currency, rates, now, titlesRu, serverCut],
-  );
+function useBlockers(empty: boolean, base: readonly MatchedVacancyItem[], filters: ListFilters, context: FilterContext): readonly Blocker[] {
+  const { currency, rates, now, titlesRu, serverCut, appliedIds } = context;
+  return useMemo(() => (empty ? blockersOf(base, filters, context) : []), [empty, base, filters, currency, rates, now, titlesRu, serverCut, appliedIds]);
 }
 
 /**
@@ -181,13 +150,7 @@ function useBlockers(
  * дальше сами. Так «По фильтрам ничего» и «0 вакансий» (v06p) появляются только по всей подборке,
  * а одна строка из первых двадцати не выдаётся за весь список (Н-А).
  */
-export function wantsMoreRows(input: {
-  readonly serverMode: boolean;
-  readonly narrowed: boolean;
-  readonly loaded: number;
-  readonly found: number;
-  readonly wanted: number;
-}): boolean {
+export function wantsMoreRows(input: { readonly serverMode: boolean; readonly narrowed: boolean; readonly loaded: number; readonly found: number; readonly wanted: number }): boolean {
   const { serverMode, narrowed, loaded, found, wanted } = input;
   return serverMode && loaded > 0 && (found === 0 || (narrowed && found < wanted));
 }
@@ -210,21 +173,12 @@ export function serverDays(filters: ListFilters): number | null {
 /** Выбраны фильтры, которые считает клиент (локации, формат, деньги, дата, релокация): сервер их не знает. */
 export function isNarrowed(filters: ListFilters): boolean {
   const { locations, formats, reloc, moneyFrom, date } = filters;
+  if (hasWideChoice(filters)) return true;
   return locations.length > 0 || formats.length > 0 || reloc || moneyFrom !== null || date !== 'any';
 }
 
 /** Число в шапке и можно ли его уже показать. */
-function countOf({
-  input,
-  serverMode,
-  waitingFirst,
-  filtered,
-}: {
-  readonly input: RowsInput;
-  readonly serverMode: boolean;
-  readonly waitingFirst: boolean;
-  readonly filtered: number;
-}) {
+function countOf({ input, serverMode, waitingFirst, filtered }: { readonly input: RowsInput; readonly serverMode: boolean; readonly waitingFirst: boolean; readonly filtered: number }) {
   const { pool, hidden, filters, server, rolesReady } = input;
   // B726, B765: «Дату» и «Зарплату от» в серверном порядке режет и считает сервер — число известно сразу.
   const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null } : filters);
@@ -269,33 +223,23 @@ function footOf(input: {
 
 /** Строки списка: источник (пул или порции сервера), фильтры, сортировка, число и подвал. */
 function useListRows(input: RowsInput): DerivedRows {
-  const { pool, hidden, filters, currency, rates, now, sortState, server, shown } = input;
+  const { pool, hidden, filters, currency, rates, now, sortState, server, shown, appliedIds } = input;
   // Порядок по умолчанию на время первой порции сервера показываем из пула, чтобы таблица не мигала пустой.
-  const waitingFirst =
-    input.serverMode &&
-    server.status === 'loading' &&
-    server.rows.length === 0 &&
-    sortState === DEFAULT_LIST_SORT;
+  const waitingFirst = input.serverMode && server.status === 'loading' && server.rows.length === 0 && sortState === DEFAULT_LIST_SORT;
   const serverMode = input.serverMode && !waitingFirst;
   const poolBase = useMemo(() => pool.matched.filter((item) => !hidden.has(item.cluster.id)), [pool.matched, hidden]);
-  const base = useMemo(
-    () => (serverMode ? server.rows.filter((item) => !hidden.has(item.cluster.id)) : poolBase),
-    [serverMode, server.rows, poolBase, hidden],
-  );
+  const base = useMemo(() => (serverMode ? server.rows.filter((item) => !hidden.has(item.cluster.id)) : poolBase), [serverMode, server.rows, poolBase, hidden]);
   const all = useMemo(
-    () =>
-      sortItems(
-        applyFilters(base, filters, { currency, rates, now }),
-        serverMode ? null : sortState,
-        rates,
-      ),
-    [base, filters, currency, rates, now, sortState, serverMode],
+    () => sortItems(applyFilters(base, filters, { currency, rates, now, appliedIds }), serverMode ? null : sortState, rates),
+    [base, filters, currency, rates, now, sortState, serverMode, appliedIds],
   );
-  const options = useMemo(
-    () => buildOptions(poolBase, pool.facets, now, pool.complete),
-    [poolBase, pool.facets, now, pool.complete],
-  );
-  const { count, countKnown, narrowed, pending } = countOf({ input, serverMode, waitingFirst, filtered: all.length });
+  const options = useMemo(() => buildOptions(poolBase, pool.facets, now, pool.complete), [poolBase, pool.facets, now, pool.complete]);
+  const { count, countKnown, narrowed, pending } = countOf({
+    input,
+    serverMode,
+    waitingFirst,
+    filtered: all.length,
+  });
   const visible = serverMode ? all : visibleSlice(all, shown);
   const { more, footKnown } = footOf({
     foot: { narrowed, hasMore: server.hasMore, serverTotal: server.total, loaded: base.length },
@@ -305,9 +249,11 @@ function useListRows(input: RowsInput): DerivedRows {
   });
   const rowsRead = { loaded: base.length, found: all.length, wanted: shown };
   const hunting = useHunt(wantsMoreRows({ serverMode, narrowed, ...rowsRead }), server);
-  const context = { currency, rates, now, serverCut: serverMode, titlesRu: pool.campaign?.titlesRu };
+  const titlesRu = pool.campaign?.titlesRu;
+  const context = { currency, rates, now, serverCut: serverMode, titlesRu, appliedIds };
   const blockers = useBlockers(all.length === 0 && !pool.loading, base, filters, context);
   return {
+    loaded: poolBase,
     options,
     all,
     visible,
@@ -358,17 +304,25 @@ function linkedStart(search: string): {
 
 /** Роли и «Дата», которыми сервер или адрес открывают список. */
 function seedWith(setFilters: (update: (current: ListFilters) => ListFilters) => void) {
-  return (roles: readonly string[], date?: DateId) =>
-    setFilters((current) => ({ ...current, roles, ...(date ? { date } : {}) }));
+  return (roles: readonly string[], date?: DateId) => setFilters((current) => ({ ...current, roles, ...(date ? { date } : {}) }));
 }
 
 /** Первая порция уже пришла с пулом: список сервера её не читает второй раз. */
 function useFirstPortion(pool: MatchedPool): FirstPortion | undefined {
   const { matched, total, readRoles, reading } = pool;
-  return useMemo(
-    () => firstPortionOf({ matched, total, readRoles, reading }),
-    [matched, total, readRoles, reading],
-  );
+  return useMemo(() => firstPortionOf({ matched, total, readRoles, reading }), [matched, total, readRoles, reading]);
+}
+
+/** Уже 1100 у «Где работать» и «Без откликов» нет чипа: выбор снимается, а не фильтрует молча. */
+function useDropWideChoice(filters: ListFilters, setFilters: (next: ListFilters) => void): void {
+  const wide = useWideList();
+  useEffect(() => {
+    if (!wide && hasWideChoice(filters)) setFilters({ ...filters, where: [], remoteFrom: undefined, hideApplied: false });
+  }, [wide, filters, setFilters]);
+}
+
+function useAppliedIds(links: VacancyLinks): ReadonlySet<string> {
+  return useMemo(() => new Set([...links.byCluster].filter(([, entry]) => appliedOn(entry)).map(([id]) => id)), [links.byCluster]);
 }
 
 export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>): VacancyList {
@@ -385,18 +339,14 @@ export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>)
   const now = useMemo(() => new Date(), [pool.matched]);
   const rolesReady = useServerRoles(pool, filters.roles, seedWith(setFilters), start.roles);
   useEffect(() => setShown(PAGE_SIZE), [filters, sortState]);
+  useDropWideChoice(filters, setFilters);
 
   const serverMode = serverSortApplies(pool);
   const [days, money] = [serverDays(filters), serverMoney(filters, currency)];
   const first = useFirstPortion(pool);
+  const appliedIds = useAppliedIds(links);
   const server = useServerSortedList(serverMode, sortState, filters.roles, hidden, days, money, first);
-  const { rowsNarrowed, ...derived } = useListRows({
-    pool,
-    hidden,
-    filters,
-    currency,
-    ...{ rates, now, sortState, serverMode, rolesReady, server, shown },
-  });
+  const { rowsNarrowed, ...derived } = useListRows({ pool, hidden, filters, currency, ...{ rates, now, sortState, serverMode, rolesReady, server, shown, appliedIds } });
   return {
     pool,
     links,
@@ -408,6 +358,7 @@ export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>)
     setCurrency,
     sort: sortState,
     toggleSort: (key) => setSortState((current) => nextSort(current, key)),
+    setSort: setSortState,
     openKind,
     setOpenKind,
     sheetOpen,
