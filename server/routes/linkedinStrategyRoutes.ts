@@ -1,4 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { requireLinkedinPlan } from './tariffQuotaGuard';
 import type { FastifyInstance } from 'fastify';
 import { EMPTY_STRATEGY, type LinkedinStrategy } from '../../shared/linkedinStrategy';
 import { strategySchema } from '../domain/linkedinStrategy';
@@ -77,6 +78,7 @@ function registerWrite(
       deps.config,
     );
     if (!candidate) return;
+    if (!requireLinkedinPlan(deps, request, reply, candidate.id)) return;
     const parsed = strategySchema.safeParse(request.body);
     if (!parsed.success)
       return sendError(

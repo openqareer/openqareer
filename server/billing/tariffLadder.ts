@@ -1,4 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
+import { isSqliteBusy, writeWithBusyRetry } from './busyRetry';
+export { isSqliteBusy };
 import { calendarMonthPeriod, type QuotaPeriod, type QuotaPlanId } from './tariffQuotas';
 
 /**
@@ -41,29 +43,6 @@ export type LadderConsumeResult =
   | { readonly kind: 'exhausted'; readonly used: number; readonly limit: number }
   /** База занята: единица не списана, расчёт не ставим (не 500). */
   | { readonly kind: 'busy' };
-
-const BUSY_RETRIES = 3;
-const BUSY_PAUSE_MS = 30;
-
-/** Короткий повтор при занятой базе; `false` — не удалось, вызывающий пишет предупреждение. */
-function writeWithBusyRetry(operation: () => void): boolean {
-  for (let attempt = 0; attempt < BUSY_RETRIES; attempt += 1) {
-    try {
-      operation();
-      return true;
-    } catch (error) {
-      if (!isSqliteBusy(error)) throw error;
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, BUSY_PAUSE_MS);
-    }
-  }
-  return false;
-}
-
-export function isSqliteBusy(error: unknown): boolean {
-  const text =
-    error instanceof Error ? `${error.message} ${(error as { code?: string }).code ?? ''}` : '';
-  return /SQLITE_BUSY|database is locked/iu.test(text);
-}
 
 export function readLadderUsage(
   database: DatabaseSync,
@@ -240,7 +219,11 @@ export function consumeLadderUnits(
   }
 }
 
-export type GuardKind = 'applications_per_day' | 'fit_calculations_per_month' | 'release_failed';
+export type GuardKind =
+  | 'applications_per_day'
+  | 'coach_turns_per_day'
+  | 'fit_calculations_per_month'
+  | 'release_failed';
 
 /** Одна запись на кандидата и вид не чаще раза в 10 минут: журнал не раздувается повторными отказами. */
 const GUARD_DEDUP_MS = 10 * 60_000;

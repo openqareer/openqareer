@@ -552,7 +552,7 @@ const handleGenerateVacancyPitch = async (deps: PitchDeps, request: FastifyReque
   const result = await writeVacancyPitch(deps, request, candidateId, body, vacancy);
   // Вся цепочка отказала: шаблон не подменяет письмо (решение владельца, 06.11), единица квоты возвращается.
   if (result.written.refused) {
-    await retryOnSqliteBusy(() => releaseTariffQuota(deps, candidateId, 'applications', vacancy.id));
+    await retryOnSqliteBusy(() => releaseTariffQuota(deps, candidateId, 'applications', vacancy.id, request));
     return sendError(reply, request, 503, 'letter_generation_failed', LETTER_GENERATION_FAILED, true);
   }
   const { applicationId } = body ?? {};

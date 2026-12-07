@@ -122,9 +122,19 @@ function accountUser(deps: AutomationDeps, request: FastifyRequest, candidateId:
   return deps.authService.getUser(principal.userId);
 }
 
-function hasActivePro(deps: AutomationDeps, request: FastifyRequest, candidateId: string): boolean {
+const MAX_TIERS: ReadonlySet<string> = new Set(['max', 'executive', 'enterprise']);
+
+/**
+ * Автоотправка — только на Max (решение владельца 06.12, сетка лендинга). При включённом биллинге тариф берётся
+ * из биллинга (подписка, старые названия, период), без него — из учётной записи. Pro автоотправку не получает,
+ * в том числе когда она была включена раньше: планировщик её не запускает.
+ */
+function hasAutomationPlan(deps: AutomationDeps, request: FastifyRequest, candidateId: string): boolean {
+  if (deps.config.billingEnforcement === true && deps.billingRepository) {
+    return deps.billingRepository.getEffectivePlanForCandidate(candidateId, new Date().toISOString()) === 'max';
+  }
   const user = accountUser(deps, request, candidateId);
-  if (user?.subscriptionTier !== 'pro') return false;
+  if (!user || !MAX_TIERS.has(user.subscriptionTier)) return false;
   if (user.subscriptionStatus !== 'active' && user.subscriptionStatus !== 'trialing') return false;
   return !user.subscriptionExpiresAt || new Date(user.subscriptionExpiresAt).getTime() > Date.now();
 }
@@ -183,8 +193,8 @@ function enableWithConsents(
   if (input.mode === 'automatic' && !consentKeys.has('automatic_submission')) {
     return sendError(reply, request, 400, 'automatic_consent_required', 'Для автоматической отправки нужно отдельное согласие.', false);
   }
-  if (consentKeys.has('automatic_submission') && !hasActivePro(deps, request, candidateId)) {
-    return sendError(reply, request, 402, 'pro_plan_required', 'Автоматическая отправка доступна только на активном тарифе Pro.', false);
+  if (consentKeys.has('automatic_submission') && !hasAutomationPlan(deps, request, candidateId)) {
+    return sendError(reply, request, 402, 'max_plan_required', 'Автоматическая отправка доступна только на тарифе Max.', false, undefined, { upgradePlan: 'max' });
   }
   const now = new Date().toISOString();
   for (const key of consentKeys) deps.automationRepository.acceptConsent(candidateId, key, CONSENT_VERSION, CONSENT_TEXT[key], now);
@@ -372,8 +382,8 @@ const refreshAutomationQueue: Handler = async (deps, request, reply) => {
   if (!parsed.success) return sendError(reply, request, 400, 'invalid_queue_refresh', 'Проверьте список вакансий и материалы.', false);
   const settings = requireAutomationEnabled(deps, request, reply, candidate.id);
   if (!settings) return;
-  if (settings.mode === 'automatic' && (!deps.automationRepository.hasActiveConsent(candidate.id, 'automatic_submission') || !hasActivePro(deps, request, candidate.id))) {
-    return sendError(reply, request, 402, 'automatic_mode_unavailable', 'Автоматическая отправка требует согласия и активного тарифа Pro.', false);
+  if (settings.mode === 'automatic' && (!deps.automationRepository.hasActiveConsent(candidate.id, 'automatic_submission') || !hasAutomationPlan(deps, request, candidate.id))) {
+    return sendError(reply, request, 402, 'automatic_mode_unavailable', 'Автоматическая отправка требует согласия и тарифа Max.', false, undefined, { upgradePlan: 'max' });
   }
   return buildQueueFromCandidates(deps, request, reply, candidate, settings.rules, settings.mode, parsed.data.opportunities);
 };
@@ -469,7 +479,7 @@ function canCreateQueueItem(
   if (!deps.automationRepository.hasActiveConsent(candidateId, 'send_after_approval')) return false;
   return requestedMode !== 'automatic' || (
     deps.automationRepository.hasActiveConsent(candidateId, 'automatic_submission') &&
-    hasActivePro(deps, request, candidateId)
+    hasAutomationPlan(deps, request, candidateId)
   );
 }
 

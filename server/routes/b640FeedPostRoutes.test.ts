@@ -9,7 +9,7 @@ afterEach(async () => {
   for (const close of closers.splice(0)) await close();
 });
 
-async function setup(tier: 'pro' | 'free' = 'pro', writer = vi.fn(async (_input: unknown) => ({ text: 'Согласен: у нас похожий опыт.' }))) {
+async function setup(tier: 'executive' | 'pro' | 'free' = 'executive', writer = vi.fn(async (_input: unknown) => ({ text: 'Согласен: у нас похожий опыт.' }))) {
   const h = await createB640Harness({ pool: () => [], linkedinDraftWriter: { writeDraft: writer } });
   closers.push(h.close);
   const sql = (query: string, ...args: string[]) => {
@@ -65,8 +65,17 @@ describe('B396: пост из ленты → черновик комментар
     expect((await send(`${BASE}/approve`, { draftIds: ['x'] }, 'plain.test')).statusCode).toBe(404);
   });
 
+  it('Pro: черновик комментария закрыт (LinkedIn только на Max), модель не зовётся', async () => {
+    const writer = vi.fn(async (_input: unknown) => ({ text: 'x' }));
+    const { send } = await setup('pro', writer);
+    const response = await send(BASE, { text: 'Пост про тесты' });
+    expect(response.statusCode).toBe(402);
+    expect(response.json().error).toMatchObject({ code: 'paywall_required', details: { upgradePlan: 'max' } });
+    expect(writer).not.toHaveBeenCalled();
+  });
+
   it('сбой модели — 503, черновика нет', async () => {
-    const { send, sql } = await setup('pro', vi.fn(async (_input: unknown): Promise<{ text: string }> => { throw new Error('down'); }));
+    const { send, sql } = await setup('executive', vi.fn(async (_input: unknown): Promise<{ text: string }> => { throw new Error('down'); }));
     expect((await send(BASE, { text: 'Пост' })).statusCode).toBe(503);
     expect(sql('SELECT COUNT(*) AS n FROM candidate_feed_posts')).toEqual([{ n: 0 }]);
   });

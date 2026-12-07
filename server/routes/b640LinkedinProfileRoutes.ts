@@ -1,4 +1,5 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
 import {
   LINKEDIN_OFFER_KEY,
@@ -147,6 +148,7 @@ function registerVariant(app: FastifyInstance, deps: RouteDeps, repo: LinkedinSe
   app.post(`${BASE}/offers/:key/variant`, VARIANT_LIMIT, async (request, reply) => {
     const candidateId = candidateOf(deps, request, reply);
     if (!candidateId) return reply;
+    if (!requireLinkedinPlan(deps, request, reply, candidateId)) return reply;
     const params = keySchema.safeParse(request.params);
     if (!params.success) return sendError(reply, request, 400, 'invalid_offer', 'Нет такого предложения.', false);
     const { key } = params.data;

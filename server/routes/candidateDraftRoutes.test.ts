@@ -21,7 +21,7 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 async function setup(
-  tier = 'pro',
+  tier = 'executive',
   writer = vi.fn(async () => ({ text: 'Мой опыт.' })),
   memory: readonly Record<string, unknown>[] = [],
   subscriptionPlanId?: string,
@@ -151,30 +151,28 @@ describe('candidate draft HTTP boundary', () => {
       expect(plan.writer).not.toHaveBeenCalled();
     }
   });
-  it('gives Pro 3 posts a day from «Посты LinkedIn 90» (B778)', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-09-29T09:00:00Z'));
-    const { post } = await setup();
-    for (let i = 0; i < 3; i++)
-      expect((await post({ kind: 'post', topic: 'Опыт' })).statusCode).toBe(200);
-    const fourth = await post({ kind: 'post', topic: 'Опыт' });
-    expect(fourth.statusCode).toBe(429);
-    expect(fourth.json().error.code).toBe('draft_daily_limit');
-    expect((await post()).statusCode).toBe(200);
+  it('Pro: черновиков LinkedIn нет — только Max (сетка лендинга, решение владельца 06.12)', async () => {
+    const pro = await setup('pro');
+    for (const kind of ['comment', 'post']) {
+      const response = await pro.post({ kind, topic: 'Опыт' });
+      expect(response.statusCode, kind).toBe(402);
+      expect(response.json().error).toMatchObject({ code: 'paywall_required', details: { upgradePlan: 'max' } });
+    }
+    expect(pro.writer).not.toHaveBeenCalled();
   });
   it('fails closed when server tier is unknown', async () => {
     const { post } = await setup('unexpected');
     expect((await post()).statusCode).toBe(402);
   });
-  it('counts the candidate local day and refuses the fourth pro comment', async () => {
+  it('counts the candidate local day and refuses the sixth Max comment', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-09-29T18:00:00Z'));
     const { post, repository } = await setup();
-    for (let i = 0; i < 3; i++) expect((await post()).statusCode).toBe(200);
+    for (let i = 0; i < 5; i++) expect((await post()).statusCode).toBe(200);
     const response = await post();
     expect(response.statusCode).toBe(429);
     expect(response.json().error.code).toBe('draft_daily_limit');
-    expect(repository.countForDay('alice', '2026-09-30', 'comment')).toBe(3);
+    expect(repository.countForDay('alice', '2026-09-30', 'comment')).toBe(5);
   });
   it('gives Max and legacy Executive 2 posts and 5 comments a day on separate counters', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -197,14 +195,14 @@ describe('candidate draft HTTP boundary', () => {
   });
   it('serializes concurrent generation so quota cannot be bypassed', async () => {
     const { post, repository } = await setup();
-    const results = await Promise.all(Array.from({ length: 5 }, () => post()));
-    expect(results.filter((result) => result.statusCode === 200)).toHaveLength(3);
+    const results = await Promise.all(Array.from({ length: 7 }, () => post()));
+    expect(results.filter((result) => result.statusCode === 200)).toHaveLength(5);
     expect(results.filter((result) => result.statusCode === 429)).toHaveLength(2);
-    expect(repository.listRecent('alice')).toHaveLength(3);
+    expect(repository.listRecent('alice')).toHaveLength(5);
   });
   it('returns 503 without saving a draft when the writer fails', async () => {
     const { post, repository, logs } = await setup(
-      'pro',
+      'executive',
       vi.fn(async () => {
         throw new Error('private provider detail');
       }),
@@ -237,7 +235,7 @@ describe('candidate draft HTTP boundary', () => {
       candidateDraftRepository: repository,
       authService: {
         authenticate: () => ({ userId: 'user', candidate }),
-        getUser: () => ({ subscriptionTier: 'pro', headline: '', timezone: 'Europe/Moscow' }),
+        getUser: () => ({ subscriptionTier: 'executive', headline: '', timezone: 'Europe/Moscow' }),
       },
       linkedinDraftWriter: {
         writeDraft: async () => {
@@ -272,7 +270,7 @@ describe('candidate draft HTTP boundary', () => {
       release = resolve;
     });
     const { post } = await setup(
-      'pro',
+      'executive',
       vi.fn(async () => result),
     );
     const pending = Array.from({ length: 3 }, () => post());
@@ -287,7 +285,7 @@ describe('candidate draft HTTP boundary', () => {
     expect(busy.json().error.code).toBe('draft_request_busy');
     await Promise.all(pending);
     const failures = await setup(
-      'pro',
+      'executive',
       vi.fn(async () => {
         throw new Error('unavailable');
       }),

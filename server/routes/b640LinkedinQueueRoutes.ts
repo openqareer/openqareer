@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
 import {
   LINKEDIN_COMMENTS_PER_DAY_MAX, LINKEDIN_QUEUE_PAGE_MAX, LINKEDIN_QUEUE_STATES, LINKEDIN_RHYTHM_DAYS, type LinkedinQueueItem, type LinkedinRhythm,
@@ -84,6 +85,7 @@ function registerRhythm(app: FastifyInstance, deps: RouteDeps, repo: LinkedinQue
   app.put(`${BASE}/rhythm`, WRITE_LIMIT, async (request, reply) => {
     const ctx = context(deps, repo, request, reply);
     if (!ctx) return reply;
+    if (!requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = rhythmSchema.safeParse(request.body);
     if (!parsed.success) return bad(request, reply, 'invalid_rhythm', 'Проверьте ритм: посты в неделю, дни, время и пояс.');
     const days = LINKEDIN_RHYTHM_DAYS.filter((day) => parsed.data.days.includes(day));
@@ -112,6 +114,7 @@ function registerQueueRead(app: FastifyInstance, deps: RouteDeps, repo: Linkedin
   app.post(`${BASE}/queue`, WRITE_LIMIT, async (request, reply) => {
     const ctx = context(deps, repo, request, reply);
     if (!ctx) return reply;
+    if (!requireLinkedinPlan(deps, request, reply, ctx.candidateId)) return reply;
     const parsed = enqueueSchema.safeParse(request.body);
     if (!parsed.success) return bad(request, reply, 'invalid_queue_request', 'Проверьте черновик и время: оно должно быть в будущем.');
     const result = repo.enqueue(ctx.candidateId, parsed.data.draftId, parsed.data.at && new Date(parsed.data.at).toISOString(), repo.getRhythm(ctx.candidateId, ctx.timezone));

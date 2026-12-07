@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { FEATURE_PLAN_NAMES, TARIFF_FEATURES, featureLockedMessage } from '../billing/tariffFeatures';
 import { quotaExhaustedMessage, type QuotaKey } from '../billing/tariffQuotas';
 import type { RouteDeps } from './deps';
 import { sendError } from './helpers';
@@ -57,7 +58,36 @@ export function releaseTariffQuota(
   candidateId: string,
   key: QuotaKey,
   unitKey: string,
-): void {
-  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return;
-  deps.billingRepository.releaseQuota(candidateId, key, unitKey);
+  request?: { readonly log: { warn(fields: object, message: string): void } },
+): boolean {
+  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return true;
+  const released = deps.billingRepository.releaseQuota(candidateId, key, unitKey);
+  if (!released) request?.log.warn({ guard: 'release_failed', quota: key }, 'quota-unit-not-released');
+  return released;
+}
+
+/**
+ * LinkedIn — только на Max (решение владельца 06.12, сетка лендинга): черновики, разбор профиля, очередь постов,
+ * стратегия. Без включённого биллинга и для аккаунтов без квот ворота открыты. Отказ тот же, что у общей
+ * таблицы функций (B836): 402 `feature_locked`.
+ */
+export function requireLinkedinPlan(
+  deps: Partial<Pick<RouteDeps, 'config' | 'billingRepository'>>,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  candidateId: string,
+): boolean {
+  if (deps.config?.billingEnforcement !== true || !deps.billingRepository) return true;
+  const ladder = deps.billingRepository.ladder;
+  const account = ladder.account(candidateId, new Date().toISOString());
+  if (account.unlimited || account.plan === 'max') return true;
+  const { label, minPlan } = TARIFF_FEATURES.linkedin_management;
+  sendError(reply, request, 402, 'feature_locked', featureLockedMessage('linkedin_management'), false, undefined, {
+    feature: 'linkedin_management',
+    label,
+    plan: account.plan,
+    requiredPlan: minPlan,
+    requiredPlanName: FEATURE_PLAN_NAMES[minPlan],
+  });
+  return false;
 }

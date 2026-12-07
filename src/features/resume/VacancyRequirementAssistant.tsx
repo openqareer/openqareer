@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { buildRequirementPrompt } from '../../../shared/vacancyRequirementPrompt';
 import { addManualExperienceFact } from './experienceFactApi';
 import {
   hasConfirmedExperienceEvidence,
@@ -30,16 +31,6 @@ interface ManualFactFormProps {
 
 type AssistantMode = 'checking' | 'manual';
 
-function requirementPrompt(request: VacancyProfileRequirementRequest): string {
-  return [
-    `Для вакансии «${request.vacancyTitle}» отсутствует требование: «${request.requirement}».`,
-    'Проверь только подтверждённые факты в блоке «Опыт».',
-    'Если существующий факт прямо подтверждает требование, подготовь resume.revise для этого факта.',
-    'Укажи experienceId и memoryId именно из resumeContext.bulletMemoryIds, добавь memory:<id> в evidenceRefs.',
-    'Не придумывай опыт, навыки, метрики или результаты. Если подтверждения нет, не предлагай правку.',
-  ].join(' ');
-}
-
 function requestError(reason: unknown): string {
   if (reason instanceof Error && reason.message.trim()) return reason.message;
   return 'Не удалось подготовить факт. Добавьте подтверждение вручную.';
@@ -51,7 +42,7 @@ async function prepareRequirementSuggestion(
   memory: readonly CandidateMemory[],
 ): Promise<string | undefined> {
   const result = await sendCoachTurn({
-    content: requirementPrompt(request),
+    content: buildRequirementPrompt(request.vacancyTitle, request.requirement),
     idempotencyKey: request.requestId,
     messageId: request.requestId,
     stage: 'vacancies',

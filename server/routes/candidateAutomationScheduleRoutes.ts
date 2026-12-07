@@ -186,6 +186,9 @@ async function dispatchDueItem(
     const dispatch = new CandidateAutomationDispatch({
       repository: deps.automationRepository,
       executor: deps.candidateActionExecutor,
+      automaticAllowed: (id, now) =>
+        deps.config.billingEnforcement !== true ||
+        deps.billingRepository?.getEffectivePlanForCandidate(id, now.toISOString()) === 'max',
       alreadySent: (candidateId, { payload }) =>
         deps.candidateStore.findSentApplication(candidateId, {
           clusterId: payload.clusterId,

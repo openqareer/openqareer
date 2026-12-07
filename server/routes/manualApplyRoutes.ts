@@ -201,11 +201,11 @@ async function prepare(
 }
 
 /** Попытки кончились: единица квоты возвращается ровно один раз. */
-function giveUp(deps: Bound, candidateId: string, vacancyId: string): void {
+function giveUp(deps: Bound, request: LogContext, candidateId: string, vacancyId: string): void {
   const left = deps.queue.get(candidateId, vacancyId);
   if (!left || left.attempts !== MAX_ATTEMPTS) return;
   if (!deps.queue.claimAttempt(candidateId, left, new Date().toISOString())) return;
-  if (!left.letter) releaseTariffQuota(deps, candidateId, 'applications', vacancyId);
+  if (!left.letter) releaseTariffQuota(deps, candidateId, 'applications', vacancyId, request);
 }
 
 /** Один сбор на отклик: параллельные запросы присоединяются к идущему. */
@@ -222,7 +222,7 @@ function startPreparing(
   const job = prepare(deps, request, candidateId, item)
     .catch((error: unknown) => {
       request.log.warn({ err: error, vacancyId }, 'manual-apply-prepare-failed');
-      giveUp(deps, candidateId, vacancyId);
+      giveUp(deps, request, candidateId, vacancyId);
     })
     .finally(() => deps.inFlight.delete(key));
   deps.inFlight.set(key, job);
@@ -234,7 +234,7 @@ export function resumeStalled(deps: Bound, request: LogContext, now: number): vo
   const stale = deps.queue.listStale(before, MAX_ATTEMPTS, TICK_LIMIT, deps.isFlagged);
   for (const { candidateId, item } of stale) {
     if (deps.inFlight.has(flightKey(candidateId, item.vacancyId))) continue;
-    if (item.attempts >= MAX_ATTEMPTS) giveUp(deps, candidateId, item.vacancyId);
+    if (item.attempts >= MAX_ATTEMPTS) giveUp(deps, request, candidateId, item.vacancyId);
     else startPreparing(deps, request, candidateId, item);
   }
 }

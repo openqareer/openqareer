@@ -71,7 +71,8 @@ function cluster(id: string, company: string, title: string) {
   };
 }
 
-async function setup(tier: 'free' | 'pro' = 'pro', rejected = false) {
+/** `max` — старое название тарифа Max в учётной записи (executive): автоотправка только на нём. */
+async function setup(tier: 'free' | 'pro' | 'max' = 'max', rejected = false) {
   const db = new DatabaseSync(':memory:');
   db.exec(
     "CREATE TABLE candidates (id TEXT PRIMARY KEY) STRICT; INSERT INTO candidates VALUES ('alice');",
@@ -130,7 +131,7 @@ async function setup(tier: 'free' | 'pro' = 'pro', rejected = false) {
       token === 'session' ? { userId: 'user-a', candidate, role: 'candidate' } : null,
     getUser: () => ({
       candidateId: 'alice',
-      subscriptionTier: tier,
+      subscriptionTier: tier === 'max' ? 'executive' : tier,
       subscriptionStatus: 'active',
       subscriptionExpiresAt: null,
     }),
@@ -183,7 +184,7 @@ async function enable(
 }
 
 describe('candidate automation API (B452)', () => {
-  it('records exact consent text and dates; automatic mode fails closed outside active Pro', async () => {
+  it('records exact consent text and dates; automatic mode fails closed outside active Max', async () => {
     const free = await setup('free');
     const missingConsent = await free.inject('POST', '/api/v1/candidate/automation/enable', {
       mode: 'automatic',
@@ -194,6 +195,14 @@ describe('candidate automation API (B452)', () => {
     const denied = await enable(free.inject, 'automatic');
     expect(denied.statusCode).toBe(402);
     expect(free.repository.listConsents('alice')).toEqual([]);
+    // Pro автоотправку не получает: только Max (сетка лендинга, решение владельца 06.12).
+    const pro = await setup('pro');
+    const proDenied = await enable(pro.inject, 'automatic');
+    expect(proDenied.statusCode).toBe(402);
+    expect(proDenied.json().error).toMatchObject({ code: 'max_plan_required', details: { upgradePlan: 'max' } });
+    expect(pro.repository.listConsents('alice')).toEqual([]);
+    const max = await setup('max');
+    expect((await enable(max.inject, 'automatic')).statusCode).toBe(200);
 
     const enabled = await enable(free.inject);
     expect(enabled.statusCode).toBe(200);
@@ -376,7 +385,7 @@ describe('candidate automation API (B452)', () => {
   });
 
   it('automatically approves only ready items after the separate active-Pro consent', async () => {
-    const { inject, repository } = await setup('pro');
+    const { inject, repository } = await setup('max');
     expect((await enable(inject, 'automatic')).statusCode).toBe(200);
     const created = await inject('POST', '/api/v1/candidate/automation/queue/refresh', {
       opportunities: [
@@ -397,7 +406,7 @@ describe('candidate automation API (B452)', () => {
   });
 
   it('rechecks consent after reading a vacancy before automatically approving it', async () => {
-    const { inject, repository, getActiveCluster } = await setup('pro');
+    const { inject, repository, getActiveCluster } = await setup('max');
     await enable(inject, 'automatic');
     getActiveCluster.mockImplementationOnce((id) => {
       repository.revokeConsent('alice', 'automatic_submission');
@@ -413,7 +422,7 @@ describe('candidate automation API (B452)', () => {
   });
 
   it('imports rejected companies as stops and rejects missing consent or unsafe origins', async () => {
-    const { inject, repository, app, listApplications, getApplication } = await setup('pro', true);
+    const { inject, repository, app, listApplications, getApplication } = await setup('max', true);
     expect((await app.inject('/api/v1/candidate/automation')).statusCode).toBe(401);
     const badOrigin = await app.inject({
       method: 'POST',

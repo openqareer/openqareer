@@ -115,6 +115,32 @@ describe('CandidateAutomationDispatch', () => {
     ).toMatchObject([{ result: 'delivered', receiptId: item.id, company: 'Acme' }]);
   });
 
+  it('элемент с автоодобрением не отправляется, пока тариф не Max; кандидатское одобрение уходит как прежде', async () => {
+    const { repository } = setup();
+    repository.addQueueItem(
+      'alice',
+      {
+        clusterId: 'cluster-auto', applicationId: 'application-a', platform: 'hh', title: 'Head of Engineering',
+        role: 'Head of Engineering', company: 'Acme', targetUrl: 'https://hh.ru/vacancy/9',
+        requirements: { matched: 4, total: 5 }, letterText: 'Текст', materials: [],
+      },
+      'today', true, NOW,
+    );
+    repository.schedulerRepository.setRuntime('alice', { nextSendAt: NOW }, NOW);
+    const executor = fakeExecutor();
+    const notMax = new CandidateAutomationDispatch({
+      repository, executor, alreadySent: () => false, automaticAllowed: () => false,
+    });
+    expect((await notMax.runCandidate('alice', new Date(NOW))).status).toBe('prepared');
+    expect(executor.calls).toHaveLength(0);
+    const max = new CandidateAutomationDispatch({
+      repository, executor, alreadySent: () => false, automaticAllowed: () => true,
+    });
+    repository.schedulerRepository.setRuntime('alice', { nextSendAt: NOW }, NOW);
+    await max.runCandidate('alice', new Date(NOW));
+    expect(executor.calls).toHaveLength(1);
+  });
+
   it('B801: отклик по дублю объявления перед отправкой снимается и не уходит', async () => {
     const { repository } = setup();
     const item = addApproved(repository);

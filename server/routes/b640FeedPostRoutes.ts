@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { requireLinkedinPlan } from './tariffQuotaGuard';
 import { z } from 'zod';
 import {
   FEED_APPROVE_BATCH_MAX, FEED_POST_EXCERPT_MAX, FEED_POST_PAGE_MAX, FEED_POST_TEXT_MAX, FEED_POST_URL_MAX,
@@ -132,6 +133,7 @@ function registerWrites(app: FastifyInstance, deps: CandidateDraftRouteDeps, fee
   app.post(`${BASE}/approve`, APPROVE_LIMIT, async (request, reply) => {
     const ctx = context(deps, request, reply);
     if (!ctx) return reply;
+    if (!requireLinkedinPlan(deps, request, reply, ctx.candidate.id)) return reply;
     const parsed = approveSchema.safeParse(request.body);
     if (!parsed.success) return sendError(reply, request, 400, 'invalid_approve_request', `Выберите от 1 до ${FEED_APPROVE_BATCH_MAX} разных черновиков.`, false);
     return ok(request, { results: parsed.data.draftIds.map((id) => approveOne(deps, feed, queue, ctx, id)) });

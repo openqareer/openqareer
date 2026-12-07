@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { buildRequirementPrompt } from '../shared/vacancyRequirementPrompt';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildApp } from './app';
 import type { SessionAuth } from './auth/authService';
@@ -195,7 +196,12 @@ describe('контекст хода консультанта', () => {
   it('служебный ход и дневник истории не получают', async () => {
     const { seen, turn, addStory } = await harness();
     addStory('Кризис в команде');
-    await turn({ content: 'Проверь требование', stage: 'vacancies', isService: true });
+    await turn({
+      content: buildRequirementPrompt('Начальник отдела поддержки', 'Kubernetes'),
+      stage: 'vacancies',
+      subject: { kind: 'vacancy', id: VACANCY.id },
+      isService: true,
+    });
     expect(seen[0]?.knowledgeContext?.starStories ?? []).toEqual([]);
   });
 

@@ -102,8 +102,8 @@ function prepareJob(
   request: FastifyRequest,
   reply: FastifyReply,
 ): Job | null {
-  const refuse = (status: number, code: string, message: string) => {
-    sendError(reply, request, status, code, message, false);
+  const refuse = (status: number, code: string, message: string, details?: Record<string, unknown>) => {
+    sendError(reply, request, status, code, message, false, undefined, details);
     return null;
   };
   const candidate = candidateOf(deps, request, reply);
@@ -117,7 +117,7 @@ function prepareJob(
   if (!draft) return refuse(404, 'draft_not_found', 'Черновик не найден.');
   // Тариф тот же, что у черновика (B778, tariffQuotas.ts: Free/Standard — 0); месячную квоту вариант не расходует — предел три на текст.
   if (!linkedinDraftsPerDay(effectiveTier(deps, request, candidate), draft.kind)) {
-    return refuse(402, 'paywall_required', 'Для этого черновика нужен другой тариф.');
+    return refuse(402, 'paywall_required', 'Черновики LinkedIn доступны на тарифе Max.', { upgradePlan: 'max' });
   }
   const subject = { candidateId: candidate.id, kind: draft.kind, subjectId: draft.id };
   if (variants.count(subject) >= MAX_TEXT_VARIANTS) {
