@@ -290,6 +290,9 @@ function StepSheet({
       onSignIn={resumes.signIn}
       onRetry={resumes.openPicker}
       onChoose={(item) => resumes.choose(item)}
+      // Уже на шаге «Резюме»: выбор закрывает лист, создание — главная кнопка шага.
+      onCreate={(item) => resumes.choose(item)}
+      copyId={resumes.snapshot?.copy?.copyId}
     />
   );
 }

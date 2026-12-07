@@ -8,6 +8,7 @@ import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
 import type { ApplyHead } from './model/applyModel';
 import { quotaLine } from './model/phoneTexts';
+import { quotaPeriodText, type ApplicationPeriod } from './model/quotaPeriod';
 
 const FREE = [
   'Вакансии',
@@ -52,17 +53,27 @@ function FreeList() {
 export interface QuotaBlockProps {
   readonly head: ApplyHead;
   readonly quota: TariffQuotaStatus;
+  /** Период откликов; нет — сервер его ещё не присылает. */
+  readonly period?: ApplicationPeriod | null;
 }
 
 /** g06z: на 390 — заголовок, свои итоги и два действия в карточке, каждое своим рядом. */
-function PhoneQuota({ funnel }: { readonly funnel: ApplicationFunnel | null | undefined }) {
+function PhoneQuota({
+  funnel,
+  period,
+}: {
+  readonly funnel: ApplicationFunnel | null | undefined;
+  readonly period: ApplicationPeriod | null | undefined;
+}) {
+  const text = period ? quotaPeriodText(period) : null;
+  const line = text?.line ?? (funnel ? quotaLine(funnel) : null);
   return (
     <div className="col">
       <section className="lead ap-quota" aria-labelledby="pm-title">
         <h2 className="lead-title is-long" id="pm-title">
-          Отклики закончились
+          {text?.title ?? 'Отклики закончились'}
         </h2>
-        {funnel ? <p className="lead-sub">{quotaLine(funnel)}</p> : null}
+        {line ? <p className="lead-sub">{line}</p> : null}
         <div className="actions ap-state">
           <Link className="btn" to={buildNodePath('t03')}>
             Выбрать тариф с откликами
@@ -79,13 +90,13 @@ function PhoneQuota({ funnel }: { readonly funnel: ApplicationFunnel | null | un
 }
 
 /** «Отклики закончились» (T2): следующий тариф, свои итоги и что остаётся бесплатно. */
-export function QuotaBlock({ head, quota }: QuotaBlockProps) {
+export function QuotaBlock({ head, quota, period }: QuotaBlockProps) {
   const load = useCallback((signal: AbortSignal) => getApplicationFunnel(signal), []);
   const { state } = useAsync(load, '');
   const plan = quota.upgradePlan ? QUOTA_PLAN_NAMES[quota.upgradePlan] : null;
   const level = TARIFF_LEVELS.find((item) => item.name === plan);
   const mobile = useIsMobile();
-  if (mobile) return <PhoneQuota funnel={state.data} />;
+  if (mobile) return <PhoneQuota funnel={state.data} period={period} />;
   return (
     <>
       <div className="col">

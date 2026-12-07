@@ -11,6 +11,7 @@ import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import type { ApplyHead } from './model/applyModel';
 import { HhSendStep, type HhSendStepProps } from './hh/HhSendStep';
+import { SkipFromSend } from './SkipFromSend';
 
 type Sent =
   { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
@@ -140,15 +141,17 @@ interface SentActionsProps {
   readonly sent: Sent;
   readonly responsePath: string;
   readonly onConfirm: () => void;
+  readonly vacancyId: string;
 }
 
-function SentActions({ mobile, sent, responsePath, onConfirm }: SentActionsProps) {
+function SentActions({ mobile, sent, responsePath, onConfirm, vacancyId }: SentActionsProps) {
   if (sent.kind !== 'done') {
     return (
       <div className="actions ap-state">
         <Button variant="primary" icon="checkc" busy={sent.kind === 'busy'} onClick={onConfirm}>
           {mobile ? 'Отправил' : 'Я откликнулся'}
         </Button>
+        {mobile ? <SkipFromSend vacancyId={vacancyId} /> : null}
       </div>
     );
   }
@@ -207,6 +210,8 @@ export interface SendStepProps {
   readonly askNow?: boolean;
   readonly onAsked?: () => void;
   readonly onLetter: () => void;
+  /** К шагу «Резюме»: там создаётся резюме hh.ru под вакансию. */
+  readonly onResume?: () => void;
 }
 
 /** Шаг «Отправка»: в приложении вакансия hh.ru уходит откликом из входа кандидата (B704), иначе — веб (O4d). */
@@ -231,6 +236,7 @@ export function SendStep(props: SendStepProps) {
       letterText={letterText}
       onSent={() => markApplied({ vacancyId, head, sourceType, applicationId })}
       onLetter={props.onLetter}
+      onResume={props.onResume}
       form={props.form}
       onForm={props.onForm}
       askNow={props.askNow}
@@ -284,6 +290,7 @@ function WebSendStep(props: SendStepProps) {
         sent={sent}
         responsePath={buildNodePath('o01c', { responseId: applicationId })}
         onConfirm={confirm}
+        vacancyId={vacancyId}
       />
       {mobile && fromApp ? <div className="actions cb-top ap-from-app">{fromApp}</div> : null}
       {sent.kind === 'error' ? <StatusLine state="err" text={sent.text} /> : null}

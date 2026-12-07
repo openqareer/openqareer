@@ -66,6 +66,22 @@ async function confirm(
   onConfirmed({ ...seen, pressedAtMs: seen.pressedAtMs ?? Date.now() });
 }
 
+/**
+ * Код и «Отправить снова» по одной вакансии не идут вместе: отмена попытки поверх уходящего кода
+ * разрешила бы второй отклик. Вне компонента — замок переживает уход с экрана и возврат.
+ */
+const codeBusy = new Set<string>();
+
+export async function holdCode<T>(vacancyId: string, run: () => Promise<T>): Promise<T> {
+  if (codeBusy.has(vacancyId)) throw new Error('code_busy');
+  codeBusy.add(vacancyId);
+  try {
+    return await run();
+  } finally {
+    codeBusy.delete(vacancyId);
+  }
+}
+
 /** Код из поля кандидата уходит в форму один раз на нажатие. */
 function useCode({ vacancyId, setState, onConfirmed }: WindowInput): (code: string) => void {
   const inFlight = useRef(false);
@@ -93,9 +109,12 @@ function useCode({ vacancyId, setState, onConfirmed }: WindowInput): (code: stri
   return (code) => {
     if (inFlight.current) return;
     inFlight.current = true;
-    void run(code).finally(() => {
-      inFlight.current = false;
-    });
+    // `run` свои ошибки разбирает сам: сюда приходит только занятый замок.
+    void holdCode(vacancyId, () => run(code))
+      .catch(() => undefined)
+      .finally(() => {
+        inFlight.current = false;
+      });
   };
 }
 

@@ -2,6 +2,7 @@ import { useContext, useId, useState, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import { Button, Icon, StatusLine, useIsMobile } from '../kit';
 import { LetterApproved } from './LetterApproved';
+import type { ApplyApprovalState } from './usePreviousLetter';
 import type { LetterVariantsState } from './useLetterVariants';
 import { VariantButton, VariantSwitch } from './VariantControls';
 import { InlineApply } from './inlineApply';
@@ -233,7 +234,11 @@ function InlineApproval({ letter, variants }: Omit<ApprovalProps, 'onSend'>) {
   const { approval } = letter;
   return (
     <>
-      {approval.saved ? <LetterApproved /> : <ResumeGate letter={letter} />}
+      {approval.saved ? (
+        <LetterApproved previous={(approval as ApplyApprovalState).previous} />
+      ) : (
+        <ResumeGate letter={letter} />
+      )}
       {approval.saved ? null : <DraftSaveFailure letter={letter} />}
       {approval.error ? <StatusLine state="err" text={approval.error} /> : null}
       <InlineLetterActions letter={letter} variants={variants} />
@@ -244,17 +249,18 @@ function InlineApproval({ letter, variants }: Omit<ApprovalProps, 'onSend'>) {
 function Approval({ letter, variants, onSend }: ApprovalProps) {
   const { approval, draft } = letter;
   const inline = useContext(InlineApply);
+  const restoring = (approval as ApplyApprovalState).previous?.busy === true;
   if (approval.stale) return <StaleFacts letter={letter} />;
   if (inline) return <InlineApproval letter={letter} variants={variants} />;
   if (approval.saved) {
     return (
       <>
-        <LetterApproved />
+        <LetterApproved previous={(approval as ApplyApprovalState).previous} />
         <div className="actions m-commit">
-          <Button variant="primary" icon="send" onClick={onSend}>
+          <Button variant="primary" icon="send" disabled={restoring} onClick={onSend}>
             К отправке
           </Button>
-          <Button icon="edit" onClick={approval.reset}>
+          <Button icon="edit" disabled={restoring} onClick={approval.reset}>
             Изменить письмо
           </Button>
         </div>

@@ -150,6 +150,32 @@ async function pickerList(previous: HhResumeSnapshot | null, vacancyId: string, 
 
 const signInHh = () => void openHhSignIn();
 
+/** Выбор из листа видят все открытые шаги отклика: «Резюме» и «Отправка» держат свои снимки. */
+const CHOSEN = 'b640:hh-resume-chosen';
+interface Chosen {
+  readonly vacancyId: string;
+  readonly saved: HhResumeSnapshot;
+}
+
+/** Ставит выбранный снимок (прежнего могло не быть) здесь и в остальных шагах. */
+function useSharedChoice(
+  vacancyId: string,
+  replace: (saved: HhResumeSnapshot) => void,
+): (saved: HhResumeSnapshot) => void {
+  useEffect(() => {
+    const take = (event: Event) => {
+      const { detail } = event as CustomEvent<Chosen>;
+      if (detail.vacancyId === vacancyId) replace(detail.saved);
+    };
+    window.addEventListener(CHOSEN, take);
+    return () => window.removeEventListener(CHOSEN, take);
+  }, [vacancyId, replace]);
+  return (saved) => {
+    replace(saved);
+    window.dispatchEvent(new CustomEvent<Chosen>(CHOSEN, { detail: { vacancyId, saved } }));
+  };
+}
+
 /** Резюме hh.ru кандидата: список и содержимое — из его сессии hh.ru; сверка с вакансией — на сервере. */
 /** Чтение списка: идёт (в том числе повторное) или не удалось. */
 function loadStatus(status: string, refreshing: boolean): { readonly loading: boolean; readonly failed: boolean } {
@@ -163,7 +189,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
   const [saving, setSaving] = useState(false);
   const read = useRef<ReadonlyMap<string, HhResumeContent>>(new Map());
   const snapshot = state.data ?? null;
-
+  const share = useSharedChoice(vacancyId, replaceData);
   const { refreshing, settled, reread } = useSectionsRefresh(vacancyId, snapshot, replaceData);
   const pick = async (resumeId: string) => replaceData(await chooseHhResumeFor(vacancyId, resumeId));
 
@@ -183,13 +209,11 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
 
   const choose = (item: HhResumeItem, onChosen?: () => void) => {
     if (picker.kind !== 'choose') return;
-    const listed = picker.resumes.map(summaryOf);
     setSaving(true);
     // Прочитанное для сверки сервер хранит сам: выбор шлёт только выбранное резюме.
-    saveChoice(vacancyId, listed, item, read.current.get(item.id))
+    saveChoice(vacancyId, picker.resumes.map(summaryOf), item, read.current.get(item.id))
       .then((saved) => {
-        // Снимка до выбора могло не быть (GET вернул null): ставим его целиком.
-        replaceData(saved);
+        share(saved);
         setPicker({ kind: 'closed' });
         onChosen?.();
       })

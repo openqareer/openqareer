@@ -6,6 +6,7 @@ import { BILLING_PLANS } from './billingPlans';
 import type { PaidPlanId } from './robokassaGateway';
 import { ConsultationRepository } from './consultationRepository';
 import { LadderRepository } from './ladderRepository';
+import { readApplicationPeriod, type ApplicationPeriod } from './applicationPeriod';
 import {
   QUOTA_ENFORCED_TEST_USERNAMES, QUOTA_EXEMPT_USERNAMES, calendarMonthPeriod, consumeQuotaUnit, readQuotaSummary, releaseQuotaUnit,
   type QuotaConsumeResult, type QuotaKey, type QuotaSummary,
@@ -201,6 +202,12 @@ export class SqliteBillingRepository {
     return readQuotaSummary(this.database, candidateId, this.quotaAccount(candidateId, now));
   }
 
+  /** B843: отправленные и приглашённые за период квоты откликов. */
+  getApplicationPeriod(candidateId: string, now: string): ApplicationPeriod {
+    const { period, calendarMonth } = this.quotaAccount(candidateId, now);
+    return readApplicationPeriod(this.database, candidateId, period, calendarMonth);
+  }
+
   /** B579: списание до вызова модели; повтор той же единицы не списывается. */
   consumeQuota(candidateId: string, key: QuotaKey, unitKey: string, now: string): QuotaConsumeResult {
     return consumeQuotaUnit(this.database, candidateId, this.quotaAccount(candidateId, now), key, unitKey, now);
@@ -216,7 +223,10 @@ export class SqliteBillingRepository {
       'SELECT id, username, is_test FROM users WHERE candidate_id = ?',
     ).get(candidateId) as { id: string; username: string; is_test: number } | undefined;
     if (!user) {
-      return { plan: 'free' as const, unlimited: false, exempt: false, period: calendarMonthPeriod(now) };
+      return {
+        plan: 'free' as const, unlimited: false, exempt: false,
+        period: calendarMonthPeriod(now), calendarMonth: true,
+      };
     }
     const subscription = this.getSubscription(user.id, now);
     const plan = this.getEffectivePlan(user.id, now);
@@ -231,6 +241,7 @@ export class SqliteBillingRepository {
       period: subscription
         ? { startedAt: subscription.currentPeriodStartedAt, endsAt: subscription.currentPeriodEndsAt }
         : calendarMonthPeriod(now),
+      calendarMonth: !subscription,
     };
   }
 

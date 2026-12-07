@@ -41,6 +41,7 @@ import {
   type ApplyTarget,
 } from './model/applyModel';
 import { QuotaBlock } from './QuotaBlock';
+import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeriod';
 import { ResumeDates } from './ResumeDates';
 import { ResumeStep } from './ResumeStep';
 import { HhResumeStep } from './hh/HhResumeStep';
@@ -230,6 +231,7 @@ function OpenSendBody(props: BodyProps) {
           askNow={ask.askNow}
           onAsked={ask.onAsked}
           onLetter={() => setStep('letter')}
+          onResume={() => setStep('resume')}
         />
       </div>
       <div className="col" />
@@ -300,13 +302,18 @@ function EditorBody(props: EditorProps) {
   );
 }
 
+interface ExhaustedQuota {
+  readonly quota: TariffQuotaStatus;
+  readonly period: ApplicationPeriod | null;
+}
+
 /** Закончились ли отклики тарифа: письмо не собралось и остаток равен нулю. */
-function useExhaustedQuota(letter: LetterScreenState): TariffQuotaStatus | null {
+function useExhaustedQuota(letter: LetterScreenState): ExhaustedQuota | null {
   const load = useCallback(() => fetchTariffQuotas(), []);
   const quotas = useAsync(load, '').state.data;
   if (!quotas || quotas.unlimited || letter.approval.saved || !letter.draft.error) return null;
   const quota = quotas.quotas.find((item) => item.key === 'applications');
-  return quota && quota.remaining === 0 ? quota : null;
+  return quota && quota.remaining === 0 ? { quota, period: readApplicationPeriod(quotas) } : null;
 }
 
 interface FlowHeadProps {
@@ -336,7 +343,7 @@ interface FlowState {
   readonly setStep: (step: ApplyStep) => void;
   readonly head: ApplyHead;
   readonly body: BodyProps;
-  readonly quota: TariffQuotaStatus | null;
+  readonly quota: ExhaustedQuota | null;
   readonly questionnaire: QuestionnaireState;
   readonly done: Readonly<Record<ApplyStep, boolean>>;
   /** Ещё не известно, что показать на шаге: читается одобрение письма или анкета из адреса. */
@@ -661,7 +668,7 @@ function ApplyFlow(props: FlowProps) {
           <ApplyHero head={head} salary={props.cluster?.salary} withText={ready || wide} />
         ) : null}
         {quota ? (
-          <QuotaBlock head={head} quota={quota} />
+          <QuotaBlock head={head} {...quota} />
         ) : (
           <FlowHead head={head} applicationId={props.target.application?.id ?? null} />
         )}

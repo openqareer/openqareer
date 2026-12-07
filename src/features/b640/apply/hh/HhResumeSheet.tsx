@@ -145,6 +145,29 @@ interface SheetProps {
   readonly onSignIn: () => void;
   readonly onRetry: () => void;
   readonly onChoose: (item: HhResumeItem, optimize: boolean) => void;
+  /** 390: к созданию резюме под вакансию из этого резюме (шаг «Резюме», B787). */
+  readonly onCreate?: (item: HhResumeItem) => void;
+  /** Резюме, уже созданное под эту вакансию. */
+  readonly copyId?: string | undefined;
+}
+
+/** Копия под вакансию собирается из правок: без них она повторила бы резюме — кнопки нет. */
+function CreateForVacancy({
+  chosen,
+  editCount,
+  onCreate,
+  copyId,
+}: Pick<SheetProps, 'onCreate' | 'copyId'> & {
+  readonly chosen: HhResumeItem | undefined;
+  readonly editCount: number;
+}) {
+  const mobile = useIsMobile();
+  if (!mobile || !onCreate || !chosen || editCount === 0 || chosen.id === copyId) return null;
+  return (
+    <div className="ap-create">
+      <Button onClick={() => onCreate(chosen)}>Создать резюме под вакансию</Button>
+    </div>
+  );
 }
 
 /** Лист a01b «Какими резюме откликаться»: список из сессии hh.ru кандидата. */
@@ -180,6 +203,7 @@ export function HhResumeSheet(props: SheetProps) {
         onSignIn={props.onSignIn}
         onRetry={onRetry}
       />
+      <CreateForVacancy chosen={chosen} editCount={editCount} onCreate={props.onCreate} copyId={props.copyId} />
     </Dialog>
   );
 }

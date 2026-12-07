@@ -2,10 +2,11 @@ import { pluralRu } from '../../../../../shared/pluralRu';
 import { grantAccountCapabilityConsent } from '../../../account/accountCapabilityConsentApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../../account/consentParts';
-import { Button, Icon, Link, ResultLine, StatusLine } from '../../kit';
+import { Button, Icon, Link, ResultLine, StatusLine, useIsMobile } from '../../kit';
 import { buildNodePath } from '../../routes';
 import type { ApplyStep } from '../model/applyModel';
 import { elapsedLabel } from '../hh/hhSendModel';
+import { AtsCodeAgain } from './AtsCodeAgain';
 import { useMarkSent } from '../hh/useMarkSent';
 import { AtsAgain } from './AtsAgain';
 import { AtsCode } from './AtsCode';
@@ -215,11 +216,13 @@ function SendActions({
 }) {
   const { apply, url } = props;
   const { state, missing } = apply;
+  const mobile = useIsMobile();
   const answerFirst = canSendAts(state.kind) && missing > 0;
   const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
   if (state.kind === 'code') {
     return (
       <AtsCode sending={state.sending === true} error={state.error} onSend={apply.sendCode}>
+        {mobile ? <AtsCodeAgain apply={apply} disabled={state.sending === true} /> : null}
         <OtherActions state={state} url={url} marking={marking} />
       </AtsCode>
     );

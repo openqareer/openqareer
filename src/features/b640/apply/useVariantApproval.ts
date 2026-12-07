@@ -10,6 +10,7 @@ import { useAsync } from '../responses/data/useAsync';
 import { approvalPitch } from './model/variantModel';
 import { useLetterDraftSave, type LetterDraftSave } from './useLetterDraftSave';
 import type { LetterVariantsState } from './useLetterVariants';
+import { usePreviousLetter } from './usePreviousLetter';
 
 /** Текст, с которым открывается экран: правка до одобрения или одобренное письмо. */
 type StoredText = StoredLetterApproval | StoredLetterDraft;
@@ -262,6 +263,32 @@ function approvalInput(
   };
 }
 
+/** Бережём ли текст поля; новое письмо заменяет правку, ещё не вставшая в поле им не заменена. */
+function useKeepsText(
+  applied: StoredText | null,
+  approvalHold: ApprovalHold,
+  letter: LetterScreenState,
+  restore: LetterVariantsState['restore'],
+  discard: LetterDraftSave['discard'],
+): boolean {
+  const { draft } = approvalHold;
+  const dropDraft = useCallback(() => {
+    if (draft === null || applied === draft) void discard();
+  }, [discard, draft, applied]);
+  return useKeptTextAfterRelease(applied, approvalHold, letter, restore, dropDraft);
+}
+
+/** Снимок показанного одобрения (прочитанный или возвращённый здесь) и «Вернуть прежний». */
+function useShownSnapshot(
+  input: Parameters<typeof usePreviousLetter>[0],
+  restored: StoredLetterApproval | null,
+) {
+  const { previous, returned } = usePreviousLetter(input);
+  const { savedId } = input;
+  const snapshot = [restored, returned].find((item) => savedId && item?.documentId === savedId);
+  return { previous, snapshot: snapshot ?? null };
+}
+
 /**
  * Одобрение письма с учётом выбранного варианта (B682): в снимок уходят тема и факты профиля
  * того текста, который кандидат одобряет, а не первого письма.
@@ -277,17 +304,7 @@ export function useVariantApproval(
   const { discard, settle } = save;
   const applied = useRestoredText(approvalHold, letter, variants);
   const restored = stored && applied === stored ? stored : null;
-  // Новое письмо заменило правку. Правка, ещё не вставшая в поле, письмом не заменена.
-  const dropDraft = useCallback(() => {
-    if (draft === null || applied === draft) void discard();
-  }, [discard, draft, applied]);
-  const keepsText = useKeptTextAfterRelease(
-    applied,
-    approvalHold,
-    letter,
-    variants.restore,
-    dropDraft,
-  );
+  const keepsText = useKeepsText(applied, approvalHold, letter, variants.restore, discard);
   const approval = useLetterApproval(approvalInput(vacancyId, letter, variants, restored));
   const { saved } = approval;
   const shown = useShownFreshness(vacancyId, saved?.documentId, restored);
@@ -296,7 +313,10 @@ export function useVariantApproval(
   const { reopen, revert } = useReopen(approvalHold, letter, variants, approval, discard);
   const canRevert =
     useRevertable(stored, saved?.documentId) && !saved && !stale && !hold && applied !== null;
-  const snapshot = saved && restored?.documentId === saved.documentId ? restored : null;
+  const { previous, snapshot } = useShownSnapshot(
+    { vacancyId, savedId: stale ? undefined : saved?.documentId, letter, variants, keep: approval.keep },
+    restored,
+  );
 
   return {
     ...letter,
@@ -315,7 +335,10 @@ export function useVariantApproval(
         [reopen, shown?.profileChanged],
       ),
       rebuild: useCallback(() => reopen(true), [reopen]),
+      // Пока прежнее письмо возвращается, «Изменить» ждёт: иначе ответ затрёт новую правку.
+      ...(previous?.busy ? { reset: () => undefined } : {}),
       ...(canRevert ? { revert } : {}),
+      ...(previous ? { previous } : {}),
       ...(save.failed ? { retryDraftSave: save.retry } : {}),
     },
   };

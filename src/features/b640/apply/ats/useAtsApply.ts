@@ -3,7 +3,7 @@ import type { ManualApplyReason } from '../../../../../shared/manualApply';
 import type { ApprovedVacancyLetterResult } from '../../../vacancies/vacancyLetterApi';
 import type { QuestionnaireState } from '../FormStep';
 import { answerOf, type AnswerDraft } from '../model/formModel';
-import { closeAtsForm, releaseAtsAttempt } from './atsDesktop';
+import { closeAtsForm, readAtsOutcome, releaseAtsAttempt } from './atsDesktop';
 import { askedFields, atsFormInput, isOffList, missingAnswers, questionIdOf } from './atsQuestions';
 import { allFields, isOffTarget, type AtsRunResult } from './atsRun';
 import {
@@ -18,7 +18,7 @@ import {
 } from './atsSession';
 import { sentItems, type AtsSentItem } from './atsSentItems';
 import type { AtsAddress } from './atsTarget';
-import { isLive, useAtsWindow, type AtsWindow } from './useAtsWindow';
+import { isLive, useAtsWindow, type AtsWindow, holdCode } from './useAtsWindow';
 
 export type { AtsApplyState } from './atsSession';
 
@@ -69,6 +69,10 @@ export interface AtsApplyControls {
   readonly sendCode: (code: string) => void;
   /** Кандидат подтвердил, что прежний отклик не ушёл: форма читается заново. */
   readonly again: () => Promise<void>;
+  /** Повтор с экрана кода: окно с кодом закрывается. */
+  readonly againFromCode: () => Promise<void>;
+  /** «Не ушёл» на экране кода: попытка снимается, кандидат уходит с отклика. */
+  readonly notSentFromCode: (leave: () => void) => Promise<void>;
 }
 
 const closeWindow = (): void => {
@@ -257,6 +261,27 @@ function useCandidateWindow(
   });
 }
 
+/**
+ * Действия экрана кода. Пока окно ждёт код, работодатель отклик не принял: окно закрывается (код в
+ * нём ввести больше нельзя) и попытка отменяется. Дальше либо уход с отклика, либо форма читается
+ * заново и уходит только новым нажатием. В окне уже не код — ничего не отменяется, виден его итог.
+ */
+async function dropCodeAttempt(
+  vacancyId: string,
+  open: () => Promise<void>,
+  leave?: () => void,
+): Promise<void> {
+  await holdCode(vacancyId, async () => {
+    const seen = await readAtsOutcome(vacancyId);
+    if (seen?.outcome === 'code') {
+      await closeAtsForm();
+      await releaseAtsAttempt(vacancyId);
+      if (leave) return leave();
+    }
+    await open();
+  });
+}
+
 /** Форма с сайта работодателя: чтение, вопросы «Анкеты», одно нажатие и его итог (B787). */
 export function useAtsApply(input: AtsApplyInput): AtsApplyControls {
   const { address, wanted, questionnaire } = input;
@@ -303,6 +328,8 @@ export function useAtsApply(input: AtsApplyInput): AtsApplyControls {
       await releaseAtsAttempt(input.vacancyId);
       await open();
     },
+    againFromCode: () => dropCodeAttempt(input.vacancyId, open),
+    notSentFromCode: (leave) => dropCodeAttempt(input.vacancyId, open, leave),
     cancel: () => setState((now) => (now.kind === 'mandate' ? { kind: 'ready' } : now)),
   };
 }

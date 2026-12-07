@@ -25,6 +25,8 @@ const consents = vi.hoisted(() => ({
   grantAccountCapabilityConsent: vi.fn(),
 }));
 const facts = vi.hoisted(() => ({ loadAtsFacts: vi.fn(), loadAtsResume: vi.fn() }));
+const shell = vi.hoisted(() => ({ navigate: vi.fn() }));
+vi.mock('../../shell/ShellContext', () => ({ useShell: () => shell }));
 vi.mock('./atsDesktop', () => desktop);
 vi.mock('./atsConsentJournal', () => ({ serverConsentJournal: journal }));
 vi.mock('./atsFacts', () => facts);
@@ -357,6 +359,84 @@ describe('«Отправка» формы работодателя', () => {
     expect(desktop.submitAtsForm).not.toHaveBeenCalled();
     await send();
     expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+  });
+
+  describe('390: «Отправить снова» на экране кода', () => {
+    const real = window.matchMedia;
+    beforeEach(() => {
+      window.matchMedia = ((query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      })) as unknown as typeof window.matchMedia;
+    });
+    afterEach(() => {
+      window.matchMedia = real;
+    });
+    const held = { ...past, result: 'failed' };
+    /** Как в приложении: закрытое окно не читается, пока форму не открыли заново. */
+    function closable() {
+      desktop.closeAtsForm.mockImplementation(async () => {
+        desktop.readAtsOutcome.mockRejectedValue('form_not_open');
+      });
+      desktop.releaseAtsAttempt.mockImplementation(async () => {
+        desktop.readAtsAttempt.mockResolvedValue({ ...held, releasedAtMs: 5 });
+      });
+    }
+    async function again() {
+      await click(button('Отправить снова')!);
+      await settle();
+      await settle();
+    }
+
+    it('«Не ушёл» виден сразу: попытка снята, уход к откликам, ничего не отправлено', async () => {
+      await asked();
+      desktop.readAtsAttempt.mockResolvedValue(held);
+      closable();
+      await click(button('Не ушёл')!);
+      await settle();
+      expect(desktop.releaseAtsAttempt).toHaveBeenCalledTimes(1);
+      expect(shell.navigate).toHaveBeenCalledWith('/app/responses');
+      expect(desktop.openAtsForm).toHaveBeenCalledTimes(1);
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+    });
+
+    it('окно закрыто до отмены попытки; отправка только новым нажатием', async () => {
+      await asked();
+      desktop.readAtsAttempt.mockResolvedValue(held);
+      closable();
+      await again();
+      expect(desktop.closeAtsForm.mock.invocationCallOrder[0]).toBeLessThan(
+        desktop.releaseAtsAttempt.mock.invocationCallOrder[0]!,
+      );
+      expect(desktop.openAtsForm).toHaveBeenCalledTimes(2);
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+      expect(desktop.sendAtsCode).not.toHaveBeenCalled();
+      expect(field()).toBeNull();
+      expect(button('Отправить отклик')).toBeDefined();
+    });
+
+    it('в окне отклик уже подтверждён: попытка не отменяется, второй отправки нет', async () => {
+      await asked();
+      closable();
+      desktop.readAtsAttempt.mockResolvedValue({ ...past, result: 'sent' });
+      desktop.readAtsOutcome.mockResolvedValue(receipt);
+      await again();
+      expect(desktop.releaseAtsAttempt).not.toHaveBeenCalled();
+      expect(desktop.openAtsForm).toHaveBeenCalledTimes(1);
+      expect(desktop.submitAtsForm).toHaveBeenCalledTimes(1);
+      expect(text()).toContain('Отправлено');
+    });
+
+    it('окно не прочиталось: ничего не закрывается и не отменяется', async () => {
+      await asked();
+      desktop.readAtsOutcome.mockRejectedValue('window_busy');
+      await again();
+      expect(desktop.closeAtsForm).not.toHaveBeenCalled();
+      expect(desktop.releaseAtsAttempt).not.toHaveBeenCalled();
+      expect(text()).toContain('Не получилось. Повторите.');
+    });
   });
 
   it('отправленный отклик снова не отправить', async () => {

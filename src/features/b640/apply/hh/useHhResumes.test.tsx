@@ -86,6 +86,23 @@ describe('useHhResumes (B710)', () => {
     expect(state().loading).toBe(false);
   });
 
+  it('B843: выбор в листе «Отправки» видит и уже открытый шаг «Резюме»', async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    api.getHhResumes.mockResolvedValue(null);
+    desktop.readHhResumes.mockResolvedValue({ kind: 'ready', resumes: [ITEM] });
+    desktop.readHhResumeContent.mockResolvedValue(SAVED.selected);
+    api.saveHhResumes.mockResolvedValue(SAVED);
+    api.chooseHhResumeFor.mockResolvedValue(SAVED);
+    api.getHhResumeReview.mockResolvedValue(null);
+    const resumeStep = await mount();
+    const sendStep = await mount();
+
+    await act(async () => sendStep().openPicker());
+    await act(async () => sendStep().choose(ITEM));
+
+    expect(resumeStep().snapshot).toEqual(SAVED);
+  });
+
   it('B678: открытие листа читает все резюме, сохраняет их и показывает сверку с вакансией', async () => {
     (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
     const SECOND = { id: 'r2', title: 'CTO', url: 'https://hh.ru/resume/r2' };

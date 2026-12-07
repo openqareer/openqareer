@@ -3,6 +3,7 @@ import { FREE_SELECTION_FIT_LIMIT } from '../routes/fitSelectionSweep';
 import type { RouteDeps } from '../routes/deps';
 import { authenticateCandidate, withDeps } from '../routes/helpers';
 import { readCampaign } from '../routes/campaignContext';
+import { calendarMonthPeriod } from './tariffQuotas';
 
 /**
  * B579: остаток квот за текущий период — для экрана «Тарифы» и мест, где квота
@@ -13,6 +14,14 @@ function handleGetQuotas(deps: RouteDeps, request: FastifyRequest, reply: Fastif
   const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   reply.header('Cache-Control', 'no-store');
+  const now = new Date().toISOString();
+  // Репозитория нет только у базы `:memory:` (тесты): событий откликов там не читаем.
+  const applicationPeriod = billingRepository?.getApplicationPeriod(candidate.id, now) ?? {
+    ...calendarMonthPeriod(now),
+    calendarMonth: true,
+    sent: 0,
+    invited: 0,
+  };
   if (config.billingEnforcement !== true || !billingRepository) {
     return {
       data: {
@@ -23,16 +32,17 @@ function handleGetQuotas(deps: RouteDeps, request: FastifyRequest, reply: Fastif
         fitPercentLimit: null,
         ladder: null,
         consultation: null,
+        applicationPeriod,
       },
       meta: { requestId: request.id },
     };
   }
-  const now = new Date().toISOString();
   const summary = billingRepository.getQuotaSummary(candidate.id, now);
   const selected = readCampaign(candidateStore, candidate.id).roles.value.length;
   return {
     data: {
       ...summary,
+      applicationPeriod,
       ladder: billingRepository.ladder.getState(candidate.id, selected, now),
       consultation: billingRepository.consultation.getState(
         candidate.id,

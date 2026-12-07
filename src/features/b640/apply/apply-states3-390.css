@@ -1,0 +1,21 @@
+/* B843: механики листа «Состояния» окна отклика на 390 (apply.html, g06z). От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* «Создать резюме под вакансию» под списком резюме hh.ru. */
+    .b640 .ap-create {
+      margin-block-start: var(--career-space-4);
+    }
+
+    /* «Почему не подходит?»: причины строками под палец. */
+    .b640 .ap-why {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .ap-why > .vt-opt {
+      min-block-size: var(--career-target-min);
+      align-items: center;
+    }
+  }
+}

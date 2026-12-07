@@ -1,16 +1,27 @@
-import { Icon, ResultLine, useIsMobile } from '../kit';
+import { Button, Icon, ResultLine, StatusLine, useIsMobile } from '../kit';
+import type { PreviousControls } from './usePreviousLetter';
 
-/** «Письмо одобрено»; на 390 — с пояснением, что уйдёт именно этот текст (g06z). */
-export function LetterApproved() {
+/** «Письмо одобрено»; на 390 — что уйдёт именно этот текст, и возврат прежнего (g06z). */
+export function LetterApproved({ previous }: { readonly previous?: PreviousControls }) {
   const mobile = useIsMobile();
   if (!mobile) return <ResultLine text="Письмо одобрено" />;
   return (
-    <p className="ap-entry" role="status">
-      <b>
-        <Icon name="check" />
-        Письмо одобрено
-      </b>
-      Уйдёт в этом виде
-    </p>
+    <>
+      <p className="ap-entry" role="status">
+        <b>
+          <Icon name="check" />
+          Письмо одобрено
+        </b>
+        Уйдёт в этом виде
+      </p>
+      {previous ? (
+        <div className="actions ap-state is-link">
+          <Button variant="quiet" busy={previous.busy} onClick={previous.restore}>
+            Вернуть прежний
+          </Button>
+        </div>
+      ) : null}
+      {previous?.failed ? <StatusLine state="err" text="Прежнее письмо не вернулось" /> : null}
+    </>
   );
 }

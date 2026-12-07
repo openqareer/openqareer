@@ -32,6 +32,7 @@ const storedSnapshotSchema = z.object({
   approvedAt: z.string(),
   subject: z.string().nullable().optional(),
   body: z.string(),
+  recipient: z.record(z.string(), z.string()).nullable().optional().catch(undefined),
   variantId: z.string().nullable().optional(),
   language: z.enum(['en', 'ru']).optional(),
   tone: z.enum(['executive', 'confident', 'technical']).optional(),
@@ -70,9 +71,43 @@ function readSnapshot(deps: RouteDeps, candidateId: string, document: StoredCand
   }
 }
 
+/** Одобрения вакансии от свежего к старому. Заявка удалена — одобрения нет. */
+function* vacancyApprovals(deps: RouteDeps, candidateId: string, vacancyId: string) {
+  for (const document of recentApprovalDocuments(deps, candidateId)) {
+    const snapshot = readSnapshot(deps, candidateId, document);
+    if (!snapshot || snapshot.vacancyId !== vacancyId) continue;
+    if (!deps.candidateStore.getApplication(candidateId, snapshot.applicationId)) continue;
+    yield { document, snapshot };
+  }
+}
+
+type VacancyApproval = ReturnType<typeof vacancyApprovals> extends Generator<infer T> ? T : never;
+
+function toApproval(
+  deps: RouteDeps,
+  candidateId: string,
+  { document, snapshot }: VacancyApproval,
+  source: LetterFactSource,
+): StoredLetterApproval {
+  return {
+    applicationId: snapshot.applicationId,
+    documentId: document.id,
+    approvedAt: snapshot.approvedAt,
+    status: 'approved',
+    sent: false,
+    resume: shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume ?? null),
+    subject: snapshot.subject ?? null,
+    body: snapshot.body,
+    variantId: snapshot.variantId ?? null,
+    language: snapshot.language ?? null,
+    tone: snapshot.tone ?? null,
+    ...freshnessOf(deps, snapshot.vacancyId, source, snapshot.body, snapshot.factMark ?? null),
+  };
+}
+
 /**
  * Последнее одобренное письмо вакансии (B711): одобрение переживает уход с экрана и перезапуск.
- * Заявка удалена — одобрения нет. Ничего не пишет.
+ * Ничего не пишет.
  */
 export function latestLetterApproval(
   deps: RouteDeps,
@@ -80,25 +115,23 @@ export function latestLetterApproval(
   vacancyId: string,
   source: LetterFactSource,
 ): StoredLetterApproval | null {
-  const { candidateStore } = deps;
-  for (const document of recentApprovalDocuments(deps, candidateId)) {
-    const snapshot = readSnapshot(deps, candidateId, document);
-    if (!snapshot || snapshot.vacancyId !== vacancyId) continue;
-    if (!candidateStore.getApplication(candidateId, snapshot.applicationId)) continue;
-    return {
-      applicationId: snapshot.applicationId,
-      documentId: document.id,
-      approvedAt: snapshot.approvedAt,
-      status: 'approved',
-      sent: false,
-      resume: shownResume(deps, candidateId, snapshot.applicationId, snapshot.resume ?? null),
-      subject: snapshot.subject ?? null,
-      body: snapshot.body,
-      variantId: snapshot.variantId ?? null,
-      language: snapshot.language ?? null,
-      tone: snapshot.tone ?? null,
-      ...freshnessOf(deps, vacancyId, source, snapshot.body, snapshot.factMark ?? null),
-    };
+  const [found] = vacancyApprovals(deps, candidateId, vacancyId);
+  return found ? toApproval(deps, candidateId, found, source) : null;
+}
+
+/** B843: самое свежее одобрение вакансии, текст которого отличается от последнего. */
+function previousLetterApproval(
+  deps: RouteDeps,
+  candidateId: string,
+  vacancyId: string,
+  source: LetterFactSource,
+): (StoredLetterApproval & { readonly recipient: unknown }) | null {
+  let latestBody: string | null = null;
+  for (const found of vacancyApprovals(deps, candidateId, vacancyId)) {
+    latestBody ??= found.snapshot.body;
+    if (found.snapshot.body === latestBody) continue;
+    // Возврат одобряет этот текст заново: адресат берётся из того же снимка.
+    return { ...toApproval(deps, candidateId, found, source), recipient: found.snapshot.recipient ?? null };
   }
   return null;
 }
@@ -164,22 +197,29 @@ export function approvedLetterApplicationIds(deps: RouteDeps, candidateId: strin
   return [...ids];
 }
 
-/** `GET /api/v1/candidate/vacancies/:id/letter-approvals/latest`. */
-export async function handleReadLetterApproval(
-  deps: LetterDraftDeps,
-  request: FastifyRequest,
-  reply: FastifyReply,
-): Promise<unknown> {
-  const { authService, candidateStore, config } = deps;
-  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
-  if (!candidate) return undefined;
-  const vacancyId = (request.params as { id: string }).id;
-  const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
-  return {
-    data: {
-      approval: latestLetterApproval(deps, candidate.id, vacancyId, source),
-      draft: storedDraft(deps, candidate.id, vacancyId, source),
-    },
-    meta: { requestId: request.id },
+function readApprovalHandler(pick: typeof latestLetterApproval) {
+  return async (
+    deps: LetterDraftDeps,
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ): Promise<unknown> => {
+    const { authService, candidateStore, config } = deps;
+    const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+    if (!candidate) return undefined;
+    const vacancyId = (request.params as { id: string }).id;
+    const source = letterFactSource(candidateStore.getSnapshot(candidate.id));
+    return {
+      data: {
+        approval: pick(deps, candidate.id, vacancyId, source),
+        draft: storedDraft(deps, candidate.id, vacancyId, source),
+      },
+      meta: { requestId: request.id },
+    };
   };
 }
+
+/** `GET /api/v1/candidate/vacancies/:id/letter-approvals/latest`. */
+export const handleReadLetterApproval = readApprovalHandler(latestLetterApproval);
+
+/** `GET /api/v1/candidate/vacancies/:id/letter-approvals/previous` (B843). */
+export const handleReadPreviousLetterApproval = readApprovalHandler(previousLetterApproval);
