@@ -101,12 +101,14 @@
     }
     .b640 [data-b640-node='f03b'] .fp-kv {
       display: grid;
-      grid-template-columns: 5.5rem minmax(0, 1fr);
-      gap: var(--career-space-2) var(--career-space-3);
+      grid-template-columns: 65px minmax(0, 1fr);
+      gap: var(--career-space-2) var(--career-space-4);
       margin: 0;
       font-size: var(--career-text-sm);
     }
     .b640 [data-b640-node='f03b'] .fp-kv dt {
+      padding-block-start: 2px;
+      font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }
     .b640 [data-b640-node='f03b'] .fp-kv dd {
@@ -121,6 +123,25 @@
       background: none;
       padding-inline: 0 var(--career-space-3);
       color: var(--career-accent);
+    }
+
+    /* Замер profile-finding: название 16 px, метка риска 28 px, высокий риск красным. */
+    .b640 [data-b640-section='footprint'] [data-b640-node='f03b'] .lead-title,
+    .b640 [data-b640-node='f03b'][data-b640-section='footprint'] .lead-title {
+      font-size: var(--career-text-md);
+    }
+    .b640 [data-b640-section='footprint'] .tag {
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+    }
+    .b640 [data-b640-section='footprint'] .tag.is-high {
+      background: color-mix(in oklab, var(--career-danger) 10%, var(--career-bg-elevated));
+      color: var(--career-danger);
+    }
+    .b640 .fp-m-more {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
     }
 
     .b640 .fp-m-top {
@@ -151,11 +172,11 @@
       gap: var(--career-space-2);
       margin: 0;
       padding-inline-start: var(--career-space-4);
-      font-size: var(--career-text-sm);
+      font-size: var(--career-text-xs);
       list-style: decimal;
     }
     .b640 .fp-m-steps li[aria-current='step'] {
-      font-weight: 700;
+      font-weight: 600;
     }
     .b640 [data-b640-node='f03b'] .mod .fp-dock {
       position: static;

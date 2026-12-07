@@ -35,7 +35,7 @@ function LetterCard({ letter, external }: Pick<MobileFindingProps, 'letter' | 'e
       <blockquote className="fp-letter" id="fp-letter">
         <p>{letter}</p>
       </blockquote>
-      <p className="fp-m-note">Другие способы</p>
+      <p className="fp-m-more">Другие способы</p>
       {external}
     </section>
   );

@@ -171,7 +171,7 @@ export function findingsWord(count: number): string {
 export function levelTag(level: FootprintRiskLevel | null): string {
   if (level === 'useful') return 'tag ok';
   if (level === 'low') return 'tag miss';
-  return 'tag part';
+  return level === 'high' ? 'tag part is-high' : 'tag part';
 }
 
 export const ACTION_ICON: Readonly<Record<FootprintRiskActionKind, IconName>> = {

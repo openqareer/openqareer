@@ -19,6 +19,7 @@
     .b640 .pf-m > .pf-m-tabs {
       inline-size: 100%;
       margin-inline: 0;
+      margin-block-end: var(--career-space-2);
       padding-inline: 0;
     }
     /* Вкладки стоят под личностью, полоса оболочки на этом экране не нужна. */
@@ -165,6 +166,9 @@
     }
     .b640 .pf-m-cell.is-doc .icon-btn {
       flex: none;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      border-radius: 50%;
       color: var(--career-accent);
     }
     .b640 .pf-m-ci {
@@ -371,13 +375,20 @@
       background: var(--career-surface);
       color: var(--career-text);
       font: inherit;
-      font-size: var(--career-text-xs);
-      font-weight: 600;
+      font-size: var(--career-text-sm);
+      font-weight: 500;
     }
+    /* Метка 36 px по макету; цель нажатия добирает невидимое поле. */
     .b640 button.pf-m-chip.is-more {
-      min-block-size: var(--career-target-min);
+      position: relative;
       background: var(--career-accent-soft);
       color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 button.pf-m-chip.is-more::after {
+      content: '';
+      position: absolute;
+      inset: calc(-1 * var(--career-space-1)) 0;
     }
 
     /* «Остальное в резюме»: разделы — ячейки одной группы. */
@@ -399,7 +410,10 @@
     }
     .b640 .pf-m-folds > .psec > summary h2 {
       font-size: var(--career-text-md);
-      font-weight: 600;
+      font-weight: 500;
+    }
+    .b640 .pf-m-folds > .psec > summary .psec-n {
+      font-size: var(--career-text-sm);
     }
     .b640 .pf-m-folds > .psec > .psec-body {
       padding: 0 var(--career-space-4) var(--career-space-3);
