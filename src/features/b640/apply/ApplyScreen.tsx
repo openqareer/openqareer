@@ -580,7 +580,8 @@ function PhoneApply({ flow }: { readonly flow: FlowState }) {
   const { letter } = body;
   const url = body.manual?.item.url ?? head.url;
   const onSite = Boolean(body.manual ?? body.ats.apply);
-  const inline = onSite && !(url && hhVacancyIdFromUrl(url));
+  // g06s — по адресу вакансии, а не по очереди: вид не меняется после «Откликнуться».
+  const inline = Boolean(url) && !hhVacancyIdFromUrl(url ?? '');
   // На странице все блоки видны сразу, шаг их не прячет.
   const at = (step: ApplyStep) => (inline ? { ...body, step, resumeSeen: true } : { ...body, step });
   return (

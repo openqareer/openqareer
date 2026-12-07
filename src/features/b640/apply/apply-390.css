@@ -364,6 +364,7 @@
     /* Свои закреплённые полосы блоки здесь не заводят: закреплена только «Откликнуться». */
     .b640 .page[data-b640-section='apply'] .ap-inline .actions.actions.actions {
       position: static;
+      z-index: auto;
       inset: auto;
       padding: 0;
       border: 0;
@@ -434,6 +435,136 @@
       display: grid;
       gap: var(--career-space-3);
       min-width: 0;
+    }
+    /* g06s: карточки письма и анкеты. */
+    .b640 .ap-inline .ap-sec-h {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-4);
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .ap-inline .ap-sec-h h2 {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .ap-inline .ap-sec-h > span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-lopts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2) var(--career-space-4);
+    }
+    .b640 .ap-lopts .ls-f {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+    }
+    .b640 .ap-lopts .ls-l {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-lopts select {
+      inline-size: auto;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-1);
+      border: 0;
+      background: transparent;
+      color: var(--career-accent);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='apply'] .ap-inline textarea.ap-letter {
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg);
+      font-size: var(--career-text-sm);
+      field-sizing: content;
+    }
+    .b640 .ap-acts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+    }
+    .b640 .ap-acts .btn {
+      flex: 0 0 auto;
+      inline-size: auto;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .ap-acts .va-popwrap {
+      display: inline-flex;
+      flex: 0 0 auto;
+    }
+    .b640 .ap-acts .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
+    }
+    .b640 .ap-qs {
+      display: grid;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .ap-q {
+      display: grid;
+      justify-items: start;
+      min-inline-size: 0;
+      padding: var(--career-space-2) var(--career-space-3);
+      border-radius: var(--career-radius-md);
+      background: var(--career-surface);
+      font-size: var(--career-text-sm);
+      overflow-wrap: anywhere;
+    }
+    .b640 .ap-q.is-open {
+      justify-items: stretch;
+    }
+    .b640 .ap-q > ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .ap-q .qa {
+      border: 0;
+    }
+    .b640 .ap-q .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .ap-q .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .ap-q .chip[aria-pressed='true'] {
+      background: var(--career-accent-soft);
+      color: var(--career-text);
+    }
+    /* g06s: «Изменить» и «Исправить» — текстовые действия, «Верно» — с обводкой. */
+    .b640 .ap-q > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+      color: var(--career-accent);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-acts .btn {
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-acts .btn.is-quiet {
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 .page[data-b640-section='apply']:has(.ap-blocks) .ap-hero h2 {
+      font-size: var(--career-text-xl);
     }
   }
 }

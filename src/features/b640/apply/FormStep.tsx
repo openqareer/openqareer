@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type ReactNode,
+} from 'react';
 import type {
   ApplicationQuestionnaire,
   AtsFormInput,
@@ -14,6 +22,8 @@ import { Button, InfoTip, ResultLine, StatusLine, useIsMobile, useToast } from '
 import { useAsync } from '../responses/data/useAsync';
 import { VISIBILITY_QUESTION, type VisibilityState } from './visibilityQuestion';
 import { ChoiceField } from './ChoiceField';
+import { InlineApply } from './inlineApply';
+import { InlineQuestions } from './InlineQuestions';
 import {
   getQuestionnaire,
   markQuestionnaireSubmitted,
@@ -199,6 +209,8 @@ interface QuestionProps {
 }
 
 function Question({ question, suggestion, hint, state, rejected }: QuestionProps) {
+  // g06s: обязательный вопрос помечен звёздочкой, подпись «необязательный» не нужна.
+  const inline = useContext(InlineApply);
   const fieldId = `qa-${question.id}`;
   const value = answerOf(state.draft, question.id);
   const badNumber = isBadNumber(question, value);
@@ -207,12 +219,12 @@ function Question({ question, suggestion, hint, state, rejected }: QuestionProps
   return (
     <li className="qa">
       <div className="qa-q">
-        <span>{question.text}</span>
+        <span>{inline && question.required ? `${question.text} *` : question.text}</span>
         {suggestion && value === suggestion.text ? (
           <InfoTip label="Откуда ответ" text={`${suggestion.source}: ${suggestion.text}`} />
         ) : null}
         {hint && !value.trim() ? <span className="tag part">нужно ответить</span> : null}
-        {question.required ? null : <span className="tag src">необязательный</span>}
+        {question.required || inline ? null : <span className="tag src">необязательный</span>}
       </div>
       <div className="field">
         {/* У вопроса с выбором название несёт сама группа вариантов. */}
@@ -406,12 +418,65 @@ function FormSide(props: {
   );
 }
 
+interface InlineFormProps extends FormStepProps {
+  readonly actions: ReactNode;
+  readonly send: (() => void) | null;
+  readonly asked: boolean;
+}
+
+/** g06s: та же анкета карточками; действия и отметка об отправке — под ними. */
+function InlineForm(props: InlineFormProps) {
+  const { state, form, rejected, visibility, actions, send, asked } = props;
+  const suggestions = new Map(form.suggestions.map((item) => [item.questionId, item]));
+  const hints = new Map((form.hints ?? []).map((item) => [item.questionId, item.text]));
+  const onHh = Boolean(form.formUrl && hhFormUrl(form.formUrl));
+  return (
+    <InlineQuestions
+      questions={form.questions}
+      draft={state.draft}
+      onPick={(id, next) => {
+        state.setAnswer(id, next);
+        state.save({ ...state.draft, [id]: next });
+      }}
+      isInvalid={(question) => {
+        const value = answerOf(state.draft, question.id);
+        return isBadNumber(question, value) || rejected?.answers.get(question.id) === value;
+      }}
+      field={(question) => (
+        <Question
+          question={question}
+          suggestion={suggestions.get(question.id)}
+          hint={hints.get(question.id)}
+          state={state}
+          rejected={rejected}
+        />
+      )}
+      footer={
+        <>
+          {asked ? (
+            <ul>
+              <VisibilityRow visibility={visibility} />
+            </ul>
+          ) : null}
+          {state.saveError ? <StatusLine state="err" text={state.saveError} /> : null}
+          <div className="actions m-commit qa-mob">
+            {actions}
+            <SiteLink form={form} onSend={send} />
+          </div>
+          {send ? null : <SubmittedBlock state={state} onHh={onHh} />}
+        </>
+      }
+    />
+  );
+}
+
 /** Шаг «Анкета» (O4b): вопросы работодателя, ответы кандидата и переход на страницу анкеты. */
-export function FormStep({ state, form, visibility, viaApp, rejected, onSend }: FormStepProps) {
+export function FormStep(props: FormStepProps) {
+  const { state, form, visibility, viaApp, rejected, onSend } = props;
+  const inline = useContext(InlineApply);
   const onHh = Boolean(form.formUrl && hhFormUrl(form.formUrl));
   const hhInApp = onHh && isTauriEnvironment();
-  const inApp = hhInApp || viaApp !== undefined;
-  const send = inApp ? onSend : null;
+  const send = hhInApp || viaApp !== undefined ? onSend : null;
   const asked = hhInApp && visibility.value !== null;
   const ready = readinessOf(form, state, asked ? visibility : null);
   const suggestions = new Map(form.suggestions.map((item) => [item.questionId, item]));
@@ -420,6 +485,7 @@ export function FormStep({ state, form, visibility, viaApp, rejected, onSend }: 
   const actions = (
     <FormActions form={form} ready={ready} state={state} onSend={send} declined={declined} />
   );
+  if (inline) return <InlineForm {...props} actions={actions} send={send} asked={asked} />;
   return (
     <>
       <div className="col">
@@ -449,7 +515,7 @@ export function FormStep({ state, form, visibility, viaApp, rejected, onSend }: 
       </div>
       <div className="col">
         <FormSide form={form} ready={ready} onSend={send} />
-        {inApp ? null : <SubmittedBlock state={state} onHh={onHh} />}
+        {send ? null : <SubmittedBlock state={state} onHh={onHh} />}
       </div>
       <FormDock>{actions}</FormDock>
     </>

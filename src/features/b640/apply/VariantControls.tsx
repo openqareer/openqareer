@@ -156,10 +156,13 @@ export function WishPop({ popId, variants }: WishProps) {
 export function VariantButton({
   variants,
   className = 'btn',
+  label,
 }: {
   readonly variants: VariantControlsState;
   /** На ленте a05 кнопка — строчное действие `row-act`, как в макете. */
   readonly className?: string;
+  /** Своя подпись без значка и счётчика (g06s «Что поменять»). */
+  readonly label?: string;
 }) {
   const popId = useId();
   const mobile = useIsMobile();
@@ -187,8 +190,12 @@ export function VariantButton({
         aria-controls={popId}
         onClick={() => variants.setWishOpen(!variants.wishOpen)}
       >
-        <Icon name="refresh" />
-        Переписать с ИИ · <span className="num">{variants.remaining}</span>
+        {label ?? (
+          <>
+            <Icon name="refresh" />
+            Переписать с ИИ · <span className="num">{variants.remaining}</span>
+          </>
+        )}
       </button>
       {pop && root ? createPortal(pop, root) : pop}
     </span>

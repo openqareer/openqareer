@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, useContext } from 'react';
 import {
   RESUME_TEMPLATE_LABELS,
   RESUME_TEMPLATES,
@@ -8,6 +8,7 @@ import {
 import type { ResumeLang } from '../../../../shared/resumeVacancyEdits';
 import { downloadResumeFile } from '../../site/resumeBuilder/resumeBuilderApi';
 import type { ExportFormat } from '../../site/resumeBuilder/resumeBuilderStorage';
+import { InlineApply } from './inlineApply';
 import { Icon, useToast } from '../kit';
 
 const FORMATS: readonly { readonly id: ExportFormat; readonly label: string }[] = [
@@ -94,6 +95,8 @@ interface Props {
 export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'lang'>) {
   const id = useId();
   const toast = useToast();
+  // g06s: на сайте компании кнопка подписана, а не одним значком.
+  const inline = useContext(InlineApply);
   const { open, setOpen, root, button } = useMenu();
   const [busy, setBusy] = useState(false);
 
@@ -114,9 +117,9 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
     <div className="lk-menu cv-dl" ref={root}>
       <button
         ref={button}
-        className="icon-btn"
+        className={inline ? 'btn is-quiet' : 'icon-btn'}
         type="button"
-        aria-label="Скачать"
+        aria-label={inline ? undefined : 'Скачать'}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={id}
@@ -125,6 +128,7 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
         onClick={() => setOpen((value) => !value)}
       >
         <Icon name="download" />
+        {inline ? 'Скачать PDF или DOCX' : null}
       </button>
       <ul className="lk-menu-l" id={id} role="menu" aria-label="Скачать" hidden={!open}>
         {FORMATS.map((item) => (

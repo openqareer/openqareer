@@ -2,7 +2,7 @@ import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-brid
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { expectGates } from './gates';
 import { mockResponses, siteDraft } from './responsesFixture';
-import { applySheet, openApplySheet, phone } from './applyPhone';
+import { openApplySheet, phone, expectApplyStep } from './applyPhone';
 
 const claim = (value: string | boolean) => ({
   value,
@@ -188,7 +188,7 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     const gap = { ...FULL.experience[1]!, endDate: null };
     await open(page, { ...FULL, experience: [FULL.experience[0], gap] }, handler);
     // 390 (B843, макет g06): заголовок экрана — куда уходит отклик, «Резюме» названо листом.
-    if (phone(page)) await expect(applySheet(page, 'Резюме')).toBeVisible();
+    if (phone(page)) await expectApplyStep(page, 'Резюме');
     else await expect(page.getByRole('heading', { level: 1 })).toHaveText('Резюме');
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Даты в «Сфера Платежи»')).toHaveCount(1);

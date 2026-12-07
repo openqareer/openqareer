@@ -1280,13 +1280,27 @@ test.describe('B843: окно отклика на 390 по макету g06', ()
   test('сайт компании: блоки на странице, кнопка ведёт на сайт и открывает отметку', async ({
     page,
   }) => {
-    await mockApply(page, { questionnaire: true });
+    await mockApply(page, { questionnaire: true, applications: siteDraft() });
     const { item } = await mockManualItem(page);
     await page.context().route('https://acme.myworkdayjobs.com/**', (route) => route.abort());
     await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.ap-inline')).toHaveCount(3, { timeout: 15_000 });
     await expect(page.locator('.ap-row')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Одобрить' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Письмо', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Скопировать письмо' })).toBeVisible();
+    await page.getByRole('button', { name: 'Изменить', exact: true }).click();
+    await expect(page.getByLabel('Текст письма')).toBeFocused();
+    const answered = page.locator('.ap-q', { hasText: 'Ожидаемый уровень дохода?' });
+    await expect(answered).toContainText('от 500 000 ₽');
+    await answered.getByRole('button', { name: /^Изменить ответ/u }).click();
+    await expect(answered.getByRole('textbox')).toBeFocused();
+    const country = page.getByRole('group', { name: 'Ваш ответ: Country of residence' });
+    await expect(country.getByRole('button', { name: 'Россия' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await expectGates(page);
     const send = page.locator('.ap-send .btn');
     await expect(send).toHaveText('Откликнуться');
     await expect(send).toHaveAttribute('href', item.url);

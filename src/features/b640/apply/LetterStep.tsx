@@ -1,8 +1,10 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import { Button, Icon, ResultLine, StatusLine } from '../kit';
 import type { LetterVariantsState } from './useLetterVariants';
 import { VariantButton, VariantSwitch } from './VariantControls';
+import { InlineApply } from './inlineApply';
+import { InlineLetterActions, InlineLetterHead } from './InlineLetter';
 import {
   COLD_RECIPIENT,
   recipientOptions,
@@ -23,6 +25,12 @@ const LANGUAGES = [
   { value: 'en', label: 'English' },
 ] as const;
 const LANGUAGE_NAMES = { ru: 'русский', en: 'English' } as const;
+/** g06s: короткие значения, чтобы тон и язык встали одной строкой. */
+const SHORT_LANGUAGES = [
+  { value: 'auto', label: 'по вакансии' },
+  { value: 'ru', label: 'русский' },
+  { value: 'en', label: 'английский' },
+] as const;
 
 /** Письмо одобрено или ждёт пересборки по новым фактам: его настройки и текст не меняются. */
 function isLocked(letter: LetterScreenState): boolean {
@@ -41,7 +49,9 @@ interface RecipientProps {
 /** «Кому»: работодателю напрямую или через знакомого. Строка видна и при одном адресате (B645). */
 function Recipient({ letter, options, selected, onPick, children }: RecipientProps) {
   const id = useId();
-  if (options.length === 0) return null;
+  // g06s: единственный адресат строкой «Кому» не показывается.
+  const inline = useContext(InlineApply);
+  if (options.length === 0 || (inline && options.length === 1)) return null;
   return (
     <div className="lt-to">
       <label className="lt-to-l" htmlFor={id}>
@@ -86,9 +96,12 @@ interface SelectFieldProps {
   readonly options: readonly { readonly value: string; readonly label: string }[];
   readonly disabled: boolean;
   readonly onChange: (value: string) => void;
+  /** g06s: значения в строке «Тон деловой» пишутся со строчной. */
+  readonly lowercase?: boolean;
 }
 
-function SelectField({ id, label, value, options, disabled, onChange }: SelectFieldProps) {
+function SelectField(props: SelectFieldProps) {
+  const { id, label, value, options, disabled, onChange, lowercase } = props;
   return (
     <div className="ls-f">
       <label className="ls-l" htmlFor={id}>
@@ -102,7 +115,7 @@ function SelectField({ id, label, value, options, disabled, onChange }: SelectFi
       >
         {options.map((item) => (
           <option key={item.value} value={item.value}>
-            {item.label}
+            {lowercase ? item.label.toLowerCase() : item.label}
           </option>
         ))}
       </select>
@@ -117,30 +130,36 @@ function ToneAndLanguage({ letter }: { readonly letter: LetterScreenState }) {
   const language = letter.language === 'auto' ? used : letter.language;
   // Одобренное письмо не пересобирается: сначала «Изменить письмо».
   const locked = isLocked(letter);
+  const inline = useContext(InlineApply);
+  const fields = (
+    <>
+      <SelectField
+        id={`${id}-tone`}
+        label="Тон"
+        value={letter.tone}
+        options={TONES}
+        disabled={locked}
+        lowercase={inline}
+        onChange={(value) => letter.setTone(value as typeof letter.tone)}
+      />
+      <SelectField
+        id={`${id}-lang`}
+        label="Язык"
+        value={letter.language}
+        options={inline ? SHORT_LANGUAGES : LANGUAGES}
+        disabled={locked}
+        onChange={(value) => letter.setLanguage(value as typeof letter.language)}
+      />
+    </>
+  );
+  if (inline) return <div className="ap-lopts">{fields}</div>;
   return (
     <details className="ls ls-chip">
       <summary className="ls-sum">
         <span>{language ? `${tone} · ${LANGUAGE_NAMES[language]}` : tone}</span>
         <Icon name="down" />
       </summary>
-      <div className="ls-body">
-        <SelectField
-          id={`${id}-tone`}
-          label="Тон"
-          value={letter.tone}
-          options={TONES}
-          disabled={locked}
-          onChange={(value) => letter.setTone(value as typeof letter.tone)}
-        />
-        <SelectField
-          id={`${id}-lang`}
-          label="Язык"
-          value={letter.language}
-          options={LANGUAGES}
-          disabled={locked}
-          onChange={(value) => letter.setLanguage(value as typeof letter.language)}
-        />
-      </div>
+      <div className="ls-body">{fields}</div>
     </details>
   );
 }
@@ -207,9 +226,23 @@ function DraftSaveFailure({ letter }: { readonly letter: LetterScreenState }) {
   );
 }
 
+function InlineApproval({ letter, variants }: Omit<ApprovalProps, 'onSend'>) {
+  const { approval } = letter;
+  return (
+    <>
+      {approval.saved ? <ResultLine text="Письмо одобрено" /> : <ResumeGate letter={letter} />}
+      {approval.saved ? null : <DraftSaveFailure letter={letter} />}
+      {approval.error ? <StatusLine state="err" text={approval.error} /> : null}
+      <InlineLetterActions letter={letter} variants={variants} />
+    </>
+  );
+}
+
 function Approval({ letter, variants, onSend }: ApprovalProps) {
   const { approval, draft } = letter;
+  const inline = useContext(InlineApply);
   if (approval.stale) return <StaleFacts letter={letter} />;
+  if (inline) return <InlineApproval letter={letter} variants={variants} />;
   if (approval.saved) {
     return (
       <>
@@ -330,11 +363,16 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
   const rebuilding = !saved && draft.loading && !approval.keepsText;
   const pending = !saved && !kept && (circles.loading || (draft.loading && !draft.pitch));
   const failed = !saved && Boolean(draft.error);
+  const inline = useContext(InlineApply);
   return (
     <section className="lead" aria-labelledby="lt-title">
-      <h2 className="lead-title is-long" id="lt-title">
-        {approval.saved ? 'Письмо одобрено' : 'Проверьте письмо'}
-      </h2>
+      {inline ? (
+        <InlineLetterHead variants={variants} locked={saved} />
+      ) : (
+        <h2 className="lead-title is-long" id="lt-title">
+          {approval.saved ? 'Письмо одобрено' : 'Проверьте письмо'}
+        </h2>
+      )}
       {recipient}
       <ToneAndLanguage letter={letter} />
       {pending ? (
@@ -345,7 +383,7 @@ function EmployerLetter({ letter, variants, onSend, recipient }: EmployerLetterP
       {!pending && failed && !kept ? <DraftFailure letter={letter} /> : null}
       {!pending && (!failed || kept) ? (
         <>
-          {saved ? null : <VariantSwitch variants={variants} />}
+          {saved || inline ? null : <VariantSwitch variants={variants} />}
           <textarea
             className="letter full ap-letter"
             aria-label="Текст письма"

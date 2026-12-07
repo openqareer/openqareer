@@ -282,7 +282,11 @@ const commands = (page: Page, name: string) =>
       ),
     name,
   );
-const toSend = (page: Page) => page.getByRole('button', { name: 'К отправке' }).click();
+// g06s на 390: к отправке ведёт закреплённая «Откликнуться».
+const toSend = (page: Page) =>
+  (page.viewportSize()?.width ?? 0) < 768
+    ? page.locator('.ap-send .btn').click()
+    : page.getByRole('button', { name: 'К отправке' }).click();
 const send = (page: Page) => page.getByRole('button', { name: 'Отправить отклик', exact: true });
 const withForm = (page: Page) =>
   page.getByRole('button', { name: 'Отправить отклик с анкетой' }).locator('visible=true');
@@ -329,7 +333,14 @@ test.describe('B787: отклик на сайте работодателя в п
     page,
   }, info) => {
     const calls = await open(page, 'form');
-    await expect(page.getByLabel('Full name')).toHaveValue('Марина Соколова');
+    // g06s на 390: готовый ответ читается строкой, поле открывается по «Изменить».
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(page.locator('.ap-q', { hasText: 'Full name' })).toContainText(
+        'Марина Соколова',
+      );
+    } else {
+      await expect(page.getByLabel('Full name')).toHaveValue('Марина Соколова');
+    }
     await expect(page.getByText('privacy policy')).toHaveCount(0);
     await expect(page.getByText('Вернулись с сайта компании?')).toHaveCount(0);
     await expectLayout(page);

@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useContext } from 'react';
 import type {
   ResumeEditDecision,
   ResumeEditsState,
@@ -13,7 +13,7 @@ import {
   loadLetterResumePreview,
   type LetterResumePreview,
 } from '../../vacancies/vacancyLetterResumePreview';
-import { Button, Icon, InfoTip, Link, StatusLine, useToast } from '../kit';
+import { Button, Icon, InfoTip, Link, StatusLine, useToast, PrimaryDemoted } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { editsWord } from './hh/HhResumeEdits';
@@ -125,9 +125,11 @@ interface StepActionsProps {
 }
 
 function StepActions({ kind, confirmed, disabled, onConfirm, dock }: StepActionsProps) {
+  // g06s: главная кнопка на странице уже есть.
+  const demoted = useContext(PrimaryDemoted);
   const action =
     kind === 'none' ? (
-      <Link className="btn is-primary" to={buildNodePath('s01')}>
+      <Link className={demoted ? 'btn' : 'btn is-primary'} to={buildNodePath('s01')}>
         <Icon name="profile" />
         Открыть профиль
       </Link>

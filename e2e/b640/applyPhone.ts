@@ -17,6 +17,7 @@ export const applySheet = (page: Page, name: ApplyStepName) =>
 
 /** Открыть шаг на 390: закрыть открытый лист и нажать строку или кнопку страницы. */
 export async function openApplySheet(page: Page, name: ApplyStepName): Promise<void> {
+  await expect(page.locator('.ap-send')).toBeAttached();
   const open = page.locator('.ap-sheet:not([hidden])');
   if (await open.count()) await open.getByRole('button', { name: 'Закрыть' }).first().click();
   // Сайт компании (g06s): письмо, анкета и резюме уже на странице.
@@ -36,11 +37,16 @@ const tab = (page: Page, name: ApplyStepName) =>
 
 /** Какой шаг открыт: вкладка от 768, лист на 390. */
 export async function expectApplyStep(page: Page, name: ApplyStepName): Promise<void> {
-  const inline =
-    phone(page) && name !== 'Отправка' && (await page.locator('.ap-inline').count()) > 0;
-  if (inline) await expect(page.locator('.ap-inline').first()).toBeVisible();
-  else if (phone(page)) await expect(applySheet(page, name)).toBeVisible();
-  else await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+  if (!phone(page)) {
+    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+    return;
+  }
+  // Сначала дождаться самой страницы: по ней видно, лист это или блок на месте.
+  const blocks = page.locator('.ap-inline');
+  await expect(blocks.first().or(applySheet(page, name)).first()).toBeVisible();
+  if (name === 'Отправка' || (await blocks.count()) === 0) {
+    await expect(applySheet(page, name)).toBeVisible();
+  }
 }
 
 export async function goApplyStep(page: Page, name: ApplyStepName): Promise<void> {

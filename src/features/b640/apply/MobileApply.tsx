@@ -3,6 +3,7 @@ import { useShell } from '../shell/ShellContext';
 import { ActionDock, Button, Icon, PrimaryDemoted, type IconName } from '../kit';
 import { pluralRu } from '../../../../shared/pluralRu';
 import { MobileSheet } from './MobileSheet';
+import { InlineApply } from './inlineApply';
 import type { QuestionnaireState } from './FormStep';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import type { LetterVariantsState } from './useLetterVariants';
@@ -186,11 +187,13 @@ function InlineBlocks({ props }: { readonly props: MobileApplyProps }) {
   );
   return (
     <PrimaryDemoted.Provider value>
-      <div className="ap-blocks" ref={root}>
-        {block('letter', props.letterBody)}
-        {props.hasForm ? block('form', props.formBody) : null}
-        {block('resume', props.resumeBody)}
-      </div>
+      <InlineApply.Provider value>
+        <div className="ap-blocks" ref={root}>
+          {block('letter', props.letterBody)}
+          {props.hasForm ? block('form', props.formBody) : null}
+          {block('resume', props.resumeBody)}
+        </div>
+      </InlineApply.Provider>
     </PrimaryDemoted.Provider>
   );
 }
@@ -204,7 +207,7 @@ function SendButton({ props, onSend }: { readonly props: MobileApplyProps; reado
       </a>
     );
   }
-  const blocked = !props.onSite && !props.letter.approval.saved;
+  const blocked = !props.inline && !props.onSite && !props.letter.approval.saved;
   return (
     <Button variant="primary" icon={props.inline ? 'out' : 'send'} disabled={blocked} onClick={onSend}>
       Откликнуться
