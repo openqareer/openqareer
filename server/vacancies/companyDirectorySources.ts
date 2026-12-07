@@ -2,6 +2,7 @@ import { isAtsBoardSourceId } from './atsSourceId';
 import type { DatabaseSync } from 'node:sqlite';
 import { workdayBoardSource, workdaySourceId } from './workdayBoardSources';
 import { ATS_PROVIDERS, atsBoardSourceId, type AtsProvider } from './atsBoardAdapters';
+import { avatureBoardParts, mokahrBoardParts } from './atsBoardExternalProviders';
 import { atsBoardSource } from './atsBoardSources';
 import type { RegisteredVacancySource } from './defaultVacancySources';
 
@@ -21,6 +22,7 @@ export interface DirectoryCompany {
   readonly linkedinOrgId: string | null;
   readonly atsProvider: string | null;
   readonly atsSlug: string | null;
+  readonly evidence?: string | null;
 }
 
 export interface CompanyChannel {
@@ -40,7 +42,60 @@ export const LINKEDIN_COMPANY_SOURCE_PREFIX = 'src-company-li-';
 const LINKEDIN_COMPANY_REFRESH_MINUTES = 720;
 const KNOWN_PROVIDERS = new Set<string>(ATS_PROVIDERS.map((p) => p.provider));
 const ATS_HOSTS =
-  /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|linkedin\.com|comeet\.(co|com)|teamtailor\.com)$/i;
+  /(greenhouse\.io|lever\.co|ashbyhq\.com|workable\.com|recruitee\.com|smartrecruiters\.com|breezy\.hr|pinpointhq\.com|personio\.(de|com)|bamboohr\.com|myworkdayjobs\.com|icims\.com|jobvite\.com|oraclecloud\.com|linkedin\.com|comeet\.(co|com)|teamtailor\.com|jobs\.gem\.com|ats\.rippling\.com|avature\.net|mokahr\.com|myjobs\.adp\.com)$/i;
+const EXTERNAL_EVIDENCE_PROVIDERS = new Set(['gem', 'rippling', 'avature', 'mokahr']);
+
+function parseCompanyEvidence(raw: string | null | undefined): Record<string, unknown> {
+  if (!raw) return {};
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Gem, Rippling, Avature and MokaHR are read through public endpoints, where an
+ * answering board proves it exists but not whose it is: they need an importer
+ * record or a first-party career-page link. Providers already polled in
+ * production keep their sources, or tens of thousands of boards would go silent.
+ */
+function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: string): boolean {
+  if (!EXTERNAL_EVIDENCE_PROVIDERS.has(provider)) return true;
+  if (provider === 'avature' && !avatureBoardParts(board)) return false;
+  if (provider === 'mokahr' && !mokahrBoardParts(board)) return false;
+  const evidence = parseCompanyEvidence(company.evidence);
+  const ats =
+    evidence.ats && typeof evidence.ats === 'object' && !Array.isArray(evidence.ats)
+      ? (evidence.ats as Record<string, unknown>)
+      : undefined;
+  if (ats?.confirmed === false) return false;
+  const expectedSourceId = atsBoardSourceId(provider as AtsProvider, board);
+  const verified = evidence.verifiedAtsSources;
+  const exactVerifiedImport =
+    Array.isArray(verified) &&
+    verified.some((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+      const source = item as Record<string, unknown>;
+      return (
+        source.sourceId === expectedSourceId &&
+        source.provider === provider &&
+        source.slug === board
+      );
+    });
+  if (exactVerifiedImport) return true;
+  const value = typeof ats?.value === 'string' ? ats.value : '';
+  const how = typeof ats?.how === 'string' ? ats.how : '';
+  return (
+    ats?.confirmed === true &&
+    value.toLowerCase() === `${provider}:${board}`.toLowerCase() &&
+    !/freehire/i.test(how) &&
+    /link on company pages/i.test(how)
+  );
+}
 
 /** Регистрируемый хост без www; пустая строка, если адрес не читается. */
 export function siteHost(url: string | null | undefined): string {
@@ -63,7 +118,9 @@ function isOwnSite(url: string | null): boolean {
 }
 
 function isEmployerBoard(source: RegisteredVacancySource): boolean {
-  return source.type === 'career_site' || isAtsBoardSourceId(source.id);
+  return (
+    source.type === 'career_site' || isAtsBoardSourceId(source.id) || Boolean(source.companyKey)
+  );
 }
 
 function findCareerSite(
@@ -90,6 +147,16 @@ export const CAREERS_URL_BOARDS: readonly [RegExp, AtsProvider][] = [
   [/^https?:\/\/([\w-]+)\.jobs\.personio\.(?:de|com)/i, 'personio'],
   [/^https?:\/\/(?!www\.)([\w-]+)\.bamboohr\.com/i, 'bamboohr'],
   [/^https?:\/\/(?!www\.)([\w-]+)\.teamtailor\.com/i, 'teamtailor'],
+  [/^https?:\/\/jobs\.gem\.com\/([\w-]+)/i, 'gem'],
+  [
+    /^https?:\/\/ats\.rippling\.com\/(?:[a-z]{2}-[a-z]{2}\/)?([\w-]+)(?:\/jobs)?(?:[/?#]|$)/i,
+    'rippling',
+  ],
+  [/^https?:\/\/([\w.-]+\.avature\.net)\/(?:[a-z]{2}_[A-Z]{2}\/)?([^/?#]+)/i, 'avature'],
+  [
+    /^https?:\/\/app\.mokahr\.com\/(?:social-recruitment|campus_apply|campus-recruitment)\/([^/?#]+)\/(\d+)(?:[/?#]|$)/i,
+    'mokahr',
+  ],
 ];
 
 /** Доска ATS из записи справочника, а если поля пусты — из адреса страницы вакансий. */
@@ -101,7 +168,17 @@ export function directoryBoard(
   if (provider && board) return { provider, board };
   for (const [pattern, fromUrl] of CAREERS_URL_BOARDS) {
     const match = pattern.exec(company.careersUrl ?? '');
-    if (match?.[1]) return { provider: fromUrl, board: match[1] };
+    if (match?.[1]) {
+      if (fromUrl === 'avature' || fromUrl === 'mokahr') {
+        const second = match[2];
+        if (fromUrl === 'avature' && /^(?:jobdetail|searchjobs|error)$/i.test(second ?? ''))
+          continue;
+        if (second)
+          return { provider: fromUrl, board: encodeURIComponent(`${match[1]}/${second}`) };
+        continue;
+      }
+      return { provider: fromUrl, board: match[1] };
+    }
   }
   return undefined;
 }
@@ -110,9 +187,12 @@ function companyAtsSource(
   company: DirectoryCompany,
   byId: ReadonlyMap<string, RegisteredVacancySource>,
 ): RegisteredVacancySource | undefined {
-  const { provider, board } = directoryBoard(company) ?? {};
+  const resolved = directoryBoard(company);
+  if (!resolved) return undefined;
+  const { provider, board } = resolved;
+  if (!atsEvidenceAllows(company, provider, board)) return undefined;
   if (provider === 'workday' && board) return companyWorkdaySource(company, board, byId);
-  if (!provider || !board || !KNOWN_PROVIDERS.has(provider)) return undefined;
+  if (!KNOWN_PROVIDERS.has(provider)) return undefined;
   const id = atsBoardSourceId(provider as AtsProvider, board);
   const known = byId.get(id);
   if (known) return known.enabled ? known : undefined;
@@ -273,6 +353,7 @@ interface DirectoryRow {
   linkedin_org_id: string | null;
   ats_provider: string | null;
   ats_slug: string | null;
+  evidence: string | null;
 }
 
 /**
@@ -288,7 +369,7 @@ export function readDirectoryCompanies(database: DatabaseSync): readonly Directo
   const rows = database
     .prepare(
       `SELECT company_key, company_name, website_url, careers_url, linkedin_org_id,
-              ats_provider, ats_slug
+              ats_provider, ats_slug, evidence
          FROM company_directory WHERE status = 'active'
           AND (ats_provider IS NOT NULL OR careers_url IS NOT NULL OR website_url IS NOT NULL OR linkedin_org_id IS NOT NULL)
         ORDER BY company_key`,
@@ -302,5 +383,6 @@ export function readDirectoryCompanies(database: DatabaseSync): readonly Directo
     linkedinOrgId: row.linkedin_org_id,
     atsProvider: row.ats_provider,
     atsSlug: row.ats_slug,
+    evidence: row.evidence,
   }));
 }
