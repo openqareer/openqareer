@@ -1194,7 +1194,13 @@ test.describe('Отклик, который кандидат отправляе�
     const row = page.locator('[data-response-id="a-draft"]');
     await expect(row).toContainText('Нужен аккаунт на acme.myworkdayjobs.com');
     await expectGates(page);
-    await row.getByRole('link', { name: 'Отправить' }).click();
+    // B843: на 390 действие строки — в раскрытой ячейке.
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await row.getByRole('button', { name: /Head of Engineering/u }).click();
+      await page.locator('#otklik-a-draft').getByRole('link', { name: 'Отправить' }).click();
+    } else {
+      await row.getByRole('link', { name: 'Отправить' }).click();
+    }
 
     await expect(page.locator('#w-title')).toHaveText('Нужен аккаунт на acme.myworkdayjobs.com');
     const list = page.getByRole('list', { name: 'Резюме, письмо и ответы' });

@@ -8,7 +8,7 @@ import {
 } from '../../automation/automationApi';
 import { apiErrorMessage } from '../../coach/apiClient';
 import { fetchTariffQuotas, type TariffQuotaSummary } from '../../tariffs/tariffQuotaApi';
-import { Icon, StatusLine, useToast } from '../kit';
+import { Icon, StatusLine, useIsMobile, useToast } from '../kit';
 import { AutomationSheet } from './AutomationSheet';
 import { useAsync } from './data/useAsync';
 import { buildAutomationView, type AutomationView } from './model/automationView';
@@ -67,8 +67,10 @@ interface BarRowProps {
 }
 
 function BarRow({ id, view, toggle, onSetup }: BarRowProps) {
+  const mobile = useIsMobile();
   return (
     <div className="ot-auto" role="group" aria-label="Автоотклики">
+      {mobile ? <Icon name="bolt" className="ot-auto-i" /> : null}
       <label className="ot-auto-sw" htmlFor={`${id}-on`}>
         <input
           className="sw"
@@ -87,10 +89,12 @@ function BarRow({ id, view, toggle, onSetup }: BarRowProps) {
       </label>
       {view.on ? (
         <span className="ot-auto-n num">{`${view.sentToday} сегодня из ${view.dayLimit}`}</span>
+      ) : mobile ? (
+        <span className="ot-auto-n">выключены</span>
       ) : null}
       <button className="btn is-sm ot-auto-b" type="button" onClick={onSetup}>
         <Icon name="sliders" />
-        Настроить
+        <span className="ot-auto-bt">Настроить</span>
       </button>
     </div>
   );

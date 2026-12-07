@@ -63,8 +63,4 @@
   .b640 .rw-rj-t { display: flex; align-items: baseline; gap: var(--career-space-3); min-inline-size: 0; }
   .b640 .rw-rj h2 { margin: 0; font-size: var(--career-text-sm); font-weight: 600; white-space: nowrap; }
   .b640 .rw-rj .s { color: var(--career-text-soft); font-size: var(--career-text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  /* 390 не меняем до отдельной карточки: полосы только от 768. */
-  @media (max-width: 767.98px) {
-    .b640 .rw-fn, .b640 .rw-rj { display: none; }
-  }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import type {
   RejectionRecommendation,
   RejectionReview,
@@ -39,11 +39,12 @@ export function meterStep(value: number, total: number): number {
 
 const FORMS = ['отклик', 'отклика', 'откликов'] as const;
 
-function DataMeter({ review }: { readonly review: RejectionReview }) {
+function DataMeter({ review, tip }: { readonly review: RejectionReview; readonly tip?: ReactNode }) {
   const { sentCount: count, threshold } = review;
   return (
     <div className="md-meter">
       <span className="num">{`${count} из ${threshold}`}</span>
+      {tip}
       <span
         className="meter"
         role="img"
@@ -62,6 +63,7 @@ interface RejectedListProps {
 }
 
 function RejectedList({ items, total }: RejectedListProps) {
+  const mobile = useIsMobile();
   if (items.length === 0) return null;
   return (
     <section className="mod" aria-labelledby="rj-title">
@@ -78,13 +80,23 @@ function RejectedList({ items, total }: RejectedListProps) {
               </div>
               {item.guess ? <div className="row-sub">{guessLine(item.guess)}</div> : null}
             </div>
-            <Link
-              className="icon-btn"
-              to={buildNodePath('o01c', { responseId: item.applicationId })}
-              aria-label={`Открыть отклик: ${item.company ?? item.title}`}
-            >
-              <Icon name="right" />
-            </Link>
+            {mobile ? (
+              <Link
+                className="rv-mark"
+                to={`${buildNodePath('o01c', { responseId: item.applicationId })}?from=review`}
+              >
+                Отметить, чего не хватило
+                <Icon name="right" />
+              </Link>
+            ) : (
+              <Link
+                className="icon-btn"
+                to={buildNodePath('o01c', { responseId: item.applicationId })}
+                aria-label={`Открыть отклик: ${item.company ?? item.title}`}
+              >
+                <Icon name="right" />
+              </Link>
+            )}
           </li>
         ))}
       </ul>
@@ -256,22 +268,29 @@ function LeadAction({ review, onMark }: LeadProps) {
 function ReviewLead({ review, onMark }: LeadProps) {
   const step = review.firstStep;
   const low = review.state === 'low_data';
+  const mobile = useIsMobile();
+  const tip = (
+    <InfoTip
+      label="Откуда числа"
+      text={
+        low && review.checks
+          ? checksBasis(review.checks, review.threshold)
+          : `Ваши отправленные отклики: ${review.sentCount}, отказов: ${review.rejectedCount}. Требования — из текста вакансий, факты — из вашего профиля. Порог для выводов — ${review.threshold} откликов.`
+      }
+    />
+  );
   return (
     <section className={low ? 'lead' : 'lead rec-lead'} aria-labelledby="fn-title">
       <div className="lead-head">
         <h2 className="lead-title is-long" id="fn-title">
           {reviewTitle(review)}
         </h2>
-        <InfoTip
-          label="Откуда числа"
-          text={
-            low && review.checks
-              ? checksBasis(review.checks, review.threshold)
-              : `Ваши отправленные отклики: ${review.sentCount}, отказов: ${review.rejectedCount}. Требования — из текста вакансий, факты — из вашего профиля. Порог для выводов — ${review.threshold} откликов.`
-          }
-        />
+        {mobile && low ? null : tip}
       </div>
-      {low ? <DataMeter review={review} /> : null}
+      {mobile && low && review.checks ? (
+        <p className="rv-since">{`Отклики с ${longDate(review.checks.since)}. Выводы делаем от ${review.threshold} откликов.`}</p>
+      ) : null}
+      {low ? <DataMeter review={review} tip={mobile ? tip : null} /> : null}
       {step && !low ? <p className="lead-text">{recommendationText(step).why}</p> : null}
       {/* B645: при малых данных главное действие — в первой из трёх проверок, как в O7c. */}
       {low && review.checks ? <ReviewChecks checks={review.checks} /> : <LeadAction review={review} onMark={onMark} />}

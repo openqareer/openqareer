@@ -22,15 +22,21 @@ async function open(page: Page, path: string, node: string, options: ResponsesMo
 
 const row = (page: Page, id: string) => page.locator(`tr[data-response-id="${id}"]`);
 
+const phone = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
+const ownLabel = (page: Page) => (phone(page) ? 'Добавить отклик' : 'Откликнулся сам — добавить');
+
 test.describe('B656: «Отклики» нового кабинета', () => {
   test('список: строки, чипы стадий, главное действие у черновика', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
     await expect(page.getByRole('heading', { name: '7 откликов' })).toBeAttached();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
     await expect(row(page, 'a-draft').locator('.tag')).toHaveText('Черновик');
-    await expect(row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' })).toHaveClass(
-      /is-primary/u,
-    );
+    // B843: на 390 строка — ячейка, действие открывается в раскрытом отклике.
+    if (!phone(page)) {
+      await expect(
+        row(page, 'a-draft').getByRole('link', { name: 'Проверить письмо' }),
+      ).toHaveClass(/is-primary/u);
+    }
     await expect(row(page, 'a-failed').locator('.tag')).toHaveText('не доставлен');
     await expect(row(page, 'a-silent').locator('.tag')).toHaveText('молчат 8 дней');
     await expect(page.locator('tr.ot-row').first()).toHaveAttribute('data-response-id', 'a-draft');
@@ -227,7 +233,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
 
   test('«Откликнулся сам — добавить» ведёт к своей вакансии (B645)', async ({ page }) => {
     await open(page, '/app/responses', 'o01');
-    await expect(page.getByRole('link', { name: 'Откликнулся сам — добавить' })).toHaveAttribute(
+    await expect(page.getByRole('link', { name: ownLabel(page) })).toHaveAttribute(
       'href',
       '/app/vacancies?own=1',
     );
@@ -237,7 +243,11 @@ test.describe('B656: «Отклики» нового кабинета', () => {
   test('откликов нет: одна строка и путь к вакансиям', async ({ page }) => {
     await open(page, '/app/responses', 'o01', { applications: [] });
     await expect(page.getByRole('heading', { name: 'Откликов пока нет' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Откликнулся сам — добавить' })).toBeVisible();
+    await expect(
+      page.getByRole('link', {
+        name: phone(page) ? 'Добавить отклик вручную' : 'Откликнулся сам — добавить',
+      }),
+    ).toBeVisible();
     await expect(page.getByRole('link', { name: 'Подобрать вакансии' })).toHaveAttribute(
       'href',
       '/app/vacancies',
@@ -315,7 +325,9 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(page.getByRole('heading', { name: 'Разбор помог?' })).toHaveCount(0);
     // B645, O7c: три проверки и путь к 20 откликам.
     await expect(
-      page.getByRole('heading', { name: 'Три проверки, которым данные не нужны' }),
+      page.getByRole('heading', {
+        name: phone(page) ? 'Три проверки уже сейчас' : 'Три проверки, которым данные не нужны',
+      }),
     ).toBeVisible();
     await expect(page.getByText('Незавершённых откликов — 3 из 6.')).toBeVisible();
     await expect(

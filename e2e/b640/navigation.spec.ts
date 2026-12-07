@@ -158,11 +158,16 @@ test.describe('B798: список → объект → назад', () => {
       await expect(page.locator('[data-b640-node="o01c"]')).toBeVisible();
       await page.goBack();
     }
+    // 390 (B843): действий в строке нет, письмо открывают из раскрытого отклика.
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    if (phone) await page.getByRole('button', { name: /Head of Engineering/u }).click();
     const letter = page.locator('a[href*="/letter"]').locator('visible=true').first();
     await letter.click();
     await expect(page.locator('[data-b640-node="o02"]').first()).toBeVisible();
     await expect(page.locator('.b640')).toHaveAttribute('data-active', 'responses');
     await page.goBack();
+    // На 390 «назад» из письма возвращает в раскрытый отклик, из него — к списку.
+    if (phone) await page.goBack();
     await expect(page.locator('[data-b640-node="o01"]')).toBeVisible();
     await expect(chip).toHaveAttribute('aria-pressed', 'true');
   });

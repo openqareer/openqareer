@@ -21,6 +21,7 @@ import { buildNodePath } from '../routes';
 import { vacancyName } from '../shell/vacancyNames';
 import { CtxHead } from '../shell/CtxHead';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
+import { ApplyHero } from './ApplyHero';
 import { FormStep, useQuestionnaire, type QuestionnaireState } from './FormStep';
 import { LetterStep } from './LetterStep';
 import { useVisibilityQuestion, type VisibilityState } from './visibilityQuestion';
@@ -589,6 +590,7 @@ function OpeningEditor({ body }: { readonly body: BodyProps }) {
 
 function ApplyFlow(props: FlowProps) {
   const flow = useApplyFlow(props);
+  const mobile = useIsMobile();
   const { shown, head, quota, questionnaire, opening, body } = flow;
   const wide = flow.wide && (!opening || flow.textFirst);
   const ready = !quota && !opening;
@@ -622,6 +624,9 @@ function ApplyFlow(props: FlowProps) {
         data-b640-section="apply"
         data-apply-step={shown}
       >
+        {mobile && !quota ? (
+          <ApplyHero head={head} withText={wide} applicationId={props.target.application?.id ?? null} />
+        ) : null}
         {quota ? (
           <QuotaBlock head={head} quota={quota} />
         ) : (

@@ -137,7 +137,14 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
           <Icon name="down" className="vt-chev" />
         </button>
         <span className="ot-sub">
-          {row.company} · <span className="num">{row.sent}</span>
+          {row.company}
+          {/* На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка. */}
+          {/\d/u.test(row.sent) ? (
+            <>
+              {' · '}
+              <span className="num">{row.sent}</span>
+            </>
+          ) : null}
         </span>
       </td>
       <td className="vt-c ot-c ot-c-co">{row.company}</td>

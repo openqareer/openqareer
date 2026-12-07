@@ -1,4 +1,4 @@
-import { InfoTip, Link } from '../kit';
+import { InfoTip, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import { funnelSummary, type FunnelSummary, type ListedResponse } from './model/responseList';
 import { pluralRu } from './model/responseRow';
@@ -6,7 +6,7 @@ import { pluralRu } from './model/responseRow';
 /** Сколько названий компаний с отказом показать в полосе. */
 const REJECTED_NAMES = 3;
 
-function Numbers({ summary }: { readonly summary: FunnelSummary }) {
+export function Numbers({ summary }: { readonly summary: FunnelSummary }) {
   const offers = pluralRu(summary.offer, ['оффер', 'оффера', 'офферов']);
   return (
     <dl className="rw-fn-n">
@@ -30,7 +30,14 @@ function Numbers({ summary }: { readonly summary: FunnelSummary }) {
   );
 }
 
-function Sources({ summary }: { readonly summary: FunnelSummary }) {
+const SOURCE_COLUMNS = [
+  ['Отправлено', 'Отпр.'],
+  ['Ответили', 'Отв.'],
+  ['Интервью', 'Инт.'],
+] as const;
+
+export function Sources({ summary }: { readonly summary: FunnelSummary }) {
+  const mobile = useIsMobile();
   if (summary.sources.length === 0) return null;
   return (
     <details className="rw-fn-d">
@@ -40,9 +47,11 @@ function Sources({ summary }: { readonly summary: FunnelSummary }) {
           <thead>
             <tr>
               <th scope="col">Площадка</th>
-              <th scope="col">Отправлено</th>
-              <th scope="col">Ответили</th>
-              <th scope="col">Интервью</th>
+              {SOURCE_COLUMNS.map(([full, short]) => (
+                <th scope="col" key={full} aria-label={mobile ? full : undefined}>
+                  {mobile ? short : full}
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>

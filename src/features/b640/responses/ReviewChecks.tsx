@@ -1,14 +1,17 @@
 import type { RejectionReviewChecks } from '../../../../shared/rejectionReview';
-import { Icon, Link } from '../kit';
+import { Icon, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import { checkCards } from './model/reviewChecks';
 
 /** «Три проверки, которым данные не нужны» (O7c): что сделать, пока откликов меньше порога. */
 export function ReviewChecks({ checks }: { readonly checks: RejectionReviewChecks }) {
   const cards = checkCards(checks);
+  const mobile = useIsMobile();
   return (
     <>
-      <h3 className="mod-title">Три проверки, которым данные не нужны</h3>
+      <h3 className="mod-title">
+        {mobile ? 'Три проверки уже сейчас' : 'Три проверки, которым данные не нужны'}
+      </h3>
       <ol className="rec-list">
         {cards.map((card, index) => (
           <li className={index === 0 ? 'rec-card is-next' : 'rec-card'} key={card.key}>
@@ -34,11 +37,13 @@ export function ReviewChecks({ checks }: { readonly checks: RejectionReviewCheck
 
 /** «Что будет при 20 откликах» (O7c): путь к вакансиям, чтобы набрать данные. */
 export function ReviewThreshold({ threshold }: { readonly threshold: number }) {
+  const mobile = useIsMobile();
   return (
     <section className="mod" aria-labelledby="md-next">
       <h3 className="mod-title" id="md-next">
         {`Что будет при ${threshold} откликах`}
       </h3>
+      {mobile ? <p>Покажем, чего чаще всего не хватало, и что поправить в резюме.</p> : null}
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('s07')}>
           <Icon name="vacancies" />

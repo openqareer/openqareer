@@ -7,7 +7,7 @@ import {
   type RejectionReviewItem,
 } from '../../../../shared/rejectionReview';
 import { apiErrorMessage } from '../../coach/apiClient';
-import { Button, Link, ResultLine, StatusLine } from '../kit';
+import { ActionDock, Button, Link, ResultLine, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { getRejectionReview, saveRejectionReason } from './data/rejectionReviewApi';
 import { useAsync } from './data/useAsync';
@@ -45,6 +45,8 @@ interface FormProps {
   readonly labelId: string;
   readonly applicationId: string;
   readonly item: RejectionReviewItem | null;
+  /** g22o: отметка — главное действие экрана, на 390 закреплена над меню. */
+  readonly focus?: boolean;
 }
 
 interface NoteFieldProps {
@@ -69,7 +71,28 @@ function NoteField({ id, note, onChange }: NoteFieldProps) {
   );
 }
 
-function ReasonFields({ labelId, applicationId, item }: FormProps) {
+interface SaveButtonProps {
+  readonly focus: boolean;
+  readonly busy: boolean;
+  readonly onSave: () => void;
+}
+
+function SaveButton({ focus, busy, onSave }: SaveButtonProps) {
+  const button = (
+    <Button
+      variant={focus ? 'primary' : undefined}
+      icon={focus ? undefined : 'check'}
+      busy={busy}
+      onClick={onSave}
+    >
+      Отметить, чего не хватило
+    </Button>
+  );
+  if (focus) return <ActionDock kind="auto" primary={button} />;
+  return <div className="actions">{button}</div>;
+}
+
+function ReasonFields({ labelId, applicationId, item, focus = false }: FormProps) {
   const id = useId();
   const [reason, setReason] = useState<RejectionReason | null>(item?.candidateReason?.reason ?? null);
   const [note, setNote] = useState(item?.candidateReason?.note ?? '');
@@ -106,11 +129,7 @@ function ReasonFields({ labelId, applicationId, item }: FormProps) {
           setSaving({ kind: 'idle' });
         }}
       />
-      <div className="actions">
-        <Button icon="check" busy={saving.kind === 'busy'} onClick={save}>
-          Отметить, чего не хватило
-        </Button>
-      </div>
+      <SaveButton focus={focus} busy={saving.kind === 'busy'} onSave={save} />
       {saving.kind === 'done' ? <ResultLine text="Отмечено" /> : null}
       {saving.kind === 'error' ? <StatusLine state="err" text={saving.text} /> : null}
       <Link className="row-act" to={buildNodePath('o07')}>
@@ -124,7 +143,13 @@ function ReasonFields({ labelId, applicationId, item }: FormProps) {
  * Отказ в раскрытом отклике (O5): догадка «вероятно, не хватило» и отметка кандидата.
  * Догадка не загрузилась — отметить причину всё равно можно.
  */
-export function RejectionReasonForm({ applicationId }: { readonly applicationId: string }) {
+export function RejectionReasonForm({
+  applicationId,
+  focus,
+}: {
+  readonly applicationId: string;
+  readonly focus?: boolean;
+}) {
   const labelId = useId();
   const load = useCallback((signal: AbortSignal) => getRejectionReview(signal), []);
   const { state } = useAsync(load, 'Разбор не загрузился.');
@@ -140,7 +165,7 @@ export function RejectionReasonForm({ applicationId }: { readonly applicationId:
     <div className="od-was">
       <h4 id={labelId}>Как думаете, чего не хватило?</h4>
       {item?.guess ? <p>{guessLine(item.guess)}</p> : null}
-      <ReasonFields labelId={labelId} applicationId={applicationId} item={item} />
+      <ReasonFields labelId={labelId} applicationId={applicationId} item={item} focus={focus} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { listApplicationsPool, type ApplicationView } from '../../applications/applicationsApi';
-import { Button, Icon, Link, StatusLine } from '../kit';
+import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
 import { useOnReveal } from '../kit/screenActive';
 import { buildNodePath } from '../routes';
 import { rememberVacancy } from '../shell/vacancyNames';
@@ -15,6 +15,7 @@ import {
   STAGE_CHIPS,
   chipCounts,
   filterRows,
+  funnelSummary,
   markAuto,
   sortRows,
   type ListedResponse,
@@ -26,7 +27,8 @@ import { buildResponseRow, pluralRu } from './model/responseRow';
 import { FunnelStrip, RejectionStrip } from './FunnelStrip';
 import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
-import { ownPanelPath } from '../vacancies/list/ownPanelLink';
+import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
+import { RejectionFocus } from './RejectionFocus';
 
 const PAGE_SIZE = 20;
 
@@ -100,16 +102,9 @@ function SortMenu({ sort, onPick }: SortMenuProps) {
   );
 }
 
-function OwnResponseLink() {
-  return (
-    <Link className="row-act" to={ownPanelPath()}>
-      <Icon name="plus" />
-      Откликнулся сам — добавить
-    </Link>
-  );
-}
-
 function EmptyResponses({ nodeCode }: { readonly nodeCode: string }) {
+  const mobile = useIsMobile();
+  if (mobile) return <EmptyResponsesMobile nodeCode={nodeCode} />;
   return (
     <div className="page" data-b640-node={nodeCode} data-b640-section="responses">
       <section className="col vl-empty-wrap" aria-labelledby="oe-title">
@@ -207,14 +202,20 @@ interface HeadProps {
   readonly onChips: (chips: readonly StageChip[]) => void;
   readonly sort: SortState;
   readonly onSort: (sort: SortState) => void;
+  /** Первые дни на 390: стадии без откликов не показываются. */
+  readonly onlyFilled: boolean;
 }
 
-function ListHead({ titleId, total, counts, chips, onChips, sort, onSort }: HeadProps) {
+function ListHead(props: HeadProps) {
+  const { titleId, total, counts, chips, onChips, sort, onSort, onlyFilled } = props;
+  const shownChips = STAGE_CHIPS.filter(
+    (chip) => !onlyFilled || chip.id === 'auto' || counts[chip.id] > 0 || chips.includes(chip.id),
+  );
   return (
     <div className="list-head ot-head">
       <h2 id={titleId}>{`${total} ${pluralRu(total, ['отклик', 'отклика', 'откликов'])}`}</h2>
       <div className="chips" role="group" aria-label="Стадии">
-        {STAGE_CHIPS.map((chip) => {
+        {shownChips.map((chip) => {
           const pressed = chips.includes(chip.id);
           return (
             <button
@@ -272,14 +273,19 @@ interface RowsProps {
   readonly opened: ListedResponse | null;
   readonly onToggle: (id: string) => void;
   readonly onChanged: (next: ApplicationView) => void;
+  readonly onShowAll: () => void;
 }
 
-function ListRows({ view, sort, onSort, opened, onToggle, onChanged }: RowsProps) {
+function ListRows({ view, sort, onSort, opened, onToggle, onChanged, onShowAll }: RowsProps) {
+  const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
-      <p className="ls-state" role="status">
-        В этих стадиях откликов нет
-      </p>
+      <div className="ot-none">
+        <p className="ls-state" role="status">
+          В этих стадиях откликов нет
+        </p>
+        {mobile ? <Button onClick={onShowAll}>Показать все отклики</Button> : null}
+      </div>
     );
   }
   return (
@@ -329,32 +335,61 @@ interface BodyProps extends ResponsesScreenProps {
   readonly automation: ReturnType<typeof useAutomationLoad>;
 }
 
+/** Первые дни: ещё нет ни ответов, ни отказов, ни поводов напомнить. */
+function isEarly(items: readonly ListedResponse[]): boolean {
+  const summary = funnelSummary(items);
+  return (
+    summary.responded === 0 &&
+    summary.remind.length === 0 &&
+    items.every((item) => item.application.stage !== 'rejected')
+  );
+}
+
+/** На 390 раскрытый отклик стоит в списке: подводим к нему экран. */
+function useScrollToOpened(openId: string | null, mobile: boolean): void {
+  useEffect(() => {
+    if (!mobile || !openId) return;
+    document
+      .querySelector(`tr[data-response-id="${CSS.escape(openId)}"]`)
+      ?.scrollIntoView({ block: 'start' });
+  }, [openId, mobile]);
+}
+
+function pageClass(opened: boolean, early: boolean): string {
+  return ['page two', opened ? 'ot-open' : '', early ? 'ot-early' : ''].filter(Boolean).join(' ');
+}
+
 function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
   const { navigate } = useShell();
+  const mobile = useIsMobile();
   const titleId = useId();
   const [chips, setChips] = useState<readonly StageChip[]>([]);
   const [sort, setSort] = useState<SortState>(DEFAULT_SORT);
   const [shown, setShown] = useState(PAGE_SIZE);
   const view = buildView(list.all, opened, chips, sort, shown);
+  const early = mobile && isEarly(list.all);
+  useScrollToOpened(openId, mobile);
   const toggle = (id: string) =>
     navigate(id === openId ? buildNodePath('o01') : buildNodePath('o01c', { responseId: id }));
+  const pickChips = (next: readonly StageChip[]) => {
+    setShown(PAGE_SIZE);
+    setChips(next);
+  };
   return (
-    <div className={opened ? 'page two ot-open' : 'page two'} data-b640-node={nodeCode} data-b640-section="responses">
+    <div className={pageClass(Boolean(opened), early)} data-b640-node={nodeCode} data-b640-section="responses">
       <MobileHead opened={opened} />
       <section className="col-wide ot-wrap" aria-labelledby={titleId}>
-        <AutomationBar {...automation} />
-        {opened ? null : <ListStrips items={list.all} />}
+        {early ? null : <AutomationBar {...automation} />}
+        {early || (opened && !mobile) ? null : <ListStrips items={list.all} />}
         <ListHead
           titleId={titleId}
           total={list.all.length}
           counts={chipCounts(list.all)}
           chips={chips}
-          onChips={(next) => {
-            setShown(PAGE_SIZE);
-            setChips(next);
-          }}
+          onChips={pickChips}
           sort={sort}
           onSort={setSort}
+          onlyFilled={early}
         />
         {list.state.status === 'error' ? (
           <RetryLine text={list.state.error} onRetry={list.reload} />
@@ -366,8 +401,10 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
           opened={opened}
           onToggle={toggle}
           onChanged={list.onChanged}
+          onShowAll={() => pickChips([])}
         />
         <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />
+        {early ? <OverviewCard items={list.all} automation={automation} /> : null}
       </section>
     </div>
   );
@@ -381,12 +418,13 @@ interface FootProps {
 }
 
 function ListFoot({ view, missing, onMore }: FootProps) {
+  const mobile = useIsMobile();
   return (
     <>
       {missing ? (
         <StatusLine
           state="err"
-          text="Такого отклика нет"
+          text={mobile ? 'Такого отклика нет. Возможно, его удалили.' : 'Такого отклика нет'}
           action={
             <Link className="btn is-sm" to={buildNodePath('o01')}>
               К откликам
@@ -402,7 +440,7 @@ function ListFoot({ view, missing, onMore }: FootProps) {
           </Button>
         </div>
       ) : null}
-      <div className="vl-foot">
+      <div className="vl-foot ot-own">
         <OwnResponseLink />
       </div>
     </>
@@ -417,7 +455,8 @@ export interface ResponsesScreenProps {
 
 /** «Отклики»: список (O1) и тот же список с раскрытым откликом (O1c). */
 export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
-  const { navigate } = useShell();
+  const { navigate, search } = useShell();
+  const mobile = useIsMobile();
   const list = useResponsesList();
   const automation = useAutomationLoad();
   const opened = openId ? (list.all.find((item) => item.row.id === openId) ?? null) : null;
@@ -441,5 +480,10 @@ export function ResponsesScreen({ nodeCode, openId }: ResponsesScreenProps) {
     );
   }
   if (list.all.length === 0) return <EmptyResponses nodeCode={nodeCode} />;
+  // g22o: отказ, открытый из «Разбора отказов», на 390 — отдельный экран с одним вопросом.
+  const fromReview = new URLSearchParams(search).get('from') === 'review';
+  if (mobile && fromReview && opened?.application.stage === 'rejected') {
+    return <RejectionFocus nodeCode={nodeCode} item={opened} />;
+  }
   return <ListBody nodeCode={nodeCode} openId={openId} list={list} opened={opened} automation={automation} />;
 }

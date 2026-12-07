@@ -1,0 +1,644 @@
+/* B843: «Отклики» на 390 по макетам B821 (responses.html).
+   Список — ячейки с данными, разбор отказов — карточки. От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='responses'] {
+      gap: var(--career-space-3);
+    }
+
+    /* Список: колонка блоков. */
+    .b640 .ot-wrap {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-2);
+    }
+
+    /* С раскрытым откликом блоки списка остаются на местах (в базе они прятались). */
+    .b640 .ot-open .ot-wrap > :where(*) {
+      display: block;
+    }
+    .b640 .ot-open .ot-wrap > :where(.rw-rj, .vl-foot) {
+      display: flex;
+    }
+
+    /* Автоотклики строкой: переключатель, название, счётчик, значок настроек. */
+    .b640 .ot-wrap .ot-auto {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .b640 .ot-wrap .ot-auto-i {
+      display: none;
+    }
+    .b640 .ot-wrap .ot-auto-sw {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .ot-wrap .ot-auto .sw {
+      inline-size: 51px;
+      block-size: 31px;
+      border-color: transparent;
+    }
+    .b640 .ot-wrap .ot-auto .sw::after {
+      inset-block-start: 1px;
+      inset-inline-start: 1px;
+      inline-size: 27px;
+      block-size: 27px;
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-auto .sw:checked {
+      background: var(--career-accent);
+    }
+    .b640 .ot-wrap .ot-auto .sw:checked::after {
+      transform: translateX(20px);
+    }
+    .b640 .ot-wrap .ot-auto-n {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-wrap .ot-auto-b {
+      justify-content: center;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      margin-inline-start: auto;
+      padding: 0;
+      border: 0;
+      border-radius: var(--career-radius-pill);
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 .ot-wrap .ot-auto-bt {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    /* Числа строкой; «По площадкам» и «Напомнить» под ними. */
+    .b640 .ot-wrap > .rw-fn {
+      display: grid;
+      gap: 0;
+    }
+    .b640 .ot-wrap > .rw-fn .rw-fn-n {
+      gap: 0 var(--career-space-3);
+    }
+    .b640 .ot-wrap > .rw-fn .rw-fn-n > div + div::before {
+      content: none;
+    }
+    .b640 .ot-wrap > .rw-fn .rw-fn-n :is(dt, dd) {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ot-wrap > .rw-fn .rw-fn-n dd {
+      font-weight: 700;
+    }
+    .b640 .ot-wrap .rw-fn-a {
+      justify-content: space-between;
+    }
+    .b640 .ot-wrap .rw-fn-d > summary {
+      padding-inline: 0;
+      color: var(--career-accent);
+    }
+    .b640 .ot-wrap .rw-fn-r {
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .rw-fn-pop {
+      inline-size: calc(100vw - 2 * var(--career-space-4));
+      max-inline-size: none;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      box-shadow: var(--career-shadow-pop);
+    }
+    .b640 .ot-wrap .rw-fn-pop table {
+      display: table;
+      inline-size: 100%;
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ot-wrap .rw-fn-pop :is(th, td) {
+      padding: var(--career-space-2);
+      text-align: end;
+    }
+    .b640 .ot-wrap .rw-fn-pop th:first-child {
+      text-align: start;
+    }
+
+    .b640 .ot-wrap > .rw-rj {
+      padding: var(--career-space-1) var(--career-space-2) var(--career-space-1)
+        var(--career-space-4);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .ot-wrap .rw-rj h2 {
+      white-space: normal;
+    }
+    .b640 .ot-wrap .rw-rj .s {
+      display: none;
+    }
+    .b640 .ot-wrap .rw-rj .btn {
+      flex: none;
+      background: var(--career-bg-elevated);
+    }
+
+    /* Стадии — горизонтальная лента, сортировка справа. */
+    .b640 .ot-wrap > .list-head.ot-head {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .ot-wrap > .ot-head > h2 {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .b640 .ot-wrap > .ot-head > .chips {
+      flex: 1 1 auto;
+      flex-wrap: nowrap;
+      min-inline-size: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .b640 .ot-wrap > .ot-head .chip {
+      flex: none;
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .ot-wrap > .ot-head .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+    .b640 .ot-wrap > .ot-head .ot-sortm {
+      flex: none;
+      margin-inline-start: auto;
+    }
+
+    /* Первые дни: сначала стадии, под ними «N откликов» и значок сортировки. */
+    .b640 .ot-early .ot-wrap > .list-head.ot-head {
+      flex-wrap: wrap;
+      row-gap: var(--career-space-2);
+    }
+    .b640 .ot-early .ot-wrap > .ot-head > .chips {
+      order: -1;
+      flex-basis: 100%;
+    }
+    .b640 .ot-early .ot-wrap > .ot-head > h2 {
+      position: static;
+      inline-size: auto;
+      block-size: auto;
+      overflow: visible;
+      clip-path: none;
+      flex: 0 0 auto;
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+
+    /* Строки откликов — ячейки одной группы. */
+    .b640 .ot-wrap .ot-scroll tbody {
+      display: block;
+      overflow: hidden;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-row {
+      position: relative;
+      grid-template-columns: minmax(0, 1fr) auto;
+      grid-template-areas: none;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: 62px;
+      margin: 0;
+      padding: 10px var(--career-space-4);
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 .ot-wrap tbody > tr + tr.ot-row {
+      background-image: linear-gradient(var(--career-line), var(--career-line));
+      background-size: calc(100% - var(--career-space-4)) var(--career-border-width);
+      background-position: right top;
+      background-repeat: no-repeat;
+    }
+    .b640 .ot-wrap .ot-row > .ot-c-act,
+    .b640 .ot-wrap .ot-row > .ot-c-why {
+      display: none;
+    }
+    .b640 .ot-wrap .ot-row > .ot-c-st {
+      grid-column: 2;
+      grid-row: 1;
+      padding: 0;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle {
+      min-inline-size: 0;
+      padding: 0;
+      font-size: var(--career-text-md);
+      line-height: 1.25;
+    }
+    /* Вся ячейка раскрывает отклик. */
+    .b640 .ot-wrap .ot-c-role .vt-toggle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .b640 .ot-wrap .ot-c-role .vt-toggle span {
+      display: block;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .b640 .ot-wrap .ot-c-role {
+      min-inline-size: 0;
+    }
+    .b640 .ot-wrap .ot-sub {
+      overflow: hidden;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .b640 .ot-wrap .ot-c-st .tag {
+      padding: 2px 10px;
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b640 .ot-wrap .ot-c-st .tag.part {
+      background: var(--career-warning-soft);
+      color: var(--career-warning);
+    }
+
+    /* Раскрытый отклик остаётся в списке, под своей ячейкой. */
+    .b640 .page.ot-open .ot-mhead {
+      display: none;
+    }
+    .b640 .ot-open .ot-wrap .ot-row {
+      display: grid;
+    }
+    .b640 .ot-open .ot-wrap .od {
+      gap: var(--career-space-3);
+      padding: 0 var(--career-space-4) var(--career-space-4);
+      border: 0;
+      background: none;
+    }
+    .b640 .ot-open .ot-wrap .od-head {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-open .ot-wrap .od .actions {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: var(--career-space-2);
+    }
+    .b640 .ot-open .ot-wrap .od .actions .btn {
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .ot-wrap .ot-row {
+      scroll-margin-block-start: calc(var(--career-mobile-topbar-height) + var(--career-space-3));
+    }
+
+    /* «Добавить отклик»: ссылка под списком; в первые дни — своя строка-карточка. */
+    .b640 .ot-wrap .ot-own {
+      justify-content: flex-start;
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .ot-wrap .ot-own .row-act {
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      color: var(--career-accent);
+    }
+    .b640 .ot-early .ot-wrap .ot-own .row-act {
+      inline-size: 100%;
+      min-block-size: 52px;
+      margin-inline: 0;
+      gap: var(--career-space-3);
+      padding: var(--career-space-2) var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-md);
+      color: var(--career-text);
+    }
+    .b640 .ot-early .ot-wrap .ot-own .ico {
+      color: var(--career-accent);
+    }
+
+    /* Первые дни: четыре крупных числа и строка «Автоотклики». */
+    .b640 .ot-wrap .ot-m-ov {
+      overflow: hidden;
+      margin-block-start: var(--career-space-3);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      padding: var(--career-space-4) var(--career-space-2) var(--career-space-3);
+      text-align: center;
+    }
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n > div {
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: 0;
+    }
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n > div + div::before {
+      content: none;
+    }
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n dt {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n dd {
+      font-size: var(--career-text-xl);
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n > div:has(dd:not(:empty)):first-child dd {
+      color: var(--career-accent);
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto {
+      min-block-size: 56px;
+      padding: var(--career-space-1) var(--career-space-2) var(--career-space-1)
+        var(--career-space-4);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto-i {
+      display: block;
+      flex: none;
+      color: var(--career-accent);
+    }
+    /* Название и счётчик столбиком, переключатель и настройки справа. */
+    .b640 .ot-wrap .ot-m-ov .ot-auto {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+      grid-template-areas:
+        'icon title switch setup'
+        'icon note switch setup';
+      row-gap: 0;
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto-i {
+      grid-area: icon;
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto-sw {
+      display: contents;
+      font-size: var(--career-text-md);
+      font-weight: 500;
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto .sw {
+      grid-area: switch;
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto-n {
+      grid-area: note;
+    }
+    .b640 .ot-wrap .ot-m-ov .ot-auto-b {
+      grid-area: setup;
+    }
+    .b640 .ot-wrap .ot-m-nosent {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      font-weight: 700;
+    }
+    .b640 .ot-wrap .ot-m-nosent p {
+      margin: 0;
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-d {
+      inline-size: 100%;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-d > summary {
+      inline-size: 100%;
+      min-block-size: 52px;
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-md);
+      font-weight: 500;
+      color: var(--career-text);
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-pop {
+      position: static;
+      inline-size: auto;
+      border: 0;
+      box-shadow: none;
+    }
+
+    /* Состояния списка и разбора — карточки на месте. */
+    .b640 .page[data-b640-section='responses'] .ls-state,
+    .b640 .ot-wrap .ot-none {
+      margin: 0;
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-none {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+    }
+    .b640 .ot-wrap .ot-none .ls-state {
+      padding: 0;
+    }
+
+    /* Общая карточка: пустой раздел и «чего не хватило». */
+    .b640 .ot-m-card {
+      display: grid;
+      align-content: start;
+      gap: var(--career-space-2);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ot-m-card h2 {
+      margin: 0;
+      font-size: var(--career-text-lg);
+      line-height: 1.25;
+    }
+    .b640 .ot-m-card p {
+      margin: 0;
+      color: var(--career-text-soft);
+    }
+    .b640 .ot-empty .ot-m-card > .row-act {
+      justify-self: center;
+      min-block-size: var(--career-target-min);
+      margin-block-start: var(--career-space-4);
+      font-weight: 600;
+      color: var(--career-accent);
+    }
+    .b640 .ot-empty .ot-m-card > .row-act .ico {
+      display: none;
+    }
+    .b640 .rv-focus .ot-m-card > .row-act {
+      justify-self: start;
+      min-block-size: var(--career-target-min);
+      font-weight: 600;
+      color: var(--career-accent);
+    }
+    .b640 .rv-focus .rv-sub {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .rv-focus .od-was {
+      display: grid;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .rv-focus .od-was h4 {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .rv-focus .chip,
+    .b640 .ot-open .od .chip {
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .rv-focus .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+    .b640 .rv-focus .chips {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+    .b640 .rv-focus textarea {
+      min-block-size: 98px;
+    }
+
+    /* Главная кнопка — стеклянная пилюля над меню (зазор 10 px), без подложки. */
+    .b640 .page[data-b640-section='responses'] .act-dock.is-auto {
+      inset-inline: var(--career-space-3);
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 .page[data-b640-section='responses'] .act-dock .btn.is-primary {
+      flex: 1 1 100%;
+      min-block-size: 50px;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+      box-shadow: var(--career-shadow-pop);
+    }
+
+    /* g22: разбор отказов карточками. */
+    .b640 .page[data-b640-node='o07'] > .col {
+      display: grid;
+      gap: var(--career-space-5);
+    }
+    .b640 .page[data-b640-node='o07'] :is(.lead, .mod) {
+      display: grid;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      box-shadow: none;
+    }
+    .b640 .page[data-b640-node='o07'] :is(.lead-title, .mod-title) {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    .b640 .page[data-b640-node='o07'] .lead > .mod-title {
+      margin-block-start: var(--career-space-2);
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .page[data-b640-node='o07'] .rv-since {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .page[data-b640-node='o07'] .md-meter {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='o07'] .md-meter > .num {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .page[data-b640-node='o07'] .md-meter > .meter {
+      flex-basis: 100%;
+    }
+    .b640 .page[data-b640-node='o07'] .rec-n {
+      display: grid;
+    }
+    .b640 .page[data-b640-node='o07'] .rec-card {
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      border: 0;
+      border-radius: 0;
+      padding-inline: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 .page[data-b640-node='o07'] .rec-card + .rec-card {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .page[data-b640-node='o07'] .rec-t {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-node='o07'] .rec-why {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .page[data-b640-node='o07'] .rec-body .actions > .btn:not(.is-quiet) {
+      flex: 1 1 100%;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .page[data-b640-node='o07'] .btn .ico {
+      display: none;
+    }
+    .b640 .page[data-b640-node='o07'] .rows .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+      padding-inline: 0;
+    }
+    .b640 .page[data-b640-node='o07'] .row-sub {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page[data-b640-node='o07'] .rv-mark {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      color: var(--career-accent);
+      text-decoration: none;
+    }
+  }
+}
