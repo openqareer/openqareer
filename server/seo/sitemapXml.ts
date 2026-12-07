@@ -95,7 +95,7 @@ function newest(urls: readonly SitemapUrl[]): string | undefined {
   return best;
 }
 
-function file(name: string, urls: readonly SitemapUrl[]): SitemapFile {
+export function file(name: string, urls: readonly SitemapUrl[]): SitemapFile {
   const lastmod = newest(urls);
   return {
     name,

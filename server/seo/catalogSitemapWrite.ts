@@ -11,6 +11,7 @@ import { computeCatalogSitemaps, writeCatalogSitemaps } from './catalogSitemapJo
 import { nextTurn } from '../data/chunkedRows';
 import { safeMessage } from './safeMessage';
 import type { SitemapUrl } from './sitemapXml';
+import { priorityPublishedFiles } from './sitemapPriority';
 
 export type ArchiveReport =
   { readonly copied: number; readonly ms: number } | { readonly reason: string };
@@ -47,7 +48,8 @@ export function computeAndWriteSitemaps(
 ): SitemapBuildSummary {
   const files = computeCatalogSitemaps(reader, now, writer, pauseClusterWrite);
   closeReader();
-  writeCatalogSitemaps(writer, files, now, pauseClusterWrite);
+  // Полный набор нужен Indexing API и архиву; в /sitemap.xml уходит только приоритетный.
+  writeCatalogSitemaps(writer, priorityPublishedFiles(files), now, pauseClusterWrite);
   const urls = files.flatMap((file) => file.urls ?? []);
   return {
     files: files.map(({ name, urlCount }) => ({ name, urlCount })),

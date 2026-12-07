@@ -49,7 +49,9 @@ describe('прод 24.11: карты сайта собирает поток со
     const summary = runHeavyReadJob(database.location() ?? '', 'sitemapsWrite', {
       nowMs: +NOW,
     });
-    expect(readCatalogSitemaps(database)?.map((file) => file.name)).toContain('jobs-1.xml');
+    // 07.12: карточки вакансий не в sitemap (уходят через Indexing API), но в сводке остаются.
+    expect(readCatalogSitemaps(database)?.map((file) => file.name)).not.toContain('jobs-1.xml');
+    expect(summary.files.map((file) => file.name)).toContain('jobs-1.xml');
     const count = (table: string) =>
       (database.prepare(`SELECT count(*) AS n FROM ${table}`).get() as { n: number }).n;
     expect(count('catalog_listing_history')).toBeGreaterThan(0);
