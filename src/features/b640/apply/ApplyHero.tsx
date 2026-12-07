@@ -1,32 +1,40 @@
 import { useState } from 'react';
-import { Link } from '../kit';
-import { buildNodePath } from '../routes';
+import { formatCompensationCompact } from '../../vacancies/vacancyCompensation';
 import type { ApplyHead } from './model/applyModel';
 
 interface ApplyHeroProps {
   readonly head: Pick<ApplyHead, 'title' | 'company' | 'source'>;
-  /** Текст вакансии есть на этом шаге: его можно открыть здесь же. */
+  readonly salary?: Parameters<typeof formatCompensationCompact>[0];
+  /** Текст вакансии есть на странице: его можно открыть здесь же. */
   readonly withText: boolean;
-  readonly applicationId: string | null;
 }
 
-/** g06 на 390: куда идёт отклик, на какую роль, текст вакансии и сам отклик. */
-export function ApplyHero({ head, withText, applicationId }: ApplyHeroProps) {
+const hasAmount = (salary: ApplyHeroProps['salary']) =>
+  Boolean(salary && (salary.from !== undefined || salary.to !== undefined));
+
+/** g06 на 390: куда идёт отклик, на какую роль, за сколько и текст вакансии. */
+export function ApplyHero({ head, salary, withText }: ApplyHeroProps) {
   const [textOpen, setTextOpen] = useState(false);
+  const money = hasAmount(salary) ? formatCompensationCompact(salary) : head.source;
   return (
     <header className="ap-hero">
       <h2>{head.company ? `Отклик в ${head.company}` : 'Отклик'}</h2>
-      <p>{[head.title, head.source].filter(Boolean).join(' · ')}</p>
-      <div className="ap-hero-acts">
+      <p>
+        {[head.title, money].filter(Boolean).join(' · ')}
         {withText ? (
-          <button type="button" aria-expanded={textOpen} onClick={() => setTextOpen(!textOpen)}>
-            Текст вакансии
-          </button>
+          <>
+            {' · '}
+            <button
+              type="button"
+              className="ap-hero-text"
+              aria-expanded={textOpen}
+              onClick={() => setTextOpen(!textOpen)}
+            >
+              Текст вакансии
+            </button>
+          </>
         ) : null}
-        {applicationId ? (
-          <Link to={buildNodePath('o01c', { responseId: applicationId })}>Открыть отклик</Link>
-        ) : null}
-      </div>
+      </p>
     </header>
   );
 }

@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import { createContext, useContext, type ButtonHTMLAttributes } from 'react';
 import { Icon, type IconName } from './Icon';
 
 export type ButtonVariant = 'default' | 'primary' | 'quiet' | 'danger';
@@ -22,6 +22,9 @@ export function buttonClass(variant: ButtonVariant, size: 'md' | 'sm'): string {
   return ['btn', VARIANT_CLASS[variant], size === 'sm' ? 'is-sm' : ''].filter(Boolean).join(' ');
 }
 
+/** Внутри блока главная кнопка на экране уже есть: свои `primary` рисуются обычными (g06s). */
+export const PrimaryDemoted = createContext(false);
+
 export function Button({
   variant = 'default',
   size = 'md',
@@ -32,11 +35,12 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
+  const demoted = useContext(PrimaryDemoted) && variant === 'primary';
   return (
     <button
       {...rest}
       type={type}
-      className={buttonClass(variant, size)}
+      className={buttonClass(demoted ? 'default' : variant, size)}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
     >

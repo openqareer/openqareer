@@ -2,6 +2,7 @@ import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-brid
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { expectGates } from './gates';
 import { mockResponses, siteDraft } from './responsesFixture';
+import { applySheet, openApplySheet, phone } from './applyPhone';
 
 const claim = (value: string | boolean) => ({
   value,
@@ -186,7 +187,9 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     };
     const gap = { ...FULL.experience[1]!, endDate: null };
     await open(page, { ...FULL, experience: [FULL.experience[0], gap] }, handler);
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Резюме');
+    // 390 (B843, макет g06): заголовок экрана — куда уходит отклик, «Резюме» названо листом.
+    if (phone(page)) await expect(applySheet(page, 'Резюме')).toBeVisible();
+    else await expect(page.getByRole('heading', { level: 1 })).toHaveText('Резюме');
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Даты в «Сфера Платежи»')).toHaveCount(1);
     await page.getByText('Что изменено · 1').click();
@@ -255,10 +258,10 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
         .evaluate((node) => node.scrollIntoView(false));
       await page.mouse.wheel(0, 5_000);
       await expectGates(page);
-    } else await expect(page.locator('.act-dock')).toHaveCount(0);
+    } else await expect(page.locator('.cv-dock')).toHaveCount(0);
     await button.click();
     await expect(page).toHaveURL(/letter/u);
-    await expect(page.locator('.act-dock.is-auto')).toHaveCount(0);
+    await expect(page.locator('.cv-dock')).toHaveCount(0);
   });
 });
 
@@ -351,6 +354,8 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     await expect(page.getByText('Вёл платформу.')).toHaveCount(0);
     await expectGates(page);
     await page.getByRole('button', { name: 'Одобрить резюме' }).click();
+    // 390 (B843): одобренное резюме возвращает на страницу отклика, письмо — в своей строке.
+    if (phone(page)) await openApplySheet(page, 'Письмо');
     await expect(page.getByRole('heading', { name: 'Проверьте письмо' })).toBeVisible();
   });
 

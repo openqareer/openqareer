@@ -22,6 +22,8 @@ interface ApplyOptions extends ResponsesMockOptions {
   readonly withPath?: boolean;
   /** У вакансии есть анкета работодателя. */
   readonly questionnaire?: boolean;
+  /** B843: факты, на которых построено первое письмо. */
+  readonly letterFacts?: readonly string[];
   /** Длинный список стран, как у настоящих анкет Greenhouse (B641). */
   readonly longChoice?: boolean;
   /** Письмо уже одобрено: сервер отдаёт одобрение с этим текстом. */
@@ -40,6 +42,8 @@ const ME = { id: 'me', fullName: 'Марина Соколова', roleTitle: nul
 const IGOR = { id: 'igor', fullName: 'Игорь Шаталов', roleTitle: 'CTO', companyName: 'Финтех Лаб' };
 
 /** B808: путь через знакомого — Игорь знает рекрутёра вакансии Анну. */
+import { applySheet, expectApplyStep, goApplyStep, openApplySheet, phone } from './applyPhone';
+
 function friendCircle() {
   const anna = {
     id: 'rec-anna',
@@ -231,7 +235,7 @@ async function mockApply(page: Page, options: ApplyOptions = {}): Promise<ApplyM
           linkedInNote: LETTER,
           contactMessage: LETTER,
           atsCoverLetter: LETTER,
-          usedEvidenceIds: [],
+          usedEvidenceIds: [...(options.letterFacts ?? [])],
           language: 'ru',
           resumeAvailable: true,
           resumeKind: 'master',
@@ -455,15 +459,38 @@ async function mockApply(page: Page, options: ApplyOptions = {}): Promise<ApplyM
   return { calls };
 }
 
-async function open(page: Page, path: string, options: ApplyOptions = {}): Promise<ApplyMock> {
+async function open(
+  page: Page,
+  path: string,
+  options: ApplyOptions & { keepPage?: boolean } = {},
+): Promise<ApplyMock> {
   const mock = await mockApply(page, options);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-b640-node="o02"]')).toBeVisible({ timeout: 15_000 });
+  // 390: адрес без шага открывает страницу отклика; проверки ниже начинают с письма.
+  if (phone(page) && !path.includes('step=') && options.keepPage !== true) {
+    await openApplySheet(page, 'Письмо').catch(() => {});
+  }
   return mock;
 }
 
 const step = (page: Page, name: string) =>
   page.getByRole('navigation', { name: 'Отклик' }).getByRole('link', { name });
+
+/** Одобренное резюме: галочка на вкладке, на 390 — подпись строки. */
+async function expectResumeDone(page: Page, done: boolean): Promise<void> {
+  if (!phone(page)) return expect(step(page, 'Резюме').locator('svg')).toHaveCount(done ? 1 : 0);
+  const row = page.locator('.ap-row', { hasText: 'Резюме под эту вакансию' });
+  await expect(row).toContainText('Резюме под эту вакансию');
+  await expect(row.getByText('Одобрено')).toHaveCount(done ? 1 : 0);
+}
+
+/**
+ * Длинная анкета на 390 — прокручиваемый лист: главная кнопка липнет к низу, а «Анкета отправлена»
+ * лежит в конце прокрутки, поэтому правило «окно целиком» (modal_fit) к ней не применяется.
+ */
+const expectFormGates = (page: Page) =>
+  expectGates(page, phone(page) ? { only: ['field_height'] } : {});
 
 test.describe('B657: единый экран отклика', () => {
   test('длинный текст вакансии прокручивается внутри и не растягивает страницу (B645)', async ({
@@ -486,7 +513,7 @@ test.describe('B657: единый экран отклика', () => {
     const mock = await open(page, '/app/responses/a-draft/letter');
     await expect(page.getByRole('heading', { name: 'Проверьте письмо' })).toBeVisible();
     await expect(page.getByLabel('Текст письма')).toHaveValue(/вырастила группу разработки/u);
-    await expect(step(page, 'Письмо')).toHaveAttribute('aria-current', 'page');
+    await expectApplyStep(page, 'Письмо');
     await expectGates(page);
 
     await page.locator('.ls-chip summary').click();
@@ -536,8 +563,8 @@ test.describe('B657: единый экран отклика', () => {
       approvedBody: 'Готовый текст.',
       approvedResume: true,
     });
-    await expect(step(page, 'Резюме').locator('svg')).toHaveCount(1);
-    await step(page, 'Резюме').click();
+    await expectResumeDone(page, true);
+    await goApplyStep(page, 'Резюме');
     await expect(page.getByRole('button', { name: 'К письму' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toHaveCount(0);
   });
@@ -545,7 +572,7 @@ test.describe('B657: единый экран отклика', () => {
   test('письмо одобрено без резюме — шаг «Резюме» без галочки (B678)', async ({ page }) => {
     await open(page, '/app/responses/a-draft/letter', { approvedBody: 'Готовый текст.' });
     await expect(page.getByRole('heading', { name: 'Письмо одобрено' })).toBeVisible();
-    await expect(step(page, 'Резюме').locator('svg')).toHaveCount(0);
+    await expectResumeDone(page, false);
   });
 
   test('«Изменить письмо», а черновик не собрался — одобренный текст остаётся в поле (B724)', async ({
@@ -586,8 +613,8 @@ test.describe('B657: единый экран отклика', () => {
     const steps = page.getByRole('navigation', { name: 'Отклик' });
     if (testInfo.project.name === 'mobile-390') {
       await expect(crumbs).toBeHidden();
-      // Макет o02/o06a на 390: шаги сразу под верхней полосой (y52 после шапки B821 вместо 44), строки пути нет.
-      expect((await steps.boundingBox())?.y).toBe(52);
+      // B843, макет g06: на 390 вкладок шагов нет, письмо и резюме — строки страницы.
+      await expect(steps).toHaveCount(0);
     } else {
       await expect(crumbs).toBeVisible();
     }
@@ -703,7 +730,11 @@ test.describe('B657: единый экран отклика', () => {
   });
 
   test('отклики закончились: следующий тариф и «Отложить»', async ({ page }) => {
-    await open(page, '/app/responses/a-draft/letter', { quotaExhausted: true, plan: 'free' });
+    await open(page, '/app/responses/a-draft/letter', {
+      keepPage: true,
+      quotaExhausted: true,
+      plan: 'free',
+    });
     await expect(page.getByRole('heading', { name: 'Отклики закончились' })).toBeVisible();
     await expect(page.getByText('20 откликов → 5 ответов → 1 интервью')).toBeVisible();
     // Макет t02: ни шагов, ни шапки отклика.
@@ -722,9 +753,11 @@ test.describe('B657: единый экран отклика', () => {
 
   test('резюме: шаг открывается по адресу, без опыта ведёт в профиль', async ({ page }) => {
     await open(page, '/app/responses/a-draft/letter?step=resume', { applications: siteDraft() });
-    await expect(step(page, 'Резюме')).toHaveAttribute('aria-current', 'page');
-    // Макет o03 без `data-mtight`: отступ страницы обычный и на 390.
-    await expect(page.locator('[data-b640-node="o02"]')).toHaveCSS('padding-top', '16px');
+    await expectApplyStep(page, 'Резюме');
+    // Макет o03 без `data-mtight`; на 390 (B843) резюме — лист над страницей отклика.
+    if (!phone(page)) {
+      await expect(page.locator('[data-b640-node="o02"]')).toHaveCSS('padding-top', '16px');
+    }
     await expect(
       page.getByRole('heading', { name: 'Резюме пока не из чего собрать' }),
     ).toBeVisible();
@@ -824,7 +857,7 @@ test.describe('B657: единый экран отклика', () => {
     const mock = await open(page, '/app/responses/a-draft/letter?step=form', {
       questionnaire: true,
     });
-    await expect(step(page, 'Анкета')).toHaveAttribute('aria-current', 'page');
+    await expectApplyStep(page, 'Анкета');
     // Ответы из профиля уже подставлены: доход, ссылка и страна; выбор — из вариантов работодателя.
     await expect(page.getByRole('heading', { name: '3 ответа из 5 готовы' })).toBeVisible();
     await expect(page.getByLabel('Ваш ответ: Ожидаемый уровень дохода?')).toHaveValue(
@@ -840,7 +873,7 @@ test.describe('B657: единый экран отклика', () => {
     await expect(country.locator('select')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Откуда ответ' })).toHaveCount(3);
     await expect(page.getByText('необязательный')).toHaveCount(1);
-    await expectGates(page);
+    await expectFormGates(page);
 
     const first = page.getByLabel('Ваш ответ: Сколько человек было в вашей команде?');
     await first.fill('9 человек');
@@ -887,7 +920,7 @@ test.describe('B657: единый экран отклика', () => {
     for (const target of [box, more, country.locator('label').first()]) {
       expect((await target.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
-    await expectGates(page);
+    await expectFormGates(page);
     await more.click();
     await expect(country.getByRole('radio')).toHaveCount(41);
     await search.fill('country 254');
@@ -1093,7 +1126,8 @@ test.describe('B657: единый экран отклика', () => {
       expect(Math.abs(box.x + box.width - tag.x - tag.width)).toBeLessThan(1.5);
     }
     await expect(rows.first()).toHaveCSS('border-bottom-width', '1px');
-    await expectLastActionReachable(page);
+    // На 390 это лист: страницу под ним накрывает фон, меряется само окно.
+    if (!phone(page)) await expectLastActionReachable(page);
     await page.getByRole('button', { name: /^Письмо · одобрено/u }).click();
     await expect(page.getByLabel('Текст письма')).toBeVisible();
     await page.getByRole('button', { name: 'К отправке' }).click();
@@ -1127,7 +1161,8 @@ test.describe('B657: единый экран отклика', () => {
     await page.getByRole('button', { name: 'Предыдущий вариант' }).click();
     await expect(page.getByText('Пять лет руковожу.')).toBeVisible();
     await page.mouse.move(0, 0);
-    await expectLastActionReachable(page);
+    // На 390 это лист: страницу под ним накрывает фон, меряется само окно.
+    if (!phone(page)) await expectLastActionReachable(page);
     await expectGates(page);
   });
 
@@ -1160,36 +1195,118 @@ test.describe('B657: единый экран отклика', () => {
   });
 });
 
+const fact = (id: string, statement: string, confirmed: boolean) => ({
+  id,
+  kind: 'fact',
+  domain: 'outcome',
+  statement,
+  confidence: confirmed ? 'candidate-confirmed' : 'candidate-reported',
+  sourceMessageIds: [],
+});
+
+/** Очередь «отправьте сами»: вакансия на сайте компании, всё собрано. */
+async function mockManualItem(page: Page) {
+  const closed: string[] = [];
+  const item = {
+    vacancyId: 'cluster-a-draft',
+    applicationId: 'a-draft',
+    title: 'Head of Engineering',
+    company: 'Гринкод',
+    url: 'https://acme.myworkdayjobs.com/job/1',
+    reason: 'account_required',
+    host: 'acme.myworkdayjobs.com',
+    state: 'ready',
+    preparing: false,
+    missingAnswers: 0,
+    letter: LETTER,
+    createdAt: new Date().toISOString(),
+  };
+  await page.route('**/api/v1/candidate/manual-applications**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === 'POST') {
+      closed.push(path.split('/').at(-1) ?? '');
+      await route.fulfill({ json: { data: { applicationId: 'a-draft' } } });
+      return;
+    }
+    const list = path.endsWith('/manual-applications');
+    await route.fulfill({ json: { data: list ? [item] : item } });
+  });
+  return { item, closed };
+}
+
+test.describe('B843: окно отклика на 390 по макету g06', () => {
+  test.beforeEach(({ page }) => {
+    test.skip(!phone(page), 'только 390');
+  });
+
+  test('факты письма: «Верно» подтверждает, кнопка отклика ждёт письмо', async ({ page }) => {
+    const memory = [
+      fact('f1', 'Вырастила группу разработки с 3 до 9 человек', true),
+      fact('f2', 'Перевела платформу на Kubernetes', false),
+    ];
+    await mockApply(page, { letterFacts: ['f1', 'f2'] });
+    await page.route('**/api/v1/candidate/me?memoryOffset=*', (route) =>
+      route.fulfill({ json: { data: { candidate: { id: 'c1' }, memory, turns: [] } } }),
+    );
+    const changes: unknown[] = [];
+    await page.route('**/api/v1/candidate/memory/f2', async (route) => {
+      changes.push(route.request().postDataJSON());
+      memory[1] = fact('f2', 'Перевела платформу на Kubernetes', true);
+      await route.fulfill({ json: { data: { ok: true } } });
+    });
+    await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
+    const facts = page.getByRole('region', { name: 'Проверьте факты' });
+    await expect(facts.getByRole('listitem')).toHaveCount(2, { timeout: 15_000 });
+    const send = page.getByRole('button', { name: 'Откликнуться', exact: true });
+    await expect(send).toBeDisabled();
+    await expect(page.getByText('Осталось одобрить письмо и резюме')).toBeVisible();
+    const box = (await send.boundingBox())!;
+    const nav = (await page.locator('.bottomnav').boundingBox())!;
+    expect(nav.y - (box.y + box.height)).toBeGreaterThanOrEqual(8);
+    expect(nav.y - (box.y + box.height)).toBeLessThanOrEqual(12);
+    await facts.getByRole('button', { name: 'Верно' }).click();
+    await expect(facts.getByRole('button', { name: 'Верно' })).toHaveCount(0);
+    expect(changes).toEqual([{ action: 'confirm' }]);
+
+    await openApplySheet(page, 'Письмо');
+    await page.getByRole('button', { name: 'Одобрить' }).click();
+    await expect(page.getByText('Письмо одобрено').first()).toBeVisible();
+    await applySheet(page, 'Письмо').getByRole('button', { name: 'Закрыть' }).click();
+    await expect(send).toBeEnabled();
+    await send.click();
+    await expect(applySheet(page, 'Отправка')).toBeVisible();
+  });
+
+  test('сайт компании: блоки на странице, кнопка ведёт на сайт и открывает отметку', async ({
+    page,
+  }) => {
+    await mockApply(page, { questionnaire: true });
+    const { item } = await mockManualItem(page);
+    await page.context().route('https://acme.myworkdayjobs.com/**', (route) => route.abort());
+    await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.ap-inline')).toHaveCount(3, { timeout: 15_000 });
+    await expect(page.locator('.ap-row')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Одобрить' }).first()).toBeVisible();
+    const send = page.locator('.ap-send .btn');
+    await expect(send).toHaveText('Откликнуться');
+    await expect(send).toHaveAttribute('href', item.url);
+    const box = (await send.boundingBox())!;
+    const nav = (await page.locator('.bottomnav').boundingBox())!;
+    expect(nav.y - (box.y + box.height)).toBeGreaterThanOrEqual(8);
+    expect(nav.y - (box.y + box.height)).toBeLessThanOrEqual(12);
+    const popup = page.waitForEvent('popup');
+    await send.click();
+    await (await popup).close();
+    await expect(applySheet(page, 'Отправка')).toBeVisible();
+  });
+});
+
 test.describe('Отклик, который кандидат отправляет сам (B787)', () => {
   test('очередь в «Откликах», всё собрано, «Отправлено» записывает отклик', async ({
     page,
   }, testInfo) => {
     await mockApply(page, { questionnaire: true });
-    const closed: string[] = [];
-    const item = {
-      vacancyId: 'cluster-a-draft',
-      applicationId: 'a-draft',
-      title: 'Head of Engineering',
-      company: 'Гринкод',
-      url: 'https://acme.myworkdayjobs.com/job/1',
-      reason: 'account_required',
-      host: 'acme.myworkdayjobs.com',
-      state: 'ready',
-      preparing: false,
-      missingAnswers: 0,
-      letter: LETTER,
-      createdAt: new Date().toISOString(),
-    };
-    await page.route('**/api/v1/candidate/manual-applications**', async (route) => {
-      const path = new URL(route.request().url()).pathname;
-      if (route.request().method() === 'POST') {
-        closed.push(path.split('/').at(-1) ?? '');
-        await route.fulfill({ json: { data: { applicationId: 'a-draft' } } });
-        return;
-      }
-      const list = path.endsWith('/manual-applications');
-      await route.fulfill({ json: { data: list ? [item] : item } });
-    });
+    const { item, closed } = await mockManualItem(page);
     await page.goto('/app/responses', { waitUntil: 'domcontentloaded' });
     const row = page.locator('[data-response-id="a-draft"]');
     await expect(row).toContainText('Нужен аккаунт на acme.myworkdayjobs.com');
@@ -1213,7 +1330,7 @@ test.describe('Отклик, который кандидат отправляе�
     // Обязательный вопрос без ответа: сначала ответить.
     await page.getByRole('button', { name: 'Ответить · 1 вопрос' }).click();
     await page.getByLabel('Ваш ответ: Сколько человек было в вашей команде?').fill('9 человек');
-    await page.getByRole('link', { name: 'Отправка' }).click();
+    await goApplyStep(page, 'Отправка');
     await expect(list).toContainText('9 человек');
     const box = await list
       .locator('.cb-item')

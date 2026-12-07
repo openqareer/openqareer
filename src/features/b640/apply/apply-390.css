@@ -3,7 +3,7 @@
 @layer b640.sections {
   @media (max-width: 767px) {
     .b640 .page[data-b640-section='apply'] {
-      gap: var(--career-space-4);
+      gap: var(--career-space-5);
     }
     /* Название вакансии и компании — в заголовке экрана, свёрнутая шапка контекста не нужна. */
     .b640 .page[data-b640-section='apply']:has(> .ap-hero) > .ctx-head {
@@ -26,21 +26,14 @@
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }
-    .b640 .ap-hero-acts {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 var(--career-space-4);
-    }
-    .b640 .ap-hero-acts > * {
-      display: inline-flex;
-      align-items: center;
+    .b640 .ap-hero-text {
+      display: inline-block;
       min-block-size: var(--career-target-min);
       padding: 0;
       border: 0;
       background: none;
-      font-family: inherit;
-      font-size: var(--career-text-sm);
-      font-weight: 600;
+      font: inherit;
+      text-decoration: underline;
       color: var(--career-accent);
       cursor: pointer;
     }
@@ -110,6 +103,337 @@
     .b640 .page[data-b640-section='apply'] .actions.m-commit > .btn:not(.is-primary) {
       background: var(--career-bg-elevated);
       border-radius: var(--career-radius-pill);
+    }
+
+    /* Вакансия на странице появляется только по «Текст вакансии». */
+    .b640 .page[data-b640-section='apply']:has(> .ap-hero [aria-expanded='false']) > .vac-col {
+      display: none;
+    }
+
+    /* Группы страницы отклика: подпись и список ячеек. */
+    .b640 .ap-grp {
+      display: grid;
+      gap: var(--career-space-2);
+      min-inline-size: 0;
+    }
+    .b640 .ap-gh {
+      display: flex;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-gh span {
+      font-weight: 400;
+    }
+    .b640 .ap-list {
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-list > li + li {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .ap-row,
+    .b640 .ap-fact {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      inline-size: 100%;
+      min-block-size: 52px;
+      padding: var(--career-space-2) var(--career-space-4);
+      border: 0;
+      background: none;
+      font-family: inherit;
+      font-size: var(--career-text-md);
+      line-height: 1.3;
+      text-align: start;
+      color: var(--career-text);
+    }
+    .b640 .ap-row {
+      cursor: pointer;
+    }
+    .b640 .ap-row > .ico {
+      flex: none;
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-row > .ico:first-child:not(:last-child) {
+      inline-size: var(--career-space-6);
+      block-size: 22px;
+    }
+    .b640 .ap-list > li:first-child > .ap-row:not(.is-q) > .ico:first-child {
+      color: var(--career-accent);
+    }
+    .b640 .ap-row-t,
+    .b640 .ap-row.is-q > b {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .b640 .ap-row-t {
+      display: grid;
+    }
+    .b640 .ap-row b {
+      font-weight: 500;
+      overflow-wrap: break-word;
+    }
+    .b640 .ap-row-s {
+      display: -webkit-box;
+      overflow: hidden;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-row-v {
+      flex: none;
+      max-inline-size: 48%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: var(--career-text-sm);
+      text-align: end;
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-row.is-q > .ico {
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-fact {
+      align-items: flex-start;
+      min-block-size: 58px;
+    }
+    .b640 .ap-fact > .ico {
+      flex: none;
+      inline-size: var(--career-space-6);
+      block-size: 22px;
+      margin-block-start: var(--career-space-2);
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-fact.is-ok > .ico {
+      color: var(--career-accent);
+    }
+    .b640 .ap-fact-t {
+      display: grid;
+      flex: 1;
+      min-inline-size: 0;
+      font-weight: 500;
+    }
+    .b640 .ap-fact-t textarea {
+      inline-size: 100%;
+      font: inherit;
+    }
+    .b640 .ap-fact-acts {
+      display: flex;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .ap-fact-acts .btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .ap-fact-acts .btn:first-child {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+
+    /* «Откликнуться»: пилюля над меню, под ней нет подложки; подсказка над кнопкой. */
+    .b640 .page[data-b640-section='apply'] > .act-dock.is-auto {
+      inset-inline: var(--career-space-3);
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 .ap-send {
+      display: grid;
+      flex: 1 1 100%;
+      gap: var(--career-space-2);
+      padding-block-start: var(--career-space-2);
+      background: var(--career-bg);
+      border-radius: 25px;
+    }
+    .b640 .ap-note {
+      margin: 0;
+      font-size: var(--career-text-xs);
+      text-align: center;
+      color: var(--career-text-dim);
+    }
+    .b640 .ap-send .ap-note {
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg);
+    }
+    .b640 .ap-send .btn {
+      justify-content: center;
+      min-block-size: 50px;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+      box-shadow: var(--career-shadow-pop);
+    }
+    .b640 .ap-send .btn.is-primary:disabled {
+      border-color: var(--career-accent);
+      background: var(--career-accent);
+      color: var(--career-accent-ink);
+      background: color-mix(in oklab, var(--career-accent) 55%, var(--career-bg));
+      border-color: transparent;
+      opacity: 1;
+    }
+
+    /* Листы письма, резюме, анкеты и отправки. Стоят в корне кабинета, вне страницы. */
+    .b640 .ap-sheet[hidden],
+    .b640 .pf-back[hidden] {
+      display: none;
+    }
+    .b640 .ap-sheet,
+    .b640 .ap-sheet.pf-dialog {
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-sheet .pf-dh h2 {
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
+    .b640 .ap-sheet .pf-db .actions > .btn.is-primary {
+      justify-content: center;
+      inline-size: 100%;
+      min-block-size: 50px;
+      border-radius: 25px;
+      font-size: var(--career-text-md);
+    }
+    .b640 .ap-sheet .pf-db {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--career-space-3);
+      overflow-y: auto;
+      padding-block-end: var(--career-space-4);
+    }
+    /* Действие листа видно без прокрутки: полоса кнопок липнет к низу. */
+    .b640 .ap-sheet .actions:has(> .is-primary) {
+      position: sticky;
+      z-index: 1;
+      inset-block-end: 0;
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-sheet .vac-col,
+    .b640 .ap-sheet .col:empty {
+      display: none;
+    }
+    .b640 .ap-sheet .lead {
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .b640 .ap-sheet .lead-title {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.3;
+    }
+    /* Лист письма называется сам: подзаголовок остаётся только для чтения с экрана. */
+    .b640 .ap-sheet .lead-title#lt-title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .b640 .ap-sheet textarea.ap-letter {
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+      background: var(--career-surface);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+      resize: none;
+    }
+    .b640 .ap-sheet .actions.m-commit {
+      position: sticky;
+      inset: auto 0 0;
+      padding: var(--career-space-3) 0 0;
+      border: 0;
+      background: var(--career-bg-elevated);
+      box-shadow: none;
+    }
+    /* Свои закреплённые полосы блоки здесь не заводят: закреплена только «Откликнуться». */
+    .b640 .page[data-b640-section='apply'] .ap-inline .actions.actions.actions {
+      position: static;
+      inset: auto;
+      padding: 0;
+      border: 0;
+      background: none;
+      box-shadow: none;
+      flex-flow: row nowrap;
+      align-items: stretch;
+    }
+    .b640 .page[data-b640-section='apply'] .ap-inline .actions.actions.actions > .btn {
+      flex: 1 1 auto;
+      order: 0;
+      min-inline-size: 0;
+      white-space: normal;
+    }
+
+    .b640 .ap-fact-ok {
+      display: none;
+    }
+    /* g06s: факты — карточка, каждый факт на своей подложке, значок слева не нужен. */
+    .b640 .ap-grp:has(~ .ap-blocks) {
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-gh {
+      padding: 0;
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-list {
+      display: grid;
+      gap: var(--career-space-2);
+      overflow: visible;
+      border-radius: 0;
+      background: none;
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact {
+      display: block;
+      padding: var(--career-space-2) var(--career-space-3);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-surface);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact > .ico {
+      display: none;
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-t {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-ok {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      margin-block-start: var(--career-space-2);
+      color: var(--career-accent);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .ap-blocks {
+      display: grid;
+      gap: var(--career-space-5);
+      min-width: 0;
+    }
+    .b640 .ap-inline {
+      scroll-margin-block-start: var(--career-space-8);
+      display: grid;
+      gap: var(--career-space-3);
+      min-width: 0;
     }
   }
 }

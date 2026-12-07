@@ -15,7 +15,8 @@ import {
 } from '../../vacancies/vacancyLetterController';
 import type { ResumeDocument } from '../../resume/resumeTypes';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
-import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
+import { Link, StatusLine, useIsMobile } from '../kit';
+import { LoadFailed, LoadingApply } from './ApplyLoading';
 import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { vacancyName } from '../shell/vacancyNames';
@@ -28,7 +29,6 @@ import { useVisibilityQuestion, type VisibilityState } from './visibilityQuestio
 import type { HhSendStepProps } from './hh/HhSendStep';
 import { copyText, hhAnswers, readiness } from './model/formModel';
 import {
-  stepsFor,
   applyRoute,
   buildHead,
   needsPoolRoute,
@@ -55,43 +55,15 @@ import { AtsSendStep } from './ats/AtsSendStep';
 import { canSendAts, type AtsApplyControls } from './ats/useAtsApply';
 import { useAtsFlow, type AtsFlow } from './ats/useAtsFlow';
 import { ManualSendStep } from './ManualSendStep';
+import { LetterFacts } from './LetterFacts';
+import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
+import { screenTitle } from './screenTitle';
+import { MobileApply } from './MobileApply';
+import { StepTabs } from './StepTabs';
 import { useManualApply, type ManualApplyFlow, type QueueManual } from './useManualApply';
 import { useApprovalHold, useVariantApproval } from './useVariantApproval';
 
 const COLD_CIRCLE = 3;
-
-interface TabsProps {
-  readonly step: ApplyStep;
-  readonly done: Readonly<Record<ApplyStep, boolean>>;
-  readonly hasForm: boolean;
-  readonly onStep: (step: ApplyStep) => void;
-}
-
-/** Шаги отклика (вкладки макета): пройденный шаг отмечен галочкой. */
-function StepTabs({ step, done, hasForm, onStep }: TabsProps) {
-  const { path } = useShell();
-  return (
-    <nav className="tabs sec-tabs r6-steps resp-tabs" aria-label="Отклик">
-      <div className="sec-tabs-in">
-        {stepsFor(hasForm).map((item) => (
-          <a
-            key={item.id}
-            href={`${path}?step=${item.id}`}
-            aria-current={item.id === step ? 'page' : undefined}
-            onClick={(event) => {
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
-              event.preventDefault();
-              onStep(item.id);
-            }}
-          >
-            {done[item.id] && item.id !== step ? <Icon name="check" /> : null}
-            {item.label}
-          </a>
-        ))}
-      </div>
-    </nav>
-  );
-}
 
 interface FlowProps {
   readonly target: ApplyTarget;
@@ -107,6 +79,7 @@ interface FlowProps {
 type ApplyCluster =
   | (NonNullable<Parameters<typeof buildHead>[0]['cluster']> & {
       readonly descriptionSummary?: string;
+      readonly salary?: MatchedVacancyItem['cluster']['salary'];
     })
   | null;
 
@@ -264,7 +237,20 @@ function OpenSendBody(props: BodyProps) {
   );
 }
 
-function EditorBody(props: BodyProps) {
+type EditorProps = BodyProps & { readonly only?: 'letter' | 'resume' };
+
+/** Текст вакансии слева; в листе 390 (`only`) он уже на странице, остаются даты резюме. */
+function EditorColumn({ body, document }: { readonly body: EditorProps; readonly document: ResumeDocument | null }) {
+  if (body.only === 'letter') return null;
+  if (body.only) return <ResumeDates document={document} />;
+  return (
+    <VacancyColumn head={body.head} fallbacks={body.texts}>
+      {body.step === 'resume' ? <ResumeDates document={document} /> : null}
+    </VacancyColumn>
+  );
+}
+
+function EditorBody(props: EditorProps) {
   const { vacancyId, head, step, letter, variants, resumeOk, resumeSeen } = props;
   const [document, setDocument] = useState<ResumeDocument | null>(null);
   const [dock, setDock] = useState<HTMLElement | null>(null);
@@ -272,9 +258,7 @@ function EditorBody(props: BodyProps) {
   const onHh = Boolean(head.url && hhVacancyIdFromUrl(head.url));
   return (
     <>
-      <VacancyColumn head={head} fallbacks={props.texts}>
-        {step === 'resume' ? <ResumeDates document={document} /> : null}
-      </VacancyColumn>
+      <EditorColumn body={props} document={document} />
       <div className="col">
         {/* Резюме собирается один раз и остаётся при переходе между шагами. */}
         {onHh && step === 'resume' ? (
@@ -286,7 +270,7 @@ function EditorBody(props: BodyProps) {
             dock={dock}
           />
         ) : null}
-        {!onHh && resumeSeen && props.resume.gate !== 'checking' ? (
+        {!onHh && resumeSeen && props.only !== 'letter' && props.resume.gate !== 'checking' ? (
           <div hidden={step !== 'resume'}>
             <ResumeStep
               vacancyId={vacancyId}
@@ -298,14 +282,16 @@ function EditorBody(props: BodyProps) {
             />
           </div>
         ) : null}
-        <div hidden={step !== 'letter'}>
-          <LetterStep
-            letter={letter}
-            variants={variants}
-            head={head}
-            onSend={props.onLetterSend}
-          />
-        </div>
+        {props.only === 'resume' ? null : (
+          <div hidden={step !== 'letter'}>
+            <LetterStep
+              letter={letter}
+              variants={variants}
+              head={head}
+              onSend={props.onLetterSend}
+            />
+          </div>
+        )}
       </div>
       {step === 'resume' && !mobile ? (
         <div className="act-dock is-auto cv-dock" ref={setDock} />
@@ -588,6 +574,52 @@ function OpeningEditor({ body }: { readonly body: BodyProps }) {
   );
 }
 
+/** Окно отклика на 390: те же блоки шагов, но в листах одной страницы (B843). */
+function PhoneApply({ flow }: { readonly flow: FlowState }) {
+  const { body, head } = flow;
+  const { letter } = body;
+  const url = body.manual?.item.url ?? head.url;
+  const onSite = Boolean(body.manual ?? body.ats.apply);
+  const inline = onSite && !(url && hhVacancyIdFromUrl(url));
+  // На странице все блоки видны сразу, шаг их не прячет.
+  const at = (step: ApplyStep) => (inline ? { ...body, step, resumeSeen: true } : { ...body, step });
+  return (
+    <>
+      <VacancyColumn head={head} fallbacks={body.texts} />
+      <MobileApply
+        step={flow.shown}
+        setStep={flow.setStep}
+        letter={letter}
+        variants={body.variants}
+        questionnaire={flow.questionnaire}
+        resumeOk={body.resumeOk}
+        resumeSeen={body.resumeSeen}
+        onSite={onSite}
+        inline={inline}
+        siteUrl={inline && body.manual ? url ?? null : null}
+        onApply={body.onLetterSend}
+        hasForm={Boolean(flow.questionnaire.form ?? body.ats.apply)}
+        facts={
+          <LetterFacts
+            ids={letter.draft.pitch?.usedEvidenceIds ?? []}
+            onRebuild={letter.approval.saved ? null : letter.draft.retry}
+          />
+        }
+        letterBody={<EditorBody {...at('letter')} only="letter" />}
+        resumeBody={<EditorBody {...at('resume')} only="resume" />}
+        formBody={<FormBody body={body} />}
+        sendBody={<SendBody {...body} />}
+      />
+    </>
+  );
+}
+
+function StepBody({ shown, body }: { readonly shown: ApplyStep; readonly body: BodyProps }) {
+  if (shown === 'send') return <SendBody {...body} />;
+  if (shown === 'form') return <FormBody body={body} />;
+  return <EditorBody {...body} />;
+}
+
 function ApplyFlow(props: FlowProps) {
   const flow = useApplyFlow(props);
   const mobile = useIsMobile();
@@ -598,7 +630,7 @@ function ApplyFlow(props: FlowProps) {
   // Два окна (вакансия и письмо) включает признак макета `data-main-right`.
   useScreenChrome({
     crumb: quota ? 'Закончились отклики' : head.title,
-    ...(shown === 'letter' && !quota ? {} : { title: shown === 'resume' && !quota ? 'Резюме' : 'Отклик' }),
+    ...screenTitle({ mobile, quota: Boolean(quota), shown, source: head.source }),
     rootData: {
       // «Резюме» (o03) и «Отправка» в вебе (o04d) без плотных отступов; письмо, анкета и a01 — с ними.
       ...(quota || shown === 'resume' || (shown === 'send' && !isTauriEnvironment()) ? {} : { mtight: '1' }),
@@ -610,7 +642,7 @@ function ApplyFlow(props: FlowProps) {
   return (
     <>
       {/* t02: отклики закончились — ни шагов, ни шапки отклика. */}
-      {quota ? null : (
+      {quota || mobile ? null : (
         <StepTabs
           step={shown}
           done={flow.done}
@@ -625,7 +657,7 @@ function ApplyFlow(props: FlowProps) {
         data-apply-step={shown}
       >
         {mobile && !quota ? (
-          <ApplyHero head={head} withText={wide} applicationId={props.target.application?.id ?? null} />
+          <ApplyHero head={head} salary={props.cluster?.salary} withText={ready || wide} />
         ) : null}
         {quota ? (
           <QuotaBlock head={head} quota={quota} />
@@ -634,33 +666,10 @@ function ApplyFlow(props: FlowProps) {
         )}
         {opening && !quota && wide ? <OpeningEditor body={body} /> : null}
         {opening && !quota && !wide ? <LoadingApply /> : null}
-        {ready && shown === 'send' ? <SendBody {...body} /> : null}
-        {ready && shown === 'form' ? <FormBody body={body} /> : null}
-        {ready && shown !== 'send' && shown !== 'form' ? <EditorBody {...body} /> : null}
+        {ready && mobile ? <PhoneApply flow={flow} /> : null}
+        {ready && !mobile ? <StepBody shown={shown} body={body} /> : null}
       </div>
     </>
-  );
-}
-
-function LoadingApply() {
-  return (
-    <p className="ls-state" role="status">
-      Загружаем отклик…
-    </p>
-  );
-}
-
-function LoadFailed({ text, onRetry }: { readonly text: string; readonly onRetry: () => void }) {
-  return (
-    <StatusLine
-      state="err"
-      text={text}
-      action={
-        <Button size="sm" onClick={onRetry}>
-          Повторить
-        </Button>
-      }
-    />
   );
 }
 

@@ -1,5 +1,5 @@
 export { ActionDock, useDockHeight, type ActionDockProps } from './ActionDock';
-export { Button, type ButtonProps, type ButtonVariant } from './Button';
+export { Button, PrimaryDemoted, type ButtonProps, type ButtonVariant } from './Button';
 export { Composer, type ComposerProps } from './Composer';
 export { DateInput, type DateInputProps } from './DateInput';
 export { Dialog, type DialogProps } from './Dialog';
