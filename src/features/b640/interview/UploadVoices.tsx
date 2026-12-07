@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { InterviewDebriefView } from '../../../../server/domain/interviewDebriefView';
 import type { VoiceSummaryItem } from '../../../../server/domain/interviewVoices';
-import { Button, Icon, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
+import { Button, Icon, Link, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import {
@@ -114,8 +115,50 @@ function secondTitle(mineFirst: boolean | null): string {
   return mineFirst ? 'Голос 2 — интервьюер' : 'Голос 2 — это вы';
 }
 
-/** I4c «Чей голос»: кандидат отмечает свой голос; имя собеседника — у второго голоса. */
+/** 390 (макет g24u): «Голос 2: интервьюер» и после ответа «это вы?» — по ответу. */
+function narrowSecondTitle(mineFirst: boolean | null): string {
+  return mineFirst === false ? 'Голос 2: это вы' : 'Голос 2: интервьюер';
+}
+
+type Voices = readonly [VoiceSummaryItem, VoiceSummaryItem];
+
+interface VoiceListProps {
+  readonly voices: Voices;
+  readonly mineFirst: boolean | null;
+  readonly onMine: (yes: boolean) => void;
+  readonly name: string;
+  readonly onName: (value: string) => void;
+}
+
+function VoiceList(props: VoiceListProps) {
+  const narrow = useNarrowScreen();
+  const { mineFirst } = props;
+  const field = <NameField value={props.name} onChange={props.onName} />;
+  return (
+    <>
+      <ul className="rows">
+        <VoiceRow item={props.voices[0]} title={narrow ? 'Голос 1: это вы?' : 'Голос 1 — это вы?'}>
+          <YesNo yes={mineFirst} onChange={props.onMine} />
+          {!narrow && mineFirst === false ? field : null}
+        </VoiceRow>
+        <VoiceRow
+          item={props.voices[1]}
+          title={narrow ? narrowSecondTitle(mineFirst) : secondTitle(mineFirst)}
+        >
+          {!narrow && mineFirst ? field : null}
+        </VoiceRow>
+      </ul>
+      {narrow ? field : null}
+    </>
+  );
+}
+
+/**
+ * I4c «Чей голос»: кандидат отмечает свой голос; имя собеседника — у второго голоса.
+ * На 390 блок стоит внутри карточки файла, без своей рамки и заголовка.
+ */
 export function VoicesBlock({ data }: { readonly data: DebriefData }) {
+  const narrow = useNarrowScreen();
   const debrief = data.debrief!;
   const [first, second] = debrief.voices?.items ?? [];
   const [mineFirst, setMineFirst] = useState<boolean | null>(
@@ -124,20 +167,15 @@ export function VoicesBlock({ data }: { readonly data: DebriefData }) {
   const [name, setName] = useState(debrief.interviewerName ?? '');
   const { state, confirm } = useConfirm(data, debrief);
   if (!first || !second) return null;
-  return (
-    <section className="mod" aria-labelledby="ic-v">
-      <h3 className="mod-title" id="ic-v">
-        Чей голос
-      </h3>
-      <ul className="rows">
-        <VoiceRow item={first} title="Голос 1 — это вы?">
-          <YesNo yes={mineFirst} onChange={setMineFirst} />
-          {mineFirst === false ? <NameField value={name} onChange={setName} /> : null}
-        </VoiceRow>
-        <VoiceRow item={second} title={secondTitle(mineFirst)}>
-          {mineFirst ? <NameField value={name} onChange={setName} /> : null}
-        </VoiceRow>
-      </ul>
+  const body = (
+    <>
+      <VoiceList
+        voices={[first, second]}
+        mineFirst={mineFirst}
+        onMine={setMineFirst}
+        name={name}
+        onName={setName}
+      />
       {state === 'failed' ? (
         <StatusLine state="err" text="Голоса не сохранились. Попробуйте ещё раз." />
       ) : null}
@@ -150,7 +188,21 @@ export function VoicesBlock({ data }: { readonly data: DebriefData }) {
           <Icon name="check" />
           Подтвердить голоса
         </Button>
+        {narrow ? (
+          <Link className="btn is-quiet" to={buildNodePath('i04', { responseId: data.response.id })}>
+            К разбору
+          </Link>
+        ) : null}
       </div>
+    </>
+  );
+  if (narrow) return body;
+  return (
+    <section className="mod" aria-labelledby="ic-v">
+      <h3 className="mod-title" id="ic-v">
+        Чей голос
+      </h3>
+      {body}
     </section>
   );
 }

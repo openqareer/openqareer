@@ -56,7 +56,7 @@ export function OfferLetterPaste({ onParsed }: OfferLetterPasteProps) {
         )}
       </div>
       {narrow ? (
-        <p className="of-hint">Найденное в письме подставим в поля ниже. Проверьте каждое.</p>
+        <p className="of-hint">Проверьте каждое поле.</p>
       ) : null}
       <Outcome outcome={outcome} />
     </>

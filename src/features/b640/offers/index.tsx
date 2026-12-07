@@ -1,5 +1,8 @@
 import '../interview/deals-390.css';
+import '../interview/deals-390-controls.css';
 import './offers-390.css';
+import '../interview/deals-390-measure.css';
+import '../interview/deals-390-final.css';
 import { NodeStub } from '../shell/NodeStub';
 import type { SectionProps } from '../sections';
 import { OfferTermsScreen } from './OfferTermsScreen';

@@ -1,5 +1,6 @@
-import { useCallback, useId, useState, type ChangeEvent } from 'react';
+import { useCallback, useId, useState, type ChangeEvent, type ReactNode } from 'react';
 import { Button, Icon, Link, StatusLine } from '../kit';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -67,6 +68,9 @@ function FileRow(props: {
   readonly onPick: (file: File) => void;
 }) {
   const { phase } = props;
+  const narrow = useNarrowScreen();
+  // 390: хода расшифровки сервер не отдаёт — полосу с выдуманными 100 % не рисуем.
+  const bar = phase.kind === 'sending' || !narrow;
   const percent = phase.kind === 'sending' ? phase.percent : 100;
   const size = [
     phase.kind === 'sent' ? durationText(phase.durationMs) : null,
@@ -85,16 +89,18 @@ function FileRow(props: {
       </div>
       {phase.kind === 'sending' || (phase.kind === 'sent' && props.transcribing) ? (
         <div className="ir-prog">
-          <span
-            className="meter"
-            role="progressbar"
-            aria-label="Загрузка"
-            aria-valuenow={percent}
-            aria-valuemin={0}
-            aria-valuemax={100}
-          >
-            <MeterFill percent={percent} />
-          </span>
+          {bar ? (
+            <span
+              className="meter"
+              role="progressbar"
+              aria-label="Загрузка"
+              aria-valuenow={percent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <MeterFill percent={percent} />
+            </span>
+          ) : null}
           <span className="num">
             {phase.kind === 'sending' ? `Загружаем · ${percent}\u00a0%` : 'Расшифровываем'}
           </span>
@@ -176,11 +182,27 @@ function VoicesFailed(props: { readonly data: DebriefData; readonly onView: Repl
 type Replace = (next: DebriefData) => void;
 
 /** Заголовок по фазе загрузки: при сбое — снова «Загрузите запись интервью». */
-function leadTitle(phase: UploadPhase, picking: boolean, hasFile: boolean): string {
+function leadTitle(
+  phase: UploadPhase,
+  picking: boolean,
+  hasFile: boolean,
+  narrow: boolean,
+): string {
   if (phase.kind === 'sending') return 'Загружаем запись…';
   if (phase.kind === 'failed') return 'Загрузите запись интервью';
-  if (picking) return 'Запись загружена — отметьте, кто говорит';
+  if (picking) return narrow ? 'Отметьте, кто говорит' : 'Запись загружена — отметьте, кто говорит';
   return hasFile ? 'Запись загружена' : 'Загрузите запись интервью';
+}
+
+/** 390: экран открыли заново, пока идёт расшифровка. Хода в процентах сервер не отдаёт. */
+function ReopenedProgress(props: { readonly data: DebriefData; readonly on: boolean }) {
+  const narrow = useNarrowScreen();
+  if (!narrow || !props.on || !props.data.debrief?.recording) return null;
+  return (
+    <p className="ls-state" role="status">
+      <span>Расшифровываем</span>
+    </p>
+  );
 }
 
 function UploadLead(props: {
@@ -188,8 +210,11 @@ function UploadLead(props: {
   readonly upload: ReturnType<typeof useUpload>;
   readonly picking: boolean;
   readonly transcribing: boolean;
+  /** 390: «Чей голос» внутри той же карточки. */
+  readonly voices?: ReactNode;
 }) {
   const { upload } = props;
+  const narrow = useNarrowScreen();
   const sent = upload.phase.kind === 'sent' && !props.picking;
   return (
     <section className="lead" aria-labelledby="ic-t">
@@ -198,6 +223,7 @@ function UploadLead(props: {
           upload.phase,
           props.picking,
           Boolean(upload.file ?? props.data.debrief?.recording),
+          narrow,
         )}
       </h2>
       {upload.file ? (
@@ -217,6 +243,7 @@ function UploadLead(props: {
           />
         </div>
       )}
+      <ReopenedProgress data={props.data} on={!upload.file && props.transcribing} />
       {upload.phase.kind === 'failed' ? <StatusLine state="err" text={upload.phase.error} /> : null}
       {sent ? (
         <div className="actions">
@@ -225,6 +252,7 @@ function UploadLead(props: {
           </Link>
         </div>
       ) : null}
+      {props.voices}
     </section>
   );
 }
@@ -236,6 +264,7 @@ function UploadBody(props: {
 }) {
   const { data } = props;
   const upload = useUpload(data, props.onSent);
+  const narrow = useNarrowScreen();
   if (!data.debrief) {
     return <StatusLine state="wait" text="Интервью по этому отклику ещё не записано." />;
   }
@@ -245,8 +274,14 @@ function UploadBody(props: {
   return (
     <>
       <div className="col">
-        <UploadLead data={data} upload={upload} picking={picking} transcribing={transcribing} />
-        {picking ? <VoicesBlock data={data} /> : null}
+        <UploadLead
+          data={data}
+          upload={upload}
+          picking={picking}
+          transcribing={transcribing}
+          voices={narrow && picking ? <VoicesBlock data={data} /> : null}
+        />
+        {!narrow && picking ? <VoicesBlock data={data} /> : null}
         {voices?.status === 'failed' ? <VoicesFailed data={data} onView={props.onView} /> : null}
       </div>
       <div className="col">{picking ? null : <Interviewer data={data} />}</div>

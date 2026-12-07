@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { InterviewAnswerMode } from '../../interview/interviewSimulatorApi';
 import type { TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, Icon, InfoTip } from '../kit';
 import type { PracticeTask as Task } from './data/practiceApi';
 import { shownPoints } from './model/practiceModel';
@@ -46,7 +47,18 @@ function HowToAnswer(props: {
   );
 }
 
-function Requirements({ task }: { readonly task: Task }) {
+function TimeLimit({ task }: { readonly task: Task }) {
+  return (
+    <p className="sd-time">
+      <Icon name="timer" />
+      <span>
+        <span className="num">{task.timeLimitMinutes}</span> минут на ответ
+      </span>
+    </p>
+  );
+}
+
+function Requirements({ task, withTime }: { readonly task: Task; readonly withTime: boolean }) {
   const tip = basisTip(task);
   return (
     <section className="sd-task" aria-labelledby="sa-task">
@@ -61,12 +73,7 @@ function Requirements({ task }: { readonly task: Task }) {
           </li>
         ))}
       </ul>
-      <p className="sd-time">
-        <Icon name="timer" />
-        <span>
-          <span className="num">{task.timeLimitMinutes}</span> минут на ответ
-        </span>
-      </p>
+      {withTime ? <TimeLimit task={task} /> : null}
     </section>
   );
 }
@@ -90,18 +97,23 @@ export function PracticeTask(props: {
   readonly running: boolean;
   /** Вместо «Начать»: возврат к ответу или переход на тариф. */
   readonly action: ReactNode | null;
+  /** 390 (макет g24t): «Отмена» рядом с «Начать». */
+  readonly cancel?: ReactNode;
   readonly onMode: (mode: InterviewAnswerMode) => void;
   readonly onStart: () => void;
 }) {
   const { task } = props;
   const quota = quotaLine(props.quota);
+  // 390 (макет g24t): время на ответ — надзаголовок; компания и роль — в шапке контекста.
+  const narrow = useNarrowScreen();
   return (
     <section className="lead" aria-labelledby="sa-title">
+      {narrow ? <TimeLimit task={task} /> : null}
       <h2 className="lead-title is-long" id="sa-title">
         {task.title}
       </h2>
-      <p className="lead-sub">{props.subtitle}</p>
-      <Requirements task={task} />
+      {narrow ? null : <p className="lead-sub">{props.subtitle}</p>}
+      <Requirements task={task} withTime={!narrow} />
       {props.running ? null : (
         <HowToAnswer mode={props.mode} voice={props.voice} onMode={props.onMode} />
       )}
@@ -112,6 +124,7 @@ export function PracticeTask(props: {
               <Icon name="play" />
               Начать
             </Button>
+            {props.cancel}
             {quota ? <small className="act-q num">{quota}</small> : null}
           </div>
         </>

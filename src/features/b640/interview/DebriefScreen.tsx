@@ -6,6 +6,7 @@ import {
 } from '../../../../server/domain/interviewDebriefView';
 import { InfoTip, Link, StatusLine } from '../kit';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { PlainState } from './PlainState';
 import { useScreenChrome } from '../shell/ShellContext';
 import { useAsync } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
@@ -92,8 +93,24 @@ function useAnalysis(data: DebriefData | null, replace: (next: DebriefData) => v
 }
 
 /** Путь к записи — в ряду способов ниже («Загрузить запись» / «Записать в приложении»). */
-function NoRecording() {
-  return <StatusLine state="wait" text="Записи этого интервью ещё нет." />;
+function NoRecording({ responseId }: { readonly responseId: string }) {
+  const narrow = useNarrowScreen();
+  const text = 'Записи этого интервью ещё нет.';
+  if (!narrow) return <StatusLine state="wait" text={text} />;
+  return (
+    <div className="iv-norec">
+      <p>{text}</p>
+      <Link className="btn" to={buildNodePath('i04b', { responseId })}>
+        Записать интервью
+      </Link>
+    </div>
+  );
+}
+
+function NoResponse() {
+  const narrow = useNarrowScreen();
+  const text = 'Такого отклика нет.';
+  return narrow ? <PlainState dim text={text} /> : <StatusLine state="wait" text={text} />;
 }
 
 function RecordingState({
@@ -104,7 +121,7 @@ function RecordingState({
   readonly response: ApplicationView;
 }) {
   const status = debrief.recording?.status;
-  if (!debrief.recording) return <NoRecording />;
+  if (!debrief.recording) return <NoRecording responseId={response.id} />;
   if (status === 'failed') {
     return (
       <StatusLine
@@ -177,11 +194,26 @@ function DebriefLead(props: {
   );
 }
 
+/** «Разобрать запись»: повторяет несостоявшийся разбор, готовый — показывает. */
+function analyzeAction(debrief: InterviewDebriefView, analysis: ReturnType<typeof useAnalysis>) {
+  if (debrief.recording?.status !== 'ready') return undefined;
+  return () => {
+    if (debrief.analysis.status === 'failed' && !analysis.busy) void analysis.run();
+    document.getElementById('db-title')?.scrollIntoView?.({ block: 'start' });
+  };
+}
+
 /** На 390 (макет g24) способы разбора стоят над карточкой, заметки — своей карточкой под ней. */
 function LeadColumn(props: Omit<Parameters<typeof DebriefLead>[0], 'children'>) {
   const { response } = props.data;
   const narrow = useNarrowScreen();
-  const ways = <DebriefWays responseId={response.id} recording />;
+  const ways = (
+    <DebriefWays
+      responseId={response.id}
+      recording
+      onAnalyze={analyzeAction(props.debrief, props.analysis)}
+    />
+  );
   // Набранное переживает смену раскладки: на другой ширине заметки монтируются заново.
   const [draft, setDraft] = useState(props.debrief.notes ?? '');
   const notes = <DebriefNotes responseId={response.id} initial={draft} onDraft={setDraft} />;
@@ -278,7 +310,7 @@ export function DebriefScreen({ responseId }: { readonly responseId: string }) {
         {data ? <DebriefHead data={data} /> : null}
         {data ? <DebriefBody data={data} replace={replaceData} /> : null}
         {state.status === 'ready' && data === null ? (
-          <StatusLine state="wait" text="Такого отклика нет." />
+          <NoResponse />
         ) : null}
         {!data && state.status === 'error' ? <StatusLine state="err" text={state.error} /> : null}
         {!data && state.status === 'loading' ? (

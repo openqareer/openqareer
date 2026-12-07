@@ -1,0 +1,158 @@
+/* B844, замечания критика: «Интервью» и «Офферы» на 390 по макетам B821. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Пустые экраны (g24n, g25n): карточка по центру между вкладками и кнопкой. */
+    div.b640 .page[data-b640-section='interview'] .iv-none {
+      gap: 0;
+      margin-block-start: calc(50dvh - 11rem);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-empty {
+      gap: 0;
+      margin-block-start: calc(50dvh - 12.75rem);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-empty .of-hint {
+      margin-block-start: var(--career-space-2);
+    }
+    /* Ошибка поля: значок в своей колонке, текст рядом. */
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) small.is-err {
+      display: grid;
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      align-items: center;
+      gap: var(--career-space-2);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) small.is-err > .ico {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      justify-self: center;
+      color: var(--career-danger);
+    }
+    /* Подсказка «i» идёт в строке заголовка. */
+    div.b640 .page[data-b640-section='interview'] .lead-head:has(> .tip) {
+      display: block;
+    }
+    div.b640 .page[data-b640-section='interview'] .lead-head:has(> .tip) > :is(.lead-title, .mod-title) {
+      display: inline;
+    }
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Дата и формат интервью одной строкой: точка не открывает новую. */
+    div.b640 .iv-sw-t .ctx-meta {
+      display: block;
+      white-space: normal;
+    }
+    div.b640 .iv-sw-t .ctx-meta li + li::before {
+      content: '\00a0· ';
+    }
+    /* «45 минут на ответ» — надзаголовок карточки задачи. */
+    div.b640 .page[data-b640-section='interview'] .sd-time {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    div.b640 .page[data-b640-section='interview'] .sd-time > .ico {
+      display: none;
+    }
+    /* «Скопировать фразу»: в одну строку и со значком. */
+    div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet {
+      white-space: nowrap;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet > .ico {
+      display: block;
+    }
+    div.b640 .page[data-b640-section='interview'] [aria-labelledby='ia-after'] .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+    }
+    /* Разбор: доля речи зелёной полосой, расшифровка в рамке. */
+    div.b640 .page[data-b640-section='interview'] .iv-stats .meter {
+      block-size: 6px;
+      background: var(--career-surface);
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-stats .meter i {
+      background: var(--career-accent);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-tr {
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-tr > summary > .ico {
+      order: 1;
+      margin-inline-start: auto;
+    }
+    /* «Офферы»: заявка зелёной ссылкой, выбранная валюта белая. */
+    div.b640 .page[data-b640-section='offers'] .of-cons .btn:not(.is-primary) {
+      color: color-mix(in oklab, var(--career-accent-hover) 67%, var(--career-accent));
+    }
+    div.b640 .page[data-b640-section='offers'] .cmp-ccy .ccy-seg input:checked + span {
+      background: var(--career-bg-elevated);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl input:checked + span {
+      border: var(--career-border-width) solid var(--career-line-strong);
+    }
+    /* Тренировка (g24t): обычные точки списка, без зелёных кружков. */
+    div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs {
+      display: block;
+      padding-inline-start: var(--career-space-5);
+      list-style: disc;
+    }
+    div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs li {
+      display: list-item;
+    }
+    div.b640 .page[data-b640-section='interview'] .sd-task .sd-reqs li::before {
+      content: none;
+    }
+    /* Договорённости (g24r): время строкой под текстом; блок 44 px поджат отступами. */
+    div.b640 .page[data-b640-section='interview'] .ir-fact > .ir-ts {
+      justify-self: start;
+      justify-content: flex-start;
+      margin-block: calc(-1 * var(--career-space-4)) calc(-1 * var(--career-space-3));
+      padding-inline: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-fact .actions > .btn {
+      flex: 0 0 auto;
+    }
+    /* Тренировка (g24t): «Голосом / Текстом» по ширине подписей. */
+    div.b640 .page[data-b640-section='interview'] .sd-two {
+      justify-self: start;
+      inline-size: fit-content;
+    }
+    /* g24m и g24w: надзаголовок к вопросу 8 px, между полями «Когда интервью?» 16 px. */
+    div.b640 .page[data-b640-section='interview'] .mi-lead > .eyebrow {
+      margin-block-end: calc(-1 * var(--career-space-1));
+    }
+    div.b640 .page[data-b640-section='interview'] .mi-crit .row > .ico {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+    }
+    div.b640 .page[data-b640-section='interview'] .iw-lead > .iw-f + .iw-f {
+      margin-block-start: var(--career-space-1);
+    }
+    /* Отступы кнопок как в макете: подписи выбора и «Поправить» с полями 16 и 12 px. */
+    div.b640 .page[data-b640-section='interview'] .sd-two input + span {
+      padding-inline: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-fact .actions > .row-act {
+      padding-inline: var(--career-space-3);
+    }
+    /* Шаг строк разбора ответа и цифр записи — по замеру макета. */
+    div.b640 .page[data-b640-section='interview'] .mi-crit .row {
+      min-block-size: 0;
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-stats > .iv-stats-l + b {
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-stats dd {
+      row-gap: var(--career-space-1);
+      padding-block-start: var(--career-space-1);
+    }
+  }
+}

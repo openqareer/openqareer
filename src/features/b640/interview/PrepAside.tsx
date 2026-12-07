@@ -1,4 +1,5 @@
-import { Fragment, useState } from 'react';
+import { Fragment, useEffect, useRef } from 'react';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, Dialog, Icon, useToast } from '../kit';
 import type { CompanyFacts } from './model/companyFacts';
 import { memoText, type Memo } from './model/memoModel';
@@ -60,33 +61,71 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-/** «Памятка к интервью»: всё подготовленное одним листом, копируется текстом. */
-export function MemoLink({ memo }: { readonly memo: Memo }) {
-  const [open, setOpen] = useState(false);
+function useMemoCopy(memo: Memo) {
   const toast = useToast();
-  async function copy() {
+  return async () => {
     const copied = await copyText(memoText(memo));
     toast.show({ text: copied ? 'Памятка скопирована' : 'Не удалось скопировать' });
-  }
+  };
+}
+
+/** 390 (макет g24, «Памятка»): лист открывается карточкой в потоке, а не окном. */
+export function MemoCard({ memo }: { readonly memo: Memo }) {
+  const copy = useMemoCopy(memo);
+  const card = useRef<HTMLElement>(null);
+  // Карточка ниже списка вопросов: без прокрутки нажатие выглядит пустым.
+  useEffect(() => card.current?.scrollIntoView?.({ block: 'start' }), []);
+  return (
+    <section ref={card} className="mod iv-memo" aria-labelledby="memo-title">
+      <h3 className="mod-title iv-memo-title" id="memo-title">
+        Памятка к интервью
+      </h3>
+      <MemoBody memo={{ ...memo, meta: [memo.title, ...memo.meta] }} />
+      <div className="actions">
+        <Button onClick={() => void copy()}>
+          <Icon name="copy" />
+          Скопировать
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** «Памятка к интервью»: всё подготовленное одним листом, копируется текстом. */
+export function MemoLink(props: {
+  readonly memo: Memo;
+  readonly open: boolean;
+  readonly onOpen: (open: boolean) => void;
+}) {
+  const { memo, open } = props;
+  const narrow = useNarrowScreen();
+  const copy = useMemoCopy(memo);
   return (
     <>
-      <button className="row-act ib-link" type="button" onClick={() => setOpen(true)}>
+      <button
+        className="row-act ib-link"
+        type="button"
+        aria-expanded={narrow ? open : undefined}
+        onClick={() => props.onOpen(narrow ? !open : true)}
+      >
         <Icon name="file" />
         Памятка к интервью
       </button>
-      <Dialog
-        open={open}
-        onClose={() => setOpen(false)}
-        title={memo.title}
-        footer={
-          <Button variant="primary" onClick={() => void copy()}>
-            <Icon name="copy" />
-            Скопировать
-          </Button>
-        }
-      >
-        <MemoBody memo={memo} />
-      </Dialog>
+      {narrow ? null : (
+        <Dialog
+          open={open}
+          onClose={() => props.onOpen(false)}
+          title={memo.title}
+          footer={
+            <Button variant="primary" onClick={() => void copy()}>
+              <Icon name="copy" />
+              Скопировать
+            </Button>
+          }
+        >
+          <MemoBody memo={memo} />
+        </Dialog>
+      )}
     </>
   );
 }

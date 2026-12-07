@@ -1,0 +1,203 @@
+/* B844, повторный замер: доводка до макетов B821 (interview.html, offers.html) на 390. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.lead-title, .mod-title) {
+      display: block;
+      line-height: 1.3;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .btn.is-quiet,
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .row-act,
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.actions, .row) > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.iv-open, .of-ctx .row-act) {
+      margin-inline-start: calc(-1 * var(--career-space-4));
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.iv-answer .actions, .of-save) > .btn.is-quiet {
+      margin-inline: 0;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .actions > .btn.is-primary,
+    div.b640 .page[data-b640-section='offers'] .of-save > button[type='submit'] {
+      padding-block: 0;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .actions > .btn:not(.is-primary, .is-quiet) {
+      padding-block: 0;
+    }
+    /* .actions и .btn нужны для веса: иначе правило вторичной кнопки белит фон под белым текстом. */
+    div.b640 .page[data-b640-section='offers'] .actions.of-save > button.btn[type='submit'] {
+      border-color: var(--career-accent);
+      background: color-mix(in oklab, var(--career-accent) 96%, transparent);
+      color: var(--career-accent-ink);
+    }
+    div.b640 .page[data-b640-section='offers'] .actions.of-save > button.btn[type='submit']:disabled {
+      border-color: var(--career-line-strong);
+      background: var(--career-surface);
+      color: var(--career-text-dim);
+      opacity: 1;
+    }
+    div.b640 .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers'])) .sec-tabs .n {
+      font-weight: 400;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.field, .pf-f, .of-f) label {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.field, .pf-f) label .dim {
+      font-weight: 400;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line:not(.is-ok):has(> :is(.btn, .row-act)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: start;
+      gap: var(--career-space-2);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line.is-err:has(> :is(.btn, .row-act)) {
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line:not(.is-ok, .is-err):has(> :is(.btn, .row-act)) > .ico {
+      display: none;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line:not(.is-ok) > :is(.btn, .row-act) {
+      grid-column: 1 / -1;
+      min-block-size: var(--career-target-min);
+      margin: 0;
+      padding: 0 var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      line-height: 1.2;
+    }
+    div.b640 .page[data-b640-section='interview'] .lead > .ib-link {
+      margin-block-start: calc(-1 * var(--career-space-4));
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-answer .rows .row {
+      gap: var(--career-space-2) var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-answer .vt-opt {
+      column-gap: var(--career-space-3);
+      padding-inline: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-section='interview'] .exp-rows.mi-crit .row {
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      gap: var(--career-space-2);
+      padding-block: 0;
+      border: 0;
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-steps li a {
+      min-block-size: 28px;
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-steps .num {
+      inline-size: auto;
+    }
+    div.b640 .page[data-b640-section='interview'] .sd-task .mod-title {
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-section='interview'] .iw-lead .actions > .btn:not(.is-primary) {
+      color: color-mix(in oklab, var(--career-accent-hover) 67%, var(--career-accent));
+      padding-inline: var(--career-space-2);
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-date-err > .ico {
+      inline-size: var(--career-space-6);
+    }
+    div.b640 .page[data-b640-section='interview'] .debrief-ways .actions > .btn {
+      padding-block: 0;
+      border-color: var(--career-line);
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-section='interview'] .debrief-ways .actions:first-child > .btn {
+      border-color: var(--career-line-strong);
+    }
+    div.b640 .page[data-b640-section='interview'] .debrief-ways .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      padding-inline: var(--career-space-2);
+      color: color-mix(in oklab, var(--career-accent-hover) 67%, var(--career-accent));
+    }
+    div.b640 .page[data-b640-section='interview'] section.mod > .btn.is-quiet {
+      justify-self: start;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-optin label {
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-optin input {
+      margin: 0 0 0 var(--career-space-1);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-consent .actions:not(.m-commit) {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+    }
+    div.b640 .page[data-b640-section='interview'] li.ir-voice {
+      gap: var(--career-space-2) var(--career-space-4);
+      padding-block: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-yn .chip {
+      line-height: 1.2;
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-memo h4.mod-title {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl,
+    div.b640 .page[data-b640-section='offers'] .decide .seg-ctl {
+      display: flex;
+      flex-wrap: wrap;
+      block-size: auto;
+    }
+    div.b640 .page[data-b640-section='offers'] :is(.of-seg, .decide) .seg-ctl label {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+    div.b640 .page[data-b640-section='offers'] :is(.of-seg, .decide) .seg-ctl input + span {
+      min-block-size: 40px;
+      block-size: 40px;
+      justify-content: center;
+      padding-inline: var(--career-space-3);
+    }
+    div.b640 .page[data-b640-section='offers'] .decide .seg-ctl label {
+      flex: 0 1 auto;
+    }
+    /* Свой формат из письма — отдельной строкой, три варианта макета остаются в ряд. */
+    div.b640 .page[data-b640-section='offers'] .of-seg .seg-ctl label.is-own {
+      flex-basis: 100%;
+    }
+    div.b640 .page[data-b640-section='offers'] .of-m-card:not(:last-child) {
+      padding-block-start: var(--career-space-4);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-tax {
+      display: flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-sum > div {
+      grid-template-columns: 5.125rem minmax(0, 1fr);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-cons .btn {
+      line-height: 1.2;
+    }
+    div.b640 .page[data-b640-section='interview'] .iv-steps li:not(.is-now) .num {
+      font-weight: 600;
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .re-line:not(.is-ok, .is-err, :is(.lead, .mod) *):has(> :is(.btn, .row-act)) {
+      margin: 0;
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+  }
+}

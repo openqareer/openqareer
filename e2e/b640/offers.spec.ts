@@ -34,9 +34,10 @@ test.describe('B658: «Офферы» нового кабинета', () => {
       );
       const green = page.getByRole('region', { name: 'Гринкод' });
       await expect(green).toContainText('6,5 тыс. $ ≈ 590 тыс. ₽ до налога');
-      await expect(
-        green.getByRole('link', { name: 'Указать налог, пересчитаем на руки' }),
-      ).toHaveAttribute('href', '/app/responses/offers/o-green');
+      await expect(green.getByRole('link', { name: 'Указать налог' })).toHaveAttribute(
+        'href',
+        '/app/responses/offers/o-green',
+      );
       await expect(page.getByRole('region', { name: 'Вектор Банк' })).toContainText(
         '2 оклада в год',
       );

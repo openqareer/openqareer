@@ -91,10 +91,15 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
 
   test('B749: «Памятка к интервью» собрана из подготовки и копируется текстом', async ({
     page,
-  }) => {
+  }, testInfo) => {
     await open(page, '/app/responses/r-arka/interview', 'i01');
-    await page.getByRole('button', { name: 'Памятка к интервью' }).click();
-    const memo = page.getByRole('dialog', { name: 'Руководитель платформы · Арка Холдинг' });
+    const link = page.getByRole('button', { name: 'Памятка к интервью' });
+    await link.click();
+    // 390 (B844): памятка — карточкой в потоке, на 1440 — окном.
+    const mobile = testInfo.project.name === 'mobile-390';
+    const memo = mobile
+      ? page.getByRole('region', { name: 'Памятка к интервью' })
+      : page.getByRole('dialog', { name: 'Руководитель платформы · Арка Холдинг' });
     await expect(memo).toContainText('12 ноября, 15:00 · видеозвонок с техническим директором');
     await expect(memo.getByRole('heading', { level: 4 })).toHaveText([
       'Ответы',
@@ -103,7 +108,7 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     ]);
     await expect(memo).toContainText('от 500 000 ₽');
     await expectGates(page);
-    await memo.getByRole('button', { name: 'Закрыть' }).click();
+    await (mobile ? link : memo.getByRole('button', { name: 'Закрыть' })).click();
     await expect(memo).toBeHidden();
   });
 
@@ -176,7 +181,8 @@ test.describe('B659: «Подготовка к интервью» (I1)', () => {
     await mockPrep(page, { noResponses: true });
     await page.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
     await expect(
-      page.getByText(/^Интервью пока не назначено ни по одному отклику\.?$/u),
+      // 390 (макет g24n) — короче.
+      page.getByText(/^Интервью пока не назначено( ни по одному отклику)?\.?$/u),
     ).toBeVisible({
       timeout: 15_000,
     });

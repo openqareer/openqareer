@@ -45,7 +45,7 @@ function Toast() {
   );
 }
 
-/** Напоминание об интервью поверх «Сегодня» на 390 (макеты g24p, g24v). */
+/** Напоминание об интервью в начале «Сегодня» на 390 (макеты g24p, g24v). */
 export function InterviewToast() {
   return useNarrowScreen() ? <Toast /> : null;
 }

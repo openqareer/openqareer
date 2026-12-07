@@ -1,0 +1,30 @@
+/* Состояния из галереи (g24, g25) на 390. Грузится с PlainState: нужен и «Офферам». */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-plain {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-plain p {
+      margin: 0;
+      font-size: var(--career-text-sm);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .iv-plain
+      p.is-dim {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    /* Загрузка: тихая подпись, как в макете. */
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .ls-state {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    /* Ошибка поля оффера читается: 13 px, а не уменьшенный small. */
+    div.b640 .page[data-b640-section='offers'] small.is-err {
+      font-size: var(--career-text-xs);
+    }
+  }
+}

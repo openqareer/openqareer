@@ -75,13 +75,11 @@
     }
     .b640 .iv-open {
       min-block-size: var(--career-target-min);
-      color: var(--career-accent);
-      font-weight: 600;
     }
 
     /* Строки вопросов: метка «готово / нужен ответ» под вопросом. */
-    div.b640[data-mtight] .page[data-b640-section='interview'] .exp-rows .row,
-    .b640 .page[data-b640-section='interview'] .exp-rows .row {
+    div.b640[data-mtight] .page[data-b640-section='interview'] .exp-rows:not(.mi-crit) .row,
+    .b640 .page[data-b640-section='interview'] .exp-rows:not(.mi-crit) .row {
       grid-template-columns: minmax(0, 1fr);
       justify-items: start;
       gap: var(--career-space-2);
@@ -159,7 +157,7 @@
       box-shadow: none;
     }
     .b640 .page[data-b640-section='interview'] .debrief-ways .actions:first-child > .btn {
-      border-color: var(--career-accent);
+      border-color: var(--career-line-strong);
       background: var(--career-accent-soft);
       color: var(--career-accent);
     }
@@ -251,6 +249,7 @@
     }
     .b640 .page[data-b640-section='interview'] .iv-stats > b {
       font-size: var(--career-text-lg);
+      font-weight: 600;
     }
     .b640 .page[data-b640-section='interview'] .iv-stats-l,
     .b640 .page[data-b640-section='interview'] .iv-stats dt {
@@ -263,12 +262,19 @@
     .b640 .page[data-b640-section='interview'] .iv-stats dl {
       display: grid;
       grid-template-columns: 1fr 1fr;
+      column-gap: var(--career-space-6);
       margin: var(--career-space-2) 0 0;
     }
     .b640 .page[data-b640-section='interview'] .iv-stats dd {
+      display: grid;
       margin: 0;
-      font-size: var(--career-text-md);
-      font-weight: 700;
+      font-size: var(--career-text-lg);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='interview'] .iv-stats-u {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
     }
     .b640
       .page[data-b640-section='interview']
@@ -279,15 +285,28 @@
     }
     .b640 .page[data-b640-section='interview'][data-b640-node='i01'] .row > .btn.is-quiet {
       justify-self: start;
-      padding-inline: 0;
-      color: var(--career-accent);
-      font-weight: 600;
     }
     .b640 .page[data-b640-section='interview'] .iw-lead .actions > .btn:not(.is-primary) {
       border-color: transparent;
     }
-    .b640 .page[data-b640-section='interview'] .ir-voice .btn {
+    /* «Да, это я» — кнопка, «Нет» — ссылка (макет g24u). Это выбор из двух, поэтому класс chip. */
+    .b640 .page[data-b640-section='interview'] .ir-yn .chip {
       min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 .page[data-b640-section='interview'] .ir-yn .chip + .chip {
+      border-color: transparent;
+      background: none;
+      color: var(--career-accent);
+    }
+    .b640 .page[data-b640-section='interview'] .ir-yn .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
     }
   }
 }

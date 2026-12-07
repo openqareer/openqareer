@@ -5,6 +5,7 @@ import { useAsync, type AsyncState } from '../responses/data/useAsync';
 import { buildNodePath } from '../routes';
 import { CtxHead } from '../shell/CtxHead';
 import { useNarrowScreen } from '../career/useNarrowScreen';
+import { PlainState } from '../interview/PlainState';
 import { MobileSectionTabs } from '../interview/MobileSectionTabs';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { loadOffers, putOfferDecision, type OffersData } from './data/offersApi';
@@ -58,8 +59,9 @@ function ContextHead({ card }: { readonly card: OfferCard }) {
   );
 }
 
-function AcceptBlock({ card }: { readonly card: OfferCard }) {
+export function AcceptBlock({ card }: { readonly card: OfferCard }) {
   const { navigate } = useShell();
+  const narrow = useNarrowScreen();
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   async function accept() {
     setState('busy');
@@ -78,7 +80,7 @@ function AcceptBlock({ card }: { readonly card: OfferCard }) {
       <div className="actions">
         <Button disabled={state === 'busy'} onClick={() => void accept()}>
           <Icon name="swap" />
-          Принял оффер — перейти в «Работаю»
+          {narrow ? 'Принял оффер, перейти в «Работаю»' : 'Принял оффер — перейти в «Работаю»'}
         </Button>
       </div>
       {state === 'error' ? (
@@ -204,6 +206,17 @@ function StepTabs({ offerId }: { readonly offerId: string }) {
   );
 }
 
+function NoOffer() {
+  const narrow = useNarrowScreen();
+  const back = (className: string) => (
+    <Link className={className} to={buildNodePath('o06')}>
+      К офферам
+    </Link>
+  );
+  if (narrow) return <PlainState text="Такого оффера нет">{back('btn')}</PlainState>;
+  return <StatusLine state="err" text="Такого оффера нет" action={back('row-act')} />;
+}
+
 function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRetry: () => void }) {
   if (props.state.status === 'error') {
     return (
@@ -218,19 +231,7 @@ function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRe
       />
     );
   }
-  if (props.state.status === 'ready') {
-    return (
-      <StatusLine
-        state="err"
-        text="Такого оффера нет"
-        action={
-          <Link className="row-act" to={buildNodePath('o06')}>
-            К офферам
-          </Link>
-        }
-      />
-    );
-  }
+  if (props.state.status === 'ready') return <NoOffer />;
   return (
     <p className="ls-state" role="status">
       Загружаем оффер…

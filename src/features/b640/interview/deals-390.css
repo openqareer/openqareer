@@ -12,6 +12,7 @@
       padding-inline-start: var(--career-space-1);
       font-size: var(--career-text-lg);
       font-weight: 700;
+      line-height: 1.5;
       text-align: start;
       opacity: 1;
     }
@@ -28,15 +29,19 @@
       gap: 0;
       padding: 2px;
       border: var(--career-border-width) solid var(--career-m-rim);
-      border-radius: var(--career-radius-md);
+      border-radius: calc(var(--career-radius-ctl) + 2px);
+      background: var(--career-surface);
     }
     .b640
       .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
       .sec-tabs:not(.r6-steps)
       a {
-      flex: 1 0 auto;
+      flex: 1 1 0;
       justify-content: center;
+      gap: var(--career-space-1);
       margin: 0;
+      padding-inline: calc(var(--career-space-2) + 2px);
+      color: var(--career-text-dim);
       border: 0;
       border-radius: var(--career-radius-ctl);
       font-size: var(--career-text-xs);
@@ -46,7 +51,18 @@
       .sec-tabs:not(.r6-steps)
       a[aria-current='page'] {
       background: var(--career-bg-elevated);
+      color: var(--career-text);
       box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
+    }
+
+    /* Макеты B821: «Отклики 14 · Офферы 1» — в этих разделах число видно и на 390. */
+    .b640
+      .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
+      .sec-tabs:not(.r6-steps)
+      a
+      .n.only-desk {
+      display: inline;
+      margin: 0;
     }
 
     .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']),
@@ -85,9 +101,6 @@
       .actions
       > .btn.is-quiet {
       justify-content: flex-start;
-      padding-inline: var(--career-space-2);
-      color: var(--career-accent);
-      font-weight: 600;
     }
 
     /* Нижняя полоса действий не липкая: главная кнопка закреплена отдельно. */

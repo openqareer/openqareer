@@ -1,0 +1,33 @@
+/* Согласия на запись (g24b) от 768 px; вид на 390 — в interview-390-details.css. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .ir-consent .ir-optin {
+      display: grid;
+      gap: var(--career-space-1);
+      margin: var(--career-space-4) 0 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .ir-consent .ir-optin label {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .ir-consent .ir-optin input {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      margin: 0;
+      accent-color: var(--career-accent);
+    }
+    .b640 .ir-consent .ir-phrase {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .ir-consent .ir-phrase p {
+      margin: 0;
+    }
+    .b640 .ir-consent .actions {
+      margin-block-start: var(--career-space-4);
+    }
+  }
+}

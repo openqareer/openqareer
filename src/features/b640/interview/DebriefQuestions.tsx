@@ -27,7 +27,10 @@ function ShareStats({ parts }: { readonly parts: ReturnType<typeof shareParts> }
       <dl>
         <div>
           <dt>Темп</dt>
-          <dd className="num">{parts.tempo}</dd>
+          <dd>
+            <span className="num">{parts.tempo}</span>
+            <span className="iv-stats-u">слов в минуту</span>
+          </dd>
         </div>
         <div>
           <dt>Пауз дольше 3 с</dt>
@@ -69,41 +72,72 @@ export function ShareLine({ metrics }: { readonly metrics: DebriefMetrics }) {
   );
 }
 
+/** 390 (макет g24d): «что поправить» в тексте вопроса, под ним метка и ссылка в одну строку. */
+function QuestionResult(props: { readonly item: DebriefQuestion; readonly responseId: string }) {
+  const { item } = props;
+  const narrow = useNarrowScreen();
+  const tag = (
+    <span className={item.prepared ? 'tag ok' : 'tag part'}>
+      {item.prepared ? (narrow ? 'был готов' : 'было готово') : 'нужен ответ'}
+    </span>
+  );
+  const fix =
+    !item.prepared && item.fix ? (
+      <span className="row-sub">Что поправить: {item.fix}</span>
+    ) : null;
+  const link = fix ? (
+    <Link
+      className={narrow ? 'btn is-quiet' : 'row-act'}
+      to={buildNodePath('i01', { responseId: props.responseId })}
+    >
+      {narrow ? null : <Icon name="plus" />}
+      Подготовить ответ
+    </Link>
+  ) : null;
+  return (
+    <div className="ir-q-body">
+      <div>
+        <div className="row-title">{item.question}</div>
+        {item.summary ? <div className="row-sub">{item.summary}</div> : null}
+        {narrow && fix ? <div>{fix}</div> : null}
+      </div>
+      {narrow ? (
+        <div className="ir-act">
+          {tag}
+          {link}
+        </div>
+      ) : (
+        <>
+          {tag}
+          {fix ? (
+            <div className="ir-fix">
+              {fix}
+              {link}
+            </div>
+          ) : null}
+        </>
+      )}
+    </div>
+  );
+}
+
 function QuestionRow(props: {
   readonly item: DebriefQuestion;
   readonly responseId: string;
   readonly onOpenAt: () => void;
 }) {
-  const { item } = props;
-  const at = clock(item.atMs);
+  const at = clock(props.item.atMs);
   return (
     <li className="ir-q">
       <a
         className="ir-ts"
-        href={`#${lineId(item.atMs)}`}
+        href={`#${lineId(props.item.atMs)}`}
         aria-label={`Открыть расшифровку на ${at}`}
         onClick={props.onOpenAt}
       >
         {at}
       </a>
-      <div className="ir-q-body">
-        <div>
-          <div className="row-title">{item.question}</div>
-          {item.summary ? <div className="row-sub">{item.summary}</div> : null}
-        </div>
-        <span className={item.prepared ? 'tag ok' : 'tag part'}>
-          {item.prepared ? 'было готово' : 'нужен ответ'}
-        </span>
-        {!item.prepared && item.fix ? (
-          <div className="ir-fix">
-            <span className="row-sub">Что поправить: {item.fix}</span>
-            <Link className="row-act" to={buildNodePath('i01', { responseId: props.responseId })}>
-              <Icon name="plus" />
-              Подготовить ответ
-            </Link>
-          </div>
-        ) : null}
-      </div>
+      <QuestionResult item={props.item} responseId={props.responseId} />
     </li>
   );
 }

@@ -126,7 +126,7 @@ function SegmentField(props: ChoiceProps) {
       <legend>{props.label}</legend>
       <div className="seg-ctl">
         {options.map((option) => (
-          <label key={option.value}>
+          <label key={option.value} className={!known && option.value === current ? 'is-own' : undefined}>
             <input
               type="radio"
               name={`of-${props.id}`}

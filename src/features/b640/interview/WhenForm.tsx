@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { createApplicationInterview } from '../../applications/applicationsApi';
+import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, Icon, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
@@ -24,7 +25,7 @@ function WhenField(props: {
         onChange={(event) => props.onChange(event.currentTarget.value)}
       />
       {props.error ? (
-        <small className="is-err" id="iw-err">
+        <small className="is-err iv-date-err" id="iw-err">
           <Icon name="warn" />
           {props.error}
         </small>
@@ -39,6 +40,8 @@ function FormatField(props: {
   readonly value: string;
   readonly onChange: (value: string) => void;
 }) {
+  // 390: длинный пример обрезается полем, в макете он короткий.
+  const narrow = useNarrowScreen();
   return (
     <div className="pf-f iw-f">
       <label htmlFor="iw-format">
@@ -47,7 +50,9 @@ function FormatField(props: {
       <input
         id="iw-format"
         type="text"
-        placeholder="Например, видеозвонок с техническим директором"
+        placeholder={
+          narrow ? 'Например, видеозвонок' : 'Например, видеозвонок с техническим директором'
+        }
         maxLength={FORMAT_MAX}
         value={props.value}
         onChange={(event) => props.onChange(event.currentTarget.value)}

@@ -30,12 +30,12 @@ function OfferTerms(props: {
         {card.title ? <small>{card.title}</small> : null}
       </h3>
       <dl>
-        <dt>Оклад на руки</dt>
+        <dt>Оклад</dt>
         <dd>
           {pay.text}
           {pay.needsTax ? (
             <Link className="of-tax" to={buildNodePath('o06a', { offerId: card.applicationId })}>
-              Указать налог, пересчитаем на руки
+              Указать налог
             </Link>
           ) : null}
         </dd>

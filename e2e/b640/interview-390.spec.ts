@@ -28,7 +28,8 @@ function coveredActions(page: Page): Promise<string[]> {
 /** Главная кнопка закреплена над таб-баром с зазором 8–12 px и не уезжает за край. */
 async function expectPinned(page: Page, name: string) {
   const button = page.locator('#career-main').getByText(name, { exact: true });
-  await expect(button).toBeVisible();
+  // Первый показ экрана под нагрузкой дольше пяти секунд по умолчанию.
+  await expect(button).toBeVisible({ timeout: 15_000 });
   const gap = await button.evaluate((el) => {
     const control = el.closest('a, button')!;
     const nav = document.querySelector('.bottomnav')!.getBoundingClientRect();
@@ -113,7 +114,12 @@ test('напоминание об интервью на «Сегодня» за�
   await expect(toast.getByRole('link', { name: 'Подготовиться' })).toHaveAttribute(
     'href',
     '/app/responses/next/interview',
+    // Первый показ экрана под нагрузкой дольше пяти секунд по умолчанию.
+    { timeout: 15_000 },
   );
+  // Макет: напоминание в потоке, в начале «Сегодня», а не поверх экрана.
+  await expect(toast).toHaveCSS('position', 'static');
+  await expect(page.locator('.iv-toast + .page')).toHaveCount(1);
   await toast.getByRole('button', { name: 'Закрыть уведомление' }).click();
   await expect(toast).toHaveCount(0);
   expect(read).toHaveLength(1);

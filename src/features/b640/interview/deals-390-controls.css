@@ -1,0 +1,134 @@
+/* B844: общие элементы «Интервью» и «Офферов» на 390 по макетам B821. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Ссылочные кнопки: кегль, цвет и выступ влево, как .btn.is-quiet макета. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .btn.is-quiet,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .row-act {
+      color: color-mix(in oklab, var(--career-accent-hover) 67%, var(--career-accent));
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      line-height: 1.2;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .row-act,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .actions > .btn.is-quiet,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .row > .btn.is-quiet,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .of-cons .btn:not(.is-primary) {
+      margin-inline: calc(-1 * var(--career-space-3)) 0;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .ir-fix > .row-act,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .row-sub .row-act {
+      margin-inline: 0;
+    }
+    /* Вторичная кнопка: белая, с рамкой. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .actions > .btn:not(.is-primary, .is-quiet) {
+      padding-inline: var(--career-space-4);
+      border-color: var(--career-line-strong);
+      background: var(--career-bg-elevated);
+      line-height: 1.2;
+    }
+    /* Метки. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .tag {
+      min-block-size: 28px;
+      padding-inline: var(--career-space-3);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .tag.ok {
+      background: var(--career-accent-soft);
+      color: color-mix(in oklab, var(--career-accent-hover) 67%, var(--career-accent));
+    }
+    /* Подписи и поля; 16 px в поле, чтобы iOS не увеличивал страницу. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.field, .pf-f) label,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .of-seg legend {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.field, .pf-f, .of-f) :is(input:not([type='radio'], [type='checkbox'], [type='file']), select, textarea) {
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-md);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.field, .pf-f, .of-f) input:not([type='radio'], [type='checkbox'], [type='file']) {
+      padding-block: 0;
+      line-height: 1;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.field, .pf-f, .of-f) textarea {
+      padding-block: var(--career-space-3);
+      line-height: 1.5;
+    }
+    .b640 .page[data-b640-node='i02'] textarea {
+      min-block-size: 146px;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-notes textarea {
+      min-block-size: 98px;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) textarea#of-letter {
+      min-block-size: 218px;
+      field-sizing: content;
+    }
+    /* Сегменты: серая подложка, выбранный — белый. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .seg-ctl {
+      gap: var(--career-space-1);
+      min-block-size: 52px;
+      padding: var(--career-space-1);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-surface);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .seg-ctl label + label::before {
+      content: none;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .seg-ctl input + span {
+      min-block-size: 40px;
+      border-radius: calc(var(--career-radius-ctl) - 4px);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .seg-ctl input:checked + span {
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+    }
+    /* Главная кнопка. */
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      :is(.lead > .actions, .actions.m-commit)
+      > .btn.is-primary,
+    .b640 .page[data-b640-section='offers'] .of-save > button[type='submit'] {
+      padding-inline: var(--career-space-4);
+      background: color-mix(in oklab, var(--career-accent) 96%, transparent);
+      line-height: 1.2;
+    }
+  }
+}
+
+/* Сбой: карточкой, «Повторить» под текстом и не меньше 44 px. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line.is-err {
+      display: grid;
+      grid-template-columns: var(--career-space-6) minmax(0, 1fr);
+      align-items: start;
+      justify-items: start;
+      gap: var(--career-space-2);
+      margin: 0;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) :is(.col, .page) > .re-line.is-err,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) > .re-line.is-err {
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line.is-err > .btn,
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line.is-err > .row-act {
+      grid-column: 2;
+      min-block-size: var(--career-target-min);
+      margin-inline: 0;
+    }
+    .b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .re-line.is-err > .btn {
+      padding-inline: var(--career-space-4);
+      border-color: var(--career-line-strong);
+      background: var(--career-bg-elevated);
+    }
+  }
+}

@@ -152,6 +152,16 @@ function StartError({
 
 const ignoreText = (): void => undefined;
 
+/** 390 (макет g24t): «Отмена» возвращает к подготовке. */
+function CancelStart({ responseId }: { readonly responseId: string }) {
+  if (!useNarrowScreen()) return null;
+  return (
+    <Link className="btn is-quiet" to={buildNodePath('i01', { responseId })}>
+      Отмена
+    </Link>
+  );
+}
+
 function TaskStep(props: {
   readonly load: Ready;
   readonly onSession: (session: InterviewSessionView) => void;
@@ -190,6 +200,7 @@ function TaskStep(props: {
             <TrainingUpgrade planId={upgrade} />
           ) : null
         }
+        cancel={<CancelStart responseId={load.response.id} />}
         onMode={setMode}
         onStart={() => void started.start(mode)}
       />
