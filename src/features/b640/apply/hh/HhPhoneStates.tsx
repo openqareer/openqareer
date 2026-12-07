@@ -2,6 +2,44 @@
 import { pluralRu } from '../../../../../shared/pluralRu';
 import { Button, Icon, Link } from '../../kit';
 import { showHhResponse } from './hhDesktop';
+import type { HhSendQuestion } from './hhSendModel';
+
+/** Порядок и тексты макета; о показе резюме — то, что делает hh.ru на самом деле. */
+const ASKS: readonly (readonly [HhSendQuestion, string])[] = [
+  ['relocation', 'Вакансия в другой стране. Всё равно откликнуться'],
+  ['visibility', 'Показать резюме работодателям из другой страны'],
+  ['consent', 'Согласен на обработку персональных данных работодателем'],
+];
+
+interface HhAsksProps {
+  readonly agreed: readonly HhSendQuestion[];
+  readonly about: HhSendQuestion;
+  readonly ticked: boolean;
+  readonly onTick: (ticked: boolean) => void;
+}
+
+/**
+ * Вопросы, которые hh.ru уже задал: отвеченные отмечены, новый ждёт галочку.
+ * Ответ уходит по «Отправить отклик» — сама галочка ничего не отправляет.
+ */
+export function HhAsks({ agreed, about, ticked, onTick }: HhAsksProps) {
+  return (
+    <fieldset className="ap-asks">
+      <legend className="vh">Не отправлен: hh.ru спрашивает перед откликом</legend>
+      {ASKS.filter(([key]) => key === about || agreed.includes(key)).map(([key, text]) => (
+        <label key={key}>
+          <input
+            type="checkbox"
+            checked={key === about ? ticked : true}
+            disabled={key !== about}
+            onChange={(event) => onTick(event.target.checked)}
+          />
+          <span>{text}</span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
 
 export function HhSending({ text }: { readonly text: string }) {
   return (

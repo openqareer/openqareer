@@ -164,10 +164,12 @@ interface EditsTopProps {
 function EditsTop({ switcher, resumeId, resumeTitle, busy, onApplyAll }: EditsTopProps) {
   const switchName = useId();
   const mobile = useIsMobile();
-  if (!switcher && !onApplyAll) return null;
+  // g06z: на 390 переключателя нет — название резюме уже под заголовком, смена в листе отправки.
+  const shown = switcher && !mobile;
+  if (!shown && !onApplyAll) return null;
   return (
     <div className="hh2-top">
-      {switcher ? (
+      {shown ? (
         <SegControl
           label="Резюме hh.ru"
           name={switchName}

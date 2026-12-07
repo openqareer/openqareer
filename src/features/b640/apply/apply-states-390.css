@@ -270,6 +270,9 @@
     .b640 .ap-loading {
       display: grid;
       gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
     }
     .b640 .ap-loading p {
       margin: 0;

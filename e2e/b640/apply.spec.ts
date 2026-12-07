@@ -707,6 +707,12 @@ test.describe('B657: единый экран отклика', () => {
     await expect(chain).toContainText('Анна Ветрова');
     await expect(page.getByLabel('Текст письма')).toHaveValue(/познакомить с Анной/u);
     expect(mock.calls).toContain('message igor ask_introduction');
+    // 390 (g06z): история — по кнопке «Сообщения», поле письма в покое 14 px.
+    if (phone(page)) {
+      await expect(page.locator('.lt-msgs')).toHaveCount(0);
+      await expect(page.getByLabel('Текст письма')).toHaveCSS('font-size', '14px');
+      await page.getByRole('button', { name: 'Сообщения', exact: true }).click();
+    }
     await expect(page.locator('.lt-msgs')).toContainText('Вы → Игорь Шаталов · 3 октября');
     await page
       .getByLabel('Кому')
@@ -814,7 +820,11 @@ test.describe('B657: единый экран отклика', () => {
     const pop = page.getByRole('dialog', { name: 'Что поменять' });
     await expect(pop).toBeVisible();
     await expectGates(page, { only: ['modal_fit', 'field_height'] });
-    await expect(pop.getByLabel('Своё пожелание')).toHaveCSS('padding-left', '12px');
+    // g06z на 390: поле пожелания с отступом 16 px.
+    await expect(pop.getByLabel('Своё пожелание')).toHaveCSS(
+      'padding-left',
+      phone(page) ? '16px' : '12px',
+    );
     await pop.getByRole('button', { name: 'Короче' }).click();
     await pop.getByLabel('Своё пожелание').fill('начать с результата');
     await pop.getByRole('button', { name: wishSubmit(page), exact: true }).click();
@@ -1149,7 +1159,10 @@ test.describe('B657: единый экран отклика', () => {
     await expect(page.locator('.ap-parts .res-act')).toHaveCount(0);
     await next.click();
     const applyAll = page.getByRole('button', { name: 'Применить все на hh.ru' });
-    await expect(page.getByRole('radio', { name: 'Руководитель разработки' })).toBeChecked();
+    const switcher = page.getByRole('radio', { name: 'Руководитель разработки' });
+    // g06z: на 390 переключателя нет, резюме меняют в листе отправки.
+    if (phone(page)) await expect(switcher).toHaveCount(0);
+    else await expect(switcher).toBeChecked();
     await expect(applyAll).toBeInViewport();
     const section = (await page.locator('.hh2-sec').first().boundingBox())!;
     const main = (await page.locator('.page.two').boundingBox())!;

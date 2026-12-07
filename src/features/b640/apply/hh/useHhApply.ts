@@ -41,6 +41,8 @@ export interface HhApplyInput {
 
 export interface HhApplyControls {
   readonly state: HhApplyState;
+  /** Вопросы hh.ru этой вакансии, на которые кандидат уже ответил «да». */
+  readonly agreed: readonly HhSendQuestion[];
   readonly ask: () => void;
   readonly cancel: () => void;
   /** Только из окна подтверждения или сразу после принятого поручения. */
@@ -131,9 +133,14 @@ export function useHhApply(input: HhApplyInput): HhApplyControls {
     shownVacancy.current = input.vacancyId;
   }, [input.vacancyId]);
 
-  // Ответы на вопросы hh.ru действуют только для этой вакансии.
-  const agreed = useRef<{ readonly vacancyId: string; readonly set: Agreed }>({ vacancyId: '', set: new Set() });
-  const agreedNow = (): Agreed => (agreed.current.vacancyId === input.vacancyId ? agreed.current.set : new Set());
+  // Ответы на вопросы hh.ru действуют только для этой вакансии и этого резюме.
+  const scope = `${input.vacancyId}:${input.resumeId ?? ''}`;
+  const agreed = useRef<{ readonly scope: string; readonly set: Agreed }>({ scope: '', set: new Set() });
+  const agreedNow = (): Agreed => (agreed.current.scope === scope ? agreed.current.set : new Set());
+  // Вопрос задан про прежнюю пару: после смены отвечать на него нечем.
+  useEffect(() => {
+    setState((shown) => (shown.kind === 'question' ? { kind: 'idle' } : shown));
+  }, [scope]);
 
   const send = () => {
     if (!input.resumeId || inFlight.current) return;
@@ -152,6 +159,7 @@ export function useHhApply(input: HhApplyInput): HhApplyControls {
 
   return {
     state,
+    agreed: [...agreedNow()],
     ask: () => setState({ kind: 'confirm' }),
     cancel: () => setState({ kind: 'idle' }),
     confirm: () => {
@@ -159,7 +167,7 @@ export function useHhApply(input: HhApplyInput): HhApplyControls {
     },
     agree: () => {
       if (state.kind !== 'question' || inFlight.current) return;
-      agreed.current = { vacancyId: input.vacancyId, set: new Set([...agreedNow(), state.about]) };
+      agreed.current = { scope, set: new Set([...agreedNow(), state.about]) };
       send();
     },
   };

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { dayMonth } from '../footprint/footprintModel';
 import { chainNames, crossedNote, type ReferralPick } from './model/referralModel';
 import { Button, Icon, InfoTip, StatusLine, useIsMobile } from '../kit';
@@ -15,6 +15,8 @@ export interface ReferralLetterProps {
   readonly onClose: () => void;
   /** «Отправил»: история сообщений знакомому перечитывается. */
   readonly onSent: () => void;
+  /** g06z: на 390 «Сообщения» стоит последней среди действий письма. */
+  readonly more?: ReactNode;
 }
 
 /** «Вы → Игорь Шаталов → Анна Ветрова» и где кандидат пересёкся со знакомым. */
@@ -39,7 +41,7 @@ export function ReferralChain({ path, pick }: Pick<ReferralLetterProps, 'path' |
 
 type Draft = ReturnType<typeof useContactMessage>;
 
-function DraftActions({ state }: { readonly state: Draft }) {
+function DraftActions({ state, more }: { readonly state: Draft; readonly more?: ReactNode }) {
   // g06z: на 390 «Одобрить» и «Отправил» — обводкой в карточке письма, не в нижней полосе.
   const mobile = useIsMobile();
   const main = mobile ? {} : { variant: 'primary' as const, icon: 'check' as const };
@@ -50,6 +52,7 @@ function DraftActions({ state }: { readonly state: Draft }) {
         <Button {...main} busy={state.pending} onClick={state.markSent}>
           Отправил
         </Button>
+        {more}
       </div>
     );
   }
@@ -67,11 +70,14 @@ function DraftActions({ state }: { readonly state: Draft }) {
       <Button variant="quiet" onClick={state.discard}>
         Не отправлять
       </Button>
+      {more}
     </div>
   );
 }
 
 function DraftBody({ state }: { readonly state: Draft }) {
+  // Без field-sizing (старый WebKit) высоту на телефоне держит число строк.
+  const rows = useIsMobile() ? 4 : undefined;
   return (
     <>
       {state.pending && !state.message ? (
@@ -83,7 +89,8 @@ function DraftBody({ state }: { readonly state: Draft }) {
         <>
           {state.step === 'draft' ? <VariantSwitch variants={state.variants} /> : null}
           <textarea
-            className="letter full ap-letter"
+            className="letter full ap-letter ap-referral"
+            rows={rows}
             aria-label="Текст письма"
             value={state.text}
             readOnly={state.step === 'approved' || state.pending || state.variants.busy}
@@ -166,7 +173,7 @@ export function ReferralLetter(props: ReferralLetterProps) {
   return <ReferralDraft key={`${props.pick.contactId}|${props.pick.kind}`} {...props} />;
 }
 
-function ReferralDraft({ vacancyId, pick, onClose, onSent }: ReferralLetterProps) {
+function ReferralDraft({ vacancyId, pick, onClose, onSent, more }: ReferralLetterProps) {
   // Тот же получатель при перерисовке — тот же объект: второй черновик не просится.
   const [target] = useState(() => ({ contactId: pick.contactId, vacancyId }));
   const state = useContactMessage({
@@ -179,7 +186,7 @@ function ReferralDraft({ vacancyId, pick, onClose, onSent }: ReferralLetterProps
   return (
     <>
       <DraftBody state={state} />
-      <DraftActions state={state} />
+      <DraftActions state={state} more={more} />
     </>
   );
 }
