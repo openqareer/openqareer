@@ -18,6 +18,7 @@ import {
   type CurrencyChoice,
   type OfferCard,
 } from './model/offerModel';
+import { LoadingState } from '../interview/LoadingState';
 
 export const NEW_OFFER_ID = 'new';
 
@@ -194,9 +195,7 @@ export function OffersScreen() {
           }
         />
       ) : (
-        <p className="ls-state" role="status">
-          Загружаем офферы…
-        </p>
+        <LoadingState card text="Загружаем офферы…" />
       )}
     </div>
   );

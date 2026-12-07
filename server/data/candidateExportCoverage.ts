@@ -194,6 +194,8 @@ export const CANDIDATE_TABLE_COVERAGE: Readonly<Record<string, CandidateTableCov
   interview_recording_voices: { export: 'interviewRecordings' },
   interview_debrief_analyses: { export: 'interviewRecordings' },
   interview_interviewers: { export: 'interviewRecordings' },
+  interview_recording_files: { export: 'interviewRecordings' },
+  interview_employer_feedback: { export: 'interviewRecordings' },
   candidate_auto_apply_consents: { export: 'automation' },
   candidate_auto_apply_journal: { export: 'automation' },
   candidate_auto_apply_queue: { export: 'automation' },

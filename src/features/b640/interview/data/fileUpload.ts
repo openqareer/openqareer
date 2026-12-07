@@ -1,3 +1,4 @@
+import type { RecordingFileDeclaration } from '../../../../../server/domain/interviewDebriefView';
 import { apiFetch, readDataObject } from '../../../coach/apiClient';
 import {
   encodeWav,
@@ -30,15 +31,29 @@ async function decodeFile(file: Blob): Promise<Float32Array> {
   }
 }
 
+const MAX_FILE_NAME = 255;
+
+/** Сведения о файле для повторного открытия; неполные не отправляем — сервер отверг бы запрос. */
+export function fileDeclaration(
+  file: { readonly name?: string; readonly size: number },
+  durationMs: number,
+  parts: number,
+): RecordingFileDeclaration | undefined {
+  const name = file.name?.trim().slice(0, MAX_FILE_NAME);
+  if (!name || file.size < 1 || durationMs < 1 || parts < 1) return undefined;
+  return { name, sizeBytes: file.size, durationMs, parts };
+}
+
 async function createUploadRecording(
   applicationId: string,
   interviewId: string,
+  file: RecordingFileDeclaration | undefined,
 ): Promise<CreatedRecording> {
   const path = `/api/v1/candidate/applications/${encodeURIComponent(applicationId)}/interviews/${encodeURIComponent(interviewId)}/recordings`;
   const response = await apiFetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ source: 'upload' }),
+    body: JSON.stringify({ source: 'upload', file }),
   });
   return readDataObject<CreatedRecording>(response);
 }
@@ -71,13 +86,18 @@ async function finishUpload(recordingId: string, segments: number, failed: numbe
  * не ушёл, считается пробелом расшифровки — разбор строится по остальным.
  */
 export async function uploadInterviewFile(
-  file: Blob,
+  file: Blob & { readonly name?: string },
   target: { readonly applicationId: string; readonly interviewId: string },
   onProgress: (sent: number, total: number) => void,
-): Promise<{ readonly durationMs: number }> {
+): Promise<{ readonly durationMs: number; readonly recordingId: string }> {
   const samples = await decodeFile(file);
   const chunks = splitChunks(samples);
-  const created = await createUploadRecording(target.applicationId, target.interviewId);
+  const durationMs = Math.round((samples.length / UPLOAD_SAMPLE_RATE) * 1000);
+  const created = await createUploadRecording(
+    target.applicationId,
+    target.interviewId,
+    fileDeclaration(file, durationMs, chunks.length),
+  );
   const startedAt = Date.now();
   let failed = 0;
   for (const chunk of chunks) {
@@ -90,7 +110,7 @@ export async function uploadInterviewFile(
   }
   if (failed === chunks.length) throw new UploadError('upload');
   await finishUpload(created.recordingId, chunks.length - failed, failed);
-  return { durationMs: Math.round((samples.length / UPLOAD_SAMPLE_RATE) * 1000) };
+  return { durationMs, recordingId: created.recordingId };
 }
 
 export function uploadErrorText(error: unknown): string {

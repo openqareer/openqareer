@@ -19,6 +19,7 @@ import {
   type SchemaBlock,
 } from './model/practiceModel';
 import { SchemaView } from './SchemaEditor';
+import { LoadingState } from './LoadingState';
 
 function Rows({ review }: { readonly review: Review }) {
   return (
@@ -207,9 +208,7 @@ export function PracticeReview(props: {
           }
         />
       ) : (
-        <p className="ls-state" role="status">
-          <span>Разбираем ответ…</span>
-        </p>
+        <LoadingState text="Разбираем ответ…" />
       )}
     </div>
   );

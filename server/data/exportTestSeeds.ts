@@ -8,9 +8,9 @@ import { DEFAULT_CANDIDATE_AUTOMATION_RULES, SqliteCandidateAutomationRepository
 import { SqliteCandidateAutomationScheduleRepository } from '../candidate/sqliteCandidateAutomationScheduleRepository';
 import { HH_RAISE_SCHEMA } from '../candidate/sqliteHhRaiseRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
-import { findingsData, interviewerData } from '../recordings/interviewDebriefService';
+import { findingsData, interviewerData, employerFeedbackData, fileNameData } from '../recordings/interviewDebriefService';
 import { segmentAssociatedData } from '../recordings/recordingTranscriptionService';
-import { addRecordingSourceColumns, MIGRATION_INTERVIEW_DEBRIEFS, MIGRATION_INTERVIEW_RECORDINGS } from './interviewRecordingSchema';
+import { addRecordingSourceColumns, MIGRATION_INTERVIEW_DEBRIEFS, MIGRATION_INTERVIEW_FILES_AND_FEEDBACK, MIGRATION_INTERVIEW_RECORDINGS } from './interviewRecordingSchema';
 import { SealedText } from './sealedText';
 
 export const SEED_AT = '2026-11-23T10:00:00.000Z';
@@ -76,6 +76,15 @@ export function seedRecording(database: DatabaseSync, candidateId: string, tag: 
   database
     .prepare('INSERT INTO interview_interviewers (interview_id, candidate_id, name_cipher, updated_at) VALUES (?, ?, ?, ?)')
     .run(`int-${tag}`, candidateId, sealed.seal(`Ирина ${tag}`, interviewerData(`int-${tag}`)), AT);
+  database
+    .prepare(
+      `INSERT INTO interview_recording_files (recording_id, name_cipher, size_bytes, duration_ms, parts)
+       VALUES (?, ?, 1024, 2000, 1)`,
+    )
+    .run(recordingId, sealed.seal(`${tag}.m4a`, fileNameData(recordingId)));
+  database
+    .prepare('INSERT INTO interview_employer_feedback (interview_id, candidate_id, text_cipher, updated_at) VALUES (?, ?, ?, ?)')
+    .run(`int-${tag}`, candidateId, sealed.seal(`Отзыв ${tag}`, employerFeedbackData(`int-${tag}`)), AT);
 }
 
 export function openSeeded(databasePath: string) {
@@ -83,5 +92,6 @@ export function openSeeded(databasePath: string) {
   database.exec(MIGRATION_INTERVIEW_RECORDINGS);
   addRecordingSourceColumns(database);
   database.exec(MIGRATION_INTERVIEW_DEBRIEFS);
+  database.exec(MIGRATION_INTERVIEW_FILES_AND_FEEDBACK);
   return database;
 }

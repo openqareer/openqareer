@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import type { ApplicationView } from '../../../../server/domain/applicationDerivedFields';
 import {
   voicesAwaitConfirmation,
@@ -16,11 +16,14 @@ import { DebriefWays } from './DebriefWays';
 import { DebriefNotes } from './DebriefNotes';
 import { DebriefQuestions, ShareLine } from './DebriefQuestions';
 import { DebriefSteps } from './DebriefSteps';
-import { analyzeDebrief, loadDebrief, type DebriefData } from './data/debriefApi';
+import { EmployerFeedback } from './EmployerFeedback';
+import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { debriefLeadSub, durationText, measuresTip } from './model/debriefModel';
 import { formatInterviewWhen } from './model/prepModel';
 import { MobileInterviewHead } from './MobileInterviewHead';
 import { PrepSteps } from './PrepSteps';
+import { LoadingState } from './LoadingState';
+import { useAnalysis } from './useAnalysis';
 
 const POLL_MS = 10_000;
 
@@ -65,33 +68,6 @@ function LeadSub(props: { readonly data: DebriefData; readonly debrief: Intervie
 }
 
 /** Модель зовётся один раз, когда расшифровка готова, а разбора ещё нет. */
-function useAnalysis(data: DebriefData | null, replace: (next: DebriefData) => void) {
-  const [busy, setBusy] = useState(false);
-  const asked = useRef(false);
-  const run = useCallback(async () => {
-    if (!data) return;
-    setBusy(true);
-    try {
-      replace({ ...data, debrief: await analyzeDebrief(data.response.id) });
-    } catch {
-      if (data.debrief)
-        replace({ ...data, debrief: { ...data.debrief, analysis: { status: 'failed' } } });
-    } finally {
-      setBusy(false);
-    }
-  }, [data, replace]);
-  const needed =
-    data?.debrief?.recording?.status === 'ready' &&
-    data.debrief.analysis.status === 'none' &&
-    !voicesAwaitConfirmation(data.debrief.voices);
-  useEffect(() => {
-    if (!needed || asked.current) return;
-    asked.current = true;
-    void run();
-  }, [needed, run]);
-  return { busy, run };
-}
-
 /** Путь к записи — в ряду способов ниже («Загрузить запись» / «Записать в приложении»). */
 function NoRecording({ responseId }: { readonly responseId: string }) {
   const narrow = useNarrowScreen();
@@ -137,9 +113,7 @@ function RecordingState({
   }
   if (status !== 'ready') {
     return (
-      <p className="ls-state" role="status">
-        <span>{status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'}</span>
-      </p>
+      <LoadingState text={status === 'recording' ? 'Идёт запись…' : 'Расшифровываем запись…'} />
     );
   }
   return null;
@@ -176,9 +150,7 @@ function DebriefLead(props: {
         <AnalysisRetry busy={props.analysis.busy} onRetry={() => void props.analysis.run()} />
       ) : null}
       {props.analysis.busy ? (
-        <p className="ls-state" role="status">
-          <span>Разбираем вопросы…</span>
-        </p>
+        <LoadingState text="Разбираем вопросы…" />
       ) : null}
       {ready && debrief.metrics ? (
         <DebriefQuestions
@@ -264,6 +236,11 @@ function DebriefBody({
       <LeadColumn data={data} debrief={debrief} analysis={analysis} />
       <div className="col">
         <Agreements responseId={response.id} items={findings?.agreements ?? []} />
+        <EmployerFeedback
+          responseId={response.id}
+          text={debrief.employerFeedback ?? null}
+          onSaved={(next) => replace({ ...data, debrief: next })}
+        />
         <NextPrep responseId={response.id} items={findings?.nextPrep ?? []} />
       </div>
     </>
@@ -309,9 +286,7 @@ export function DebriefScreen({ responseId }: { readonly responseId: string }) {
       <div className="page two" data-b640-node="i04" data-b640-section="interview">
         {data ? <DebriefHead data={data} /> : null}
         {data ? <DebriefBody data={data} replace={replaceData} /> : null}
-        {state.status === 'ready' && data === null ? (
-          <NoResponse />
-        ) : null}
+        {state.status === 'ready' && data === null ? <NoResponse /> : null}
         {!data && state.status === 'error' ? <StatusLine state="err" text={state.error} /> : null}
         {!data && state.status === 'loading' ? (
           <p className="ls-state" role="status">

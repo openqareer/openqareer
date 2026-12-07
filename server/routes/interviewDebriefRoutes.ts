@@ -15,6 +15,7 @@ import {
   confirmDebriefVoices,
   debriefInterview,
   labelDebriefVoices,
+  saveEmployerFeedback,
   saveInterviewerName,
   type DebriefContext,
 } from '../recordings/interviewDebriefService';
@@ -24,6 +25,7 @@ type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =
 const notesSchema = z.object({ notes: z.string().max(10_000) });
 const agreementSchema = z.object({ text: z.string().trim().min(1).max(500) });
 const interviewerSchema = z.object({ name: z.string().max(120) });
+const feedbackSchema = z.object({ text: z.string().max(2_000) });
 const voicesSchema = z.object({ candidate: z.union([z.literal(1), z.literal(2)]) });
 
 const READ = { config: { rateLimit: { max: 600, timeWindow: '1 hour' } } };
@@ -137,6 +139,15 @@ const handleInterviewer: Handler = async (deps, request, reply) => {
   return { data: { saved: true }, meta: { requestId: request.id } };
 };
 
+const handleEmployerFeedback: Handler = async (deps, request, reply) => {
+  const resolved = resolve(deps, request, reply, true);
+  if (!resolved) return undefined;
+  const body = feedbackSchema.safeParse(request.body);
+  if (!body.success) return invalid(reply, request);
+  saveEmployerFeedback(resolved.context, resolved.subject, body.data.text);
+  return reply.header('Cache-Control', 'no-store').send(viewBody(resolved, request));
+};
+
 /** I4c «Чей голос»: деление голосов загруженного файла — один вызов модели на расшифровку. */
 const handleVoices: Handler = async (deps, request, reply) => {
   const resolved = resolve(deps, request, reply, true);
@@ -165,6 +176,7 @@ export function registerInterviewDebriefRoutes(app: FastifyInstance, deps: Route
   app.put(`${base}/notes`, WRITE, withDeps(deps, handleNotes));
   app.post(`${base}/agreements`, WRITE, withDeps(deps, handleAgreement));
   app.put(`${base}/interviewer`, WRITE, withDeps(deps, handleInterviewer));
+  app.put(`${base}/employer-feedback`, WRITE, withDeps(deps, handleEmployerFeedback));
   app.post(`${base}/voices`, WRITE, withDeps(deps, handleVoices));
   app.put(`${base}/voices`, WRITE, withDeps(deps, handleVoicesConfirm));
 }

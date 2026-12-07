@@ -4,6 +4,7 @@ import { applySqliteBusyTimeout } from './sqliteBusyTimeout';
 import {
   addRecordingSourceColumns,
   MIGRATION_INTERVIEW_DEBRIEFS,
+  MIGRATION_INTERVIEW_FILES_AND_FEEDBACK,
   MIGRATION_INTERVIEW_RECORDINGS,
 } from './interviewRecordingSchema';
 import type { VoiceId } from '../domain/interviewVoices';
@@ -44,6 +45,14 @@ export interface NewRecording {
   readonly tokenExpiresAt: string;
   readonly source?: RecordingSource;
   readonly continuesId?: string | null;
+}
+
+/** B844: файл, который кандидат загрузил; имя запечатано, размер и длительность сообщает браузер. */
+export interface StoredRecordingFile {
+  readonly nameCipher: string;
+  readonly sizeBytes: number;
+  readonly durationMs: number;
+  readonly parts: number;
 }
 
 /** B751: разбор модели по одной расшифровке; `failed` — модель не ответила или ответ отклонён. */
@@ -120,6 +129,7 @@ export class SqliteInterviewRecordingRepository {
     this.database.exec(MIGRATION_INTERVIEW_RECORDINGS);
     addRecordingSourceColumns(this.database);
     this.database.exec(MIGRATION_INTERVIEW_DEBRIEFS);
+    this.database.exec(MIGRATION_INTERVIEW_FILES_AND_FEEDBACK);
   }
 
   /** Интервью принадлежит кандидату через его отклик (таблицы трекера в той же базе). */
@@ -208,6 +218,58 @@ export class SqliteInterviewRecordingRepository {
          WHERE interview_interviewers.candidate_id = excluded.candidate_id`,
       )
       .run(interviewId, candidateId, nameCipher, now);
+  }
+
+  saveFile(recordingId: string, file: StoredRecordingFile): void {
+    this.database
+      .prepare(
+        `INSERT INTO interview_recording_files (recording_id, name_cipher, size_bytes, duration_ms, parts)
+         VALUES (?, ?, ?, ?, ?)`,
+      )
+      .run(recordingId, file.nameCipher, file.sizeBytes, file.durationMs, file.parts);
+  }
+
+  getFile(recordingId: string): StoredRecordingFile | null {
+    const row = this.database
+      .prepare(
+        `SELECT name_cipher AS nameCipher, size_bytes AS sizeBytes, duration_ms AS durationMs, parts
+         FROM interview_recording_files WHERE recording_id = ?`,
+      )
+      .get(recordingId) as unknown as StoredRecordingFile | undefined;
+    return row ?? null;
+  }
+
+  employerFeedbackCipher(candidateId: string, interviewId: string): string | null {
+    const row = this.database
+      .prepare(
+        'SELECT text_cipher FROM interview_employer_feedback WHERE candidate_id = ? AND interview_id = ?',
+      )
+      .get(candidateId, interviewId) as { text_cipher: string } | undefined;
+    return row?.text_cipher ?? null;
+  }
+
+  /** `null` — отзыв стёрт. */
+  setEmployerFeedbackCipher(
+    candidateId: string,
+    interviewId: string,
+    textCipher: string | null,
+    now = new Date().toISOString(),
+  ): void {
+    if (textCipher === null) {
+      this.database
+        .prepare('DELETE FROM interview_employer_feedback WHERE candidate_id = ? AND interview_id = ?')
+        .run(candidateId, interviewId);
+      return;
+    }
+    this.database
+      .prepare(
+        `INSERT INTO interview_employer_feedback (interview_id, candidate_id, text_cipher, updated_at)
+         VALUES (?, ?, ?, ?)
+         ON CONFLICT (interview_id) DO UPDATE SET text_cipher = excluded.text_cipher,
+           updated_at = excluded.updated_at
+         WHERE interview_employer_feedback.candidate_id = excluded.candidate_id`,
+      )
+      .run(interviewId, candidateId, textCipher, now);
   }
 
   getAnalysis(recordingId: string, transcriptHash: string): StoredDebriefAnalysis | null {
@@ -373,6 +435,7 @@ export class SqliteInterviewRecordingRepository {
   }
 
   deleteRecording(id: string): void {
+    this.database.prepare('DELETE FROM interview_recording_files WHERE recording_id = ?').run(id);
     this.database.prepare('DELETE FROM interview_debrief_analyses WHERE recording_id = ?').run(id);
     this.database.prepare('DELETE FROM interview_recording_voices WHERE recording_id = ?').run(id);
     this.database.prepare('DELETE FROM interview_recording_segments WHERE recording_id = ?').run(id);
@@ -385,6 +448,7 @@ export class SqliteInterviewRecordingRepository {
       .all(candidateId, interviewId) as unknown as Array<{ id: string }>;
     for (const row of rows) this.deleteRecording(row.id);
     this.setInterviewerCipher(candidateId, interviewId, null);
+    this.setEmployerFeedbackCipher(candidateId, interviewId, null);
     return rows.length;
   }
 

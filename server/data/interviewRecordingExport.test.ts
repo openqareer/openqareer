@@ -34,6 +34,10 @@ describe('B738 · 9: записи интервью в выгрузке', () => {
     expect(recordings[0].debriefs).toEqual([{ status: 'ready', findings: { summary: 'Разбор own' }, createdAt: AT }]);
     expect(recordings[0].voices).toEqual({ status: 'ready', labels: [1], candidateVoice: 1, updatedAt: AT });
     expect(interviewers).toEqual([{ interviewId: 'int-own', name: 'Ирина own', updatedAt: AT }]);
+    expect(recordings[0].file).toEqual({ name: 'own.m4a', sizeBytes: 1024, durationMs: 2000 });
+    expect(exported.interviewRecordings.employerFeedback).toEqual([
+      { interviewId: 'int-own', text: 'Отзыв own', updatedAt: AT },
+    ]);
     const text = JSON.stringify(exported.interviewRecordings);
     expect(text).not.toContain('other');
     expect(text).not.toContain('hash-of-token');
@@ -63,7 +67,7 @@ describe('B738 · 9: записи интервью в выгрузке', () => {
   it('без таблиц записей отдаёт пустые списки и не создаёт таблиц', () => {
     const { databasePath, store } = fileStore();
     const candidate = createCandidate(store);
-    expect(store.exportCandidate(candidate.id).interviewRecordings).toEqual({ recordings: [], interviewers: [] });
+    expect(store.exportCandidate(candidate.id).interviewRecordings).toEqual({ recordings: [], interviewers: [], employerFeedback: [] });
     const database = new DatabaseSync(databasePath, { readOnly: true });
     const found = database.prepare("SELECT name FROM sqlite_master WHERE name = 'interview_recordings'").get();
     database.close();

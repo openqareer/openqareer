@@ -10,6 +10,7 @@ import {
   sendError,
   withDeps,
 } from './helpers';
+import { fileNameData } from '../recordings/interviewDebriefService';
 import { issueRecordingToken } from '../recordings/recordingToken';
 import {
   closeRecordingRuntime,
@@ -26,13 +27,23 @@ const finishSchema = z.object({
   failed: z.number().int().min(0),
 });
 
+/** B844: сведения о выбранном файле — чтобы показать их после повторного открытия экрана. */
+const fileSchema = z.object({
+  name: z.string().trim().min(1).max(255),
+  sizeBytes: z.number().int().min(1).max(4_294_967_296),
+  durationMs: z.number().int().min(1).max(14_400_000),
+  parts: z.number().int().min(1).max(2_000),
+});
+
 /** B751: `upload` — файл с сайта; без тела — запись .app. */
 const createSchema = z
   .object({
     source: z.enum(['app', 'upload']).optional(),
     /** «Продолжить» после сбоя .app: новая часть той же записи. */
     continues: z.string().uuid().optional(),
+    file: fileSchema.optional(),
   })
+  .refine((body) => !body.file || body.source === 'upload')
   .optional()
   .nullable();
 
@@ -67,7 +78,7 @@ const handleCreate: Handler = async (deps, request, reply) => {
   const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return undefined;
   const params = request.params as { id: string; iid: string };
-  const { repository } = recordingRuntimeFor(deps, request.log);
+  const { repository, sealedText } = recordingRuntimeFor(deps, request.log);
   if (!repository.interviewBelongsTo(candidate.id, params.id, params.iid)) {
     return sendError(reply, request, 404, 'interview_not_found', 'Интервью не найдено.', false);
   }
@@ -91,6 +102,14 @@ const handleCreate: Handler = async (deps, request, reply) => {
     source: body.data?.source ?? 'app',
     continuesId: continues?.id ?? null,
   });
+  const file = body.data?.file;
+  if (file) {
+    const { name, ...measures } = file;
+    repository.saveFile(recordingId, {
+      ...measures,
+      nameCipher: sealedText.seal(name, fileNameData(recordingId)),
+    });
+  }
   return sendCreated(reply, request, config, recordingId, issued);
 };
 
@@ -170,7 +189,8 @@ const handleDelete: Handler = async (deps, request, reply) => {
   if (!candidate) return undefined;
   const id = (request.params as { recordingId: string }).recordingId;
   const { repository } = recordingRuntimeFor(deps, request.log);
-  if (!repository.getOwned(candidate.id, id)) return notFound(reply, request);
+  const owned = repository.getOwned(candidate.id, id);
+  if (!owned) return notFound(reply, request);
   repository.deleteRecording(id);
   return { data: { recordingId: id, deleted: true }, meta: { requestId: request.id } };
 };

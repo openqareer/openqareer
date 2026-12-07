@@ -6,10 +6,15 @@ import type {
   StoredRecording,
 } from '../data/sqliteInterviewRecordingRepository';
 import { debriefMetrics, type DebriefFindings, type DebriefLine } from '../domain/interviewDebrief';
-import type { DebriefAnalysis, InterviewDebriefView } from '../domain/interviewDebriefView';
+import type {
+  DebriefAnalysis,
+  DebriefRecordingView,
+  InterviewDebriefView,
+} from '../domain/interviewDebriefView';
 import type { InterviewDebriefWriter } from '../providers/interviewDebriefWriter';
 import { voicesAwaitConfirmation, type DebriefVoicesView } from '../domain/interviewDebriefView';
 import type { VoiceId } from '../domain/interviewVoices';
+import { recordedDurationMs, transcriptionProgress } from './recordingProgress';
 import { buildRecordingView } from './recordingView';
 import { voicedTranscript, voicesHash } from './recordingVoices';
 
@@ -53,6 +58,28 @@ interface RecordingState {
   /** Расшифровка файла до деления по голосам; у записи .app — та же, что в `view`. */
   readonly raw: PartView['transcript'];
   readonly voices: DebriefVoicesView | null;
+  readonly facts: Pick<DebriefRecordingView, 'file' | 'durationMs' | 'progress'>;
+}
+
+export const fileNameData = (recordingId: string) => `${recordingId}:file`;
+export const employerFeedbackData = (interviewId: string) => `${interviewId}:employer-feedback`;
+
+function recordingFacts(
+  context: DebriefContext,
+  latestId: string,
+  views: readonly PartView[],
+): RecordingState['facts'] {
+  const file = context.repository.getFile(latestId);
+  return {
+    file: file
+      ? {
+          name: context.sealedText.open(file.nameCipher, fileNameData(latestId)),
+          sizeBytes: file.sizeBytes,
+        }
+      : null,
+    durationMs: file?.durationMs ?? recordedDurationMs(views),
+    progress: transcriptionProgress(views, file?.parts ?? null),
+  };
 }
 
 /** Части одной записи: последняя и те, продолжением которых она шла (новее — первой). */
@@ -115,6 +142,7 @@ function recordingState(context: DebriefContext, subject: DebriefSubject): Recor
     recording,
     raw,
     voices: voiced?.voices ?? null,
+    facts: recordingFacts(context, recording.id, views),
     view: {
       status,
       segments,
@@ -147,6 +175,12 @@ function interviewerName(context: DebriefContext, subject: DebriefSubject): stri
   return cipher ? context.sealedText.open(cipher, interviewerData(subject.interview.id)) : null;
 }
 
+function employerFeedback(context: DebriefContext, subject: DebriefSubject): string | null {
+  const { candidateId, interview } = subject;
+  const cipher = context.repository.employerFeedbackCipher(candidateId, interview.id);
+  return cipher ? context.sealedText.open(cipher, employerFeedbackData(interview.id)) : null;
+}
+
 export function buildDebriefView(
   context: DebriefContext,
   subject: DebriefSubject,
@@ -165,6 +199,7 @@ export function buildDebriefView(
           source: state.recording.source === 'upload' ? 'upload' : 'app',
           startedAt: state.view.segments[0]?.startedAt ?? state.recording.createdAt,
           gaps: state.view.gaps.length,
+          ...state.facts,
         }
       : null,
     transcript,
@@ -172,6 +207,7 @@ export function buildDebriefView(
     metrics: transcript.length > 0 ? debriefMetrics(transcript) : null,
     analysis: analysisOf(context, state),
     notes: subject.interview.debrief,
+    employerFeedback: employerFeedback(context, subject),
   };
 }
 
@@ -223,6 +259,22 @@ export function saveInterviewerName(
     subject.candidateId,
     subject.interview.id,
     trimmed ? context.sealedText.seal(trimmed, interviewerData(subject.interview.id)) : null,
+  );
+}
+
+/** Пустая строка стирает отзыв. Текст хранится дословно, модель его не видит. */
+export function saveEmployerFeedback(
+  context: DebriefContext,
+  subject: DebriefSubject,
+  text: string,
+): void {
+  const trimmed = text.trim();
+  context.repository.setEmployerFeedbackCipher(
+    subject.candidateId,
+    subject.interview.id,
+    trimmed
+      ? context.sealedText.seal(trimmed, employerFeedbackData(subject.interview.id))
+      : null,
   );
 }
 

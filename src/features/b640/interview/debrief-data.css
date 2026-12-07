@@ -1,0 +1,41 @@
+/* Данные кандидата на разборе и загрузке: длинное имя файла и отзыв не распирают карточку. */
+@layer b640.sections {
+  .b640 .ir-file .row-title,
+  .b640 .iv-feedback p {
+    overflow-wrap: anywhere;
+  }
+  .b640 .iv-feedback p {
+    margin: 0;
+    white-space: pre-line;
+  }
+  @media (max-width: 767px) {
+    div.b640 .page[data-b640-section='interview'] .iv-feedback p {
+      margin-block-start: calc(-1 * var(--career-space-1));
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-file {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-file > .row-title {
+      font-weight: 700;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-prog {
+      gap: var(--career-space-1);
+      margin-block-start: var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-prog .meter {
+      block-size: 6px;
+      background: var(--career-surface);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-voice .row-sub {
+      margin-block-start: var(--career-space-1);
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-prog .meter > i {
+      background: var(--career-accent);
+    }
+  }
+}

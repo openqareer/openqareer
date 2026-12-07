@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useNarrowScreen } from '../career/useNarrowScreen';
 import { Button, Dialog, Icon, useToast } from '../kit';
 import type { CompanyFacts } from './model/companyFacts';
@@ -61,17 +61,15 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-function useMemoCopy(memo: Memo) {
-  const toast = useToast();
-  return async () => {
-    const copied = await copyText(memoText(memo));
-    toast.show({ text: copied ? 'Памятка скопирована' : 'Не удалось скопировать' });
-  };
+async function copyMemo(memo: Memo): Promise<string> {
+  const copied = await copyText(memoText(memo));
+  return copied ? 'Памятка скопирована' : 'Не удалось скопировать';
 }
 
 /** 390 (макет g24, «Памятка»): лист открывается карточкой в потоке, а не окном. */
 export function MemoCard({ memo }: { readonly memo: Memo }) {
-  const copy = useMemoCopy(memo);
+  // Итог копирования — тихой строкой на месте, без общего тоста.
+  const [result, setResult] = useState('');
   const card = useRef<HTMLElement>(null);
   // Карточка ниже списка вопросов: без прокрутки нажатие выглядит пустым.
   useEffect(() => card.current?.scrollIntoView?.({ block: 'start' }), []);
@@ -82,11 +80,16 @@ export function MemoCard({ memo }: { readonly memo: Memo }) {
       </h3>
       <MemoBody memo={{ ...memo, meta: [memo.title, ...memo.meta] }} />
       <div className="actions">
-        <Button onClick={() => void copy()}>
+        <Button onClick={() => void copyMemo(memo).then(setResult)}>
           <Icon name="copy" />
           Скопировать
         </Button>
       </div>
+      {result ? (
+        <p className="iv-memo-result" role="status">
+          {result}
+        </p>
+      ) : null}
     </section>
   );
 }
@@ -99,7 +102,8 @@ export function MemoLink(props: {
 }) {
   const { memo, open } = props;
   const narrow = useNarrowScreen();
-  const copy = useMemoCopy(memo);
+  const toast = useToast();
+  const copy = async () => toast.show({ text: await copyMemo(memo) });
   return (
     <>
       <button

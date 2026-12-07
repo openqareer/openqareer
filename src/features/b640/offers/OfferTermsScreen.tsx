@@ -24,6 +24,7 @@ import {
 import { applyLetter, type OfferFormKey } from './model/offerLetterForm';
 import { formatDay, payText, type OfferCard } from './model/offerModel';
 import { useSaveOffer, type SaveState } from './useSaveOffer';
+import { LoadingState } from '../interview/LoadingState';
 
 function ContextHead({ card }: { readonly card: OfferCard }) {
   const pay = payText(card, 'ORIG', null);
@@ -84,7 +85,17 @@ export function AcceptBlock({ card }: { readonly card: OfferCard }) {
         </Button>
       </div>
       {state === 'error' ? (
-        <StatusLine state="err" text="Решение не записалось. Попробуйте ещё раз." />
+        <StatusLine
+          state="err"
+          text="Решение не записалось. Попробуйте ещё раз."
+          action={
+            narrow ? (
+              <Button size="sm" onClick={() => void accept()}>
+                Повторить
+              </Button>
+            ) : undefined
+          }
+        />
       ) : null}
     </section>
   );
@@ -233,9 +244,7 @@ function LoadLine(props: { readonly state: AsyncState<OffersData>; readonly onRe
   }
   if (props.state.status === 'ready') return <NoOffer />;
   return (
-    <p className="ls-state" role="status">
-      Загружаем оффер…
-    </p>
+    <LoadingState card text="Загружаем оффер…" />
   );
 }
 

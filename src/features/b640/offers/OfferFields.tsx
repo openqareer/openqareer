@@ -84,7 +84,11 @@ function Field(props: {
 function TextField({ spec, ...props }: OfferFieldsProps & { readonly spec: TextSpec }) {
   const [left, setLeft] = useState(false);
   const value = props.form[spec.key];
-  const error = (left ? leftFieldError(spec.key, value) : undefined) ?? props.errors[spec.key];
+  const narrow = useNarrowScreen();
+  const found = (left ? leftFieldError(spec.key, value) : undefined) ?? props.errors[spec.key];
+  // 390 (галерея g25): строка про испытательный срок — словами макета.
+  const error =
+    narrow && found && spec.key === 'probationMonths' ? 'Укажите срок от 0 до 12 месяцев' : found;
   const mark = markOf(props, spec.key);
   return (
     <Field id={spec.key} label={spec.label} wide={spec.wide} error={error} mark={mark}>

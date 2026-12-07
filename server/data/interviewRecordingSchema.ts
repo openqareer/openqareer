@@ -79,3 +79,21 @@ CREATE TABLE IF NOT EXISTS interview_recording_voices (
   updated_at TEXT NOT NULL
 );
 `;
+
+/** B844: сведения о загруженном файле (с сайта приходят только куски WAV) и отзыв работодателя. */
+export const MIGRATION_INTERVIEW_FILES_AND_FEEDBACK = `
+CREATE TABLE IF NOT EXISTS interview_recording_files (
+  recording_id TEXT PRIMARY KEY REFERENCES interview_recordings(id) ON DELETE CASCADE,
+  name_cipher TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL,
+  duration_ms INTEGER NOT NULL,
+  parts INTEGER NOT NULL
+);
+-- Отзыв вставляет кандидат; живёт у интервью (записи может не быть), текст запечатан.
+CREATE TABLE IF NOT EXISTS interview_employer_feedback (
+  interview_id TEXT PRIMARY KEY,
+  candidate_id TEXT NOT NULL REFERENCES candidates(id) ON DELETE CASCADE,
+  text_cipher TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+`;

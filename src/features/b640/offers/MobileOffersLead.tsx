@@ -70,6 +70,9 @@ export function MobileOffersLead({ data }: { readonly data: OffersData }) {
           </Link>
         </div>
         <CurrencySwitch value={choice} rates={rates} onChange={setChoice} />
+        {rates ? null : (
+          <p className="of-hint">Курса ЦБ нет. Суммы показаны в исходной валюте, без «≈».</p>
+        )}
         {cards.map((card, index) => (
           <div className="of-m-card" key={card.applicationId}>
             <OfferTerms

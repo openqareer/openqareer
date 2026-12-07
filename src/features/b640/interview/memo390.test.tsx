@@ -6,9 +6,10 @@ import { MemoCard, MemoLink } from './PrepAside';
 
 const screen = vi.hoisted(() => ({ narrow: true }));
 vi.mock('../career/useNarrowScreen', () => ({ useNarrowScreen: () => screen.narrow }));
+const toast = vi.hoisted(() => ({ show: vi.fn() }));
 vi.mock('../kit', async (original) => ({
   ...(await original<typeof import('../kit')>()),
-  useToast: () => ({ show: vi.fn() }),
+  useToast: () => toast,
 }));
 
 const memo = { title: 'Операционный директор, Северный Терминал', meta: [], sections: [] };
@@ -36,4 +37,17 @@ it('на 390 памятка открывается карточкой и зак�
   expect(link.getAttribute('aria-expanded')).toBe('true');
   act(() => link.click());
   expect(view.container.querySelector('.iv-memo')).toBeNull();
+});
+
+it.each([
+  ['Памятка скопирована', () => Promise.resolve()],
+  ['Не удалось скопировать', () => Promise.reject(new Error('denied'))],
+])('на 390 «%s» — строка в карточке памятки, без общего тоста', async (line, writeText) => {
+  Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+  toast.show.mockClear();
+  view = mount(<MemoCard memo={memo} />);
+  const copy = view.container.querySelector<HTMLButtonElement>('.iv-memo .actions button')!;
+  await act(async () => copy.click());
+  expect(view.container.querySelector('.iv-memo [role=status]')?.textContent).toBe(line);
+  expect(toast.show).not.toHaveBeenCalled();
 });

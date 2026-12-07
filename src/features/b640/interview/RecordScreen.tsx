@@ -8,22 +8,24 @@ import { loadDebrief, type DebriefData } from './data/debriefApi';
 import { clock, durationText } from './model/debriefModel';
 import { NO_CONSENT, RecordConsentLead } from './RecordConsentLead';
 import { RecordSteps, SourceHead } from './RecordSteps';
+import './states-390.css';
 import { useAppRecording, type AppRecording } from './useAppRecording';
 
 function LiveLine({ recording }: { readonly recording: AppRecording }) {
+  const narrow = useNarrowScreen();
   if (recording.phase === 'stopped') {
     return (
       <div className="ir-live is-err" role="alert">
         <Icon name="warn" />
         <span className="ir-live-t">
-          Запись остановилась · сохранено {durationText(recording.elapsedMs)}
+          Запись остановилась{narrow ? ',' : ' ·'} сохранено {durationText(recording.elapsedMs)}
         </span>
-        <Button variant="primary" onClick={() => void recording.resume()}>
-          <Icon name="mic" />
+        <Button variant={narrow ? 'default' : 'primary'} onClick={() => void recording.resume()}>
+          {narrow ? null : <Icon name="mic" />}
           Продолжить запись
         </Button>
-        <Button onClick={() => void recording.stop()}>
-          <Icon name="check" />
+        <Button variant={narrow ? 'quiet' : 'default'} onClick={() => void recording.stop()}>
+          {narrow ? null : <Icon name="check" />}
           Сохранить
         </Button>
       </div>
@@ -37,11 +39,11 @@ function LiveLine({ recording }: { readonly recording: AppRecording }) {
         Идёт запись · <span className="num">{clock(recording.elapsedMs)}</span>
       </span>
       <Button
-        variant="quiet"
+        variant={narrow ? 'default' : 'quiet'}
         disabled={recording.phase === 'finishing'}
         onClick={() => void recording.stop()}
       >
-        <Icon name="close" />
+        {narrow ? null : <Icon name="close" />}
         Остановить
       </Button>
     </div>
@@ -107,7 +109,11 @@ function RecordBody({ data }: { readonly data: DebriefData }) {
     return (
       <StatusLine
         state="wait"
-        text="Запись звонка есть в приложении для macOS 15 и новее. Здесь можно загрузить файл записи."
+        text={
+          narrow
+            ? 'Запись звонка есть в приложении для macOS 15 и новее.'
+            : 'Запись звонка есть в приложении для macOS 15 и новее. Здесь можно загрузить файл записи.'
+        }
         action={
           <Link className="row-act" to={buildNodePath('i04c', { responseId })}>
             Загрузить файл

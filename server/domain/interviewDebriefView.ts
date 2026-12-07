@@ -7,6 +7,28 @@ import type { VoiceId, VoiceSummaryItem } from './interviewVoices';
  */
 export type DebriefRecordingStatus = 'recording' | 'transcribing' | 'ready' | 'failed';
 
+/**
+ * B844: ход расшифровки по частям (куски по 5 минут). Внутри части Whisper хода не сообщает.
+ * `totalParts` и `percent` — `null`, пока общее число частей неизвестно.
+ */
+export interface DebriefProgressView {
+  readonly doneParts: number;
+  /** Не расшифровались или не дошли до сервера. */
+  readonly failedParts: number;
+  readonly totalParts: number | null;
+  /** Доля обработанных частей (готовые и неудачные), 0–100. */
+  readonly percent: number | null;
+}
+
+/** B844: что браузер сообщает о выбранном файле в `POST …/recordings` вместе с `source: 'upload'`. */
+export interface RecordingFileDeclaration {
+  readonly name: string;
+  readonly sizeBytes: number;
+  readonly durationMs: number;
+  readonly parts: number;
+}
+
+/** Поля B844 сервер отдаёт всегда; в типе они необязательны, пока клиент их не читает. */
 export interface DebriefRecordingView {
   readonly id: string;
   readonly status: DebriefRecordingStatus;
@@ -15,6 +37,11 @@ export interface DebriefRecordingView {
   readonly startedAt: string;
   /** Сколько сегментов не расшифровалось: разбор строится по остальным. */
   readonly gaps: number;
+  /** Загруженный файл; `null` — запись .app или файл загружен без этих сведений. */
+  readonly file?: { readonly name: string; readonly sizeBytes: number } | null;
+  /** Длительность файла, иначе принятых частей; `null` — частей ещё нет. */
+  readonly durationMs?: number | null;
+  readonly progress?: DebriefProgressView;
 }
 
 /** Модель: `ready` — разбор есть; `failed` — показать «Повторить разбор»; `none` — ещё не звали. */
@@ -52,4 +79,6 @@ export interface InterviewDebriefView {
   readonly analysis: DebriefAnalysis;
   /** «Ваши заметки» — поле debrief интервью. */
   readonly notes: string | null;
+  /** Отзыв работодателя, как его вставил кандидат. */
+  readonly employerFeedback?: string | null;
 }

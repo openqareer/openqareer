@@ -10,7 +10,8 @@
       margin: 0;
       font-size: var(--career-text-sm);
     }
-    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+    div.b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
       .iv-plain
       p.is-dim {
       color: var(--career-text-dim);
@@ -22,9 +23,117 @@
       font-size: var(--career-text-xs);
       font-weight: 400;
     }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-skel {
+      display: grid;
+      gap: var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-skel span {
+      margin-block-end: var(--career-space-1);
+    }
+    div.b640 .page:is([data-b640-section='interview'], [data-b640-section='offers']) .iv-skel i {
+      block-size: var(--career-space-3);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-surface);
+    }
+    div.b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .iv-skel
+      i:nth-of-type(2) {
+      inline-size: 70%;
+    }
+    div.b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .iv-skel
+      i:nth-of-type(3) {
+      inline-size: 85%;
+    }
+    /* Сбой: значок красный, текст мягкий, как `.err` макета. */
+    div.b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .re-line.is-err {
+      color: var(--career-text-soft);
+    }
+    div.b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .re-line.is-err
+      > svg {
+      color: var(--career-danger);
+    }
+    /* Предложение тарифа: тихая строка и контурная кнопка, без вложенной рамки. */
+    div.b640 .page[data-b640-section='interview'] .pm-block,
+    div.b640 .page[data-b640-section='interview'] .pm-block .pm-hint {
+      padding: 0;
+      border: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    /* Успех и отметка о заявке — тем же 13 px, что и сбой. */
+    div.b640
+      .page:is([data-b640-section='interview'], [data-b640-section='offers'])
+      .re-line.is-ok {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-soft);
+    }
+    div.b640 .page[data-b640-section='offers'] .of-cons .req-done {
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    /* Диктовка в ответе пробного интервью: значок в углу поля, как в макете g24. */
+    div.b640 .page[data-b640-section='interview'] .mi-ans .mic-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inset-block-start: auto;
+      inset-block-end: 0;
+      inset-inline-end: var(--career-space-1);
+      padding: 0;
+    }
+    div.b640 .page[data-b640-section='interview'] .mi-ans .mic-btn:not(.is-off, .is-rec) {
+      color: var(--career-text-soft);
+    }
+    div.b640 .page[data-b640-section='interview'] .mi-ans .mic-btn.is-off {
+      opacity: 1;
+    }
+    div.b640 .page[data-b640-section='interview'] .mi-ans .re-line.is-err button svg {
+      color: var(--career-danger);
+    }
+    div.b640 .page[data-b640-section='interview'] .mi-ans .mic-off-tip {
+      display: none;
+    }
+    /* Идёт и остановилась: строка без своей плашки, кнопки следующим рядом. */
+    div.b640 .page[data-b640-section='interview'] .ir-live {
+      flex-wrap: wrap;
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-live .ir-live-t {
+      flex: 1 1 calc(100% - var(--career-space-8));
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-live.is-err > svg {
+      display: none;
+    }
+    div.b640 .page[data-b640-section='interview'] .ir-live.is-err .ir-live-t {
+      flex-basis: 100%;
+      font-weight: 400;
+    }
     /* Ошибка поля оффера читается: 13 px, а не уменьшенный small. */
     div.b640 .page[data-b640-section='offers'] small.is-err {
       font-size: var(--career-text-xs);
+    }
+    /* Итог копирования памятки: тихая строка галереи g24. */
+    div.b640 .page[data-b640-section='interview'] .iv-memo-result {
+      margin: 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    /* Ответ пробного интервью: пустое поле 84 px, дальше растёт по тексту (макет g24). */
+    div.b640 .page[data-b640-section='interview'] .mi-ans textarea {
+      field-sizing: content;
+      min-block-size: 84px;
+      resize: none;
     }
   }
 }

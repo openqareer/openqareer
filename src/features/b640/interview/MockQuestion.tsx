@@ -15,6 +15,7 @@ import { useShell } from '../shell/ShellContext';
 import { isSessionGone } from './data/mockApi';
 import { criteriaRows, mockEyebrow } from './model/mockModel';
 import { MockAnswerField } from './MockAnswerField';
+import { LoadingState } from './LoadingState';
 
 interface QuestionProps {
   readonly response: ApplicationView;
@@ -190,9 +191,7 @@ export function MockQuestion(props: QuestionProps) {
         onChange={setText}
       />
       {actions.busy === 'answer' ? (
-        <p className="ls-state" role="status">
-          <span>Разбираем ответ…</span>
-        </p>
+        <LoadingState text="Разбираем ответ…" />
       ) : null}
       {answered ? <Criteria question={question} /> : null}
       {actions.error ? <StatusLine state="err" text={actions.error} /> : null}

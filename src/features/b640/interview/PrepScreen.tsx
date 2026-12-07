@@ -26,6 +26,7 @@ import { buildMemo, type Memo } from './model/memoModel';
 import { CompanyAbout, MemoCard, MemoLink } from './PrepAside';
 import { InterviewHead, interviewMeta, interviewTitle, PrepSteps } from './PrepSteps';
 import { WhenForm } from './WhenForm';
+import { LoadingState } from './LoadingState';
 
 const CURRENCY: Readonly<Record<string, string>> = { RUB: '₽', USD: '$', EUR: '€' };
 
@@ -37,6 +38,12 @@ function floorText(floor: SalaryFloor): string {
 
 /** B635: описания нет — вопросы общие, и кандидат это видит. */
 const GENERIC_QUESTIONS = 'Описания этой вакансии нет, поэтому вопросы общие, по должности.';
+
+/** 390 (галерея g24): та же мысль короче. */
+function GenericNote() {
+  const narrow = useNarrowScreen();
+  return <p className="note">{narrow ? 'Вопросы общие, по должности.' : GENERIC_QUESTIONS}</p>;
+}
 
 function questionsSource(fromDescription: number): string {
   return fromDescription > 0
@@ -264,7 +271,7 @@ function PrepLead({
       <MemoLink memo={memo} open={memoOpen} onOpen={setMemoOpen} />
       <PrepList data={data} rows={rows} />
       <QuotaNote quota={data.quota} />
-      {data.fromDescription === 0 ? <p className="note">{GENERIC_QUESTIONS}</p> : null}
+      {data.fromDescription === 0 ? <GenericNote /> : null}
       {dialog}
     </section>
   );
@@ -329,11 +336,7 @@ function Waiting({
       />
     );
   }
-  return (
-    <p className="ls-state" role="status">
-      <span>Готовим вопросы…</span>
-    </p>
-  );
+  return <LoadingState card text="Готовим вопросы…" />;
 }
 
 function NoInterview({ responseId }: { readonly responseId: string }) {

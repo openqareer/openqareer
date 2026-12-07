@@ -51,6 +51,19 @@ export async function saveDebriefNotes(
   return readDataObject<InterviewDebriefView>(response);
 }
 
+/** Отзыв работодателя словами кандидата; пустая строка стирает. */
+export async function saveEmployerFeedback(
+  applicationId: string,
+  text: string,
+): Promise<InterviewDebriefView> {
+  const response = await apiFetch(debriefPath(applicationId, '/employer-feedback'), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  return readDataObject<InterviewDebriefView>(response);
+}
+
 /** «Верно — в отклик»: договорённость дописывается в заметки отклика. */
 export async function acceptAgreement(applicationId: string, text: string): Promise<void> {
   const response = await apiFetch(debriefPath(applicationId, '/agreements'), {

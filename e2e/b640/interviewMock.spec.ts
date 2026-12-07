@@ -163,7 +163,7 @@ test.describe('B659: «Пробное интервью» (I2)', () => {
 
   test('тариф без пробных интервью: одна строка и путь к тарифам', async ({ page }) => {
     await open(page, { paywall: true });
-    await expect(page.getByText('Пробное интервью — на платном тарифе.')).toBeVisible();
+    await expect(page.getByText(/^Пробное интервью (— )?на платном тарифе\.$/)).toBeVisible();
     await expect(page.getByRole('main').getByRole('link', { name: 'Тарифы' })).toHaveAttribute(
       'href',
       '/app/tariffs',

@@ -1,5 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
-import { findingsData, interviewerData } from '../recordings/interviewDebriefService';
+import {
+  employerFeedbackData,
+  fileNameData,
+  findingsData,
+  interviewerData,
+} from '../recordings/interviewDebriefService';
 import { assembleTranscript } from '../recordings/recordingView';
 import { tableExists } from './exportTableReader';
 import { SealedText } from './sealedText';
@@ -31,6 +36,8 @@ export interface ExportedRecording {
   readonly status: string;
   readonly createdAt: string;
   readonly finishedAt: string | null;
+  /** Загруженный файл: имя, размер и длительность. */
+  readonly file: { readonly name: string | null; readonly sizeBytes: number; readonly durationMs: number } | null;
   readonly transcript: ReturnType<typeof assembleTranscript> | null;
   /** Разметка говорящих загруженного файла: голос (1|2) каждой реплики и голос кандидата. */
   readonly voices: ExportedVoices | null;
@@ -40,6 +47,7 @@ export interface ExportedRecording {
 export interface InterviewRecordingExport {
   readonly recordings: readonly ExportedRecording[];
   readonly interviewers: readonly { readonly interviewId: string; readonly name: string | null; readonly updatedAt: string }[];
+  readonly employerFeedback: readonly { readonly interviewId: string; readonly text: string | null; readonly updatedAt: string }[];
 }
 
 function segmentsOf(database: DatabaseSync, recordingId: string): StoredSegment[] {
@@ -110,6 +118,38 @@ function voicesOf(database: DatabaseSync, recordingId: string): ExportedVoices |
   };
 }
 
+function fileOf(database: DatabaseSync, sealed: SealedText, recordingId: string): ExportedRecording['file'] {
+  if (!tableExists(database, 'interview_recording_files')) return null;
+  const row = database
+    .prepare(
+      `SELECT name_cipher AS cipher, size_bytes AS sizeBytes, duration_ms AS durationMs
+       FROM interview_recording_files WHERE recording_id = ?`,
+    )
+    .get(recordingId) as { cipher: string; sizeBytes: number; durationMs: number } | undefined;
+  if (!row) return null;
+  const { cipher, sizeBytes, durationMs } = row;
+  return { name: opened(() => sealed.open(cipher, fileNameData(recordingId))), sizeBytes, durationMs };
+}
+
+function employerFeedbackOf(
+  database: DatabaseSync,
+  sealed: SealedText,
+  candidateId: string,
+): InterviewRecordingExport['employerFeedback'] {
+  if (!tableExists(database, 'interview_employer_feedback')) return [];
+  const rows = database
+    .prepare(
+      `SELECT interview_id AS interviewId, text_cipher AS cipher, updated_at AS updatedAt
+       FROM interview_employer_feedback WHERE candidate_id = ? ORDER BY updated_at, interview_id`,
+    )
+    .all(candidateId) as { interviewId: string; cipher: string; updatedAt: string }[];
+  return rows.map(({ interviewId, cipher, updatedAt }) => ({
+    interviewId,
+    text: opened(() => sealed.open(cipher, employerFeedbackData(interviewId))),
+    updatedAt,
+  }));
+}
+
 export function exportInterviewRecordings(sources: InterviewRecordingSources, candidateId: string): InterviewRecordingExport {
   const { database } = sources;
   const sealed = new SealedText(sources.encryptionKey);
@@ -131,6 +171,7 @@ export function exportInterviewRecordings(sources: InterviewRecordingSources, ca
         .all(candidateId) as { interviewId: string; sealed: string; updatedAt: string }[])
     : [];
   return {
+    employerFeedback: employerFeedbackOf(database, sealed, candidateId),
     recordings: recordings.map((row) => {
       const recordingId = String(row.id);
       const segments = segmentsOf(database, recordingId);
@@ -141,6 +182,7 @@ export function exportInterviewRecordings(sources: InterviewRecordingSources, ca
         status: String(row.status),
         createdAt: String(row.createdAt),
         finishedAt: typeof row.finishedAt === 'string' ? row.finishedAt : null,
+        file: fileOf(database, sealed, recordingId),
         transcript: transcriptOf(sealed, recordingId, segments),
         voices: voicesOf(database, recordingId),
         debriefs: debriefsOf(database, sealed, recordingId),
