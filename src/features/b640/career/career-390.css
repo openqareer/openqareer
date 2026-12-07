@@ -341,7 +341,7 @@
       background: var(--career-bg-elevated);
     }
     .b640 [data-b640-node='c04'] .col > .lead .field textarea {
-      border: 0;
+      border: var(--career-border-width) solid var(--career-line-field);
       border-radius: var(--career-radius-md);
       background: var(--career-bg-elevated);
       min-block-size: 150px;

@@ -48,12 +48,18 @@
       block-size: 31px;
       border-color: transparent;
     }
+    .b640 .ot-wrap .ot-auto .sw:not(:checked) {
+      border-color: var(--career-line-field);
+    }
     .b640 .ot-wrap .ot-auto .sw::after {
       inset-block-start: 1px;
       inset-inline-start: 1px;
       inline-size: 27px;
       block-size: 27px;
       background: var(--career-bg-elevated);
+    }
+    .b640 .ot-wrap .ot-auto .sw:not(:checked)::after {
+      background: var(--career-text-soft);
     }
     .b640 .ot-wrap .ot-auto .sw:checked {
       background: var(--career-accent);

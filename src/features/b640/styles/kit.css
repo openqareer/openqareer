@@ -1,5 +1,9 @@
 /* B649: добавления общих компонентов к стилям макета. */
 @layer b640.kit {
+  /* B846: граница поля ввода и выключенного тумблера — не слабее 3:1 к фону (WCAG 1.4.11). */
+  .b640 { --career-line-field: color-mix(in srgb, var(--career-text-dim) 70%, var(--career-bg-elevated)); }
+  .b640 .cmp-field:not(.is-ring) { box-shadow: inset 0 0 0 var(--career-border-width) var(--career-line-field); }
+
   /* B708: окно — столбец. Сетку с `position: fixed` WebKit приложения растягивал до предела высоты
      при двух строках текста (828 px вместо 154). Лишнее место при заданной высоте — телу (B712). */
   .b640 .pf-dialog { display: flex; flex-direction: column; }

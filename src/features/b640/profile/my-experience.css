@@ -88,7 +88,7 @@
       width: 100%;
       padding: 0 var(--career-space-4);
       border-radius: var(--career-radius-ctl);
-      border: var(--career-border-width) solid var(--career-line-strong);
+      border: var(--career-border-width) solid var(--career-line-field);
       background: var(--career-bg);
       color: var(--career-text);
       font-weight: 400;
