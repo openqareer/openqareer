@@ -279,29 +279,24 @@ export function directoryBoard(
   if (peopleSoft?.[1] && peopleSoft[2] && peopleSoft[3] && peopleSoft[4]) {
     return { provider: 'peoplesoft', board: `${peopleSoft[1].toLowerCase()}/${peopleSoft[2]}/${peopleSoft[3]}/${peopleSoft[4]}` };
   }
-  try {
-    const url = new URL(company.careersUrl ?? '');
+  // Parsed once and without throwing: most companies have no careers address.
+  const url = company.careersUrl ? URL.parse(company.careersUrl) : null;
+  if (url) {
     const host = url.hostname.toLowerCase();
     if (/^apply\.careers\./i.test(host)) {
       const domain = url.searchParams.get('domain')?.trim().toLowerCase() || rootDomain(host);
       if (domain && /^[a-z0-9.-]+$/.test(domain)) return { provider: 'eightfold', board: `${host}/${domain}` };
     }
-  } catch {
-    // Not an Eightfold careers URL.
   }
-  try {
-    const url = new URL(company.careersUrl ?? '');
+  if (url) {
     if (url.hostname.toLowerCase() === 'helixjobs.com') {
       const instance = url.searchParams.get('iid') ?? '';
       if (/^[1-9]\d*$/.test(instance)) return { provider: 'helixjobs', board: instance };
       const posting = /^([1-9]\d*)[Pp]\d+$/.exec(url.searchParams.get('prj') ?? '');
       if (posting?.[1]) return { provider: 'helixjobs', board: posting[1] };
     }
-  } catch {
-    // Not a Helixjobs URL.
   }
-  try {
-    const url = new URL(company.careersUrl ?? '');
+  if (url) {
     const host = url.hostname.toLowerCase();
     const vendorHost = host.endsWith('.rexx-systems.com') || host.endsWith('.rexx-recruitment.com');
     const listingPage = /\/stellenangebote\.html$/i.test(url.pathname) &&
@@ -310,20 +305,14 @@ export function directoryBoard(
       const prefix = url.pathname.replace(/\/stellenangebote\.html$/i, '').replace(/\/$/, '');
       return { provider: 'rexx', board: host + prefix };
     }
-  } catch {
-    // Not a REXX listing URL.
   }
-  try {
-    const url = new URL(company.careersUrl ?? '');
+  if (url) {
     if (url.hostname.toLowerCase() === 'pulse.tenstreet.com') {
       const companyId = url.searchParams.get('company_id') ?? '';
       if (/^[0-9]+$/.test(companyId)) return { provider: 'tenstreet', board: companyId };
     }
-  } catch {
-    // Not a Tenstreet board URL.
   }
-  try {
-    const url = new URL(company.careersUrl ?? '');
+  if (url) {
     const host = url.hostname.toLowerCase();
     if (host === 'careers.pageuppeople.com') {
       const institution = url.pathname.split('/').filter(Boolean)[0] ?? '';
@@ -332,8 +321,6 @@ export function directoryBoard(
     if (host === 'jobs.northmemorial.com' && url.pathname.toLowerCase().startsWith('/nmh/en-us/')) {
       return { provider: 'pageup', board: '1023' };
     }
-  } catch {
-    // Not a PageUp careers URL.
   }
   const adpBoard = adpBoardFromCareersUrl(company.careersUrl);
   if (adpBoard) return { provider: 'adp', board: adpBoard };

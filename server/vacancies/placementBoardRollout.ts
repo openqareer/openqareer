@@ -35,7 +35,7 @@ const VERIFIED_IMPORT_PROVIDERS: readonly string[] = ['gem', 'rippling', 'avatur
  * PR #1525 providers share one global ramp (not per provider): about 132k
  * placements wait on a 4-vCPU host, so they enter at a bounded daily total.
  */
-export const NEW_PROVIDER_ROLLOUT_START_MS = Date.UTC(2026, 11, 8);
+export const NEW_PROVIDER_ROLLOUT_START_MS = Date.UTC(2026, 11, 7);
 export const NEW_PROVIDER_BOARDS_PER_DAY = 2_000;
 export const NEW_BOARDS_PER_DAY_ENV = 'OPENQAREER_PLACEMENT_NEW_BOARDS_PER_DAY';
 

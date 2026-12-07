@@ -38,13 +38,14 @@ export function atsBoardSource(measured: MeasuredAtsBoard): RegisteredVacancySou
   const boardUrl = contract.boardUrl(measured.board);
   const explicitPublicUrl = measured.publicUrl?.trim() ?? '';
   const explicitIsApiOnly = explicitPublicUrl === endpointUrl && boardUrl !== endpointUrl;
-  let explicitValid = false;
-  try {
-    const url = new URL(explicitPublicUrl);
-    explicitValid = url.protocol === 'https:' && Boolean(url.hostname) && !url.username && !url.password && !url.port;
-  } catch {
-    explicitValid = false;
-  }
+  const parsed = explicitPublicUrl ? URL.parse(explicitPublicUrl) : null;
+  const explicitValid =
+    parsed !== null &&
+    parsed.protocol === 'https:' &&
+    Boolean(parsed.hostname) &&
+    !parsed.username &&
+    !parsed.password &&
+    !parsed.port;
   const publicUrl = explicitValid && !explicitIsApiOnly ? explicitPublicUrl : boardUrl;
   const mokahrParts = measured.provider === 'mokahr' ? mokahrBoardParts(measured.board) : null;
   const mokahrForbidden =
