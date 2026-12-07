@@ -70,8 +70,6 @@ export type NodeRow = readonly [
 
 export interface B640Tab {
   readonly label: string;
-  /** Подпись на 390, если полная не помещается: начало полной («Компании» у «Компании и люди»). */
-  readonly shortLabel?: string;
   readonly code: string;
   /** Параметры адреса, если вкладка ведёт на узел с параметром. */
   readonly params?: Readonly<Record<string, string>>;

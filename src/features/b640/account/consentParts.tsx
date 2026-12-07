@@ -74,6 +74,36 @@ export function ConsentTextLink({ title, children }: ConsentTextLinkProps) {
   );
 }
 
+/**
+ * n05 (account.html): у данного согласия название строки само открывает принятый текст —
+ * отдельной ссылки под строкой в макете нет. Без `doc` это просто название.
+ */
+export function ConsentTitle({
+  title,
+  doc,
+}: {
+  readonly title: string;
+  readonly doc?: { readonly title: string; readonly body: ReactNode };
+}) {
+  const [open, setOpen] = useState(false);
+  if (!doc) return <span className="set-t">{title}</span>;
+  return (
+    <>
+      <button
+        className="set-t set-doc"
+        type="button"
+        aria-label={`${title}: текст согласия`}
+        onClick={() => setOpen(true)}
+      >
+        {title}
+      </button>
+      <Dialog open={open} title={doc.title} onClose={() => setOpen(false)}>
+        {doc.body}
+      </Dialog>
+    </>
+  );
+}
+
 interface ConsentDialogProps {
   readonly capability: CandidateCapability;
   readonly open: boolean;
@@ -84,7 +114,13 @@ interface ConsentDialogProps {
 }
 
 /** Текст согласия; у данного согласия — той версии, которую кандидат принял. */
-export function ConsentItems({ capability, versionId }: { readonly capability: CandidateCapability; readonly versionId?: string }) {
+export function ConsentItems({
+  capability,
+  versionId,
+}: {
+  readonly capability: CandidateCapability;
+  readonly versionId?: string;
+}) {
   return (
     <ul className="c5-list">
       {capabilityConsentDocument(capability, versionId).items.map((item) => (
@@ -95,13 +131,26 @@ export function ConsentItems({ capability, versionId }: { readonly capability: C
 }
 
 /** Текст согласия перед выдачей: согласие даётся только после него. */
-export function ConsentDialog({ capability, open, busy, failed, onGrant, onClose }: ConsentDialogProps) {
+export function ConsentDialog({
+  capability,
+  open,
+  busy,
+  failed,
+  onGrant,
+  onClose,
+}: ConsentDialogProps) {
   return (
     <Dialog open={open} title={CAPABILITY_CONSENT_DOCUMENTS[capability].title} onClose={onClose}>
       <ConsentItems capability={capability} />
       {failed ? <ErrorLine text="Согласие не сохранилось" /> : null}
       <div className="actions">
-        <button className="btn is-primary" type="button" disabled={busy} aria-busy={busy || undefined} onClick={onGrant}>
+        <button
+          className="btn is-primary"
+          type="button"
+          disabled={busy}
+          aria-busy={busy || undefined}
+          onClick={onGrant}
+        >
           <Icon name="check" />
           Дать согласие
         </button>

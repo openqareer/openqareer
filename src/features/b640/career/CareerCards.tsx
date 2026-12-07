@@ -66,49 +66,40 @@ export function ConditionsCard() {
   );
 }
 
-/** Место карточки навыков, пока она читается: страница под ней не прыгает (B792). */
-export function SkillsCardPlace() {
-  const [hidden] = useState(readHidden);
-  if (hidden) return null;
-  return (
-    <section className="card cr-card sk-strip sk-place" aria-hidden="true">
-      <div className="cr-sec-h">
-        <h2>Проверка навыков</h2>
-      </div>
-      <p className="cr-sum">
-        Вопросы по роли. Подтверждённые навыки работодатель увидит в вашем резюме.
-      </p>
-      <div className="cr-form-act">
-        <span className="btn is-quiet">Проверить навыки</span>
-      </div>
-    </section>
-  );
+/** Крестик: предложение скрыто, «Отменить» в уведомлении возвращает. */
+function hideSuggestion(
+  setHidden: (hidden: boolean) => void,
+  toast: ReturnType<typeof useToast>,
+): void {
+  const set = (hidden: boolean) => {
+    writeHidden(hidden);
+    setHidden(hidden);
+  };
+  set(true);
+  toast.show({ text: 'Предложение скрыто', undo: { label: 'Отменить', onUndo: () => set(false) } });
 }
 
-/** v2 (К3): «Проверка навыков · по желанию»; крестик скрывает предложение, «Отменить» возвращает. */
-export function SkillsCard({ role }: { readonly role?: string }) {
+/** Пока роли читаются, число вопросов не спрашиваем (B792). */
+const waitForRoles = (): Promise<never> => new Promise<never>(() => undefined);
+
+/**
+ * v2 (К3): «Проверка навыков · по желанию»; крестик скрывает предложение, «Отменить» возвращает.
+ * Карточка видна с первого кадра: число вопросов дописывается после чтения.
+ */
+export function SkillsCard({
+  role,
+  waiting = false,
+}: {
+  readonly role?: string;
+  readonly waiting?: boolean;
+}) {
   const [hidden, setHidden] = useState(readHidden);
   const toast = useToast();
-  const strip = useLoad(loadSkillStrip, SECTION_CACHE_KEYS.careerSkills);
+  const strip = useLoad(waiting ? waitForRoles : loadSkillStrip, SECTION_CACHE_KEYS.careerSkills);
   if (hidden) return null;
-  if (strip.state === 'loading') return <SkillsCardPlace />;
-  const gap = strip.state === 'ready' && strip.data ? strip.data : null;
-  const lead = gap && gap.gap > 0 ? `${skillStripText(gap.gap)}.` : 'Вопросы по роли.';
+  const ready = strip.state === 'ready' ? strip.data : null;
 
-  const hide = () => {
-    writeHidden(true);
-    setHidden(true);
-    toast.show({
-      text: 'Предложение скрыто',
-      undo: {
-        label: 'Отменить',
-        onUndo: () => {
-          writeHidden(false);
-          setHidden(false);
-        },
-      },
-    });
-  };
+  const hide = () => hideSuggestion(setHidden, toast);
 
   return (
     <section className="card cr-card sk-strip" aria-labelledby="skill-title">
@@ -126,9 +117,12 @@ export function SkillsCard({ role }: { readonly role?: string }) {
           </button>
         </span>
       </div>
-      <p className="cr-sum">{lead} Подтверждённые навыки работодатель увидит в вашем резюме.</p>
+      <p className="cr-sum">
+        {skillStripText(ready?.questions ?? 0)} Подтверждённые навыки работодатель увидит в вашем
+        резюме.
+      </p>
       <div className="cr-form-act">
-        <Link className="btn is-quiet" to={skillCheckPath(gap?.role ?? role)}>
+        <Link className="btn is-quiet" to={skillCheckPath(ready?.role ?? role)}>
           Проверить навыки
         </Link>
       </div>

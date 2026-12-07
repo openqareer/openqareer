@@ -9,8 +9,9 @@ import {
   candidateCompanyKey,
   type CandidateConnectionContact,
   type ConnectionCirclePerson,
-  type ConnectionCircleWorkplace,
 } from '../domain/candidateCompanies';
+import { referralsAllowed } from '../domain/networkConsent';
+import { resumeWorkplaces } from './connectionWorkplaces';
 import type { RouteDeps } from './deps';
 import {
   authenticateCandidate,
@@ -31,7 +32,6 @@ import {
 } from './networkIndexFeed';
 import { wantedPoolVacancy } from './wantedPoolVacancy';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
-import type { CandidateSnapshot } from '../data/candidateStore';
 import {
   isLinkedInProfileUrl,
   keptCompanyPlace,
@@ -478,7 +478,8 @@ export function buildVacancyCircles(
   const stored = connectionRecords(repository, candidateId);
   ensureMemberNetwork(deps, candidateId, stored, readConnectionMetadata, log);
   const importReceipt = readImportReceipt(stored);
-  const contacts = stored.flatMap((record) => toDomainConnection(record) ?? []);
+  const known = referralsAllowed(deps.capabilityConsentStore, candidateId) ? stored : []; // C9
+  const contacts = known.flatMap((record) => toDomainConnection(record) ?? []);
   const recruiters = repository
     .getContactsByVacancyId(candidateId, matched.cluster.id)
     .map(toConnectionRecruiter);
@@ -539,22 +540,6 @@ export async function readCandidateMatchedVacancies(
     matchGeographyOf(campaign.careerGeography),
   );
   return finishMatchedVacancies(snapshot, roles, campaign, deps.candidateStore, candidateId);
-}
-
-function resumeWorkplaces(snapshot: CandidateSnapshot): ConnectionCircleWorkplace[] {
-  return (
-    snapshot.resume?.draft.experience.flatMap((item) =>
-      item.employer?.trim()
-        ? [
-            {
-              companyName: item.employer.trim(),
-              startDate: item.startDate ?? null,
-              endDate: item.current ? null : (item.endDate ?? null),
-            },
-          ]
-        : [],
-    ) ?? []
-  );
 }
 
 function toConnectionRecruiter(contact: RecruiterContact): ConnectionCirclePerson {

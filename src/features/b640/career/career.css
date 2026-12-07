@@ -329,10 +329,6 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  /* s09: место полосы навыков, пока она читается (B792). */
-  .b640 .sk-place {
-    visibility: hidden;
-  }
   /* s09: роль поиска и число вакансий, пока читаются (B792). */
   .b640 .role-strip-sk {
     flex: 0 1 auto;
@@ -471,6 +467,291 @@
     .b640 .lead > .actions.m-commit.m-commit.m-commit:has(> .row-act) > .row-act {
       flex: 0 0 auto;
       margin-inline: calc(-1 * var(--career-space-2));
+    }
+  }
+}
+
+/* C04 на 1440: разметка career-skills.html; на 390 эти классы не рендерятся. */
+@layer b640.sections {
+  .b640 .sk-col {
+    display: grid;
+    gap: var(--career-space-6);
+    min-inline-size: 0;
+  }
+  /* career-skills.html: колонка 760 px от левого края страницы, не по центру. */
+  div.b640[data-template='focus']:not([data-main-right]) .page:has(> .sk-col) {
+    max-inline-size: var(--career-page-max);
+  }
+  .b640 .sk-narrow {
+    display: grid;
+    gap: var(--career-space-4);
+    max-inline-size: 760px;
+  }
+  .b640 .sk-card h2,
+  .b640 .sk-card p {
+    margin: 0;
+  }
+  .b640 .sk-head {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--career-space-4);
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-qbar {
+    display: flex;
+    block-size: 4px;
+    border-radius: 2px;
+    background: var(--career-surface);
+    overflow: hidden;
+  }
+  .b640 .sk-qbar span {
+    flex: 1;
+  }
+  .b640 .sk-qbar span[data-done] {
+    background: var(--career-accent);
+  }
+  .b640 .sk-card .sk-qbar + .sk-q {
+    margin-block-start: var(--career-space-2);
+  }
+  .b640 .sk-card .sk-q {
+    font-size: var(--career-text-lg);
+    line-height: 1.35;
+  }
+  .b640 .sk-card .sk-pts {
+    display: grid;
+    gap: var(--career-space-1);
+    margin: var(--career-space-2) 0 0;
+    padding-inline-start: var(--career-space-5);
+    list-style: disc;
+  }
+  .b640 .sk-card .field {
+    margin-block-start: var(--career-space-2);
+  }
+  .b640 .sk-narrow .btn.is-quiet {
+    color: var(--career-accent);
+  }
+  .b640 .sk-card .field > label {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+  }
+  .b640 .sk-card .field textarea {
+    min-block-size: 170px;
+    padding: var(--career-space-3) var(--career-space-4);
+    /* B846: рамка поля не слабее 3:1, как у остальных полей кабинета. */
+    border-color: var(--career-line-field);
+    font-size: var(--career-text-md);
+  }
+  .b640 .sk-mic {
+    justify-self: start;
+    margin-inline-start: calc(var(--career-space-3) * -1);
+  }
+  .b640 .sk-note {
+    display: flex;
+    gap: var(--career-space-2);
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-note .ico {
+    inline-size: 16px;
+    block-size: 16px;
+    color: var(--career-accent);
+  }
+  .b640 .sk-after {
+    margin: 0;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-crit,
+  .b640 .sk-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .sk-crit {
+    display: grid;
+    gap: var(--career-space-3);
+  }
+  .b640 .sk-crit li {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--career-space-3);
+  }
+  .b640 .sk-crit li .ico {
+    flex: none;
+    inline-size: 20px;
+    block-size: 20px;
+    margin-block-start: 1px;
+    color: var(--career-warning);
+  }
+  .b640 .sk-crit li[data-grade='confirmed'] .ico {
+    color: var(--career-accent);
+  }
+  .b640 .sk-crit span {
+    display: block;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-card .sk-res {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--career-space-2);
+    margin-block-start: var(--career-space-2);
+  }
+  .b640 .sk-card .sk-res .btn.is-primary {
+    min-block-size: 52px;
+    padding-inline: var(--career-space-6);
+    padding-block: 0;
+    line-height: 1.2;
+    font-size: var(--career-text-md);
+  }
+  .b640 .sk-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-1) 0;
+    margin-inline-start: calc(var(--career-space-3) * -1);
+  }
+  .b640 .sk-card .sk-acts .btn.is-quiet {
+    margin: 0;
+    padding-block: 0;
+    color: var(--career-accent);
+    line-height: 1.2;
+  }
+  .b640 .sk-card .sk-acts .btn.is-quiet:first-child:not(:last-child) {
+    margin-inline-end: var(--career-space-4);
+  }
+  .b640 .sk-fb {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-2);
+    padding-block-start: var(--career-space-2);
+    color: var(--career-text-soft);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-fb .chip {
+    min-block-size: var(--career-target-min);
+    padding-inline: var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line-strong);
+    border-radius: var(--career-radius-pill);
+    background: var(--career-bg-elevated);
+    color: var(--career-text);
+    font-weight: 600;
+    line-height: 1;
+  }
+  .b640 .sk-fb .chip[aria-pressed='true'] {
+    border-color: var(--career-accent);
+    background: var(--career-accent-soft);
+  }
+  .b640 .sk-fold .field {
+    display: grid;
+    gap: var(--career-space-2);
+    margin: var(--career-space-4) 0 0;
+    padding-block-end: var(--career-space-3);
+  }
+  .b640 .sk-card .sk-fold textarea {
+    block-size: 120px;
+    min-block-size: 120px;
+    line-height: 1.5;
+  }
+  .b640 .sk-fold .actions {
+    margin: var(--career-space-2) 0 0;
+  }
+  .b640 .sk-fold .actions .btn {
+    padding-block: 0;
+    background: var(--career-bg-elevated);
+    line-height: 1.2;
+  }
+  .b640 .sk-rows li > div {
+    flex: 1;
+    min-inline-size: 0;
+  }
+  .b640 .sk-rows li > div span {
+    display: block;
+    font-size: var(--career-text-xs);
+  }
+  .b640 .sk-narrow .cr-next {
+    border-color: var(--career-accent);
+    box-shadow: inset 0 0 0 1px var(--career-accent);
+  }
+  .b640 .sk-narrow .cr-next .cr-h-xl {
+    line-height: 1.2;
+  }
+  .b640 .sk-narrow .cr-next .cr-sum {
+    margin-block-start: var(--career-space-4);
+    font-size: var(--career-text-md);
+  }
+  .b640 .sk-narrow .cr-card:has(> .sk-rows) {
+    gap: 0;
+  }
+  .b640 .sk-rows .btn.is-quiet {
+    padding-block: 0;
+    line-height: 1.2;
+  }
+  /* career-skills.html: путь назад стоит на 32 px ниже шапки, карточка — на 20 px под ним. */
+  @media (min-width: 768px) {
+    .b640 .crumbs:has(+ .page > .sk-col),
+    .b640 .crumbs:has(+ .kept-slot .sk-col) {
+      padding-block-start: var(--career-space-8);
+    }
+    .b640 .crumbs + .page:has(> .sk-col),
+    .b640 .crumbs + .kept-slot .page:has(> .sk-col) {
+      padding-block-start: var(--career-space-5);
+    }
+  }
+  .b640 .sk-fold {
+    margin-block-start: var(--career-space-2);
+    padding-inline: var(--career-space-4);
+    border: var(--career-border-width) solid transparent;
+    border-radius: var(--career-radius-md);
+    background: var(--career-surface);
+  }
+  .b640 .sk-fold summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-block-size: var(--career-target-min);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .b640 .sk-rows li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--career-space-3);
+    padding-block: var(--career-space-4);
+    border-block-end: var(--career-border-width) solid var(--career-line);
+    color: var(--career-text-dim);
+  }
+  .b640 .sk-rows li:last-child {
+    border-block-end: 0;
+  }
+  .b640 .sk-rows b {
+    color: var(--career-text);
+    font-weight: 600;
+  }
+  .b640 .sk-pill {
+    padding: var(--career-space-1) var(--career-space-3);
+    border-radius: var(--career-radius-pill);
+    background: var(--career-accent-soft);
+    color: var(--career-accent);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+  }
+  .b640 .sk-fold summary::-webkit-details-marker {
+    display: none;
+  }
+  .b640 .sk-fold[open] summary .ico {
+    rotate: 180deg;
+  }
+  /* v2: текст и тихие действия двух нижних карточек «Карьеры» — как в career.html. */
+  @media (min-width: 768px) {
+    .b640 .cr-two .cr-sum {
+      color: var(--career-text);
+    }
+    .b640 .cr-two .btn.is-quiet {
+      color: var(--career-accent);
     }
   }
 }

@@ -29,7 +29,7 @@ function replies(deps: RouteDeps, stores: Stores, candidateId: string, request: 
   if (!marked.length) return [];
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return null;
-  const names = new Map(contactSources(repository, candidateId).contacts.map((contact) => [contact.id, contact.fullName.trim()]));
+  const names = new Map(contactSources(deps, repository, candidateId).contacts.map((contact) => [contact.id, contact.fullName.trim()]));
   return marked.flatMap(([contactId, status]) => {
     const name = names.get(contactId);
     return name ? [{ contactId, name, at: status.at }] : [];

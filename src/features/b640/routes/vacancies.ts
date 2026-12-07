@@ -70,6 +70,6 @@ export const VACANCIES_TABS: B640TabSet = {
   tabs: [
     { label: 'Подборка', code: 's07' },
     { label: 'Сохранённые', code: 'v06s' },
-    { label: 'Компании и люди', shortLabel: 'Компании', code: 'v10' },
+    { label: 'Компании', code: 'v10' },
   ],
 };

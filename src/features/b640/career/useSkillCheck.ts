@@ -26,6 +26,8 @@ export interface SkillCheck {
   /** «Верно» / «Пропустить» записываются, затем следующий кейс; без вопроса — сразу дальше. */
   readonly nextAfterResult: (accepted: boolean) => Promise<void>;
   readonly answerAgain: () => void;
+  /** Открыть вопрос кейса из «Итога»: свой ответ остаётся в поле. */
+  readonly openCase: (caseId: string) => void;
 }
 
 /** Последний оценённый кейс завершённой проверки — его итог виден при входе. */
@@ -108,14 +110,19 @@ export function useSkillCheck(roleTitle: string | undefined): SkillCheck {
     actions.focusCase();
   };
 
-  const answerAgain = () => {
-    const record = resultCase;
+  const openCase = (caseId: string) => {
+    const record = run?.cases.find((item) => item.assessmentCase.id === caseId);
     if (!record) return;
-    actions.focusCase(record.assessmentCase.id);
+    actions.focusCase(caseId);
     actions.patch({ caseEditing: true, caseAnswer: record.answer ?? '' });
     setResultId(null);
     setReopened(true);
   };
 
-  return { state, run, activeCase, actions, resultCase, answerCase, nextAfterResult, answerAgain };
+  const answerAgain = () => {
+    if (resultCase) openCase(resultCase.assessmentCase.id);
+  };
+
+  const act = { answerCase, nextAfterResult, answerAgain, openCase };
+  return { state, run, activeCase, actions, resultCase, ...act };
 }

@@ -23,11 +23,17 @@ import { Icon } from '../kit/Icon';
 import { ResultLine } from '../kit/ResultLine';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
-import { AccountDeletionGroup } from './AccountDeletion';
+import { AccountDeletionRow } from './AccountDeletion';
 import { getAccountDeletion, type AccountDeletion } from './accountDeletionApi';
 import { countScheduledPosts } from '../platforms/linkedin/linkedinQueueApi';
-import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTextLink, useAction } from './consentParts';
-import { automationLine, CONSENT_ROWS, type AutomationState, type ConsentRow } from './dataModel';
+import { ConsentDialog, ConsentItems, ConsentSwitch, ConsentTitle, useAction } from './consentParts';
+import {
+  automationLine,
+  CONSENT_ROWS,
+  grantedVersions,
+  type AutomationState,
+  type ConsentRow,
+} from './dataModel';
 import { SearchConsentRow } from './SearchConsentRow';
 import { ErrorLine, SettingsPage, useLoad, type Load } from './parts';
 
@@ -60,9 +66,7 @@ async function loadData(): Promise<AccountData> {
     countScheduledPosts().catch(() => 0),
   ]);
   return {
-    granted: Object.fromEntries(
-      consents.filter((item) => item.revokedAt === null).map((item) => [item.capability, item.versionId]),
-    ),
+    granted: grantedVersions(consents),
     searchConsent,
     automation: automation
       ? {
@@ -120,6 +124,15 @@ interface ConsentProps {
   readonly onChanged: () => void;
 }
 
+/** Принятый текст согласия; пока согласие не дано, читать нечего. */
+function acceptedText(capability: CandidateCapability, versionId: string | undefined) {
+  if (versionId === undefined) return undefined;
+  return {
+    title: capabilityConsentDocument(capability, versionId).title,
+    body: <ConsentItems capability={capability} versionId={versionId} />,
+  };
+}
+
 /** Согласие: отзыв — переключателем, выдача — после текста согласия в окне. */
 function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
   const granted = grantedVersion !== undefined;
@@ -141,13 +154,8 @@ function Consent({ row, grantedVersion, onChanged }: ConsentProps) {
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">{row.title}</span>
+        <ConsentTitle title={row.title} doc={acceptedText(row.capability, grantedVersion)} />
         <span className="set-v">{row.line}</span>
-        {granted ? (
-          <ConsentTextLink title={capabilityConsentDocument(row.capability, grantedVersion).title}>
-            <ConsentItems capability={row.capability} versionId={grantedVersion} />
-          </ConsentTextLink>
-        ) : null}
         {failed && !asking && !revoking ? <ErrorLine text="Не сохранилось" /> : null}
       </div>
       <ConsentSwitch label={row.title} checked={granted} disabled={busy} onChange={toggle} />
@@ -225,16 +233,17 @@ function Automation({ state, onChanged }: { readonly state: AutomationState; rea
   const line = automationLine(state);
   return (
     <Group title="Действия от вашего имени">
-      <li className="set-row">
+      {/* Выключенные действия на 1440 в макете блока не имеют: включают их в «Откликах». */}
+      <li className="set-row" data-auto={line.text === 'выключены' ? 'off' : undefined}>
         <div className="set-l">
-          <span className="set-t">Автоотклики, комментарии в LinkedIn</span>
+          <span className="set-t">Автоотклики и публикации в LinkedIn</span>
           <span className="set-v">{line.text}</span>
           {failed && !asking ? <ErrorLine text="Не получилось" /> : null}
         </div>
         {line.action ? (
           <div className="set-r">
             <button
-              className="btn is-sm"
+              className="btn is-line"
               type="button"
               disabled={busy}
               onClick={() => (line.action === 'stop' ? setAsking(true) : run(resumeCandidateAutomation))}
@@ -266,7 +275,7 @@ async function downloadExport(): Promise<boolean> {
 }
 
 /** «Ваши данные»: выгрузка файлом; ожидание, ошибка и результат — на месте строки. */
-function Export() {
+function Export({ children }: { readonly children: React.ReactNode }) {
   const [done, setDone] = useState(false);
   const { busy, failed, run } = useAction(() => undefined);
   const save = () => run(async () => setDone(await downloadExport()));
@@ -275,6 +284,7 @@ function Export() {
       <li className="set-row">
         <div className="set-l">
           <span className="set-t">Выгрузка данных</span>
+          <span className="set-v">Файл JSON со всеми данными профиля, откликов и дневника</span>
           {busy ? (
             <p className="st-var-line" role="status">
               <Icon name="clock" />
@@ -285,11 +295,13 @@ function Export() {
           {done && !busy ? <ResultLine text="Файл сохранён" /> : null}
         </div>
         <div className="set-r">
-          <button className="btn is-sm" type="button" disabled={busy} onClick={save}>
+          <button className="btn is-line" type="button" disabled={busy} onClick={save}>
+            <Icon name="download" />
             Скачать мои данные
           </button>
         </div>
       </li>
+      {children}
     </Group>
   );
 }
@@ -309,8 +321,9 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
         ))}
       </Group>
       {data.automation ? <Automation state={data.automation} onChanged={load.retry} /> : null}
-      <Export />
-      {data.deletion !== undefined ? <AccountDeletionGroup initial={data.deletion} /> : null}
+      <Export>
+        {data.deletion !== undefined ? <AccountDeletionRow initial={data.deletion} /> : null}
+      </Export>
     </>
   );
 }

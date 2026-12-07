@@ -68,15 +68,16 @@ describe('B792: «Карьера» частями', () => {
     expect(page.textContent).toContain('Не удалось загрузить роли.');
   });
 
-  it('место полосы навыков держится с первого кадра до её чтения', async () => {
-    let done!: (value: null) => void;
+  it('«Проверка навыков» видна с первого кадра, число вопросов дописывается после чтения', async () => {
+    let done!: (value: { questions: number; role: string }) => void;
     vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
     vi.mocked(api.loadRoles).mockResolvedValue({ rows: [], searchTitles: [], campaign });
     vi.mocked(api.loadSkillStrip).mockReturnValue(new Promise((resolve) => (done = resolve)));
     const page = await render();
-    expect(page.querySelector('.sk-place')).not.toBeNull();
-    await act(async () => done(null));
-    expect(page.querySelector('.sk-place')).toBeNull();
+    expect(page.textContent).toContain('Вопросы по роли.');
+    expect(page.textContent).toContain('Проверить навыки');
+    await act(async () => done({ questions: 6, role: 'Архитектор' }));
+    expect(page.textContent).toContain('6 вопросов по роли.');
   });
 
   it('выбор ролей отмечает роли свежей кампании, а не показанной', async () => {

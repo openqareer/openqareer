@@ -1,3 +1,5 @@
+import type { CandidateCapability } from '../legal/capabilityConsents';
+
 export type AccountSectionId =
   | 'prof'
   | 'conn'
@@ -43,7 +45,7 @@ export interface AccountConsent {
   readonly description: string;
   readonly date: string;
   readonly consequences: string;
-  readonly capability?: 'profile_activity' | 'digital_footprint' | 'actions_on_behalf';
+  readonly capability?: CandidateCapability;
   readonly status?: 'granted' | 'not-granted' | 'unknown';
   readonly grantable?: boolean;
   readonly revokeable?: boolean;

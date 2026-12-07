@@ -16,12 +16,16 @@ describe('capabilityConsents draft text and flags', () => {
     expect(CAPABILITY_CONSENTS_APPROVED).toBe(true);
   });
 
-  it('defines 3 closed candidate capabilities', () => {
+  it('defines 5 closed candidate capabilities', () => {
     expect(CANDIDATE_CAPABILITIES).toEqual([
       'profile_activity',
       'digital_footprint',
       'actions_on_behalf',
+      'connection_referrals',
+      'intro_broker',
     ]);
+    expect(isCandidateCapability('connection_referrals')).toBe(true);
+    expect(isCandidateCapability('intro_broker')).toBe(true);
     expect(isCandidateCapability('profile_activity')).toBe(true);
     expect(isCandidateCapability('digital_footprint')).toBe(true);
     expect(isCandidateCapability('actions_on_behalf')).toBe(true);
@@ -33,8 +37,10 @@ describe('capabilityConsents draft text and flags', () => {
 
     for (const cap of CANDIDATE_CAPABILITIES) {
       const doc = CAPABILITY_CONSENT_DOCUMENTS[cap];
-      // B787: поручение на отклик — одна фраза, одобренная владельцем дословно.
-      expect(doc.items.length).toBeGreaterThanOrEqual(cap === 'actions_on_behalf' ? 1 : 3);
+      // B787: поручение на отклик — одна фраза, одобренная владельцем дословно;
+      // у согласий о связях — строка утверждённого макета account.html.
+      const oneLine = ['actions_on_behalf', 'connection_referrals', 'intro_broker'].includes(cap);
+      expect(doc.items.length).toBeGreaterThanOrEqual(oneLine ? 1 : 3);
       expect(doc.items.length).toBeLessThanOrEqual(5);
 
       const allText = `${doc.title} ${doc.items.join(' ')}`;
@@ -234,5 +240,16 @@ describe('SqliteCapabilityConsentStore', () => {
     expect(store.listConsents('usr-1').map((record) => record.capability)).toEqual([
       'profile_activity',
     ]);
+  });
+
+  it('отказ от того, что работало без записи, сохраняется и переживает чистку', () => {
+    const { db, store } = createStore();
+    expect(store.isOptedOut('usr-1', 'intro_broker')).toBe(false);
+    store.revokeConsent('usr-1', 'intro_broker', '2020-01-01T00:00:00.000Z');
+    purgeExpiredCapabilityConsents(db, '2023-01-01T00:00:00.000Z');
+    expect(store.isOptedOut('usr-1', 'intro_broker')).toBe(true);
+    expect(store.optedOutCandidates(['connection_referrals', 'intro_broker'])).toEqual(['usr-1']);
+    store.recordConsent({ userId: 'usr-1', capability: 'intro_broker', versionId: 'v1' });
+    expect(store.isOptedOut('usr-1', 'intro_broker')).toBe(false);
   });
 });

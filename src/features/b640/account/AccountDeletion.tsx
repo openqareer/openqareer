@@ -102,37 +102,34 @@ function SignedOutRow({ onExit }: { readonly onExit: () => void }) {
 }
 
 /**
- * «Удаление аккаунта» (B689): удаление запрашивается после окна n05b, данные
- * стираются через 30 дней. B810: вход закрывается сразу, в строке — срок и «Выйти».
+ * Строка «Удаление аккаунта» в «Ваших данных» (B689): удаление запрашивается после окна n05b,
+ * данные стираются через 30 дней. B810: вход закрывается сразу, в строке — срок и «Выйти».
  */
-export function AccountDeletionGroup({ initial }: { readonly initial: AccountDeletion | null }) {
+export function AccountDeletionRow({ initial }: { readonly initial: AccountDeletion | null }) {
   const state = useAccountDeletion(initial);
   const { signOut } = useShell();
   const { deletion } = state;
   return (
-    <section className="set-group" aria-label="Удаление аккаунта">
-      <h3 className="set-h">Удаление аккаунта</h3>
-      <ul className="set-list">
-        <li className="set-row">
-          <div className="set-l">
-            <span className="set-t">
-              {deletion ? `Аккаунт удалится ${deadline(deletion.purgeAfter)}` : 'Удалить аккаунт'}
-            </span>
-            {deletion ? <span className="set-v">Вход закрыт. Вернуть: {RESTORE_ADDRESS}</span> : null}
-            {state.failed && !state.asking ? <ErrorLine text="Не получилось" /> : null}
-          </div>
-          <div className="set-r">
-            {deletion ? (
-              // Выход при уже закрытой сессии может ответить ошибкой: тогда перечитываем страницу.
-              <SignedOutRow onExit={() => void signOut().catch(() => window.location.reload())} />
-            ) : (
-              <button className="btn is-sm is-danger" type="button" aria-label="Удалить аккаунт" onClick={state.ask}>
-                Удалить
-              </button>
-            )}
-          </div>
-        </li>
-      </ul>
+    <li className="set-row">
+      <div className="set-l">
+        <span className="set-t">
+          {deletion ? `Аккаунт удалится ${deadline(deletion.purgeAfter)}` : 'Удаление аккаунта'}
+        </span>
+        <span className="set-v">
+          {deletion ? `Вход закрыт. Вернуть: ${RESTORE_ADDRESS}` : 'Данные сотрутся через 30 дней'}
+        </span>
+        {state.failed && !state.asking ? <ErrorLine text="Не получилось" /> : null}
+      </div>
+      <div className="set-r">
+        {deletion ? (
+          // Выход при уже закрытой сессии может ответить ошибкой: тогда перечитываем страницу.
+          <SignedOutRow onExit={() => void signOut().catch(() => window.location.reload())} />
+        ) : (
+          <button className="btn is-line is-danger" type="button" onClick={state.ask}>
+            Удалить аккаунт
+          </button>
+        )}
+      </div>
       <DeleteDialog
         open={state.asking}
         busy={state.busy}
@@ -140,6 +137,6 @@ export function AccountDeletionGroup({ initial }: { readonly initial: AccountDel
         onDelete={state.remove}
         onClose={state.close}
       />
-    </section>
+    </li>
   );
 }

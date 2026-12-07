@@ -34,6 +34,7 @@ import {
   registerCandidateConnectionRoutes,
 } from './candidateConnectionRoutes';
 import { registerConnectionSearchRoutes } from './connectionSearchRoutes';
+import { referralsAllowed } from '../domain/networkConsent';
 import { registerCandidateCompanyWantRoutes } from './candidateCompanyWantRoutes';
 import type { RouteDeps } from './deps';
 import {
@@ -319,7 +320,10 @@ export async function companyContext(
     wants,
     recruiters,
     jobs,
-    networkContactCounts: networkContactCounts ?? undefined,
+    // C9: отметка импорта остаётся, а числа знакомых без согласия не показываются.
+    networkContactCounts: referralsAllowed(deps.capabilityConsentStore, candidateId)
+      ? (networkContactCounts ?? undefined)
+      : undefined,
     ...(deps.companyDirectoryRepo ? { groups: deps.companyDirectoryRepo.groupLookup() } : {}),
   }).map((row) => (dismissed?.has(row.key) ? { ...row, contactProposalDismissed: true } : row));
   const contactsImportedAt = networkContactCounts?.values().next().value?.importedAt ?? null;

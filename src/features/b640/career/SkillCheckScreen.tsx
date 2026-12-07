@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { RoleSkillAssessmentRun } from '../../../../server/domain/roleSkillAssessment';
 import { Icon, Link, ResultLine } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
@@ -7,11 +8,15 @@ import { pageAttrs } from './careerPaths';
 import {
   CASE_CRITERIA_LABELS,
   caseEyebrow,
+  casePosition,
   dialogueEyebrow,
+  dialoguePosition,
   runSkillRows,
 } from './skillCheckModel';
-import { SkillQuestion } from './SkillQuestion';
+import { SkillDoneDesk, SkillQuestionDesk, SkillResultDesk } from './SkillDesk';
+import { SkillQuestion, type SkillQuestionProps } from './SkillQuestion';
 import { SkillResult } from './SkillResult';
+import { useNarrowScreen } from './useNarrowScreen';
 import { SkillStart } from './SkillStart';
 import { SkillSuggestions } from './SkillSuggestions';
 import { hasNoSuggestions, useSkillCheck, type SkillCheck } from './useSkillCheck';
@@ -47,9 +52,13 @@ function SkillList({ run }: { readonly run: RoleSkillAssessmentRun }) {
   );
 }
 
+/** Строка «Добавлено в профиль»: по ходу кейсов, а на 1440 и в «Итоге», как в макете. */
 function ProfileAdded({ check }: { readonly check: SkillCheck }) {
+  const narrow = useNarrowScreen();
   const change = check.run?.profileChange;
-  if (!change?.memoryIds.length || change.revertedAt || check.run?.status !== 'cases') return null;
+  const status = check.run?.status;
+  const shown = status === 'cases' || (!narrow && status === 'complete');
+  if (!change?.memoryIds.length || change.revertedAt || !shown) return null;
   return (
     <ResultLine
       text={`Добавлено в профиль · ${change.memoryIds.length}`}
@@ -58,8 +67,16 @@ function ProfileAdded({ check }: { readonly check: SkillCheck }) {
   );
 }
 
-function Done({ run }: { readonly run: RoleSkillAssessmentRun }) {
+function Done({
+  run,
+  onCheck,
+}: {
+  readonly run: RoleSkillAssessmentRun;
+  readonly onCheck: (caseId: string) => void;
+}) {
   const label = useRoleLabel();
+  const narrow = useNarrowScreen();
+  if (!narrow) return <SkillDoneDesk run={run} onCheck={onCheck} />;
   return (
     <section className="lead" aria-labelledby="sk-title">
       <h2 className="lead-title is-long" id="sk-title">
@@ -73,6 +90,17 @@ function Done({ run }: { readonly run: RoleSkillAssessmentRun }) {
       </div>
     </section>
   );
+}
+
+/** Один вопрос, две разметки: 390 — прежняя, шире — карточка career-skills.html. */
+function Question({
+  position,
+  eyebrow,
+  ...props
+}: SkillQuestionProps & { readonly position: ReturnType<typeof casePosition> }) {
+  const narrow = useNarrowScreen();
+  if (narrow) return <SkillQuestion eyebrow={eyebrow} {...props} />;
+  return <SkillQuestionDesk position={position} {...props} />;
 }
 
 const MODEL_ACTIONS = new Set(['evaluation', 'discussion', 'appeal']);
@@ -92,7 +120,8 @@ function QuestionStep({
   const retry = () => void (modelFailed ? actions.retryModel() : check.answerCase());
   if (run.status === 'dialogue')
     return (
-      <SkillQuestion
+      <Question
+        position={dialoguePosition(run)}
         eyebrow={dialogueEyebrow(run)}
         title={run.dialogueQuestions[run.currentDialogueIndex] ?? ''}
         answer={state.dialogueAnswer}
@@ -104,9 +133,10 @@ function QuestionStep({
         onLater={onLater}
       />
     );
-  if (!activeCase) return <Done run={run} />;
+  if (!activeCase) return <Done run={run} onCheck={check.openCase} />;
   return (
-    <SkillQuestion
+    <Question
+      position={casePosition(run, activeCase)}
       eyebrow={caseEyebrow(run, activeCase)}
       title={activeCase.assessmentCase.prompt}
       criteria={CASE_CRITERIA_LABELS}
@@ -121,20 +151,47 @@ function QuestionStep({
   );
 }
 
+function ResultStep({
+  check,
+  onFinish,
+}: {
+  readonly check: SkillCheck;
+  readonly onFinish: () => void;
+}) {
+  const { run, state, actions, resultCase } = check;
+  const narrow = useNarrowScreen();
+  if (!run || !resultCase?.evaluation) return null;
+  const props = {
+    record: { ...resultCase, evaluation: resultCase.evaluation },
+    busy: state.busy,
+    failed: Boolean(state.error),
+    onNext: () => void check.nextAfterResult(true),
+    onAgain: check.answerAgain,
+    onAppeal: (reason: string) => actions.appealCase(reason, resultCase.assessmentCase.id),
+  };
+  if (narrow) return <SkillResult {...props} />;
+  return (
+    <SkillResultDesk
+      position={casePosition(run, resultCase)}
+      {...props}
+      onSkip={() => void check.nextAfterResult(false)}
+      onFinish={onFinish}
+    />
+  );
+}
+
 function RunStep({ check, onLater }: { readonly check: SkillCheck; readonly onLater: () => void }) {
   const { run, state, actions, resultCase } = check;
+  // «Завершить и посмотреть итог»: итог до последнего кейса, только в этом просмотре.
+  const [finished, setFinished] = useState(false);
+  const recheck = (caseId: string) => {
+    setFinished(false);
+    check.openCase(caseId);
+  };
   if (!run) return null;
+  if (finished) return <Done run={run} onCheck={recheck} />;
   if (resultCase?.evaluation)
-    return (
-      <SkillResult
-        record={{ ...resultCase, evaluation: resultCase.evaluation }}
-        busy={state.busy}
-        failed={Boolean(state.error)}
-        onNext={() => void check.nextAfterResult(true)}
-        onAgain={check.answerAgain}
-        onAppeal={actions.appealCase}
-      />
-    );
+    return <ResultStep check={check} onFinish={() => setFinished(true)} />;
   if (hasNoSuggestions(run))
     return state.error ? (
       <BlockError
@@ -163,7 +220,8 @@ function RunStep({ check, onLater }: { readonly check: SkillCheck; readonly onLa
         onRetry={() => void actions.retryModel()}
       />
     );
-  if (run.status === 'complete' && !check.state.caseEditing) return <Done run={run} />;
+  if (run.status === 'complete' && !check.state.caseEditing)
+    return <Done run={run} onCheck={check.openCase} />;
   return <QuestionStep check={check} onLater={onLater} />;
 }
 
@@ -216,6 +274,7 @@ function CheckPage({
   readonly searchTitles: readonly string[];
 }) {
   const { navigate } = useShell();
+  const narrow = useNarrowScreen();
   const check = useSkillCheck(role);
   const current = check.state.current;
   const shownRole = current && 'roleTitle' in current ? current.roleTitle : role;
@@ -228,9 +287,12 @@ function CheckPage({
   };
   return (
     <div className="page" {...pageAttrs(node, check.resultCase ? 'c04b' : undefined)}>
-      <div className="col">
+      <div className={narrow ? 'col' : 'sk-col'}>
         <Body check={check} onLater={() => void later()} otherRoles={otherRoles} />
-        {check.run && !check.resultCase && check.state.current?.state !== 'role_changed' ? (
+        {narrow &&
+        check.run &&
+        !check.resultCase &&
+        check.state.current?.state !== 'role_changed' ? (
           <SkillList run={check.run} />
         ) : null}
       </div>

@@ -5,6 +5,7 @@ import {
   CAPABILITY_CONSENTS_APPROVED,
   CAPABILITY_CONSENT_CURRENT_VERSION,
   isCandidateCapability,
+  DEFAULT_ON_CAPABILITIES,
 } from '../../src/features/legal/capabilityConsents';
 import type { RouteDeps } from './deps';
 import {
@@ -99,7 +100,9 @@ async function handleGetConsent(
   return {
     data: {
       capability,
-      granted: consent !== null,
+      granted:
+        consent !== null ||
+        (DEFAULT_ON_CAPABILITIES.includes(capability) && !store?.listConsents(userId, capability).length),
       consent,
     },
     meta: { requestId: request.id },

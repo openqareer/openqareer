@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import {
+  CAPABILITY_CONSENT_CURRENT_VERSION,
   type CandidateCapability,
+  DEFAULT_ON_CAPABILITIES,
   isCandidateCapability,
 } from '../../src/features/legal/capabilityConsents';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
@@ -93,6 +95,54 @@ export function recordCapabilityConsent(
   };
 }
 
+/** Выключили то, что работало без записи: сам отказ и становится записью. */
+function recordOptOut(
+  database: DatabaseSync,
+  userId: string,
+  capability: CandidateCapability,
+  at = new Date().toISOString(),
+): CapabilityConsentRecord | null {
+  if (!DEFAULT_ON_CAPABILITIES.includes(capability)) return null;
+  if (listCapabilityConsents(database, userId, capability).length > 0) return null;
+  const versionId = CAPABILITY_CONSENT_CURRENT_VERSION[capability];
+  const id = randomUUID();
+  database
+    .prepare(
+      `INSERT INTO candidate_capability_consents
+         (id, user_id, capability, version_id, granted_at, revoked_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+    )
+    .run(id, userId, capability, versionId, at, at);
+  return { id, userId, capability, versionId, grantedAt: at, revokedAt: at };
+}
+
+/**
+ * Кандидаты, отозвавшие хоть одно из согласий и не давшие его снова. Запись лежит под id
+ * пользователя; `candidateId` сужает выборку до одного кандидата.
+ */
+export function optedOutCandidates(
+  database: DatabaseSync,
+  capabilities: readonly CandidateCapability[],
+  candidateId: string | null = null,
+): readonly string[] {
+  const hasUsers = tableExists(database, 'users');
+  const owner = hasUsers ? 'COALESCE(u.candidate_id, c.user_id)' : 'c.user_id';
+  const rows = database
+    .prepare(
+      `SELECT DISTINCT ${owner} AS candidate_id
+         FROM candidate_capability_consents c
+         ${hasUsers ? 'LEFT JOIN users u ON u.id = c.user_id' : ''}
+        WHERE c.capability IN (SELECT value FROM json_each(?1))
+          AND c.revoked_at IS NOT NULL
+          AND (?2 IS NULL OR ${owner} = ?2)
+          AND NOT EXISTS (
+            SELECT 1 FROM candidate_capability_consents a
+             WHERE a.user_id = c.user_id AND a.capability = c.capability AND a.revoked_at IS NULL)`,
+    )
+    .all(JSON.stringify(capabilities), candidateId) as unknown as Array<{ candidate_id: string }>;
+  return rows.map((row) => row.candidate_id);
+}
+
 export function revokeCapabilityConsent(
   database: DatabaseSync,
   userId: string,
@@ -102,7 +152,7 @@ export function revokeCapabilityConsent(
   ensureCapabilityConsentsSchema(database);
   const active = getActiveCapabilityConsent(database, userId, capability);
   if (!active) {
-    return null;
+    return recordOptOut(database, userId, capability, revokedAt);
   }
   const stamp = revokedAt ?? new Date().toISOString();
   database
@@ -221,10 +271,11 @@ export function purgeExpiredCapabilityConsents(
           SELECT id FROM candidate_capability_consents
            WHERE revoked_at IS NOT NULL
              AND revoked_at < ?
+             AND capability NOT IN (SELECT value FROM json_each(?))
            LIMIT ?
         )`,
     )
-    .run(cutoffIso, limit);
+    .run(cutoffIso, JSON.stringify(DEFAULT_ON_CAPABILITIES), limit);
   return Number(result.changes);
 }
 
@@ -273,6 +324,14 @@ export class SqliteCapabilityConsentStore {
   /** Действующее согласие кандидата в этой версии (`null` — в любой); запись лежит под id его пользователя. */
   hasConsentVersion(candidateId: string, capability: CandidateCapability, versionId: string | null): boolean {
     return hasCandidateConsentVersion(this.database, candidateId, capability, versionId);
+  }
+
+  isOptedOut(candidateId: string, capability: CandidateCapability): boolean {
+    return optedOutCandidates(this.database, [capability], candidateId).length > 0;
+  }
+
+  optedOutCandidates(capabilities: readonly CandidateCapability[]): readonly string[] {
+    return optedOutCandidates(this.database, capabilities);
   }
 
   listConsents(userId: string, capability?: CandidateCapability): readonly CapabilityConsentRecord[] {

@@ -51,7 +51,7 @@ async function listConnections(
   const repository = connectionRepository(background, request, reply);
   if (!repository) return reply;
   const deps = withRequestScopedCandidateReads(background);
-  const { contacts, receipt } = contactSources(repository, candidate.id);
+  const { contacts, receipt } = contactSources(deps, repository, candidate.id);
   // Холодная подборка не держит список: связи приходят сразу, отметки — при повторном чтении.
   const context = await companyContext(deps, candidate.id, { allowPendingVacancies: true });
   const data = buildB640Connections(

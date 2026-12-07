@@ -155,10 +155,10 @@ describe('searchStrip', () => {
 });
 
 describe('skillStripText', () => {
-  it('склоняет число навыков', () => {
-    expect(skillStripText(1)).toBe('Проверьте 1 навык — точнее подбор');
-    expect(skillStripText(3)).toBe('Проверьте 3 навыка — точнее подбор');
-    expect(skillStripText(5)).toBe('Проверьте 5 навыков — точнее подбор');
+  it('называет число вопросов проверки по макету career.html', () => {
+    expect(skillStripText(4)).toBe('4 вопроса по роли.');
+    expect(skillStripText(6)).toBe('6 вопросов по роли.');
+    expect(skillStripText(0)).toBe('Вопросы по роли.');
   });
 });
 

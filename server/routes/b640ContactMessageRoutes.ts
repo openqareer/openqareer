@@ -17,6 +17,7 @@ import { sessionCandidate } from './b640VacancyContext';
 import { draftNamesOtherCompany, writeContactMessageText, type MessageRecipient } from './b640ContactMessageText';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import { connectionRecords, connectionRepository, readConnectionMetadata } from './candidateConnectionRoutes';
+import { referralsAllowed } from '../domain/networkConsent';
 import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 import { requireTariffQuota } from './tariffQuotaGuard';
@@ -82,6 +83,10 @@ export function findRecipient(
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return null;
   if (body.contactId) {
+    // C9: без «Связей для рекомендаций» знакомому не пишем.
+    if (!referralsAllowed(deps.capabilityConsentStore, candidateId)) {
+      return notFoundRecipient(request, reply);
+    }
     const record = connectionRecords(repository, candidateId).find(
       (item) => readConnectionMetadata(item)?.contactId === body.contactId,
     );

@@ -150,7 +150,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/linkedin',
     'Профиль',
     'desk',
-    { tabs: 'profile', crumb: 'LinkedIn', tabOf: 'p02' },
+    { tabs: 'profile', crumb: 'LinkedIn' },
   ],
   [
     'a03b',
@@ -160,7 +160,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/linkedin/posts',
     'Профиль',
     'desk',
-    { tabs: 'profile', crumb: 'Посты', tabOf: 'p02' },
+    { tabs: 'profile', crumb: 'Посты', tabOf: 'a03' },
   ],
   [
     'a03p',
@@ -170,7 +170,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/linkedin/published',
     'Профиль',
     'list',
-    { tabs: 'profile', crumb: 'Публикации', tabOf: 'p02' },
+    { tabs: 'profile', crumb: 'Публикации', tabOf: 'a03' },
   ],
   [
     'a05',
@@ -180,7 +180,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/linkedin/feed',
     'Профиль',
     'focus',
-    { tabs: 'profile', crumb: 'Лента', tabOf: 'p02' },
+    { tabs: 'profile', crumb: 'Лента', tabOf: 'a03' },
   ],
   [
     'a11',
@@ -210,7 +210,7 @@ export const PROFILE_ROWS: readonly NodeRow[] = [
     '/app/profile/journal',
     'Профиль',
     'focus',
-    { tabs: 'profile', crumb: 'Журнал', tabOf: 'p02' },
+    { tabs: 'profile', crumb: 'Журнал', tabOf: 'a03' },
   ],
 ];
 
@@ -221,6 +221,7 @@ export const PROFILE_TABS: B640TabSet = {
     { label: 'Мой опыт', code: 's01' },
     { label: 'Мои связи', code: 'p11' },
     { label: 'Что о вас в сети', code: 'p02' },
+    { label: 'LinkedIn', code: 'a03' },
     { label: 'История', code: 'p10' },
   ],
 };

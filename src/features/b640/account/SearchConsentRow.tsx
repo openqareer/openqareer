@@ -3,7 +3,7 @@ import { SEARCH_CONSENT_TEXT } from '../../../../shared/searchConsent';
 import { setSearchConsent } from '../../vacancies/recruiterContactsApi';
 import { Dialog } from '../kit/Dialog';
 import { Icon } from '../kit/Icon';
-import { ConsentSwitch, ConsentTextLink, useAction } from './consentParts';
+import { ConsentSwitch, ConsentTitle, useAction } from './consentParts';
 import { SEARCH_CONSENT_ROW } from './dataModel';
 import { ErrorLine } from './parts';
 
@@ -30,11 +30,11 @@ export function SearchConsentRow({ granted, onChanged }: SearchConsentRowProps) 
   return (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">{SEARCH_CONSENT_ROW.title}</span>
+        <ConsentTitle
+          title={SEARCH_CONSENT_ROW.title}
+          doc={granted ? { title: SEARCH_CONSENT_ROW.title, body: CONSENT_TEXT } : undefined}
+        />
         <span className="set-v">{SEARCH_CONSENT_ROW.line}</span>
-        {granted ? (
-          <ConsentTextLink title={SEARCH_CONSENT_ROW.title}>{CONSENT_TEXT}</ConsentTextLink>
-        ) : null}
         {failed && !asking ? <ErrorLine text="Не сохранилось" /> : null}
         {granted === null ? <ErrorLine text="Не загрузилось" onRetry={onChanged} /> : null}
       </div>

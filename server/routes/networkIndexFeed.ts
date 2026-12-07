@@ -10,6 +10,7 @@ import {
   type PlatformMembers,
 } from '../domain/candidateCompanies';
 import { CandidateNotFoundError } from '../data/store/errors';
+import { hiddenBrokers, referralsAllowed } from '../domain/networkConsent';
 import type { RouteDeps } from './deps';
 
 /**
@@ -18,7 +19,10 @@ import type { RouteDeps } from './deps';
  * connected takes part — the platform agreement and LinkedIn's own are enough. The
  * candidate sees the members by name with a LinkedIn link; contact happens only there.
  */
-type NetworkDeps = Pick<RouteDeps, 'networkIndexRepo' | 'candidateStore' | 'recruiterContactsRepo'>;
+type NetworkDeps = Pick<
+  RouteDeps,
+  'networkIndexRepo' | 'candidateStore' | 'recruiterContactsRepo' | 'capabilityConsentStore'
+>;
 
 interface StoredConnectionPlace {
   readonly companySource?: 'headline' | 'search';
@@ -174,7 +178,9 @@ export function platformMembersAt(
 ): PlatformMembers {
   const name = companyName.trim();
   if (!deps.networkIndexRepo || !name || !memberHasLinkedIn(deps, candidateId)) return NO_MEMBERS;
+  if (!referralsAllowed(deps.capabilityConsentStore, candidateId)) return NO_MEMBERS;
   try {
+    const hidden = hiddenBrokers(deps.capabilityConsentStore);
     const repo = deps.networkIndexRepo;
     const companyKey = candidateCompanyKey(name);
     const listed = repo.membersWithPathsInto(
@@ -183,9 +189,10 @@ export function platformMembersAt(
       (id) => memberMayStay(deps, id),
       new Date(),
       MAX_LISTED_MEMBERS,
+      hidden,
     );
     const members = listed.flatMap((memberId) => platformMember(deps, memberId, companyKey) ?? []);
-    return { count: repo.memberCountInto(companyKey, candidateId), members };
+    return { count: repo.memberCountInto(companyKey, candidateId, new Date(), hidden), members };
   } catch (error) {
     log.error({ err: error }, 'b561 platform members read failed');
     return NO_MEMBERS;

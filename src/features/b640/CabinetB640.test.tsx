@@ -108,11 +108,6 @@ describe('CabinetB640 (корень нового кабинета, B649)', () =>
     );
   });
 
-  it('вкладка с короткой подписью: остаток виден только на 1440 и 1176 (B700)', () => {
-    const html = render('/app/vacancies');
-    expect(html).toContain('<span>Компании<span class="only-desk"> и люди</span></span>');
-  });
-
   it('колокольчик полосы открывает панель n01, адрес «Все уведомления» остаётся запасным', () => {
     const html = render('/app/vacancies');
     expect(html).toMatch(/class="icon-btn bell"[^>]*href="\/app\/notifications"/u);

@@ -10,6 +10,7 @@ import {
 } from '../../shared/b640Contacts';
 import { SqliteContactStatusRepository } from '../data/sqliteContactStatusRepository';
 import { buildB640ContactList, type B640ContactSource } from '../domain/b640Contacts';
+import { referralsAllowed } from '../domain/networkConsent';
 import { selectionKeysWithin } from './b640ContactSelection';
 import { sessionCandidate } from './b640VacancyContext';
 import { companyContext } from './candidateCompanyRoutes';
@@ -41,9 +42,15 @@ const statusBodySchema = z.object({ state: z.enum(B640_CONTACT_STATES) }).strict
 const contactIdSchema = z.string().trim().min(1).max(120).regex(/^[a-zA-Z0-9_-]+$/u);
 
 /** Контакты кандидата из импорта связей; нужен и журналу LinkedIn (B696) для имён. */
-export function contactSources(repository: ConnectionRepository, candidateId: string) {
+export function contactSources(
+  deps: Pick<RouteDeps, 'capabilityConsentStore'>,
+  repository: ConnectionRepository,
+  candidateId: string,
+) {
   const records = connectionRecords(repository, candidateId);
-  const contacts = records.flatMap((record): B640ContactSource[] => {
+  // C9: без «Связей для рекомендаций» знакомых не отдаём; отметка импорта остаётся.
+  const shown = referralsAllowed(deps.capabilityConsentStore, candidateId) ? records : [];
+  const contacts = shown.flatMap((record): B640ContactSource[] => {
     const meta = readConnectionMetadata(record);
     if (!meta) return [];
     return [
@@ -83,7 +90,7 @@ async function listContacts(deps: RouteDeps, statuses: Statuses, request: Fastif
   if (!query.success) return sendError(reply, request, 400, 'invalid_query', 'Неверные параметры списка контактов.', false);
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return reply;
-  const { contacts, receipt } = contactSources(repository, candidate.id);
+  const { contacts, receipt } = contactSources(deps, repository, candidate.id);
   const selectionKeys = await selectionKeysWithin(
     companyContext(deps, candidate.id).then((context) => context.vacancies.map((vacancy) => vacancy.companyName)),
   );
@@ -112,7 +119,7 @@ function putStatus(deps: RouteDeps, statuses: Statuses, request: FastifyRequest,
   if (!body.success) return sendError(reply, request, 400, 'invalid_body', 'Неверный статус контакта.', false);
   const repository = connectionRepository(deps, request, reply);
   if (!repository) return reply;
-  const known = contactId.success && contactSources(repository, candidate.id).contacts.some((contact) => contact.id === contactId.data);
+  const known = contactId.success && contactSources(deps, repository, candidate.id).contacts.some((contact) => contact.id === contactId.data);
   if (!contactId.success || !known) return sendError(reply, request, 404, 'contact_not_found', 'Контакт не найден.', false);
   const at = statuses.set(candidate.id, contactId.data, body.data.state, new Date().toISOString());
   const data: B640ContactStatusResult = { contactId: contactId.data, state: body.data.state, at };

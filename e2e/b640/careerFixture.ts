@@ -219,7 +219,8 @@ export async function openCareer(
   await page.route(`${API}/candidate/role-skill-assessments/current*`, (route) => {
     const role = new URL(route.request().url()).searchParams.get('role') ?? '';
     const state = options.assessmentState ?? 'ready';
-    return route.fulfill({ json: { data: { state, roleTitle: role, skills: [] } } });
+    const skills = ['Kubernetes', 'Бюджет', 'Найм'].map((name) => ({ name }));
+    return route.fulfill({ json: { data: { state, roleTitle: role, skills } } });
   });
   await page.route(`${API}/candidate/role-skill-demand`, (route) =>
     route.fulfill({

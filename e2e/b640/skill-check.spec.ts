@@ -9,6 +9,21 @@ const PATH = '/app/career/skills';
 const node = (page: Page, code: string) =>
   page.locator(`[data-b640-node="${code}"]:not([data-b640-state]), [data-b640-state="${code}"]`);
 
+// C9: шире 767 px экран построен по career-skills.html, на 390 — прежний.
+const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 768;
+const submit = (page: Page) => (wide(page) ? 'Проверить ответ' : 'Ответить');
+const accepted = (page: Page) =>
+  wide(page) ? 'Ответ засчитан: 3 пункта из 3' : 'Раскрыты все 3 пункта';
+
+async function expectQuestion(page: Page, label: string, number: number) {
+  const screen = node(page, 'c04');
+  if (wide(page)) {
+    await expect(screen.locator('.sk-head span')).toHaveText([label, `Вопрос ${number} из 6`]);
+    return;
+  }
+  await expect(screen.getByText(`${label} · вопрос ${number} из 6`)).toBeVisible();
+}
+
 /**
  * B839 c04 на 390 (макет career-skills): «Ответить» — закреплённая пилюля 50 px над нижним меню,
  * слева и справа по 12 px; «Пропустить» остаётся в потоке.
@@ -34,29 +49,41 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     );
     const screen = node(page, 'c04');
     // Без промежуточного экрана: первый вопрос открывается сразу (B645, макет C4).
-    await expect(screen.getByText('Управление сроками · вопрос 5 из 6')).toBeVisible();
+    await expectQuestion(page, 'Управление сроками', 5);
     expect(calls.posts[0]).toEqual({ path: 'start', body: { role: 'Руководитель разработки' } });
     await expect(screen.getByRole('button', { name: 'Начать проверку' })).toHaveCount(0);
-    const criteria = screen.locator('.change');
-    await expect(criteria.getByRole('heading', { name: 'Оценим по трём пунктам' })).toBeVisible();
-    await expect(criteria.locator('li')).toHaveCount(3);
+    if (wide(page)) {
+      await expect(screen.getByText('Оценим ответ по трём пунктам:')).toBeVisible();
+      await expect(screen.locator('.sk-pts li')).toHaveCount(3);
+    } else {
+      const criteria = screen.locator('.change');
+      await expect(criteria.getByRole('heading', { name: 'Оценим по трём пунктам' })).toBeVisible();
+      await expect(criteria.locator('li')).toHaveCount(3);
+    }
     await expect(screen.getByRole('heading', { name: /сорвала срок релиза/u })).toBeVisible();
     await expectGates(page);
-    // Текущий навык помечен в списке навыков роли, как в макете C4.
-    await screen.locator('details.more-n > summary').click();
-    await expect(screen.locator('.exp-rows .row-sub')).toHaveText(['Идёт сейчас · 5 из 6']);
+    // На 390 текущий навык помечен в списке навыков роли; на 1440 списка под вопросом нет.
+    if (!wide(page)) {
+      await screen.locator('details.more-n > summary').click();
+      await expect(screen.locator('.exp-rows .row-sub')).toHaveText(['Идёт сейчас · 5 из 6']);
+    }
     await expectDockLikeMockup(page, screen);
     await page.mouse.move(0, 0);
     await screen.getByLabel('Ваш ответ').fill('Разберу причины с командой и назову новый срок.');
-    await screen.getByRole('button', { name: 'Ответить' }).click();
+    await screen.getByRole('button', { name: submit(page) }).click();
     const result = node(page, 'c04b');
-    await expect(result.getByRole('heading', { name: 'Раскрыты все 3 пункта' })).toBeVisible();
-    await expect(
-      result.getByText('В профиль попадёт: «Управление сроками — подтверждено кейсом». Верно?'),
-    ).toBeVisible();
-    await expect(result.locator('.tag.ok')).toHaveCount(3);
-    await result.getByRole('button', { name: 'Подтвердить навык' }).click();
-    await expect(node(page, 'c04').getByText('Kubernetes · вопрос 6 из 6')).toBeVisible();
+    await expect(result.getByRole('heading', { name: accepted(page) })).toBeVisible();
+    if (wide(page)) {
+      await expect(result.locator('.sk-crit li[data-grade="confirmed"]')).toHaveCount(3);
+      await result.getByRole('button', { name: 'Подтвердить «Управление сроками»' }).click();
+    } else {
+      await expect(
+        result.getByText('В профиль попадёт: «Управление сроками — подтверждено кейсом». Верно?'),
+      ).toBeVisible();
+      await expect(result.locator('.tag.ok')).toHaveCount(3);
+      await result.getByRole('button', { name: 'Подтвердить навык' }).click();
+    }
+    await expectQuestion(page, 'Kubernetes', 6);
     await expect(node(page, 'c04').getByLabel('Ваш ответ')).toHaveValue('');
     expect(calls.posts.at(-1)?.body.accepted).toBe(true);
   });
@@ -66,13 +93,18 @@ test.describe('B653: «Карьера» — проверка навыков C04'
   }) => {
     const calls = await openSkillCheck(page, PATH);
     await node(page, 'c04').getByLabel('Ваш ответ').fill('Мой ответ');
-    await node(page, 'c04').getByRole('button', { name: 'Ответить' }).click();
+    await node(page, 'c04')
+      .getByRole('button', { name: submit(page) })
+      .click();
     const result = node(page, 'c04b');
-    await expect(result.getByRole('button', { name: 'Верно' })).toBeVisible();
+    const confirm = result.getByRole('button', {
+      name: wide(page) ? 'Подтвердить «Управление сроками»' : 'Верно',
+    });
+    await expect(confirm).toBeVisible();
     await expect(result.getByRole('button', { name: 'Пропустить' })).toHaveCount(0);
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(result.getByRole('heading', { name: 'Раскрыты все 3 пункта' })).toBeVisible();
-    await expect(result.getByRole('button', { name: 'Верно' })).toBeVisible();
+    await expect(result.getByRole('heading', { name: accepted(page) })).toBeVisible();
+    await expect(confirm).toBeVisible();
     await expectGates(page);
     expect(calls.posts.some((post) => post.body.accepted !== undefined)).toBe(false);
   });
@@ -83,13 +115,11 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     const calls = await openSkillCheck(page, PATH, { failAnswers: 1 });
     const screen = node(page, 'c04');
     await screen.getByLabel('Ваш ответ').fill('Мой ответ');
-    await screen.getByRole('button', { name: 'Ответить' }).click();
+    await screen.getByRole('button', { name: submit(page) }).click();
     await expect(screen.getByRole('alert')).toContainText('Оценка не получилась');
     await expect(screen.getByLabel('Ваш ответ')).toHaveValue('Мой ответ');
     await screen.getByRole('button', { name: 'Повторить' }).click();
-    await expect(
-      node(page, 'c04b').getByRole('heading', { name: 'Раскрыты все 3 пункта' }),
-    ).toBeVisible();
+    await expect(node(page, 'c04b').getByRole('heading', { name: accepted(page) })).toBeVisible();
     const answers = calls.posts.filter((post) => post.path.endsWith('/answer'));
     expect(answers).toHaveLength(2);
     expect(answers[0]?.body.requestId).toBe(answers[1]?.body.requestId);
@@ -99,10 +129,31 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     await openSkillCheck(page, PATH);
     const screen = node(page, 'c04');
     await screen.getByLabel('Ваш ответ').fill('Первый ответ');
-    await screen.getByRole('button', { name: 'Ответить' }).click();
+    await screen.getByRole('button', { name: submit(page) }).click();
     await node(page, 'c04b').getByRole('button', { name: 'Пройти ещё раз' }).click();
-    await expect(node(page, 'c04').getByText('Управление сроками · вопрос 5 из 6')).toBeVisible();
+    await expectQuestion(page, 'Управление сроками', 5);
     await expect(node(page, 'c04').getByLabel('Ваш ответ')).toHaveValue('Первый ответ');
+  });
+
+  test('C4: «Завершить и посмотреть итог» — навыки роли и «Проверить» (1440)', async ({ page }) => {
+    test.skip(!wide(page), 'в макете 390 этих действий нет в B839');
+    await openSkillCheck(page, PATH);
+    await node(page, 'c04').getByLabel('Ваш ответ').fill('Мой ответ');
+    await node(page, 'c04')
+      .getByRole('button', { name: submit(page) })
+      .click();
+    const result = node(page, 'c04b');
+    await result.getByText('Не согласны с оценкой?').click();
+    await result.getByRole('button', { name: 'Исправить' }).click();
+    await expect(result.getByRole('button', { name: 'Отправить на пересмотр' })).toBeVisible();
+    await expectGates(page);
+    await result.getByRole('button', { name: 'Завершить и посмотреть итог' }).click();
+    await expect(page.getByRole('heading', { name: /Навыки роли · 3/u })).toBeVisible();
+    await expect(page.locator('.sk-rows li')).toHaveCount(3);
+    await expectGates(page);
+    await page.getByRole('button', { name: 'Проверить «Управление сроками»' }).click();
+    await expectQuestion(page, 'Управление сроками', 5);
+    await expect(page.getByLabel('Ваш ответ')).toHaveValue('Мой ответ');
   });
 
   test('C4: разговор о роли, затем факты в профиль', async ({ page }) => {
@@ -110,15 +161,15 @@ test.describe('B653: «Карьера» — проверка навыков C04'
       run: baseRun('dialogue'),
     } satisfies SkillOptions);
     const screen = node(page, 'c04');
-    await expect(screen.getByText('О вашем опыте · вопрос 1 из 6')).toBeVisible();
+    await expectQuestion(page, 'О вашем опыте', 1);
     await screen.getByLabel('Ваш ответ').fill('Команда из 12 человек');
-    await screen.getByRole('button', { name: 'Ответить' }).click();
+    await screen.getByRole('button', { name: submit(page) }).click();
     await expect(screen.getByRole('heading', { name: 'Что добавить в профиль' })).toBeVisible();
     // B801: факты не отмечены заранее — кандидат отмечает их по одному.
     await expect(screen.getByLabel('Планировал релизы по кварталам')).not.toBeChecked();
     await screen.getByRole('checkbox').first().check();
     await screen.getByRole('button', { name: 'Добавить в профиль · 1' }).click();
-    await expect(screen.getByText('Go, PostgreSQL · вопрос 4 из 6')).toBeVisible();
+    await expectQuestion(page, 'Go, PostgreSQL', 4);
     const saved = calls.posts.find((post) => post.path.endsWith('/suggestions'));
     expect(
       (saved?.body.suggestions as Array<{ accepted: boolean }>).map((item) => item.accepted),
@@ -131,7 +182,7 @@ test.describe('B653: «Карьера» — проверка навыков C04'
       searchRoles: ['VP of Engineering', 'Руководитель разработки'],
       insufficient: ['VP of Engineering'],
     });
-    await expect(node(page, 'c04').getByText('Управление сроками · вопрос 5 из 6')).toBeVisible();
+    await expectQuestion(page, 'Управление сроками', 5);
     expect(calls.posts[0]).toEqual({ path: 'start', body: { role: 'Руководитель разработки' } });
   });
 
@@ -150,7 +201,7 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     await expect(screen.getByRole('heading', { level: 2 })).toHaveCount(0);
     await expect(screen.getByText(/ещё собираются/u)).toHaveCount(0);
     await screen.getByRole('link', { name: 'Проверить «Руководитель разработки»' }).click();
-    await expect(screen.getByText('Управление сроками · вопрос 5 из 6')).toBeVisible();
+    await expectQuestion(page, 'Управление сроками', 5);
   });
 
   test('B767: два варианта одной роли с одним русским названием — на выбор одна роль', async ({
@@ -174,7 +225,8 @@ test.describe('B653: «Карьера» — проверка навыков C04'
 
   test('C4: «Пропустить · продолжу позже» ведёт к ролям', async ({ page }) => {
     await openSkillCheck(page, PATH);
-    await node(page, 'c04').getByRole('button', { name: 'Пропустить · продолжу позже' }).click();
+    const later = wide(page) ? 'Продолжить позже' : 'Пропустить · продолжу позже';
+    await node(page, 'c04').getByRole('button', { name: later }).click();
     await expect(page).toHaveURL(/\/app\/career$/u);
   });
 
@@ -202,8 +254,10 @@ test.describe('B653: «Карьера» — проверка навыков C04'
           'Сначала разберу с командой, где застряли: обычно это зависимость от другой команды. Заказчику в тот же день скажу новый срок и что мы отрезаем из объёма…',
         );
         if (answer) {
-          await node(page, 'c04').getByRole('button', { name: 'Ответить' }).click();
-          await expect(node(page, 'c04b').locator('.lead-title')).toBeVisible();
+          await node(page, 'c04')
+            .getByRole('button', { name: submit(page) })
+            .click();
+          await expect(node(page, 'c04b').getByRole('heading').first()).toBeVisible();
         }
         for (const width of desktop ? [1440, 1176] : [390]) {
           await page.setViewportSize({ width, height: desktop ? 900 : 844 });

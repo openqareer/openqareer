@@ -6,9 +6,12 @@
  * - profile_activity: фоновая активность в подключённом профиле
  * - digital_footprint: аудит открытого профессионального следа
  * - actions_on_behalf: действия от имени кандидата (отклики и поднятие резюме)
+ * - connection_referrals: показывать знакомых кандидата у вакансии и компании
+ * - intro_broker: кандидат готов быть посредником в чужом знакомстве
  *
  * Тексты согласий утверждены владельцем 19.10.2026;
- * actions_on_behalf-v1.1 — 25.11.2026 (B787).
+ * actions_on_behalf-v1.1 — 25.11.2026 (B787). У connection_referrals и intro_broker
+ * текст — строка утверждённого макета account.html.
  */
 
 export const CAPABILITY_CONSENTS_APPROVED = true;
@@ -17,9 +20,20 @@ export const CANDIDATE_CAPABILITIES = [
   'profile_activity',
   'digital_footprint',
   'actions_on_behalf',
+  'connection_referrals',
+  'intro_broker',
 ] as const;
 
 export type CandidateCapability = (typeof CANDIDATE_CAPABILITIES)[number];
+
+/**
+ * C9: эти две вещи работали до появления согласий, поэтому без записи они включены.
+ * Выключает только явный отзыв; его строку чистка по сроку не удаляет.
+ */
+export const DEFAULT_ON_CAPABILITIES: readonly CandidateCapability[] = [
+  'connection_referrals',
+  'intro_broker',
+];
 
 export function isCandidateCapability(value: string): value is CandidateCapability {
   return (CANDIDATE_CAPABILITIES as readonly string[]).includes(value);
@@ -29,6 +43,8 @@ export const CAPABILITY_CONSENT_CURRENT_VERSION: Record<CandidateCapability, str
   profile_activity: 'profile_activity-v1.0',
   digital_footprint: 'digital_footprint-v1.2',
   actions_on_behalf: 'actions_on_behalf-v1.1',
+  connection_referrals: 'connection_referrals-v1.0',
+  intro_broker: 'intro_broker-v1.0',
 };
 
 export interface CapabilityConsentDocument {
@@ -70,6 +86,18 @@ export const CAPABILITY_CONSENT_DOCUMENTS: Record<CandidateCapability, Capabilit
       items: [
         'Поручаю OpenQareer по моей команде направлять отклик выбранному работодателю и от моего имени подтверждать согласие на обработку моих данных для рассмотрения этого отклика на hh, LinkedIn и сайте работодателя; текст сохраняется и доступен мне.',
       ],
+    },
+    connection_referrals: {
+      capability: 'connection_referrals',
+      versionId: 'connection_referrals-v1.0',
+      title: 'Связи для рекомендаций',
+      items: ['Показывать знакомого у вакансии и в «Хочу в компанию»'],
+    },
+    intro_broker: {
+      capability: 'intro_broker',
+      versionId: 'intro_broker-v1.0',
+      title: 'Посредник для других кандидатов',
+      items: ['Каждую просьбу о знакомстве вы подтверждаете сами'],
     },
   };
 

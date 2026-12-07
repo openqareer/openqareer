@@ -131,7 +131,8 @@ export class RoleSkillAssessmentActions {
     };
     const requestId = this.requestId('answer', payload);
     this.dispatch({ type: 'focus-case', caseId: record.assessmentCase.id });
-    this.patch({ caseAnswer: answer, caseDraftDirty: false });
+    // Без этого повтор в завершённой проверке на время отправки (и при сбое) показывает «Итог».
+    this.patch({ caseAnswer: answer, caseDraftDirty: false, caseEditing: true });
     const submitted = await this.performMutation(() =>
       answerRoleAssessmentCase({ runId: run.id, ...payload, requestId }),
     );
@@ -238,9 +239,12 @@ export class RoleSkillAssessmentActions {
     return sent;
   };
 
-  appealCase = async (reason: string): Promise<boolean> => {
+  /** `caseId` — кейс открытого итога: в завершённой проверке активного кейса нет. */
+  appealCase = async (reason: string, caseId?: string): Promise<boolean> => {
     const run = this.run;
-    const record = this.activeCase;
+    const record = caseId
+      ? run?.cases.find((item) => item.assessmentCase.id === caseId)
+      : this.activeCase;
     if (!run || !record || !reason.trim()) return false;
     const payload = {
       expectedRevision: run.revision,

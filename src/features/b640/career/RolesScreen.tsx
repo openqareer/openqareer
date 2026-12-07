@@ -8,7 +8,7 @@ import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { loadCampaign, loadRoles, loadSelectionTotal, type RolesData } from './careerApi';
 import { pageAttrs } from './careerPaths';
-import { ConditionsCard, SkillsCard, SkillsCardPlace } from './CareerCards';
+import { ConditionsCard, SkillsCard } from './CareerCards';
 import { roleLabel } from './roleLabel';
 import { RolePickLoad } from './RolePickDialog';
 import { RoleTable } from './RoleTable';
@@ -201,7 +201,7 @@ export function RolesView({ node }: { readonly node: B640Node }) {
       ) : null}
       <div className={data && data.rows.length === 0 ? 'cr-two cr-desk' : 'cr-two'}>
         <ConditionsCard />
-        {data ? <SkillsCard role={meta?.roles.value[0]} /> : <SkillsCardPlace />}
+        <SkillsCard role={meta?.roles.value[0]} waiting={data === null} />
       </div>
       {picking && data ? <RolePickLoad rows={data.rows} onClose={() => setPicking(false)} /> : null}
     </div>

@@ -169,7 +169,7 @@ function candidateContacts(
   repository: NonNullable<ReturnType<typeof connectionRepository>>,
   candidateId: string,
 ): readonly B640Contact[] {
-  const { contacts } = contactSources(repository, candidateId);
+  const { contacts } = contactSources(deps, repository, candidateId);
   const input = {
     contacts,
     candidateWorkplaces: candidateWorkplaces(deps, candidateId),

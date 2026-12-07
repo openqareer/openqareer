@@ -1,4 +1,4 @@
-import { Icon, Link, useIsMobile, ActionDock } from '../kit';
+import { Icon, Link, ActionDock } from '../kit';
 import { buildNodePath } from '../routes';
 import { ownPanelPath } from '../vacancies/list/ownPanelLink';
 import { AutomationBar, type useAutomationLoad } from './AutomationBar';
@@ -6,12 +6,10 @@ import { Numbers, Sources } from './FunnelStrip';
 import { funnelSummary, type ListedResponse } from './model/responseList';
 
 export function OwnResponseLink({ manual = false }: { readonly manual?: boolean }) {
-  const mobile = useIsMobile();
-  const short = manual ? 'Добавить отклик вручную' : 'Добавить отклик';
   return (
     <Link className="row-act" to={ownPanelPath()}>
       <Icon name="plus" />
-      {mobile ? short : 'Откликнулся сам — добавить'}
+      {manual ? 'Добавить отклик вручную' : 'Добавить отклик'}
     </Link>
   );
 }

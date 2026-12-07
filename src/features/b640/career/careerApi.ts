@@ -30,10 +30,10 @@ export interface RolesData {
   readonly campaign: CampaignMetaView;
 }
 
-/** Полоса «Проверьте N навыков»: роль поиска, проверку которой можно начать. */
+/** Карточка «Проверка навыков»: роль поиска, проверку которой можно начать. */
 export interface SkillStripData {
-  /** Частых требований роли, которых нет в профиле. */
-  readonly gap: number;
+  /** Вопросов в проверке этой роли. */
+  readonly questions: number;
   readonly role: string;
 }
 
@@ -207,12 +207,19 @@ export function loadSelectionTotal(
   return titles.length > 0 ? readSelectionTotal(titles, signal) : Promise.resolve(null);
 }
 
-/** Полоса навыков догружается после таблицы ролей и её не держит. */
+// Состав проверки на сервере: три вопроса об опыте и до трёх кейсов по частым требованиям.
+const DIALOGUE_QUESTIONS = 3;
+const MAX_CASES = 3;
+
+/** Число вопросов догружается после таблицы ролей и её не держит. */
 export async function loadSkillStrip(): Promise<SkillStripData | null> {
-  const demandRead = readDemand();
   const campaign = await loadCampaign();
-  const [ready, demand] = await Promise.all([readyRole(campaign.roles.value), demandRead]);
-  return ready ? { gap: gapOf(demand, ready), role: ready.title } : null;
+  const ready = await readyRole(campaign.roles.value);
+  if (!ready) return null;
+  return {
+    questions: DIALOGUE_QUESTIONS + Math.min(MAX_CASES, ready.skills),
+    role: ready.title,
+  };
 }
 
 /** C04 без роли в адресе: роли поиска и первая из них, проверку которой можно начать. */

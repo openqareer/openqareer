@@ -187,7 +187,8 @@ export function searchStrip(
 }
 
 export function skillStripText(count: number): string {
-  return `Проверьте ${pluralRu(count, ['навык', 'навыка', 'навыков'])} — точнее подбор`;
+  if (count <= 0) return 'Вопросы по роли.';
+  return `${pluralRu(count, ['вопрос', 'вопроса', 'вопросов'])} по роли.`;
 }
 
 export function compareCheckTag(row: RoleRow): { readonly text: string; readonly ok: boolean } {

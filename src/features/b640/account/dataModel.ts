@@ -1,4 +1,8 @@
-import type { CandidateCapability } from '../../legal/capabilityConsents';
+import {
+  CAPABILITY_CONSENT_CURRENT_VERSION,
+  type CandidateCapability,
+  DEFAULT_ON_CAPABILITIES,
+} from '../../legal/capabilityConsents';
 
 export interface ConsentRow {
   readonly capability: CandidateCapability;
@@ -42,15 +46,43 @@ export const CONSENT_ROWS: readonly ConsentRow[] = [
     title: 'Отклики',
     line: 'Отправлять одобренные вами отклики',
   },
+  {
+    capability: 'connection_referrals',
+    title: 'Связи для рекомендаций',
+    line: 'Показывать знакомого у вакансии и в «Хочу в компанию»',
+  },
+  {
+    capability: 'intro_broker',
+    title: 'Посредник для других кандидатов',
+    line: 'Каждую просьбу о знакомстве вы подтверждаете сами',
+  },
 ];
 
+interface ConsentState {
+  readonly capability: CandidateCapability;
+  readonly versionId: string;
+  readonly revokedAt: string | null;
+}
+
+/** Что включено и в какой редакции. Связи и посредник без единой записи включены (C9). */
+export function grantedVersions(
+  consents: readonly ConsentState[],
+): Partial<Record<CandidateCapability, string>> {
+  const touched = new Set(consents.map((item) => item.capability));
+  return Object.fromEntries([
+    ...DEFAULT_ON_CAPABILITIES.filter((capability) => !touched.has(capability)).map(
+      (capability) => [capability, CAPABILITY_CONSENT_CURRENT_VERSION[capability]],
+    ),
+    ...consents
+      .filter((item) => item.revokedAt === null)
+      .map((item) => [item.capability, item.versionId]),
+  ]);
+}
+
 /** Сколько согласий включено на n05; то же число показывает n00. */
-export function countGranted(
-  consents: readonly { readonly capability: CandidateCapability; readonly revokedAt: string | null }[],
-  searchConsent: boolean,
-): number {
-  const granted = new Set(consents.filter((item) => item.revokedAt === null).map((item) => item.capability));
-  return CONSENT_ROWS.filter((row) => granted.has(row.capability)).length + (searchConsent ? 1 : 0);
+export function countGranted(consents: readonly ConsentState[], searchConsent: boolean): number {
+  const granted = grantedVersions(consents);
+  return CONSENT_ROWS.filter((row) => granted[row.capability]).length + (searchConsent ? 1 : 0);
 }
 
 export interface AutomationState {
@@ -69,7 +101,7 @@ export interface AutomationLine {
 }
 
 /**
- * Строка «Автоотклики, комментарии в LinkedIn»: идут, остановлены или выключены. Остановить есть что,
+ * Строка «Автоотклики и публикации в LinkedIn»: идут, остановлены или выключены. Остановить есть что,
  * если включены автоотклики или в очереди LinkedIn ждут посты (B695).
  */
 export function automationLine(state: AutomationState, now: Date = new Date()): AutomationLine {

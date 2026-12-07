@@ -31,6 +31,7 @@ import { SecTabs, type SecTab } from './SecTabs';
 import { useShell } from './ShellContext';
 import { Topbar } from './Topbar';
 import { useBellCount } from './useBellCount';
+import { useTabCounts, type TabCounts } from './useTabCounts';
 
 const Showcase = lazy(() => import('../kit/Showcase'));
 
@@ -60,7 +61,10 @@ function trailOf(
   });
 }
 
-function tabsOf(match: B640Match): { label: string; className?: string; tabs: SecTab[] } | null {
+function tabsOf(
+  match: B640Match,
+  counts: TabCounts,
+): { label: string; className?: string; tabs: SecTab[] } | null {
   const { node } = match;
   if (!node.tabs) return null;
   const tabSet = B640_TAB_SETS[node.tabs];
@@ -68,7 +72,8 @@ function tabsOf(match: B640Match): { label: string; className?: string; tabs: Se
   const tabs = tabSet.tabs.flatMap((tab) => {
     const path = pathOrNull(tab.code, { ...match.params, ...tab.params });
     const current = tab.code === currentCode;
-    return path ? [{ label: tab.label, shortLabel: tab.shortLabel, path, current }] : [];
+    const count = counts[tab.code];
+    return path ? [{ label: tab.label, path, current, count }] : [];
   });
   return { label: tabSet.label, className: tabSet.className, tabs };
 }
@@ -189,6 +194,12 @@ function useDealTitle(code: string | undefined, title: string): string {
   return narrow && code && DEAL_CODES.has(code) ? 'Отклики' : title;
 }
 
+/** Вкладки раздела с их числами. */
+function useSecTabs(match: ReturnType<typeof useShell>['match'], path: string) {
+  const counts = useTabCounts(match?.node.tabs, path);
+  return match ? tabsOf(match, counts) : null;
+}
+
 /** Большой заголовок «Сегодня» на 390: визуальная копия заголовка шапки. */
 function LargeTitle({ text }: { readonly text: string }) {
   return (
@@ -205,7 +216,7 @@ export function ShellFrame() {
   const isKit = path.replace(/\/$/u, '') === B640_KIT_PATH;
   const node = match?.node ?? null;
   const trail = match ? trailOf(match, chrome.crumb, journey) : [];
-  const tabs = match ? tabsOf(match) : null;
+  const tabs = useSecTabs(match, path);
   const { back, mode } = mobileBarOf(match, trail);
   const scrolled = useScrolled();
   const own = titleOf(panel?.kind === 'consultant', chrome.title, isKit, node?.title);

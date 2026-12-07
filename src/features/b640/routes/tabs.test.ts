@@ -8,16 +8,27 @@ describe('вкладки разделов', () => {
       for (const tab of tabSet.tabs)
         expect(nodeByCode(tab.code), `${id}: ${tab.label}`).toBeDefined();
     }
+  });
+
+  it('названия вкладок как в макетах v2', () => {
     expect(B640_TAB_SETS.profile.tabs.map((tab) => tab.label)).toEqual([
       'Мой опыт',
       'Мои связи',
       'Что о вас в сети',
+      'LinkedIn',
       'История',
+    ]);
+    expect(B640_TAB_SETS.vacancies.tabs.map((tab) => tab.label)).toEqual([
+      'Подборка',
+      'Сохранённые',
+      'Компании',
     ]);
   });
 
-  it('LinkedIn, hh.ru, журнал и лента живут внутри «Что о вас в сети»', () => {
-    for (const code of ['a03', 'a03b', 'a03p', 'a05', 'a11', 'a05c'])
-      expect(nodeByCode(code)?.tabOf, code).toBe('p02');
+  it('экраны LinkedIn подсвечивают свою вкладку, hh.ru остаётся в «Что о вас в сети»', () => {
+    for (const code of ['a03b', 'a03p', 'a05', 'a05c'])
+      expect(nodeByCode(code)?.tabOf, code).toBe('a03');
+    expect(nodeByCode('a03')?.tabOf).toBeUndefined();
+    expect(nodeByCode('a11')?.tabOf).toBe('p02');
   });
 });

@@ -144,6 +144,7 @@ export class SqliteNetworkIndexRepository {
     isActiveMember: (memberId: string) => boolean,
     now: Date = new Date(),
     limit = 1_000,
+    hidden: readonly string[] = [],
   ): string[] {
     if (!companyKey) return [];
     this.dropStaleEdges(now);
@@ -151,12 +152,14 @@ export class SqliteNetworkIndexRepository {
       .prepare(
         `SELECT DISTINCT member_id FROM network_edges
           WHERE company_key = ? AND member_id <> ? AND observed_at >= ?
+            AND member_id NOT IN (SELECT value FROM json_each(?))
           ORDER BY member_id LIMIT ?`,
       )
       .all(
         companyKey,
         excludeMemberId,
         new Date(now.getTime() - NETWORK_EDGE_TTL_MS).toISOString(),
+        JSON.stringify(hidden),
         limit,
       ) as unknown as Array<{ member_id: string }>;
     const members = rows.map((row) => row.member_id);
@@ -168,17 +171,24 @@ export class SqliteNetworkIndexRepository {
   }
 
   /** Distinct other members with a current edge into the company, counted in SQL. */
-  memberCountInto(companyKey: string, excludeMemberId: string, now: Date = new Date()): number {
+  memberCountInto(
+    companyKey: string,
+    excludeMemberId: string,
+    now: Date = new Date(),
+    hidden: readonly string[] = [],
+  ): number {
     if (!companyKey) return 0;
     const row = this.database
       .prepare(
         `SELECT COUNT(DISTINCT member_id) AS total FROM network_edges
-          WHERE company_key = ? AND member_id <> ? AND observed_at >= ?`,
+          WHERE company_key = ? AND member_id <> ? AND observed_at >= ?
+            AND member_id NOT IN (SELECT value FROM json_each(?))`,
       )
       .get(
         companyKey,
         excludeMemberId,
         new Date(now.getTime() - NETWORK_EDGE_TTL_MS).toISOString(),
+        JSON.stringify(hidden),
       ) as { total: number };
     return Number(row.total);
   }

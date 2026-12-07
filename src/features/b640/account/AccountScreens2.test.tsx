@@ -195,6 +195,8 @@ describe('n05 «Согласия и данные»', () => {
       ['Цифровой след', true],
       ['Подключённый профиль', false],
       ['Отклики', false],
+      ['Связи для рекомендаций', true],
+      ['Посредник для других кандидатов', true],
     ]);
     const titles = [...root.querySelectorAll('.set-t, .set-h')].map((item) => item.textContent);
     expect(titles.filter((title) => title === 'Действия от вашего имени')).toHaveLength(1);
@@ -225,7 +227,7 @@ describe('n05 «Согласия и данные»', () => {
     const row = root.querySelector('.set-row') as HTMLElement;
     expect(row.querySelector('.set-t')?.textContent).toBe('«Вы в поиске»');
     expect(row.querySelector('.set-res.is-err')?.textContent).toContain('Не загрузилось');
-    expect(root.querySelectorAll('input.sw')).toHaveLength(3);
+    expect(root.querySelectorAll('input.sw')).toHaveLength(5);
     api.getSearchConsent.mockResolvedValue({ granted: true, policyVersion: 'v', updatedAt: '' });
     click(button(row, 'Повторить'));
     await settle();
@@ -238,12 +240,12 @@ describe('n05 «Согласия и данные»', () => {
     const root = await open(<DataScreen node={node('n05')} />);
     const row = (title: string) =>
       [...root.querySelectorAll('.set-row')].find((item) => item.querySelector('.set-t')?.textContent === title)!;
-    expect(row('Подключённый профиль').textContent).not.toContain('Текст согласия');
-    click(button(row('Цифровой след'), 'Текст согласия'));
+    expect(row('Подключённый профиль').querySelector('button.set-doc')).toBeNull();
+    click(row('Цифровой след').querySelector('button.set-doc'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
     expect(dialog.querySelectorAll('li').length).toBeGreaterThan(0);
     expect(dialog.textContent).not.toContain('Дать согласие');
-    click(button(row('«Вы в поиске»'), 'Текст согласия'));
+    click(row('«Вы в поиске»').querySelector('button.set-doc'));
     const search = [...document.querySelectorAll('.pf-dialog[role=dialog]')].at(-1) as HTMLElement;
     expect(search.textContent).toContain('мы будем искать контакты нанимающих');
     expect(search.textContent).not.toContain('Дать согласие');
@@ -257,13 +259,12 @@ describe('n05 «Согласия и данные»', () => {
     expect(link?.closest('.set-row')?.textContent).toContain('выключены');
   });
 
-  it('три согласия сервера и удаление аккаунта, как в макете', async () => {
+  it('согласия сервера и удаление аккаунта, как в макете', async () => {
     const root = await open(<DataScreen node={node('n05')} />);
     expect([...root.querySelectorAll('.set-h')].map((item) => item.textContent)).toEqual([
       'На что вы дали согласие',
       'Действия от вашего имени',
       'Ваши данные',
-      'Удаление аккаунта',
     ]);
     const switches = [...root.querySelectorAll('input.sw')] as HTMLInputElement[];
     expect(switches.map((item) => [item.getAttribute('aria-label'), item.checked])).toEqual([
@@ -271,11 +272,12 @@ describe('n05 «Согласия и данные»', () => {
       ['Цифровой след', true],
       ['Подключённый профиль', false],
       ['Отклики', false],
+      ['Связи для рекомендаций', true],
+      ['Посредник для других кандидатов', true],
     ]);
-    const remove = root.querySelector('button[aria-label="Удалить аккаунт"]') as HTMLButtonElement;
-    expect(remove.textContent).toBe('Удалить');
-    expect(remove.className).toBe('btn is-sm is-danger');
-    expect(remove.closest('.set-row')?.querySelector('.set-t')?.textContent).toBe('Удалить аккаунт');
+    const remove = button(root, 'Удалить аккаунт') as HTMLButtonElement;
+    expect(remove.className).toBe('btn is-line is-danger');
+    expect(remove.closest('.set-row')?.querySelector('.set-t')?.textContent).toBe('Удаление аккаунта');
     expect(api.deleteCandidateAccount).not.toHaveBeenCalled();
   });
 
@@ -286,7 +288,7 @@ describe('n05 «Согласия и данные»', () => {
     });
     const root = await open(<DataScreen node={node('n05')} />);
     const dialog = () => document.querySelector('.pf-dialog[role=dialog]') as HTMLElement | null;
-    click(root.querySelector('button[aria-label="Удалить аккаунт"]'));
+    click(button(root, 'Удалить аккаунт'));
     expect(dialog()?.querySelector('h2')?.textContent).toBe('Удалить аккаунт?');
     expect([...dialog()!.querySelectorAll('.c5-list li')].map((item) => item.textContent)).toEqual([
       'Профиль, отклики и дневник сотрутся через 30 дней.',
@@ -299,7 +301,7 @@ describe('n05 «Согласия и данные»', () => {
     expect(dialog()).toBeNull();
     expect(api.requestDeletion).not.toHaveBeenCalled();
 
-    click(root.querySelector('button[aria-label="Удалить аккаунт"]'));
+    click(button(root, 'Удалить аккаунт'));
     click(button(dialog()!, 'Удалить аккаунт'));
     await settle();
     expect(api.requestDeletion).toHaveBeenCalledTimes(1);
@@ -324,7 +326,7 @@ describe('n05 «Согласия и данные»', () => {
   it('ошибка удаления остаётся в окне, аккаунт не помечен', async () => {
     api.requestDeletion.mockRejectedValue(new Error('500'));
     const root = await open(<DataScreen node={node('n05')} />);
-    click(root.querySelector('button[aria-label="Удалить аккаунт"]'));
+    click(button(root, 'Удалить аккаунт'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
     click(button(dialog, 'Удалить аккаунт'));
     await settle();
@@ -396,7 +398,7 @@ describe('n05 «Согласия и данные»', () => {
     ]);
     const root = await open(<DataScreen node={node('n05')} />);
     const row = root.querySelector('input[aria-label="Отклики"]')!.closest('li')!;
-    click(button(row, 'Текст согласия'));
+    click(row.querySelector('button.set-doc'));
     await settle();
     expect(document.body.textContent).toContain('Платформа помогает направлять согласованные отклики');
     expect(document.body.textContent).not.toContain('Поручаю OpenQareer');
@@ -444,7 +446,7 @@ describe('n05 «Согласия и данные»', () => {
     api.pauseAutomation.mockResolvedValue(undefined);
     const root = await open(<DataScreen node={node('n05')} />);
     const group = root.querySelectorAll('.set-group')[1];
-    expect(group.querySelector('.set-t')?.textContent).toBe('Автоотклики, комментарии в LinkedIn');
+    expect(group.querySelector('.set-t')?.textContent).toBe('Автоотклики и публикации в LinkedIn');
     expect(group.querySelector('.set-v')?.textContent).toBe('идут');
     click(button(root, 'Остановить всё'));
     const dialog = document.querySelector('.pf-dialog[role=dialog]') as HTMLElement;
