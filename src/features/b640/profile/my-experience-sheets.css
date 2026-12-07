@@ -320,3 +320,54 @@
     }
   }
 }
+/* g08z: ожидание раздела и правка образования на месте. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-skel {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .mx .mx-skel i {
+      display: block;
+      block-size: 12px;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-line);
+    }
+    .b640 .mx .mx-skel i:nth-child(2) {
+      inline-size: 70%;
+    }
+    .b640 .mx .mx-skel i:nth-child(3) {
+      inline-size: 85%;
+    }
+    .b640 .mx .mx-failed {
+      margin: 0;
+    }
+  }
+}
+/* Замер g09, g09z: подписи 13 px, поля 16 px. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-f label,
+    .b640 .mx .mx-place .pf-f .pf-lbl,
+    .b640 .mx .mx-place .pf-dates label {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .mx .mx-place .pf-f input[type='text'],
+    .b640 .mx .mx-place .pf-f textarea,
+    .b640 .mx .mx-place .pf-dates input[type='text'] {
+      font-size: var(--career-text-md);
+    }
+  }
+}
+/* g09, g09z: переключатель слева, подпись после него; у учёбы он под «Началом». */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .mx .mx-place .pf-per > .pf-sw {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+    }
+    .b640 .mx .mx-place.is-edu .pf-per > .pf-sw {
+      grid-column: 1;
+    }
+  }
+}

@@ -18,10 +18,12 @@ interface Props {
   readonly income: ProfileIncome | null;
   readonly terms: Load<ProfileTerms>;
   readonly editId?: string;
+  readonly educationId?: string;
 }
 
 /** s01 на 1440 (макет B813 v2, g08): шапка с ролями, опыт и резюме в двух колонках. */
-export function ProfileDesktop({ view, status, income, terms, editId }: Props) {
+export function ProfileDesktop(props: Props) {
+  const { view, status, income, terms, editId, educationId } = props;
   const draft = view.draft;
   // Образование и навыки без мест работы не прячем: их видно и можно править.
   if (
@@ -44,7 +46,7 @@ export function ProfileDesktop({ view, status, income, terms, editId }: Props) {
       <div className="prof is-me">
         <div>
           <DesktopExperience view={view} draft={draft} income={income} editId={editId} />
-          <DesktopRest draft={draft} />
+          <DesktopRest draft={draft} educationId={educationId} />
         </div>
         <DesktopAside view={view} draft={draft} terms={terms} />
       </div>

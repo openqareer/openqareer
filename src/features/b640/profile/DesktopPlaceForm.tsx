@@ -1,6 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import type { ResumeExperienceInput } from '../../resume/resumeTypes';
-import { Button, Icon, Link } from '../kit';
+import { Button, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import { ExperienceDelete } from './ExperienceDelete';
 import { Similar, useEditor } from './ExperienceEditScreen';
@@ -16,6 +16,7 @@ import {
 import { formOf } from './experienceForm';
 import { useNewEntry } from './ExperienceNewScreen';
 import { DescriptionField, ResultsField } from './ExperienceTexts';
+import { SaveFailed } from './SaveFailed';
 import './my-experience-sheets.css';
 
 const SAVED = 'Место работы сохранено';
@@ -58,12 +59,7 @@ function PlaceForm({ label, busy, error, onSubmit, children, ...fields }: FormPr
       <DescriptionField {...fields} />
       <ResultsField form={form} onChange={onChange} />
       <SkillsField form={form} onChange={onChange} addButton />
-      {error ? (
-        <p className="li-err" role="alert">
-          <Icon name="warn" />
-          {error}
-        </p>
-      ) : null}
+      {error ? <SaveFailed text="Место работы не сохранилось." /> : null}
       <div className="mx-place-acts">
         <Button type="submit" variant="primary" busy={busy}>
           Сохранить место работы

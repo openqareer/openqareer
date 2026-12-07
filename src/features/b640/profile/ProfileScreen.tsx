@@ -46,14 +46,53 @@ function LoadState({
   return null;
 }
 
+/** g08z: на широком окне ожидание и сбой — карточкой на месте раздела. */
+function DesktopLoadState({
+  state,
+  onRetry,
+}: {
+  readonly state: 'loading' | 'error' | 'ready';
+  readonly onRetry: () => void;
+}) {
+  if (state === 'loading') {
+    return (
+      <section className="card ls-skel" aria-busy="true">
+        <span className="vh" role="status">
+          Загружаем профиль
+        </span>
+        <div className="mx-skel" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+      </section>
+    );
+  }
+  if (state !== 'error') return null;
+  return (
+    <section className="card">
+      <p className="err mx-failed" role="alert">
+        <Icon name="warn" />
+        Не удалось загрузить профиль.
+        <button className="btn is-line" type="button" onClick={onRetry}>
+          Повторить
+        </button>
+      </p>
+    </section>
+  );
+}
+
 /** s01 «Профиль › Мой опыт»: на 1440 и на 390 свой вывод одних и тех же данных. */
 export function ProfileScreen({
   node,
   editId,
+  educationId,
 }: {
   readonly node: B640Node;
   /** p07 на широком окне: место работы правится внутри «Опыта». */
   readonly editId?: string;
+  /** p07c на широком окне: запись об учёбе правится на месте. */
+  readonly educationId?: string;
 }) {
   const profile = useLoad(loadProfile);
   const status = useLoad(getStatus);
@@ -73,7 +112,11 @@ export function ProfileScreen({
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
-      <LoadState state={profile.state} onRetry={reload} />
+      {mobile ? (
+        <LoadState state={profile.state} onRetry={reload} />
+      ) : (
+        <DesktopLoadState state={profile.state} onRetry={reload} />
+      )}
       {profile.state === 'ready' ? (
         <Screen
           view={profile.data}
@@ -81,6 +124,7 @@ export function ProfileScreen({
           income={income.state === 'ready' ? income.data : null}
           terms={terms}
           editId={editId}
+          educationId={educationId}
         />
       ) : null}
     </div>

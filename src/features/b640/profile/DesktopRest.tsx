@@ -5,6 +5,7 @@ import { buildNodePath } from '../routes';
 import { achievementGroups, offeredAchievements } from './achievementsModel';
 import { languageLevel } from './desktopModel';
 import { languageRow, recordRows, splitVisible, type RecordRow } from './profileModel';
+import { EducationInline } from './DesktopEducationForm';
 import { addSkill } from './SkillAdd';
 import { SKILL_NAME_MAX } from './skillAddModel';
 import { SkillItem } from './SkillItem';
@@ -46,22 +47,28 @@ function Entry({ row }: { readonly row: RecordRow }) {
   );
 }
 
-function EntryFold({
-  title,
-  rows,
-}: {
+interface EntryFoldProps {
   readonly title: string;
   readonly rows: readonly RecordRow[];
-}) {
+  /** Запись, которая правится на месте (g09z), и её форма. */
+  readonly editing?: { readonly id: string; readonly form: ReactNode };
+}
+
+function EntryFold({ title, rows, editing }: EntryFoldProps) {
   const [all, setAll] = useState(false);
   if (rows.length === 0) return null;
-  const { shown, rest } = splitVisible(rows, all ? rows.length : ENTRIES_VISIBLE);
+  const everything = all || rows.some((row) => row.id === editing?.id);
+  const { shown, rest } = splitVisible(rows, everything ? rows.length : ENTRIES_VISIBLE);
   return (
-    <Fold title={title} count={rows.length}>
+    <Fold title={title} count={rows.length} open={editing ? true : undefined}>
       <div className="entries">
-        {shown.map((row) => (
-          <Entry key={row.id} row={row} />
-        ))}
+        {shown.map((row) =>
+          row.id === editing?.id ? (
+            <div key={row.id}>{editing.form}</div>
+          ) : (
+            <Entry key={row.id} row={row} />
+          ),
+        )}
         {rest.length > 0 ? (
           <button type="button" className="btn is-quiet" onClick={() => setAll(true)}>
             {`Показать ещё ${rest.length}`}
@@ -158,8 +165,35 @@ function Languages({ draft }: { readonly draft: ResumeDraft }) {
   return <EntryFold title="Языки" rows={rows} />;
 }
 
+interface RestProps {
+  readonly draft: ResumeDraft;
+  /** p07c: эта запись об учёбе правится на месте. */
+  readonly educationId?: string;
+}
+
+function Education({ draft, educationId }: RestProps) {
+  const rows = recordRows(draft).education;
+  const entry = draft.education.find((item) => item.id === educationId);
+  const editing = entry
+    ? { id: entry.id, form: <EducationInline key={entry.id} entry={entry} /> }
+    : undefined;
+  return (
+    <>
+      {educationId !== undefined && !entry ? (
+        <>
+          <p className="mx-miss">Такой записи в профиле нет</p>
+          <Link className="btn is-quiet" to={buildNodePath('s01')}>
+            Открыть профиль
+          </Link>
+        </>
+      ) : null}
+      <EntryFold title="Образование" rows={rows} editing={editing} />
+    </>
+  );
+}
+
 /** «Остальное в резюме»: все разделы профиля одной карточкой. */
-export function DesktopRest({ draft }: { readonly draft: ResumeDraft }) {
+export function DesktopRest({ draft, educationId }: RestProps) {
   const rows = recordRows(draft);
   const extras = achievementGroups(draft);
   const about = draft.candidate.about?.trim();
@@ -176,7 +210,7 @@ export function DesktopRest({ draft }: { readonly draft: ResumeDraft }) {
           </div>
         </Fold>
       ) : null}
-      <EntryFold title="Образование" rows={rows.education} />
+      <Education draft={draft} educationId={educationId} />
       <EntryFold title="Курсы и сертификаты" rows={rows.courses} />
       <Skills draft={draft} />
       <Languages draft={draft} />

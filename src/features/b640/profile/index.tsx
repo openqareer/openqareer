@@ -41,6 +41,8 @@ export default function Section({ node, params }: SectionProps) {
     if (params.entryId === NEW_ENTRY_ID) return <ExperienceNewScreen node={node} />;
     return <ExperienceEditScreen node={node} entryId={params.entryId ?? ''} />;
   }
+  if (node.code === 'p07c' && !mobile)
+    return <ProfileScreen node={node} educationId={params.entryId ?? ''} />;
   if (node.code === 'p07c')
     return <EducationEditScreen node={node} entryId={params.entryId ?? ''} />;
   if (node.code === 'p04') return <SourcesScreen node={node} />;

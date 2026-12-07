@@ -28,7 +28,7 @@ function loadDraft(): Promise<ResumeDraft | null> {
   return getResumeStudio().then((view) => view.draft);
 }
 
-function useSave(entry: Education) {
+export function useEducationSave(entry: Education, failed?: string) {
   const { navigate } = useShell();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
@@ -57,7 +57,7 @@ function useSave(entry: Education) {
       toast.show({ text: 'Сохранено', undo: { label: 'Отменить', onUndo: () => void undo() } });
       navigate(PROFILE_PATH);
     } catch (reason) {
-      setError(apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
+      setError(failed ?? apiErrorMessage(reason, 'Не удалось сохранить. Нажмите ещё раз.'));
       setBusy(false);
     }
   }
@@ -70,7 +70,7 @@ interface PeriodProps {
   readonly onChange: (patch: Partial<EducationForm>) => void;
 }
 
-function StudyPeriod({ form, error, onChange }: PeriodProps) {
+export function StudyPeriod({ form, error, onChange }: PeriodProps) {
   const describedBy = error ? 'ed-pe' : undefined;
   return (
     <fieldset className="pf-dates">
@@ -115,10 +115,11 @@ function StudyPeriod({ form, error, onChange }: PeriodProps) {
   );
 }
 
-function Editor({ entry }: { readonly entry: Education }) {
+/** Поля, проверка и сохранение: общие для экрана на 390 и формы в «Остальном в резюме». */
+export function useEducationEditor(entry: Education, failed?: string) {
   const [form, setForm] = useState<EducationForm>(() => educationFormOf(entry));
   const [errors, setErrors] = useState<EducationFormErrors>({});
-  const { busy, error, save } = useSave(entry);
+  const { busy, error, save } = useEducationSave(entry, failed);
   const change = (patch: Partial<EducationForm>) => {
     setForm((current) => ({ ...current, ...patch }));
     setErrors({});
@@ -131,6 +132,11 @@ function Editor({ entry }: { readonly entry: Education }) {
     if (Object.keys(found).length === 0) void save(form);
   }
 
+  return { form, errors, change, submit, busy, error };
+}
+
+function Editor({ entry }: { readonly entry: Education }) {
+  const { form, errors, change, submit, busy, error } = useEducationEditor(entry);
   return (
     <form className="pf-form" aria-label="Правка образования" noValidate onSubmit={submit}>
       <div className="pf-two">

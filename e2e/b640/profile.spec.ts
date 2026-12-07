@@ -61,6 +61,8 @@ function preview(body: { status: string; targetProfession?: string }) {
 interface Mocks {
   /** Сколько первых сохранений статуса отдать ошибкой. */
   readonly statusSaveFailures?: number;
+  /** Сколько первых сохранений профиля отдать ошибкой. */
+  readonly resumeSaveFailures?: number;
   /** Профиль не загрузился с первого раза. */
   readonly resumeFailures?: number;
   /** Чтение резюме падает, пока тест не вернёт `calls.resume.down = false`. */
@@ -166,7 +168,12 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
   await page.route(`${API}/status/preview`, (route) =>
     route.fulfill({ json: { data: { preview: preview(route.request().postDataJSON()) } } }),
   );
+  let resumeSaveFailures = mocks.resumeSaveFailures ?? 0;
   await page.route(`${API}/resume`, (route) => {
+    if (route.request().method() === 'PUT' && resumeSaveFailures > 0) {
+      resumeSaveFailures -= 1;
+      return route.fulfill({ status: 500, json: { error: { code: 'internal_error' } } });
+    }
     if (route.request().method() === 'PUT') {
       const draft = route.request().postDataJSON();
       calls.resumePuts.push(draft);
@@ -368,7 +375,9 @@ test.describe('B651: «Профиль» (s01)', () => {
   test('профиль не загрузился: строка на месте и «Повторить»', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile', { resumeDown: true });
     const screen = node(page, 's01');
-    await expect(screen.getByRole('alert')).toContainText('Профиль не загрузился');
+    await expect(screen.getByRole('alert')).toContainText(
+      isNarrow(page) ? 'Профиль не загрузился' : 'Не удалось загрузить профиль.',
+    );
     calls.resume.down = false;
     await screen.getByRole('button', { name: 'Повторить' }).click();
     await expect(screen.locator('#mx-name, .pf-m-name')).toBeVisible();
@@ -485,12 +494,51 @@ test.describe('B651: «Правка места работы» (p07)', () => {
   });
 });
 
+test.describe('C2: правка образования и несохранённое на 1440 (g09z)', () => {
+  test.beforeEach(({ page }) => {
+    test.skip(isNarrow(page), 'на 390 свои экраны');
+  });
+
+  test('учёба правится на месте; сбой даёт «Повторить»; гейты', async ({ page }) => {
+    const calls = await openCabinet(page, '/app/profile/education/edu-1', {
+      resumeSaveFailures: 1,
+    });
+    const form = node(page, 'p07c').getByRole('form', { name: 'Правка образования' });
+    await expect(form.getByLabel('Учебное заведение')).toHaveValue('НИУ ВШЭ');
+    await expect(node(page, 'p07c').locator('.o13-me')).toBeVisible();
+    await expectGates(page);
+
+    await form.getByLabel('Направление').fill('Прикладная математика');
+    await form.getByRole('button', { name: 'Сохранить образование' }).click();
+    await expect(form.getByRole('alert')).toContainText('Образование не сохранилось.');
+    await form.getByRole('button', { name: 'Повторить' }).click();
+    await expect(page).toHaveURL(/\/app\/profile$/u);
+    expect(calls.resumePuts).toHaveLength(1);
+    expect(calls.resumePuts[0]).toMatchObject({
+      education: [{ id: 'edu-1', qualification: 'Прикладная математика' }],
+    });
+  });
+
+  test('место работы не сохранилось: строка и «Повторить»', async ({ page }) => {
+    const calls = await openCabinet(page, '/app/profile/experience/exp-2', {
+      resumeSaveFailures: 1,
+    });
+    const screen = node(page, 'p07');
+    await savePlace(page).click();
+    await expect(screen.getByRole('alert')).toContainText('Место работы не сохранилось.');
+    await screen.getByRole('button', { name: 'Повторить' }).click();
+    await expect(page).toHaveURL(/\/app\/profile$/u);
+    expect(calls.resumePuts).toHaveLength(1);
+  });
+});
+
 test.describe('B651: снимки для сверки с макетами', () => {
   const SCREENS: readonly (readonly [string, string])[] = [
     ['profile', '/app/profile'],
     ['profile-status', '/app/profile/status?status=working'],
     ['profile-review', '/app/profile/review'],
     ['profile-edit', '/app/profile/experience/exp-2'],
+    ['profile-edu', '/app/profile/education/edu-1'],
   ];
 
   for (const [name, path] of SCREENS) {
