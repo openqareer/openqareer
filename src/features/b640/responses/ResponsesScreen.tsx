@@ -137,7 +137,12 @@ function useResponsesList(): ListState {
   const { state, reload, setData } = useAsync(loadResponses, 'Отклики не загрузились.');
   const marks = useResponseMarks();
   const manual = useManualQueue();
-  const chatForms = useChatForms(state.data);
+  const onChanged = useCallback(
+    (next: ApplicationView) =>
+      setData((items) => items.map((item) => (item.id === next.id ? next : item))),
+    [setData],
+  );
+  const chatForms = useChatForms(state.data, onChanged);
   const all = useMemo<readonly ListedResponse[]>(() => {
     const now = new Date();
     const rows = (state.data ?? []).map((application) => ({
@@ -150,11 +155,6 @@ function useResponsesList(): ListState {
     }));
     return markAuto(rows, marks.auto);
   }, [state.data, marks, manual, chatForms]);
-  const onChanged = useCallback(
-    (next: ApplicationView) =>
-      setData((items) => items.map((item) => (item.id === next.id ? next : item))),
-    [setData],
-  );
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {

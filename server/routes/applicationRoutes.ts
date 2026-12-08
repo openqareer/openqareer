@@ -4,6 +4,7 @@ import { buildTodayTeamSizeDecision } from '../domain/todayTeamSizeDecision';
 import { registerTodayDecisionRoutes } from './todayDecisionRoutes';
 import { readApplicationContacts, registerTodayChangesRoutes } from './todayChangesRoutes';
 import { registerEmployerReadRoutes } from './employerReadRoutes';
+import { registerHhNegotiationRoutes } from './hhNegotiationRoutes';
 import { createHash } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -582,6 +583,18 @@ const handleToday: Handler = async (deps, request, reply) => {
   };
 };
 
+/** Подготовка и карьерные разделы вокруг отклика. */
+function registerPreparationRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  registerStarPrepRoutes(app, deps);
+  registerStarStoryRoutes(app, deps);
+  registerInterviewSimulatorRoutes(app, deps);
+  registerReferralTrackRoutes(app, deps);
+  registerCareerVectorRoutes(app, deps);
+  registerCareerDiaryRoutes(app, deps);
+  registerDecisionProfileRoutes(app, deps);
+  registerRelocationQuestionnaireRoutes(app, deps);
+}
+
 /** Трекер откликов (B251, S1–S2, architecture.md §4). */
 export function registerApplicationRoutes(app: FastifyInstance, deps: RouteDeps): void {
   registerApplicationOperationsRoutes(app, deps);
@@ -618,18 +631,12 @@ export function registerApplicationRoutes(app: FastifyInstance, deps: RouteDeps)
   registerTodayDecisionRoutes(app, deps);
   registerTodayChangesRoutes(app, deps);
   registerEmployerReadRoutes(app, deps);
+  registerHhNegotiationRoutes(app, deps);
   app.get('/api/v1/candidate/today', withDeps(deps, handleToday));
   registerApplicationMaterialsRoutes(app, deps);
   registerApplicationInterviewRoutes(app, deps);
   registerApplicationOfferRoutes(app, deps);
-  registerStarPrepRoutes(app, deps);
-  registerStarStoryRoutes(app, deps);
-  registerInterviewSimulatorRoutes(app, deps);
-  registerReferralTrackRoutes(app, deps);
-  registerCareerVectorRoutes(app, deps);
-  registerCareerDiaryRoutes(app, deps);
-  registerDecisionProfileRoutes(app, deps);
-  registerRelocationQuestionnaireRoutes(app, deps);
+  registerPreparationRoutes(app, deps);
   registerVacancySkipRoutes(app, deps);
   registerCandidateAutomationRoutes(app, deps);
 }

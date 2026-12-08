@@ -807,6 +807,8 @@ export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceCo
   getEmployerRead?(candidateId: string, applicationId: string): EmployerRead | null;
   markEmployerRead?(candidateId: string, applicationId: string, mark: EmployerRead): EmployerRead;
   clearEmployerRead?(candidateId: string, applicationId: string): boolean;
+  /** B795: отклик уже был на этом этапе. */
+  hasReachedStage?(candidateId: string, applicationId: string, stage: ApplicationStage): boolean;
   /** B266: a paid-plan request, idempotent per candidate and plan. */
   requestPlan?(candidateId: string, planId: PlanRequestId, note?: string): StoredPlanRequest;
   listPlanRequests?(candidateId: string): StoredPlanRequest[];

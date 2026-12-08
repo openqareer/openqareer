@@ -1,6 +1,11 @@
 import type { HhChatFormInput } from '../../../../../shared/hhChatQuestionnaire';
 import { readSessionPage } from '../../../connections/connectorSession';
-import { chatDataUrl, chatQuestionnaire, negotiationChats } from './hhChatParse';
+import {
+  chatDataUrl,
+  chatQuestionnaire,
+  negotiationChats,
+  type HhNegotiationChat,
+} from './hhChatParse';
 import { ensureSettledHhWindow } from './hhWindow';
 
 /**
@@ -20,6 +25,19 @@ export interface HhChatFound {
   readonly form: HhChatFormInput;
 }
 
+/** B795: что список откликов hh.ru говорит об отклике; чат для этого не открывается. */
+export interface HhResponseState {
+  readonly applicationId: string;
+  readonly lastState: string;
+}
+
+export interface HhChatsRead {
+  readonly forms: readonly HhChatFound[];
+  readonly states: readonly HhResponseState[];
+}
+
+const NOTHING_READ: HhChatsRead = { forms: [], states: [] };
+
 /** Чтение страницы в окне hh.ru; подменяется в тестах. */
 export type HhPageReader = (url: string) => Promise<string | null>;
 
@@ -32,16 +50,31 @@ const readInWindow: HhPageReader = async (url) => {
   return page.ok && page.body ? page.body : null;
 };
 
-/** Анкеты в активных чатах тех откликов, что знает кабинет. */
+/** Список откликов идёт новыми вперёд: у повторного отклика берётся первая запись вакансии. */
+function responseStates(
+  chats: readonly HhNegotiationChat[],
+  byVacancy: ReadonlyMap<string, string>,
+): readonly HhResponseState[] {
+  const seen = new Set<string>();
+  return chats.flatMap((chat) => {
+    const applicationId = byVacancy.get(chat.vacancyId);
+    if (!applicationId || seen.has(applicationId)) return [];
+    seen.add(applicationId);
+    return [{ applicationId, lastState: chat.lastState }];
+  });
+}
+
+/** Состояния откликов и анкеты в прочитанных кандидатом чатах — по одному списку. */
 export async function findChatForms(
   targets: readonly HhChatTarget[],
   read: HhPageReader = readInWindow,
-): Promise<readonly HhChatFound[]> {
-  if (targets.length === 0) return [];
+): Promise<HhChatsRead> {
+  if (targets.length === 0) return NOTHING_READ;
   const list = await read(NEGOTIATIONS_URL);
-  if (!list) return [];
+  if (!list) return NOTHING_READ;
   const byVacancy = new Map(targets.map((target) => [target.hhVacancyId, target.applicationId]));
-  const chats = negotiationChats(list)
+  const listed = negotiationChats(list);
+  const chats = listed
     .filter(
       (chat) =>
         !chat.archived && !chat.unread && chat.messages > 1 && byVacancy.has(chat.vacancyId),
@@ -53,15 +86,13 @@ export async function findChatForms(
     const form = body ? chatQuestionnaire(body, chat.chatId) : null;
     if (form) found.push({ applicationId: byVacancy.get(chat.vacancyId)!, form });
   }
-  return found;
+  return { forms: found, states: responseStates(listed, byVacancy) };
 }
 
 /** Проход в настольном приложении: без входа в hh.ru не читаем ничего. */
-export async function readChatFormsInApp(
-  targets: readonly HhChatTarget[],
-): Promise<readonly HhChatFound[]> {
-  if (targets.length === 0) return [];
-  if ((await ensureSettledHhWindow()) !== 'ready') return [];
+export async function readChatFormsInApp(targets: readonly HhChatTarget[]): Promise<HhChatsRead> {
+  if (targets.length === 0) return NOTHING_READ;
+  if ((await ensureSettledHhWindow()) !== 'ready') return NOTHING_READ;
   return findChatForms(targets);
 }
 

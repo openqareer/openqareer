@@ -3,7 +3,11 @@ import type { HhChatQuestionnaireMark } from '../../../../../shared/hhChatQuesti
 import { hhVacancyIdFromUrl } from '../../../../../shared/hhCandidateSession';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import type { ApplicationView } from '../../../applications/applicationsApi';
-import { listChatQuestionnaires, saveChatForm } from '../../apply/data/hhChatQuestionnaireApi';
+import {
+  listChatQuestionnaires,
+  saveChatForm,
+  saveHhState,
+} from '../../apply/data/hhChatQuestionnaireApi';
 import { readChatFormsInApp, type HhChatTarget } from '../../apply/hh/hhChatReading';
 
 export type ChatForms = ReadonlyMap<string, HhChatQuestionnaireMark>;
@@ -22,19 +26,36 @@ export function chatTargets(applications: readonly ApplicationView[]): readonly 
   });
 }
 
-/** В приложении: анкеты из чатов hh.ru встают на сервер; `true` — нашлась хоть одна. */
-async function scanChats(targets: readonly HhChatTarget[]): Promise<boolean> {
-  if (!isTauriEnvironment() || targets.length === 0) return false;
-  const found = await readChatFormsInApp(targets);
-  for (const item of found) await saveChatForm(item.applicationId, item.form);
-  return found.length > 0;
+interface Scanned {
+  /** Нашлась хоть одна анкета. */
+  readonly found: boolean;
+  /** Отклики, этап которых hh.ru сдвинул. */
+  readonly moved: readonly ApplicationView[];
+}
+
+/** В приложении: анкеты и этапы из списка откликов hh.ru встают на сервер. */
+async function scanChats(targets: readonly HhChatTarget[]): Promise<Scanned> {
+  if (!isTauriEnvironment() || targets.length === 0) return { found: false, moved: [] };
+  const { forms, states } = await readChatFormsInApp(targets);
+  for (const item of forms) await saveChatForm(item.applicationId, item.form);
+  const moved: ApplicationView[] = [];
+  for (const state of states) {
+    // «Отклик» — исходное состояние, слать нечего.
+    if (!state.lastState || state.lastState === 'RESPONSE') continue;
+    const next = await saveHhState(state.applicationId, state.lastState);
+    if (next) moved.push(next);
+  }
+  return { found: forms.length > 0, moved };
 }
 
 /**
  * B807: анкеты из чатов hh.ru по id отклика. Дополняют список: не прочитались — строки
- * показываются без них. В приложении чаты откликов читаются один раз за показ списка.
+ * показываются без них. В приложении список откликов hh.ru читается один раз за показ списка.
  */
-export function useChatForms(applications: readonly ApplicationView[] | null): ChatForms {
+export function useChatForms(
+  applications: readonly ApplicationView[] | null,
+  onChanged: (next: ApplicationView) => void,
+): ChatForms {
   const [forms, setForms] = useState<ChatForms>(EMPTY);
   const targets = useMemo(() => chatTargets(applications ?? []), [applications]);
   const key = targets.map((target) => target.applicationId).join(',');
@@ -50,7 +71,10 @@ export function useChatForms(applications: readonly ApplicationView[] | null): C
         .catch(() => undefined);
     void list()
       .then(() => scanChats(targets))
-      .then((found) => (found && !controller.signal.aborted ? list() : undefined))
+      .then(({ found, moved }) => {
+        moved.forEach(onChanged);
+        return found && !controller.signal.aborted ? list() : undefined;
+      })
       .catch(() => undefined);
     return () => controller.abort();
     // Проход один на набор откликов, а не на каждую перерисовку списка.

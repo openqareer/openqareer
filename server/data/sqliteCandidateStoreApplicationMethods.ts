@@ -7,6 +7,10 @@ import {
   createApplicationEmployerReadMethods,
   type ApplicationEmployerReadMethods,
 } from './applicationEmployerReads';
+import {
+  createApplicationStageHistoryMethods,
+  type ApplicationStageHistoryMethods,
+} from './applicationStageHistory';
 import type { SealedText } from './sealedText';
 import type { VacancyApplication, VacancyApplicationSnapshot } from '../../shared/vacancyApplication';
 import type { VacancyApplicationInput } from './sqliteVacancyApplicationRepository';
@@ -74,7 +78,8 @@ export class ApplicationOperationConflictError extends Error {
 
 export interface ApplicationTrackerMethods
   extends ApplicationContactMethods,
-    ApplicationEmployerReadMethods {
+    ApplicationEmployerReadMethods,
+    ApplicationStageHistoryMethods {
   getInterviewSubject(
     candidateId: string,
     interviewId: string,
@@ -379,6 +384,7 @@ export function createApplicationTrackerMethods(
     ...createApplicationOperationsMethods(requireCandidate, database),
     ...createApplicationContactMethods(database, sealedText, requireCandidate),
     ...createApplicationEmployerReadMethods(database, requireCandidate),
+    ...createApplicationStageHistoryMethods(database, requireCandidate),
     // Optional on `CandidateStore` (`deleteApplicationOffer?`), so the class declares nothing.
     ...createRecordRemoval(tracker, requireCandidate),
   };
