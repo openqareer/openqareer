@@ -4,8 +4,7 @@
  * here, because the mockup words them for the landing.
  */
 import { CALC_COUNTRIES } from '../../../shared/salaryCalculator';
-import { TARIFF_LEVELS, TARIFF_NAMES } from '../tariffs/tariffsData';
-import { PUBLIC_TARIFF_LEVELS, type PublicTierId } from './publicTariffs';
+import { TARIFF_LEVELS, TARIFF_NAMES, type TariffTierId } from '../tariffs/tariffsData';
 
 export const HOW_STEPS = [
   [
@@ -79,7 +78,7 @@ export const HOME_TOOLS: readonly HomeTool[] = [
 ];
 
 export interface HomeTier {
-  readonly id: PublicTierId;
+  readonly id: TariffTierId;
   readonly name: string;
   readonly who: string;
   readonly price: string;
@@ -102,7 +101,7 @@ interface TierText {
   readonly memberAction?: { readonly label: string; readonly href: string };
 }
 
-const TIER_TEXT: Record<PublicTierId, TierText> = {
+const TIER_TEXT: Record<TariffTierId, TierText> = {
   free: {
     who: 'Узнайте, кем и где вам работать',
     term: 'навсегда',
@@ -160,7 +159,7 @@ const TIER_TEXT: Record<PublicTierId, TierText> = {
 };
 
 /** Tiers in the order and with the names and prices of tariffsData.ts. */
-export const HOME_TIERS: readonly HomeTier[] = PUBLIC_TARIFF_LEVELS.map((level) => {
+export const HOME_TIERS: readonly HomeTier[] = TARIFF_LEVELS.map((level) => {
   const text = TIER_TEXT[level.id];
   return {
     id: level.id,

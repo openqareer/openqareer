@@ -80,7 +80,6 @@
 .career-upgrade-offer,
 .career-upgrade-payment-main,
 .career-upgrade-order,
-.career-upgrade-executive,
 .career-upgrade-state {
   min-inline-size: 0;
   border: var(--career-border-width) solid var(--career-line);
@@ -165,7 +164,6 @@
 }
 
 .career-upgrade-actions .career-btn,
-.career-upgrade-executive > .career-btn,
 .career-upgrade-state > .career-btn,
 .career-upgrade-state > a {
   min-block-size: var(--career-target-min);
@@ -230,41 +228,6 @@
   min-height: var(--career-control-min);
   min-block-size: var(--career-control-min);
   padding: 0;
-}
-
-.career-upgrade-field {
-  display: grid;
-  gap: var(--career-space-1);
-  min-inline-size: 0;
-  color: var(--career-text);
-  font-size: var(--career-text-sm);
-  font-weight: 600;
-}
-
-.career-upgrade-field input,
-.career-upgrade-field textarea {
-  inline-size: 100%;
-  min-inline-size: 0;
-  min-block-size: var(--career-target-min);
-  box-sizing: border-box;
-  border: var(--career-border-width) solid var(--career-line-strong);
-  border-radius: var(--career-radius-sm);
-  background: var(--career-surface);
-  color: var(--career-text);
-  font: inherit;
-  font-weight: 400;
-  padding: var(--career-space-2) var(--career-space-3);
-}
-
-.career-upgrade-field textarea {
-  min-block-size: calc(var(--career-target-min) * 2);
-  resize: vertical;
-}
-
-.career-upgrade-field input:focus-visible,
-.career-upgrade-field textarea:focus-visible {
-  outline: var(--career-border-width) solid var(--career-accent);
-  outline-offset: var(--career-space-1);
 }
 
 .career-upgrade-state {

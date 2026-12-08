@@ -322,7 +322,7 @@
 
 .career-cmp-row {
   display: grid;
-  grid-template-columns: 240px repeat(5, 1fr);
+  grid-template-columns: 240px repeat(4, 1fr);
   align-items: center;
   padding: var(--career-space-2) var(--career-space-3);
   border-bottom: 1px solid var(--career-line);

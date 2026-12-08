@@ -113,7 +113,6 @@ const configSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.enum(['true', 'false']).default('false').transform((value) => value === 'true'),
   ),
-  OPENQAREER_EXECUTIVE_REQUEST_CAPACITY: z.coerce.number().int().min(0).max(10_000).default(0),
   OPENQAREER_TEST_FIXED_CODE: blankAsUnset(z.string().regex(/^\d{6}$/u)),
   OPENQAREER_MX_CHECK_BYPASS_DOMAINS: z.preprocess(
     (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
@@ -334,8 +333,6 @@ export interface ServerConfig {
   /** B642: маршруты записей разговоров; выключено — их нет (404). */
   interviewRecordingEnabled?: boolean;
   emailVerificationFixedCode?: string;
-  /** B471: zero means new Executive requests are placed on the waitlist. */
-  executiveRequestCapacity?: number;
   emailMxCheckBypassDomains?: readonly string[];
   /** B649: кому включён новый кабинет B640; пусто — никому, `*` — всем. */
   cabinetB640Usernames?: readonly string[];
@@ -486,7 +483,6 @@ export function readServerConfig(
     cabinetB640Usernames: parsed.OPENQAREER_CABINET_B640_USERNAMES,
     emailVerificationRequired: parsed.OPENQAREER_EMAIL_VERIFICATION_REQUIRED,
     interviewRecordingEnabled: parsed.OPENQAREER_INTERVIEW_RECORDING_ENABLED,
-    executiveRequestCapacity: parsed.OPENQAREER_EXECUTIVE_REQUEST_CAPACITY,
     emailVerificationFixedCode: parsed.OPENQAREER_TEST_FIXED_CODE,
     secureCookies,
     billingEnforcement: true,

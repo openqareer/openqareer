@@ -1,13 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  CaretDown,
-  Check,
-  CheckCircle,
-  EnvelopeSimple,
-  Minus,
-  Sparkle,
-  TrendUp,
-} from '@phosphor-icons/react';
+import { CaretDown, Check, CheckCircle, Minus, Sparkle, TrendUp } from '@phosphor-icons/react';
 import {
   COMPARISON_STEPS,
   type TariffLevel,
@@ -22,7 +14,6 @@ interface TariffCardProps {
   readonly subscription?: TariffSubscriptionInfo;
   readonly billingPanel?: ReactNode;
   readonly onSelectTier?: (id: TariffTierId) => void;
-  readonly onRequestTier?: (id: TariffTierId) => void;
 }
 
 export function TariffCard({
@@ -32,16 +23,8 @@ export function TariffCard({
   subscription,
   billingPanel,
   onSelectTier,
-  onRequestTier,
 }: TariffCardProps) {
   const isActive = level.id === activeTierId;
-  const isExec = level.id === 'exec';
-
-  const handleAction = () => {
-    if (isExec) onRequestTier?.(level.id);
-    else onSelectTier?.(level.id);
-  };
-
   return (
     <details
       className={`career-tariff-card ${isActive ? 'is-active' : ''}`}
@@ -52,7 +35,7 @@ export function TariffCard({
         level={level}
         isActive={isActive}
         activeTierId={activeTierId}
-        onAction={handleAction}
+        onAction={() => onSelectTier?.(level.id)}
       />
       <TariffCardBody
         level={level}
@@ -106,7 +89,7 @@ function TariffCardSummary({
   );
 }
 
-const TIER_ORDER: readonly TariffTierId[] = ['free', 'go', 'pro', 'max', 'exec'];
+const TIER_ORDER: readonly TariffTierId[] = ['free', 'go', 'pro', 'max'];
 
 function TariffActionButton({
   level,
@@ -121,14 +104,6 @@ function TariffActionButton({
   const targetIdx = TIER_ORDER.indexOf(level.id);
   const isDown = targetIdx < currentIdx;
 
-  if (level.request) {
-    return (
-      <button className="career-btn is-sm" type="button" onClick={onAction}>
-        <EnvelopeSimple size={16} aria-hidden="true" />
-        Оставить заявку
-      </button>
-    );
-  }
   if (level.id === 'free') {
     return (
       <button className="career-btn is-sm" type="button" onClick={onAction}>
@@ -264,7 +239,6 @@ const TIER_RANK: Record<TariffTierId, number> = {
   go: 1,
   pro: 2,
   max: 3,
-  exec: 4,
 };
 
 function TariffCardMissingSection({ level }: { readonly level: TariffLevel }) {

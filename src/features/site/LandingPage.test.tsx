@@ -113,7 +113,7 @@ describe('LandingPage (B569, mockup 01-home)', () => {
   it('shows the tariffs of tariffsData in order, Pro recommended first on a phone', () => {
     const html = render();
     expect(HOME_TIERS.map((tier) => tier.name)).toEqual(
-      TARIFF_LEVELS.filter((level) => level.id !== 'exec').map((level) => level.name),
+      TARIFF_LEVELS.map((level) => level.name),
     );
     expect(html).toContain('<span class="chip blue">Рекомендуем</span>');
     expect(html).toMatch(

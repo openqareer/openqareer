@@ -5,11 +5,11 @@
  * and the published privacy policy. No company names of real vacancies, no
  * long dashes, no invented metrics or support response times.
  */
-import { PUBLIC_TARIFF_LEVELS } from './publicTariffs';
+import { TARIFF_LEVELS } from '../tariffs/tariffsData';
 
 /** «Standard 990 ₽, Pro 2 400 ₽, Max 5 900 ₽» from tariffsData.ts, so prices never drift. */
 function tierPrices(): string {
-  return PUBLIC_TARIFF_LEVELS.filter((level) => ['go', 'pro', 'max'].includes(level.id))
+  return TARIFF_LEVELS.filter((level) => ['go', 'pro', 'max'].includes(level.id))
     .map((level) => `${level.name} ${level.price}`)
     .join(', ');
 }
@@ -116,7 +116,7 @@ export interface LandingTariff {
   readonly recommended: boolean;
 }
 
-export const LANDING_TARIFFS: readonly LandingTariff[] = PUBLIC_TARIFF_LEVELS.map((level) => ({
+export const LANDING_TARIFFS: readonly LandingTariff[] = TARIFF_LEVELS.map((level) => ({
   id: level.id,
   name: level.name,
   sub: level.sub,

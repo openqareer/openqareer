@@ -1,10 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as apiClient from '../coach/apiClient';
-import {
-  createCandidateCheckout,
-  createExecutiveSearchRequest,
-  getCandidateCheckout,
-} from './tariffUpgradeApi';
+import { createCandidateCheckout, getCandidateCheckout } from './tariffUpgradeApi';
 
 const checkout = {
   invoiceId: 731,
@@ -47,42 +43,5 @@ describe('tariffUpgradeApi', () => {
     await expect(getCandidateCheckout(731)).resolves.toEqual(checkout);
 
     expect(fetch).toHaveBeenCalledWith('/api/v1/candidate/billing/checkouts/731');
-  });
-
-  it('submits the Executive request with the recorded profile-sharing consent', async () => {
-    const submitted = {
-      id: 'b070e908-b525-4fb9-9aa4-3b289d5d190b',
-      task: 'Найти CTO в финтех-компанию',
-      timeline: 'До конца года',
-      status: 'waitlisted' as const,
-      profileSharingConsent: true,
-      profileSharingConsentAt: '2026-10-11T12:00:00.000Z',
-      profileSharingConsentVersion: 'executive-profile-sharing-v1',
-      createdAt: '2026-10-11T12:00:00.000Z',
-      updatedAt: '2026-10-11T12:00:00.000Z',
-    };
-    const fetch = vi.spyOn(apiClient, 'apiFetch').mockResolvedValue(response(submitted, 201));
-
-    await expect(
-      createExecutiveSearchRequest({
-        task: submitted.task,
-        timeline: submitted.timeline,
-        profileSharingConsent: true,
-        idempotencyKey: 'b070e908-b525-4fb9-9aa4-3b289d5d190b',
-      }),
-    ).resolves.toEqual(submitted);
-
-    expect(fetch).toHaveBeenCalledWith('/api/v1/candidate/executive-requests', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Idempotency-Key': 'b070e908-b525-4fb9-9aa4-3b289d5d190b',
-      },
-      body: JSON.stringify({
-        task: submitted.task,
-        timeline: submitted.timeline,
-        profileSharingConsent: true,
-      }),
-    });
   });
 });

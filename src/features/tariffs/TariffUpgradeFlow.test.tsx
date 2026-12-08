@@ -237,46 +237,6 @@ describe('TariffUpgradeFlow', () => {
     });
     expect(host.querySelector('a[href^="https://auth.robokassa.ru/"]')).not.toBeNull();
   });
-
-  it('submits an Executive request only after the candidate opts in and reflects the server waitlist state', async () => {
-    const request = vi.spyOn(upgradeApi, 'createExecutiveSearchRequest').mockResolvedValue({
-      id: 'b070e908-b525-4fb9-9aa4-3b289d5d190b',
-      task: 'Найти CTO в финтех-компанию',
-      timeline: 'До конца года',
-      status: 'waitlisted',
-      profileSharingConsent: true,
-      profileSharingConsentAt: '2026-10-11T12:00:00.000Z',
-      profileSharingConsentVersion: 'executive-profile-sharing-v1',
-      createdAt: '2026-10-11T12:00:00.000Z',
-      updatedAt: '2026-10-11T12:00:00.000Z',
-    });
-    await mount({ kind: 'executive' });
-
-    const task = host.querySelector<HTMLTextAreaElement>('textarea[name="task"]');
-    const timeline = host.querySelector<HTMLInputElement>('input[name="timeline"]');
-    expect(task).not.toBeNull();
-    expect(timeline).not.toBeNull();
-    setInput(task!, 'Найти CTO в финтех-компанию');
-    setInput(timeline!, 'До конца года');
-    const submit = button(host, 'Отправить заявку');
-    expect(submit.disabled).toBe(true);
-    const consent = host.querySelector<HTMLInputElement>('input[name="profile-consent"]');
-    expect(consent).not.toBeNull();
-    await act(async () => consent!.click());
-    expect(submit.disabled).toBe(false);
-
-    await act(async () => submit.click());
-    await flush();
-    expect(request).toHaveBeenCalledWith({
-      task: 'Найти CTO в финтех-компанию',
-      timeline: 'До конца года',
-      profileSharingConsent: true,
-      idempotencyKey: expect.any(String),
-    });
-    expect(host.textContent).toContain('Вы в списке ожидания');
-    expect(host.textContent).toContain('Оплата не списывалась');
-    expect(host.textContent).not.toContain('ответит в течение недели на почту');
-  });
 });
 
 function button(host: HTMLElement, label: string): HTMLButtonElement {
@@ -289,18 +249,6 @@ function button(host: HTMLElement, label: string): HTMLButtonElement {
 
 function clickButton(host: HTMLElement, label: string): void {
   act(() => button(host, label).click());
-}
-
-function setInput(input: HTMLInputElement | HTMLTextAreaElement, value: string): void {
-  act(() => {
-    const prototype =
-      input instanceof HTMLTextAreaElement
-        ? HTMLTextAreaElement.prototype
-        : HTMLInputElement.prototype;
-    Object.getOwnPropertyDescriptor(prototype, 'value')?.set?.call(input, value);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  });
 }
 
 async function flush(): Promise<void> {

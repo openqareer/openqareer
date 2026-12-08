@@ -37,7 +37,6 @@ import { registerB640VacancyRoutes } from './b640VacancyRoutes';
 import { registerVacancyPitchRoutes } from './vacancyPitchRoutes';
 import { registerSavedVacancyStateRoutes } from './savedVacancyStateRoutes';
 import { registerPlanRequestRoutes } from './planRequestRoutes';
-import { registerExecutiveRequestRoutes } from './executiveRequestRoutes';
 import type { RouteDeps } from './deps';
 import { snapshotWithDescription } from './applicationVacancyText';
 import {
@@ -693,7 +692,6 @@ export async function registerVacancyRoutes(app: FastifyInstance, deps: RouteDep
   registerApplicationRoutes(app, deps);
   registerResumeBuilderRoutes(app, deps);
   registerPlanRequestRoutes(app, deps);
-  registerExecutiveRequestRoutes(app, deps);
   registerCampaignRoutes(app, deps);
   app.get('/api/v1/candidate/strategy', withDeps(deps, handleReadStrategy));
   app.post(

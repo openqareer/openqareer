@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle,
   Clock,
-  EnvelopeSimple,
   ListChecks,
   Sparkle,
   TrendUp,
@@ -26,7 +25,6 @@ interface TariffMobileViewProps {
   readonly subscription?: TariffSubscriptionInfo;
   readonly billingPanel?: ReactNode;
   readonly onSelectTier?: (id: TariffTierId) => void;
-  readonly onRequestTier?: (id: TariffTierId) => void;
 }
 
 export function TariffMobileView({
@@ -35,7 +33,6 @@ export function TariffMobileView({
   subscription,
   billingPanel,
   onSelectTier,
-  onRequestTier,
 }: TariffMobileViewProps) {
   const [currentView, setCurrentView] = useState<string>(initialView);
 
@@ -53,7 +50,6 @@ export function TariffMobileView({
         subscription={subscription}
         onBack={() => setCurrentView('home')}
         onSelectTier={onSelectTier}
-        onRequestTier={onRequestTier}
       />
     );
   }
@@ -238,21 +234,14 @@ function MobileLevelDetailView({
   subscription,
   onBack,
   onSelectTier,
-  onRequestTier,
 }: {
   readonly level: TariffLevel;
   readonly activeTierId: TariffTierId;
   readonly subscription?: TariffSubscriptionInfo;
   readonly onBack: () => void;
   readonly onSelectTier?: (id: TariffTierId) => void;
-  readonly onRequestTier?: (id: TariffTierId) => void;
 }) {
   const isActive = level.id === activeTierId;
-
-  const handleAction = () => {
-    if (level.id === 'exec') onRequestTier?.(level.id);
-    else onSelectTier?.(level.id);
-  };
 
   return (
     <div className="career-mob-view" data-mv={`lvl-${level.id}`}>
@@ -263,13 +252,13 @@ function MobileLevelDetailView({
         isActive={isActive}
         activeTierId={activeTierId}
         subscription={subscription}
-        onAction={handleAction}
+        onAction={() => onSelectTier?.(level.id)}
       />
     </div>
   );
 }
 
-const TIER_ORDER: readonly TariffTierId[] = ['free', 'go', 'pro', 'max', 'exec'];
+const TIER_ORDER: readonly TariffTierId[] = ['free', 'go', 'pro', 'max'];
 
 function MobileActiveSubscription({
   subscription,
@@ -311,12 +300,7 @@ function MobileUpgradeAction({
   return (
     <div>
       <button type="button" className="career-mob-action-btn" onClick={onAction}>
-        {level.request ? (
-          <>
-            <EnvelopeSimple size={18} aria-hidden="true" />
-            Оставить заявку
-          </>
-        ) : level.id === 'free' ? (
+        {level.id === 'free' ? (
           'Вернуться на Free'
         ) : (
           <>
@@ -387,7 +371,6 @@ function MobileComparisonView({ onBack }: { readonly onBack: () => void }) {
     { title: 'С уровня Standard', tierIndex: 1 },
     { title: 'С уровня Pro', tierIndex: 2 },
     { title: 'С уровня Max', tierIndex: 3 },
-    { title: 'С уровня Executive', tierIndex: 4 },
   ];
 
   return (

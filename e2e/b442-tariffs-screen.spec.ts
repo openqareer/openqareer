@@ -60,9 +60,9 @@ test.describe('B442 tariffs screen (Desktop 1440 & Mobile 390)', () => {
     await page.setContent(htmlFree, { waitUntil: 'load' });
 
     await expect(page.locator('#tariffs-page-title')).toHaveText('Тарифы');
-    await expect(page.locator('.career-tariff-card')).toHaveCount(5);
+    await expect(page.locator('.career-tariff-card')).toHaveCount(4);
 
-    // Verify 5 tiers present
+    // Verify 4 tiers present
     await expect(page.locator('#lvl-free')).toContainText('Free');
     await expect(page.locator('#lvl-free')).toContainText('0 ₽');
     await expect(page.locator('#lvl-free')).toContainText('Ваш тариф');
@@ -76,8 +76,7 @@ test.describe('B442 tariffs screen (Desktop 1440 & Mobile 390)', () => {
     await expect(page.locator('#lvl-max')).toContainText('Max');
     await expect(page.locator('#lvl-max')).toContainText('5 900 ₽');
 
-    await expect(page.locator('#lvl-exec')).toContainText('Executive');
-    await expect(page.locator('#lvl-exec')).toContainText('150–300 тыс. ₽');
+    await expect(page.locator('#lvl-exec')).toHaveCount(0);
 
     // No horizontal overflow
     const hasOverflow = await page.evaluate(
@@ -122,12 +121,12 @@ test.describe('B442 tariffs screen (Desktop 1440 & Mobile 390)', () => {
     test.skip(testInfo.project.name !== 'mobile-390', 'run once from mobile-390');
     await page.setViewportSize({ width: 390, height: 844 });
 
-    // 1. Mobile Home view (list of 5 tiers)
+    // 1. Mobile Home view (list of 4 tiers)
     const htmlHome = renderTariffsHtml({ activeTierId: 'free', initialView: 'home' });
     await page.setContent(htmlHome, { waitUntil: 'load' });
 
     await expect(page.locator('.career-mob-view[data-mv="home"]')).toBeVisible();
-    await expect(page.locator('.career-mob-row')).toHaveCount(5);
+    await expect(page.locator('.career-mob-row')).toHaveCount(4);
     await expect(page.locator('.career-mob-link-row')).toContainText('Сравнить по шагам пути');
 
     // Check no horizontal overflow at 390
@@ -160,7 +159,7 @@ test.describe('B442 tariffs screen (Desktop 1440 & Mobile 390)', () => {
 
     await expect(page.locator('.career-mob-view[data-mv="cmp"]')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Сравнение' })).toBeVisible();
-    await expect(page.locator('.career-mob-group')).toHaveCount(5);
+    await expect(page.locator('.career-mob-group')).toHaveCount(4);
 
     await page.screenshot({
       path: join(EVIDENCE_DIR, 'tariffs-mobile-390-compare.png'),

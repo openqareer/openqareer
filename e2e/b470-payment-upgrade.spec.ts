@@ -29,7 +29,7 @@ test('S10-VIS: actual tariff page keeps every listed price and locates current-p
   );
   await expect(tariffView).toBeVisible();
   if (isMobile) {
-    await expect(tariffView.locator('.career-mob-row')).toHaveCount(5);
+    await expect(tariffView.locator('.career-mob-row')).toHaveCount(4);
     await expect(tariffView).toContainText('Standard');
     await expect(tariffView).toContainText('990 ₽');
     await expect(tariffView).toContainText('Ваш тариф');
@@ -40,7 +40,6 @@ test('S10-VIS: actual tariff page keeps every listed price and locates current-p
       ['#lvl-go', '990 ₽'],
       ['#lvl-pro', '2 400 ₽'],
       ['#lvl-max', '5 900 ₽'],
-      ['#lvl-exec', '150–300 тыс. ₽'],
     ] as const;
     for (const [selector, price] of prices) {
       await expect(tariffView.locator(selector)).toContainText(price);
@@ -110,7 +109,7 @@ test('B470: Standard/Pro checkout follows verified invoice status on desktop and
     await expect(tariffView.getByText(/Оплаченных платежей пока нет/u)).toHaveCount(0);
   }
   await capture(page, 'billing-empty', viewport);
-  for (const id of ['#lvl-go', '#lvl-pro', '#lvl-max', '#lvl-exec']) {
+  for (const id of ['#lvl-go', '#lvl-pro', '#lvl-max']) {
     await expect(page.locator(id)).toHaveCount(1);
   }
   await scrollTariffsToBottom(page);
@@ -168,129 +167,22 @@ test('B470: Standard/Pro checkout follows verified invoice status on desktop and
   await expectNoHorizontalOverflow(page);
 });
 
-test('B470: Executive request uses B471 status and does not claim payment or email follow-up', async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(60_000);
-  const viewport = testInfo.project.name === 'mobile-390' ? '390' : '1440';
-  const isMobile = viewport === '390';
-  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-  await page.route('**/health', (route) => route.fulfill({ status: 200, body: 'fixture' }));
-  await mockSignedInCabinet(page, {
-    billing: { initialPlan: 'free', executiveStatus: 'waitlisted' },
-  });
-  await page.goto('/app', { waitUntil: 'domcontentloaded' });
-  await openTariffs(page);
-  await openTariffLevel(page, 'exec', isMobile);
-
-  const dialog = page.getByTestId('career-paywall-modal');
-  await expect(dialog.getByTestId('executive-request-form')).toBeVisible();
-  await expectConsentLayout(dialog, /Разрешаю команде видеть/u, viewport);
-  await capture(page, 'executive-form', viewport);
-  await dialog
-    .getByRole('textbox', { name: 'Расскажите о задаче' })
-    .fill('Найти CTO для финтех-компании');
-  await dialog.getByRole('textbox', { name: 'Цель и сроки' }).fill('До конца года');
-  const submit = dialog.getByRole('button', { name: 'Отправить заявку' });
-  await expect(submit).toBeDisabled();
-  await dialog.getByRole('checkbox', { name: /Разрешаю команде видеть/u }).check();
-  await expect(submit).toBeEnabled();
-  await submit.click();
-
-  await expect(dialog.getByTestId('executive-request-result')).toBeVisible();
-  await expect(dialog).toContainText('Вы в списке ожидания');
-  await expect(dialog).toContainText('Оплата не списывалась');
-  await expect(dialog).not.toContainText('в течение недели на почту');
-  await capture(page, 'executive-waitlist', viewport);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const storedRequest = await page.evaluate(async () => {
-    const response = await fetch('/api/v1/candidate/executive-requests', {
-      credentials: 'include',
-    });
-    return (await response.json()) as {
-      data: { items: Array<{ profileSharingConsent: boolean }> };
-    };
-  });
-  expect(storedRequest.data.items[0]?.profileSharingConsent).toBe(true);
-  await expectNoHorizontalOverflow(page);
-});
-
-test('B470: checkout exposes a reachable loading state while the API creates an invoice', async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(60_000);
-  const viewport = testInfo.project.name === 'mobile-390' ? '390' : '1440';
-  const isMobile = viewport === '390';
-  let releaseCheckout: (() => void) | undefined;
-  const checkoutWait = new Promise<void>((resolve) => {
-    releaseCheckout = resolve;
-  });
-  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-  await page.route('**/health', (route) => route.fulfill({ status: 200, body: 'fixture' }));
-  await mockSignedInCabinet(page, { billing: { initialPlan: 'free' } });
-  await page.route('**/api/v1/candidate/billing/checkouts', async (route) => {
-    if (route.request().method() === 'POST') await checkoutWait;
-    await route.fallback();
-  });
-  await page.goto('/app', { waitUntil: 'domcontentloaded' });
-  await openTariffs(page);
-  await openTariffLevel(page, 'basic', isMobile);
-  const dialog = page.getByTestId('career-paywall-modal');
-  await dialog.getByRole('button', { name: /Перейти на Standard/u }).click();
-  const creating = dialog.getByRole('button', { name: /Перейти к оплате/u });
-  const invoice = creating.click();
-  await expect(dialog.getByRole('status')).toContainText('Создаём заказ.');
-  await capture(page, 'payment-loading', viewport);
-  releaseCheckout?.();
-  await invoice;
-  await expect(dialog.getByTestId('tariff-payment-pending')).toBeVisible();
-});
-
-test('B470: Executive displays the submitted state returned by B471', async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(60_000);
-  const viewport = testInfo.project.name === 'mobile-390' ? '390' : '1440';
-  const isMobile = viewport === '390';
-  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-  await page.route('**/health', (route) => route.fulfill({ status: 200, body: 'fixture' }));
-  await mockSignedInCabinet(page, {
-    billing: { initialPlan: 'free', executiveStatus: 'submitted' },
-  });
-  await page.goto('/app', { waitUntil: 'domcontentloaded' });
-  await openTariffs(page);
-  await openTariffLevel(page, 'exec', isMobile);
-
-  const dialog = page.getByTestId('career-paywall-modal');
-  await dialog
-    .getByRole('textbox', { name: 'Расскажите о задаче' })
-    .fill('Найти CTO для финтех-компании');
-  await dialog.getByRole('textbox', { name: 'Цель и сроки' }).fill('До конца года');
-  await dialog.getByRole('checkbox', { name: /Разрешаю команде видеть/u }).check();
-  await dialog.getByRole('button', { name: 'Отправить заявку' }).click();
-  await expect(dialog.getByTestId('executive-request-result')).toContainText('Заявка отправлена');
-  await expect(dialog).not.toContainText('в течение недели на почту');
-  await capture(page, 'executive-submitted', viewport);
-  await expectNoHorizontalOverflow(page);
-});
-
 async function openTariffs(page: import('@playwright/test').Page): Promise<void> {
   await openTariffsFromShell(page);
 }
 
 async function openTariffLevel(
   page: import('@playwright/test').Page,
-  level: 'basic' | 'pro' | 'exec',
+  level: 'basic' | 'pro',
   isMobile: boolean,
 ): Promise<void> {
   if (isMobile) {
-    const name = level === 'basic' ? 'Standard' : level === 'pro' ? 'Pro' : 'Executive';
+    const name = level === 'basic' ? 'Standard' : 'Pro';
     const mobile = page.locator('.career-tariffs-mobile:visible');
     const back = mobile.getByRole('button', { name: 'Назад к списку тарифов' });
     if (await back.count()) await back.click();
     await mobile.getByRole('button', { name: new RegExp('^' + name + '\\b', 'u') }).click();
-    const actionName = level === 'exec' ? 'Оставить заявку' : 'Перейти на ' + name;
-    await mobile.getByRole('button', { name: new RegExp(actionName, 'u') }).click();
+    await mobile.getByRole('button', { name: new RegExp('Перейти на ' + name, 'u') }).click();
     return;
   }
   const cardId = level === 'basic' ? 'go' : level;
@@ -302,8 +194,7 @@ async function openTariffLevel(
   ) {
     await card.locator('summary').click();
   }
-  const actionName =
-    level === 'exec' ? 'Оставить заявку' : 'Перейти на ' + (level === 'basic' ? 'Standard' : 'Pro');
+  const actionName = 'Перейти на ' + (level === 'basic' ? 'Standard' : 'Pro');
   await card.getByRole('button', { name: new RegExp(actionName, 'u') }).click();
 }
 

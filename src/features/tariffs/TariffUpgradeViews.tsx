@@ -11,7 +11,6 @@ import {
   TrendUp,
   X,
 } from '@phosphor-icons/react';
-import type { FormEvent } from 'react';
 import type {
   CandidateBillingPlan,
   CandidateBillingSummary,
@@ -19,7 +18,6 @@ import type {
 } from '../shell/candidateBillingApi';
 import type {
   CandidateCheckout,
-  CandidateExecutiveRequest,
   PaidTariffPlanId,
 } from './tariffUpgradeApi';
 import type { AccountEmailState, FlowView, TariffUpgradeContext } from './TariffUpgradeFlow';
@@ -32,10 +30,6 @@ export interface UpgradeDialogState {
   readonly selectedPlan: PaidTariffPlanId | null;
   readonly view: FlowView;
   readonly checkout: CandidateCheckout | null;
-  readonly executiveRequest: CandidateExecutiveRequest | null;
-  readonly task: string;
-  readonly timeline: string;
-  readonly profileConsent: boolean;
   readonly autoRenew: boolean;
   readonly accountEmail: AccountEmailState;
   readonly message: string | null;
@@ -47,10 +41,6 @@ export interface UpgradeDialogState {
   readonly onSetAutoRenew: (value: boolean) => void;
   readonly onStartCheckout: () => void;
   readonly onCheckStatus: () => void;
-  readonly onSetTask: (value: string) => void;
-  readonly onSetTimeline: (value: string) => void;
-  readonly onSetConsent: (value: boolean) => void;
-  readonly onSubmitExecutive: (event: FormEvent<HTMLFormElement>) => void;
   readonly onRetryCheckout: () => void;
   readonly onCloseError: () => void;
 }
@@ -99,14 +89,11 @@ function FlowHeader({
   const title = titleForUpgradeFlow(state);
   const showBack =
     state.context.kind !== 'plan-change-unavailable' &&
-    state.view !== 'offer' &&
-    state.view !== 'executive-form' &&
-    state.view !== 'executive-sending';
-  const onBack = state.view.startsWith('executive') ? state.onCloseError : state.onBackToOffer;
+    state.view !== 'offer';
   return (
     <div className="career-upgrade-header">
       {showBack ? (
-        <button className="career-upgrade-back" type="button" onClick={onBack} aria-label="Назад">
+        <button className="career-upgrade-back" type="button" onClick={state.onBackToOffer} aria-label="Назад">
           <CaretLeft size={20} aria-hidden="true" />
         </button>
       ) : null}
@@ -182,14 +169,6 @@ function FlowContent({ state }: { readonly state: UpgradeDialogState }) {
   if (state.view === 'pending' || state.view === 'checking') return <PendingView state={state} />;
   if (state.view === 'success') return <SuccessView state={state} summary={state.summary} />;
   if (state.view === 'failed') return <FailedView state={state} />;
-  if (
-    state.view === 'executive-form' ||
-    state.view === 'executive-sending' ||
-    state.view === 'executive-error'
-  ) {
-    return <ExecutiveFormView state={state} />;
-  }
-  if (state.view === 'executive-result') return <ExecutiveResultView state={state} />;
   return <FlowErrorView state={state} />;
 }
 
@@ -238,15 +217,9 @@ function OfferContextCopy({ context }: { readonly context: TariffUpgradeContext 
       </p>
     );
   }
-  if (context.kind === 'plan')
-    return (
-      <p className="career-upgrade-intro">
-        Выберите тариф для этого действия. Результат поиска не гарантируется.
-      </p>
-    );
   return (
     <p className="career-upgrade-intro">
-      Executive — заявка на разовую услугу. Оплаты в приложении нет.
+      Выберите тариф для этого действия. Результат поиска не гарантируется.
     </p>
   );
 }
@@ -555,136 +528,6 @@ function FailedView({ state }: { readonly state: UpgradeDialogState }) {
   );
 }
 
-function ExecutiveFormView({ state }: { readonly state: UpgradeDialogState }) {
-  return (
-    <form
-      className="career-upgrade-executive"
-      onSubmit={state.onSubmitExecutive}
-      data-testid="executive-request-form"
-    >
-      <ExecutiveFormIntro />
-      <ExecutiveTaskField state={state} />
-      <ExecutiveTimelineField state={state} />
-      <ExecutiveConsent state={state} />
-      <ExecutiveFormFeedback state={state} />
-      <ExecutiveSubmitButton state={state} />
-    </form>
-  );
-}
-
-function ExecutiveFormIntro() {
-  return (
-    <p className="career-upgrade-intro">
-      Executive — заявка на разовую услугу. Оплаты в приложении нет; статус зависит от ответа
-      сервера.
-    </p>
-  );
-}
-
-function ExecutiveTaskField({ state }: { readonly state: UpgradeDialogState }) {
-  return (
-    <label className="career-upgrade-field">
-      <span>Расскажите о задаче</span>
-      <textarea
-        name="task"
-        required
-        minLength={10}
-        maxLength={1000}
-        value={state.task}
-        onChange={(event) => state.onSetTask(event.currentTarget.value)}
-      />
-    </label>
-  );
-}
-
-function ExecutiveTimelineField({ state }: { readonly state: UpgradeDialogState }) {
-  return (
-    <label className="career-upgrade-field">
-      <span>Цель и сроки</span>
-      <input
-        name="timeline"
-        required
-        minLength={2}
-        maxLength={160}
-        value={state.timeline}
-        onChange={(event) => state.onSetTimeline(event.currentTarget.value)}
-      />
-    </label>
-  );
-}
-
-function ExecutiveConsent({ state }: { readonly state: UpgradeDialogState }) {
-  return (
-    <label className="career-checkbox-label career-upgrade-consent">
-      <input
-        className="career-checkbox"
-        type="checkbox"
-        name="profile-consent"
-        checked={state.profileConsent}
-        onChange={(event) => state.onSetConsent(event.currentTarget.checked)}
-      />
-      <span className="career-checkbox-text">
-        Разрешаю команде видеть мой профиль и цель для оценки заявки.
-      </span>
-    </label>
-  );
-}
-
-function ExecutiveFormFeedback({ state }: { readonly state: UpgradeDialogState }) {
-  return (
-    <>
-      <p className="career-upgrade-note">
-        <Info size={16} aria-hidden="true" />
-        <span>Оплата не списывается при отправке заявки.</span>
-      </p>
-      {state.message ? (
-        <p className="career-upgrade-error" role="alert">
-          {state.message}
-        </p>
-      ) : null}
-    </>
-  );
-}
-
-function ExecutiveSubmitButton({ state }: { readonly state: UpgradeDialogState }) {
-  const busy = state.view === 'executive-sending';
-  const valid =
-    state.task.trim().length >= 10 &&
-    state.task.trim().length <= 1000 &&
-    state.timeline.trim().length >= 2 &&
-    state.timeline.trim().length <= 160 &&
-    state.profileConsent;
-  return (
-    <button
-      className="career-btn is-primary"
-      type="submit"
-      disabled={!valid || busy}
-      aria-busy={busy}
-    >
-      {busy ? <SpinnerGap className="career-upgrade-spinner" aria-hidden="true" /> : null}
-      Отправить заявку
-    </button>
-  );
-}
-
-function ExecutiveResultView({ state }: { readonly state: UpgradeDialogState }) {
-  const waitlisted = state.executiveRequest?.status === 'waitlisted';
-  return (
-    <div className="career-upgrade-state" data-testid="executive-request-result" role="status">
-      <CheckCircle size={24} aria-hidden="true" />
-      <h3>{waitlisted ? 'Вы в списке ожидания' : 'Заявка отправлена'}</h3>
-      <p>
-        {waitlisted
-          ? 'Мест сейчас нет. Заявка сохранена. Оплата не списывалась.'
-          : 'Заявка сохранена. Оплата не списывалась.'}
-      </p>
-      <button className="career-btn is-primary" type="button" onClick={state.onClose}>
-        К тарифам
-      </button>
-    </div>
-  );
-}
-
 function FlowErrorView({ state }: { readonly state: UpgradeDialogState }) {
   return (
     <div className="career-upgrade-state is-error" data-testid="tariff-upgrade-error" role="alert">
@@ -735,7 +578,6 @@ function FlowSummaryError({
 }
 
 export function titleForUpgradeFlow(state: UpgradeDialogState): string {
-  if (state.view.startsWith('executive')) return 'Заявка: поиск под ключ';
   if (state.view === 'pending' || state.view === 'checking') return 'Ждём подтверждения банка';
   if (state.view === 'success')
     return (
@@ -751,7 +593,6 @@ export function titleForUpgradeFlow(state: UpgradeDialogState): string {
     return state.context.detail ?? featureCopy(state.context.feature);
   if (state.context.kind === 'plan')
     return 'Переход на тариф ' + (findPlan(state.summary, state.context.planId)?.name ?? '');
-  if (state.context.kind === 'executive') return 'Заявка: поиск под ключ';
   return 'Переход на тариф';
 }
 

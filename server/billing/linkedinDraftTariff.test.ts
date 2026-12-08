@@ -1,19 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { tierOf } from '../../src/features/b640/account/billingModel';
-import { TARIFF_PLANS } from '../../src/features/tariffs/tariffTypes';
 import { TARIFF_QUOTAS } from './tariffQuotas';
 import {
   draftQuotaPlan,
   LINKEDIN_DRAFTS_PER_DAY,
   linkedinDraftsPerDay,
 } from './linkedinDraftTariff';
-
-/** Число перед словом в обещании страницы тарифов: «3 в день», «5 комментариев». */
-function promised(text: string, word: RegExp): number {
-  const match = new RegExp(`(\\d+)\\s+${word.source}`, 'u').exec(text);
-  if (!match) throw new Error(`no number before ${word.source} in «${text}»`);
-  return Number(match[1]);
-}
 
 describe('B778: черновики LinkedIn — как обещает страница тарифов', () => {
   it('Pro: черновиков LinkedIn нет — только на Max (решение владельца 06.12, сетка лендинга)', () => {
@@ -23,12 +15,8 @@ describe('B778: черновики LinkedIn — как обещает стран
     expect(linkedinDraftsPerDay('pro', 'comment')).toBe(0);
   });
 
-  it('Executive/Max: «До N комментариев и M постов в день» — два отдельных счётчика', () => {
-    const summary = TARIFF_PLANS.executive.summary;
-    expect(LINKEDIN_DRAFTS_PER_DAY.max).toEqual({
-      comment: promised(summary, /комментари/u),
-      post: promised(summary, /пост/u),
-    });
+  it('Max и старый тариф executive: 5 комментариев и 2 поста в день, два счётчика', () => {
+    expect(LINKEDIN_DRAFTS_PER_DAY.max).toEqual({ comment: 5, post: 2 });
     expect(linkedinDraftsPerDay('executive', 'post')).toBe(LINKEDIN_DRAFTS_PER_DAY.max.post);
     expect(TARIFF_QUOTAS.max.linkedin_drafts).toBe(Number(tierOf('max').posts));
   });

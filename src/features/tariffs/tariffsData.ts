@@ -1,4 +1,4 @@
-export type TariffTierId = 'free' | 'go' | 'pro' | 'max' | 'exec';
+export type TariffTierId = 'free' | 'go' | 'pro' | 'max';
 
 export interface TariffLevel {
   readonly id: TariffTierId;
@@ -11,7 +11,6 @@ export interface TariffLevel {
   readonly auto: readonly string[];
   readonly now?: boolean;
   readonly next?: boolean;
-  readonly request?: boolean;
 }
 
 export const TARIFF_NAMES: Record<TariffTierId, string> = {
@@ -19,7 +18,6 @@ export const TARIFF_NAMES: Record<TariffTierId, string> = {
   go: 'Standard',
   pro: 'Pro',
   max: 'Max',
-  exec: 'Executive',
 };
 
 export const TARIFF_LEVELS: readonly TariffLevel[] = [
@@ -103,24 +101,6 @@ export const TARIFF_LEVELS: readonly TariffLevel[] = [
       'Напоминает о триггерах: назначено интервью, пришёл оффер',
     ],
   },
-  {
-    id: 'exec',
-    name: 'Executive',
-    sub: 'Поиск под ключ',
-    price: '150–300 тыс. ₽',
-    term: 'разово, купить нельзя',
-    request: true,
-    promise: 'Поиск командой для руководителей: скрытый рынок и представления через связи.',
-    vol: [
-      'Поиск под ключ силами команды',
-      'Скрытый рынок и рекрутеры',
-      'Представления через связи, без гарантий результата',
-    ],
-    auto: [
-      'Ведёт процессы и напоминает о сроках',
-      'Заявка попадёт в очередь команды. Срок ответа пока не подтверждён.',
-    ],
-  },
 ] as const;
 
 export interface ComparisonStep {
@@ -150,7 +130,6 @@ export const COMPARISON_STEPS: readonly ComparisonStep[] = [
   { title: 'Ведение аккаунта и оптимизация профиля LinkedIn', tierIndex: 3 },
   { title: 'Автоотклики (скоро)', tierIndex: 3 },
   { title: 'Анонимный режим', tierIndex: 3 },
-  { title: 'Скрытый рынок и представления через связи', tierIndex: 4 },
 ] as const;
 
 export interface TariffSubscriptionInfo {

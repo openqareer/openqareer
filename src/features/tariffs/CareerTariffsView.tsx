@@ -24,7 +24,6 @@ export interface CareerTariffsViewProps {
   readonly externalUpgradeContext?: TariffUpgradeContext | null;
   readonly onCloseExternalUpgrade?: () => void;
   readonly onSelectTier?: (id: TariffTierId) => void;
-  readonly onRequestTier?: (id: TariffTierId) => void;
 }
 
 export function CareerTariffsView({
@@ -37,12 +36,11 @@ export function CareerTariffsView({
   externalUpgradeContext,
   onCloseExternalUpgrade,
   onSelectTier,
-  onRequestTier,
 }: CareerTariffsViewProps) {
   const [compareOpen, setCompareOpen] = useState(false);
   const [mobileCompareRevision, setMobileCompareRevision] = useState(0);
   const activeTier = billingSummary ? tierForPlan(billingSummary.currentPlan) : activeTierId;
-  const upgrade = useTariffUpgradeCallbacks(activeTier, onSelectTier, onRequestTier);
+  const upgrade = useTariffUpgradeCallbacks(activeTier, onSelectTier);
   const compare = () => {
     setCompareOpen(true);
     setMobileCompareRevision((revision) => revision + 1);
@@ -61,7 +59,6 @@ export function CareerTariffsView({
       mobileCompareRevision={mobileCompareRevision}
       upgradeContext={upgrade.context}
       onSelectTier={upgrade.selectTier}
-      onRequestTier={upgrade.requestTier}
       onCompare={compare}
       onCloseUpgrade={upgrade.close}
       onNavigateToCompare={compare}
@@ -73,7 +70,6 @@ export function CareerTariffsView({
 function useTariffUpgradeCallbacks(
   activeTier: TariffTierId,
   onSelectTier?: (id: TariffTierId) => void,
-  onRequestTier?: (id: TariffTierId) => void,
 ) {
   const [context, setContext] = useState<TariffUpgradeContext | null>(null);
   const selectTier = (id: TariffTierId) => {
@@ -94,12 +90,8 @@ function useTariffUpgradeCallbacks(
     }
     setContext(next);
   };
-  const requestTier = (id: TariffTierId) => {
-    if (id === 'exec') setContext({ kind: 'executive' });
-    else onRequestTier?.(id);
-  };
   const close = () => setContext(null);
-  return { context, selectTier, requestTier, close };
+  return { context, selectTier, close };
 }
 
 interface TariffsViewFrameProps {
@@ -114,7 +106,6 @@ interface TariffsViewFrameProps {
   readonly mobileCompareRevision: number;
   readonly upgradeContext: TariffUpgradeContext | null;
   readonly onSelectTier: (id: TariffTierId) => void;
-  readonly onRequestTier: (id: TariffTierId) => void;
   readonly onCompare: () => void;
   readonly onCloseUpgrade: () => void;
   readonly onNavigateToCompare: () => void;
@@ -148,7 +139,6 @@ function TariffsDesktopView(props: TariffsViewFrameProps) {
               subscription={props.subscription}
               billingPanel={props.billingPanel}
               onSelectTier={props.onSelectTier}
-              onRequestTier={props.onRequestTier}
             />
           ))}
         </div>
@@ -168,7 +158,6 @@ function TariffsMobileView(props: TariffsViewFrameProps) {
         subscription={props.subscription}
         billingPanel={props.billingPanel}
         onSelectTier={props.onSelectTier}
-        onRequestTier={props.onRequestTier}
       />
     </div>
   );

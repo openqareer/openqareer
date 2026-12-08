@@ -9,49 +9,6 @@ const EVIDENCE_DIR = e2eEvidenceDirectory('AUD-17');
 
 test.beforeAll(() => mkdirSync(EVIDENCE_DIR, { recursive: true }));
 
-test('AUD-17: Executive consent is stored and readable after reload', async ({
-  page,
-}, testInfo) => {
-  const viewport = testInfo.project.name === 'mobile-390' ? '390' : '1440';
-  const isMobile = viewport === '390';
-  await page.setViewportSize(isMobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
-  await prepareCabinet(page);
-  const unmatched = await mockSignedInCabinet(page, {
-    billing: { initialPlan: 'free', executiveStatus: 'waitlisted' },
-  });
-  await page.goto('/app', { waitUntil: 'domcontentloaded' });
-  await openTariffs(page);
-  await openExecutiveOffer(page, isMobile);
-
-  const dialog = page.getByRole('dialog');
-  await dialog
-    .getByRole('textbox', { name: 'Расскажите о задаче' })
-    .fill('Найти CTO для финтех-компании');
-  await dialog.getByRole('textbox', { name: 'Цель и сроки' }).fill('До конца года');
-  await dialog.getByRole('checkbox', { name: /Разрешаю команде видеть/u }).check();
-  await dialog.getByRole('button', { name: 'Отправить заявку' }).click();
-  await expect(dialog.getByTestId('executive-request-result')).toContainText(
-    'Вы в списке ожидания',
-  );
-  await expect(dialog).not.toContainText('в течение недели на почту');
-  await capture(page, 'executive-waitlisted', viewport);
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  const requests = await page.evaluate(async () => {
-    const response = await fetch('/api/v1/candidate/executive-requests', {
-      credentials: 'include',
-    });
-    return (await response.json()) as {
-      data: {
-        items: Array<{ profileSharingConsent: boolean; profileSharingConsentAt: string | null }>;
-      };
-    };
-  });
-  expect(requests.data.items[0]).toMatchObject({ profileSharingConsent: true });
-  expect(requests.data.items[0]?.profileSharingConsentAt).toMatch(/^\d{4}-\d{2}-\d{2}T/u);
-  expect(unmatched).toEqual([]);
-});
-
 test('AUD-17: past-due payment recovery creates a recurring checkout', async ({
   page,
 }, testInfo) => {
@@ -112,24 +69,6 @@ async function prepareCabinet(page: Page): Promise<void> {
 
 async function openTariffs(page: import('@playwright/test').Page): Promise<void> {
   await openTariffsFromShell(page);
-}
-
-async function openExecutiveOffer(page: Page, isMobile: boolean): Promise<void> {
-  if (isMobile) {
-    const mobile = page.locator('.career-tariffs-mobile:visible');
-    await mobile.getByRole('button', { name: /^Executive\b/u }).click();
-    await mobile.getByRole('button', { name: 'Оставить заявку' }).click();
-    return;
-  }
-  const executive = page.locator('#lvl-exec');
-  if (
-    !(await executive
-      .locator('summary')
-      .evaluate((node) => node.parentElement?.hasAttribute('open')))
-  ) {
-    await executive.locator('summary').click();
-  }
-  await executive.getByRole('button', { name: 'Оставить заявку' }).click();
 }
 
 async function capture(page: Page, state: string, viewport: string): Promise<void> {

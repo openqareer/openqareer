@@ -367,7 +367,6 @@ interface ApplicationStub {
 type FixturePaidPlan = 'basic' | 'pro' | 'max';
 type FixtureCurrentPlan = 'free' | FixturePaidPlan;
 type FixtureCheckoutStatus = 'pending' | 'processing' | 'paid' | 'failed';
-type FixtureExecutiveStatus = 'submitted' | 'waitlisted';
 
 interface FixtureInvoice {
   readonly invoiceId: number;
@@ -433,7 +432,6 @@ export interface MockSignedInCabinetOptions extends MockRoleSkillAssessmentOptio
     readonly subscriptionStatus?: 'active' | 'past_due' | 'canceled' | 'expired';
     readonly autoRenew?: boolean;
     readonly checkoutStatuses?: readonly FixtureCheckoutStatus[];
-    readonly executiveStatus?: FixtureExecutiveStatus;
   };
   readonly automationQueue?: readonly AutomationQueueFixtureItem[];
   readonly automationQueueBehavior?: {
@@ -1403,18 +1401,6 @@ export async function mockSignedInCabinet(
   let billingPeriodEnd = '2026-11-08T00:00:00.000Z';
   let currentInvoice: FixtureInvoice | null = null;
   let checkoutStatusIndex = 0;
-  const executiveRequest = {
-    id: 'b070e908-b525-4fb9-9aa4-3b289d5d190b',
-    task: '',
-    timeline: '',
-    status: options.billing?.executiveStatus ?? 'waitlisted',
-    profileSharingConsent: true,
-    profileSharingConsentAt: '2026-10-11T12:00:00.000Z',
-    profileSharingConsentVersion: 'executive-profile-sharing-v1',
-    createdAt: '2026-10-11T12:00:00.000Z',
-    updatedAt: '2026-10-11T12:00:00.000Z',
-  };
-  let storedExecutiveRequest: typeof executiveRequest | null = null;
   let receiptRows: FixtureReceipt[] =
     billingCurrentPlan === 'free'
       ? []
@@ -1857,36 +1843,6 @@ export async function mockSignedInCabinet(
             autoRenew: false,
             cancellationEventId: 'fixture-cancellation-event',
           },
-        },
-      });
-    }
-    if (path === '/api/v1/candidate/executive-requests' && route.request().method() === 'POST') {
-      const body = route.request().postDataJSON() as {
-        task?: string;
-        timeline?: string;
-        profileSharingConsent?: boolean;
-      };
-      if (body.profileSharingConsent !== true) {
-        return route.fulfill({
-          status: 400,
-          json: { error: { code: 'executive_request_invalid' } },
-        });
-      }
-      const replayed = storedExecutiveRequest !== null;
-      storedExecutiveRequest = {
-        ...executiveRequest,
-        task: body.task ?? '',
-        timeline: body.timeline ?? '',
-      };
-      return route.fulfill({
-        status: replayed ? 200 : 201,
-        json: { data: storedExecutiveRequest, meta: { requestId: 'fixture-request' } },
-      });
-    }
-    if (path === '/api/v1/candidate/executive-requests' && route.request().method() === 'GET') {
-      return route.fulfill({
-        json: {
-          data: { items: storedExecutiveRequest ? [storedExecutiveRequest] : [], nextCursor: null },
         },
       });
     }

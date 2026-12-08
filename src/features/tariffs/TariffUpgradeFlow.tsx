@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import type { FormEvent } from 'react';
 import { CoachApiError, getSession } from '../coach/coachApi';
 import {
   getCandidateBillingSummary,
@@ -8,10 +7,8 @@ import {
 import { useEscapeLayer } from '../shell/escapeLayers';
 import {
   createCandidateCheckout,
-  createExecutiveSearchRequest,
   getCandidateCheckout,
   type CandidateCheckout,
-  type CandidateExecutiveRequest,
   type PaidTariffPlanId,
 } from './tariffUpgradeApi';
 import { UpgradeDialog, type UpgradeDialogState } from './TariffUpgradeViews';
@@ -29,8 +26,7 @@ export type TariffUpgradeContext =
       readonly kind: 'feature';
       readonly feature: 'resume' | 'interview' | 'applications';
       readonly detail?: string;
-    }
-  | { readonly kind: 'executive' };
+    };
 
 export interface TariffUpgradeFlowProps {
   readonly context: TariffUpgradeContext;
@@ -48,11 +44,7 @@ export type FlowView =
   | 'checking'
   | 'success'
   | 'failed'
-  | 'error'
-  | 'executive-form'
-  | 'executive-sending'
-  | 'executive-result'
-  | 'executive-error';
+  | 'error';
 
 export type AccountEmailState =
   | { readonly status: 'loading' }
@@ -83,24 +75,14 @@ interface FlowScaffold {
   readonly view: FlowView;
   readonly selectedPlan: PaidTariffPlanId | null;
   readonly checkout: CandidateCheckout | null;
-  readonly executiveRequest: CandidateExecutiveRequest | null;
-  readonly task: string;
-  readonly timeline: string;
-  readonly profileConsent: boolean;
   readonly autoRenew: boolean;
   readonly checkoutKey: string | null;
-  readonly requestKey: string | null;
   readonly message: string | null;
   readonly setView: (view: FlowView) => void;
   readonly setSelectedPlan: (planId: PaidTariffPlanId | null) => void;
   readonly setCheckout: (checkout: CandidateCheckout | null) => void;
-  readonly setExecutiveRequest: (request: CandidateExecutiveRequest | null) => void;
-  readonly setTask: (task: string) => void;
-  readonly setTimeline: (timeline: string) => void;
-  readonly setProfileConsent: (consent: boolean) => void;
   readonly setAutoRenew: (autoRenew: boolean) => void;
   readonly setCheckoutKey: (key: string | null) => void;
-  readonly setRequestKey: (key: string | null) => void;
   readonly setMessage: (message: string | null) => void;
 }
 
@@ -110,13 +92,8 @@ function useFlowScaffold(context: TariffUpgradeContext): FlowScaffold {
     planForContext(context),
   );
   const [checkout, setCheckout] = useState<CandidateCheckout | null>(null);
-  const [executiveRequest, setExecutiveRequest] = useState<CandidateExecutiveRequest | null>(null);
-  const [task, setTask] = useState('');
-  const [timeline, setTimeline] = useState('');
-  const [profileConsent, setProfileConsent] = useState(false);
   const [autoRenew, setAutoRenew] = useState(context.kind === 'payment-method');
   const [checkoutKey, setCheckoutKey] = useState<string | null>(null);
-  const [requestKey, setRequestKey] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(() =>
     context.kind === 'plan-change-unavailable'
       ? 'Текущий тариф не изменён.'
@@ -126,24 +103,14 @@ function useFlowScaffold(context: TariffUpgradeContext): FlowScaffold {
     view,
     selectedPlan,
     checkout,
-    executiveRequest,
-    task,
-    timeline,
-    profileConsent,
     autoRenew,
     checkoutKey,
-    requestKey,
     message,
     setView,
     setSelectedPlan,
     setCheckout,
-    setExecutiveRequest,
-    setTask,
-    setTimeline,
-    setProfileConsent,
     setAutoRenew,
     setCheckoutKey,
-    setRequestKey,
     setMessage,
   };
 }
@@ -162,10 +129,6 @@ function composeDialogState(
     selectedPlan: flow.selectedPlan,
     view: flow.view,
     checkout: flow.checkout,
-    executiveRequest: flow.executiveRequest,
-    task: flow.task,
-    timeline: flow.timeline,
-    profileConsent: flow.profileConsent,
     autoRenew: flow.autoRenew,
     accountEmail,
     message: flow.message,
@@ -186,10 +149,6 @@ function composeDialogState(
     onCheckStatus: actions.checkPaymentStatus,
     onRetryCheckout: actions.retryCheckout,
     onCloseError: () => closeFlowError(props.context, flow, props.onClose),
-    onSetTask: flow.setTask,
-    onSetTimeline: flow.setTimeline,
-    onSetConsent: flow.setProfileConsent,
-    onSubmitExecutive: actions.submitExecutive,
   };
 }
 
@@ -204,7 +163,7 @@ function closeFlowError(
     return;
   }
   flow.setMessage(null);
-  flow.setView(context.kind === 'executive' ? 'executive-form' : 'offer');
+  flow.setView('offer');
 }
 
 interface BillingState {
@@ -265,16 +224,10 @@ interface UpgradeActionState {
   readonly billing: BillingState;
   readonly checkout: CandidateCheckout | null;
   readonly checkoutKey: string | null;
-  readonly profileConsent: boolean;
-  readonly requestKey: string | null;
   readonly selectedPlan: PaidTariffPlanId | null;
-  readonly task: string;
-  readonly timeline: string;
   readonly setCheckout: (checkout: CandidateCheckout | null) => void;
   readonly setCheckoutKey: (key: string | null) => void;
-  readonly setExecutiveRequest: (request: CandidateExecutiveRequest | null) => void;
   readonly setMessage: (message: string | null) => void;
-  readonly setRequestKey: (key: string | null) => void;
   readonly setView: (view: FlowView) => void;
 }
 
@@ -287,11 +240,7 @@ function useUpgradeActions(state: UpgradeActionState) {
     state.setMessage(null);
     state.setView('checkout');
   }, [state]);
-  const submitExecutive = useCallback(
-    (event: FormEvent<HTMLFormElement>) => submitExecutiveRequest(event, state),
-    [state],
-  );
-  return { startCheckout, checkPaymentStatus, retryCheckout, submitExecutive };
+  return { startCheckout, checkPaymentStatus, retryCheckout };
 }
 
 async function startCandidateCheckout(state: UpgradeActionState): Promise<void> {
@@ -366,38 +315,6 @@ async function confirmPaidCheckout(
   }
 }
 
-async function submitExecutiveRequest(
-  event: FormEvent<HTMLFormElement>,
-  state: UpgradeActionState,
-): Promise<void> {
-  event.preventDefault();
-  if (!isExecutiveFormReady(state.task, state.timeline, state.profileConsent)) return;
-  const key = state.requestKey ?? secureId();
-  if (!key) {
-    state.setMessage(
-      'Не удалось подготовить безопасный ключ заявки. Обновите страницу и повторите.',
-    );
-    state.setView('executive-error');
-    return;
-  }
-  state.setRequestKey(key);
-  state.setMessage(null);
-  state.setView('executive-sending');
-  try {
-    const request = await createExecutiveSearchRequest({
-      task: state.task.trim(),
-      timeline: state.timeline.trim(),
-      profileSharingConsent: true,
-      idempotencyKey: key,
-    });
-    state.setExecutiveRequest(request);
-    state.setView('executive-result');
-  } catch (error) {
-    state.setMessage(apiMessage(error));
-    state.setView('executive-error');
-  }
-}
-
 function useAccountEmail(view: FlowView): AccountEmailState {
   const [state, setState] = useState<AccountEmailState>({ status: 'loading' });
   useEffect(() => {
@@ -423,7 +340,6 @@ function useAccountEmail(view: FlowView): AccountEmailState {
 }
 
 function initialView(context: TariffUpgradeContext): FlowView {
-  if (context.kind === 'executive') return 'executive-form';
   if (context.kind === 'plan-change-unavailable') return 'error';
   return context.kind === 'payment-method' ? 'checkout' : 'offer';
 }
@@ -440,16 +356,6 @@ function secureId(): string | null {
   } catch {
     return null;
   }
-}
-
-function isExecutiveFormReady(task: string, timeline: string, consent: boolean): boolean {
-  return (
-    task.trim().length >= 10 &&
-    task.trim().length <= 1000 &&
-    timeline.trim().length >= 2 &&
-    timeline.trim().length <= 160 &&
-    consent
-  );
 }
 
 function apiMessage(error: unknown): string {
