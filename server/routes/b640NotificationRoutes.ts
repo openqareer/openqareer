@@ -42,7 +42,7 @@ function applicationContexts(
     const receipt = application.deliveryReceipt;
     contexts.set(application.id, {
       stage: application.stage,
-      company: application.vacancy?.company ?? null,
+      company: application.vacancy?.company || null,
       role: application.vacancy?.title ?? null,
       interviewAt: application.nearestInterview?.scheduledAt ?? null,
       failureNote: receipt?.kind === 'failure_note' ? receipt.value : null,

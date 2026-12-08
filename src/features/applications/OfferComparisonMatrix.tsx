@@ -35,7 +35,7 @@ function mapAppToOfferInput(app: ApplicationView): OfferTermsInput {
   return {
     id: app.id,
     title: app.vacancy?.title ?? 'Без названия',
-    company: app.vacancy?.companyHidden ? 'Компания скрыта' : (app.vacancy?.company ?? 'Без компании'),
+    company: app.vacancy?.companyHidden ? 'Компания скрыта' : (app.vacancy?.company || 'Без компании'),
     baseSalary: terms?.baseSalary ?? 0,
     salaryPeriod: terms?.salaryPeriod ?? 'month',
     bonus: terms?.bonus ?? 0,

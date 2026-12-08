@@ -52,6 +52,20 @@ describe('B657: что открыто — отклик или вакансия',
 });
 
 describe('B657: шапка отклика', () => {
+  it('замена площадки вместо компании не попадает в шапку', () => {
+    const head = buildHead({
+      application: null,
+      known: { vacancyTitle: 'CTO', companyName: 'Компания не указана' },
+      cluster: {
+        canonicalTitle: 'CTO',
+        canonicalCompany: 'Tech Company',
+        primaryUrl: '',
+        sources: [],
+      },
+    });
+    expect(head.company).toBe('');
+  });
+
   it('берёт данные карточки отклика', () => {
     expect(buildHead({ application: application({ stage: 'saved' }) })).toEqual({
       title: 'Руководитель платформы',

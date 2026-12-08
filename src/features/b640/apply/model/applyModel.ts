@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../../../../shared/employerName';
 import {
   APPLY_CHANNEL_LABELS,
   type ApplyTarget as ApplyDestination,
@@ -163,9 +164,9 @@ export function buildHead({ application, known, cluster }: HeadSources): ApplyHe
     title:
       snapshot?.title || known?.vacancyTitle || cluster?.canonicalTitle || UNKNOWN_VACANCY_TITLE,
     company:
-      (snapshot?.companyHidden ? '' : snapshot?.company) ||
-      known?.companyName ||
-      cluster?.canonicalCompany ||
+      namedEmployer(snapshot?.companyHidden ? '' : snapshot?.company) ??
+      namedEmployer(known?.companyName) ??
+      namedEmployer(cluster?.canonicalCompany) ??
       '',
     url: route.url,
     source: platform?.label ?? null,

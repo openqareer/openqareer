@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../../../../shared/employerName';
 import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import type { RecruiterContact } from '../../../../../shared/recruiterContact';
 import { Icon, Link } from '../../kit';
@@ -70,6 +71,11 @@ function RecruiterRow({
   );
 }
 
+function hireTitle(company: string): string {
+  const name = namedEmployer(company);
+  return name ? `Кто нанимает в ${name}` : 'Кто нанимает';
+}
+
 /** «Кто нанимает в <компания>» шага «Отклик» (a02d): люди компании, путь до них, карточка компании. */
 export function HireBlock({
   company,
@@ -80,9 +86,9 @@ export function HireBlock({
   onWrite,
 }: HireBlockProps) {
   return (
-    <section className="mod hire" aria-label={`Кто нанимает в ${company}`}>
+    <section className="mod hire" aria-label={hireTitle(company)}>
       <div className="lead-head">
-        <h3 className="mod-title">{`Кто нанимает в ${company}`}</h3>
+        <h3 className="mod-title">{hireTitle(company)}</h3>
       </div>
       {people.length > 0 || recruiter ? (
         <ul className="rows hire-rows">

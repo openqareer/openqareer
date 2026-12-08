@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../../shared/employerName';
 import { isStarred, markOfEvents } from '../applicationStar';
 import { interviewDayIsOver, stageShowsInterview } from '../../../shared/interviewDate';
 import type { DatabaseSync } from 'node:sqlite';
@@ -397,7 +398,7 @@ export class ApplicationTrackerController {
     });
     return {
       ...application,
-      vacancy: namedEmployer(withSentChannel(application, sent), application.clusterId),
+      vacancy: employerOfVacancy(withSentChannel(application, sent), application.clusterId),
       ...derived,
       starred: isStarred(application.stage, markOfEvents(events)),
       offer: offer ?? null,
@@ -406,14 +407,14 @@ export class ApplicationTrackerController {
   }
 }
 
-/** B801: имя страницы-сообщества в снимке отклика — не работодатель. B815: ФИО частного лица — тоже. */
-function namedEmployer(
+/** B801: имя страницы-сообщества или замена площадки — не работодатель. B815: ФИО частного лица — тоже. */
+function employerOfVacancy(
   vacancy: ApplicationView['vacancy'],
   clusterId: string | null,
 ): ApplicationView['vacancy'] {
-  return vacancy
-    ? maskPrivateVacancyCompany({ ...vacancy, company: employerOrNone(vacancy.company) }, clusterId)
-    : vacancy;
+  if (!vacancy) return vacancy;
+  const company = namedEmployer(employerOrNone(vacancy.company)) ?? '';
+  return maskPrivateVacancyCompany({ ...vacancy, company }, clusterId);
 }
 
 /** Kept for readability at call sites that only need the event-kind union. */

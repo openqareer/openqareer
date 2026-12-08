@@ -550,7 +550,7 @@ function applicationCompany(
       return deps.candidateStore.getInterviewSubject(candidateId, source.id)?.vacancyCompany ?? null;
     }
     if (source.type !== 'application') return null;
-    return deps.candidateStore.getApplication(candidateId, source.id)?.vacancy?.company ?? null;
+    return deps.candidateStore.getApplication(candidateId, source.id)?.vacancy?.company || null;
   } catch {
     return null;
   }

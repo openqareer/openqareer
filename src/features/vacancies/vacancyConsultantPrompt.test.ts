@@ -18,4 +18,10 @@ describe('vacancyConsultantPrompt (B549)', () => {
       /^Почему эта вакансия подходит\? Разбери вакансию «CTO»/u,
     );
   });
+
+  it('does not name a platform placeholder as the company', () => {
+    expect(
+      vacancyConsultantPrompt({ canonicalTitle: 'CTO', canonicalCompany: 'Компания не указана' }),
+    ).toMatch(/^Почему эта вакансия подходит\?/u);
+  });
 });

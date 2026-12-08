@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../shared/employerName';
 import type { FastifyRequest } from 'fastify';
 import type { B640ContactMessageKind } from '../../shared/b640ContactMessage';
 import {
@@ -64,7 +65,7 @@ function vacancyOf(deps: RouteDeps, vacancyId: string | null): MessageVacancy | 
   if (!cluster?.canonicalTitle) return null;
   return {
     title: cluster.canonicalTitle,
-    company: cluster.canonicalCompany ?? '',
+    company: namedEmployer(cluster.canonicalCompany) ?? '',
     summary: cluster.descriptionSummary ?? '',
     location: cluster.canonicalLocation ?? '',
   };

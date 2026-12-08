@@ -171,7 +171,7 @@ export function RowIcon({ icon }: { readonly icon: ReactNode }) {
 export function applicationLabel(application: ApplicationView): string {
   const title = application.vacancy?.title ?? 'Вакансия без названия';
   if (application.vacancy?.companyHidden) return title;
-  return `${application.vacancy?.company ?? 'Компания не указана'}, ${title}`;
+  return `${application.vacancy?.company || 'Компания не указана'}, ${title}`;
 }
 
 /** Nearest first: an interview without a date goes last. */
