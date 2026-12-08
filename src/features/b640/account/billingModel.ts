@@ -97,12 +97,28 @@ export function renewalLine(summary: CandidateBillingSummary): string | null {
   return until ? `${tierOf(currentPlan).name} действует до ${until}` : null;
 }
 
+const DAY_MS = 86_400_000;
+
+/** «1–31 декабря» или «15 ноября – 14 декабря»: конец периода показываем включительно. */
+function periodLabel(start: string | null | undefined, end: string | null | undefined): string | null {
+  const from = day(start ?? null);
+  const until = end ? day(new Date(Date.parse(end) - DAY_MS).toISOString()) : null;
+  if (!from || !until) return null;
+  const [fromDay, fromMonth] = from.split(/\s/u);
+  return fromMonth === until.split(/\s/u)[1] ? `${fromDay}–${until}` : `${from} – ${until}`;
+}
+
 export function receiptLine(
-  receipt: Pick<CandidateBillingReceipt, 'planId' | 'amountKopecks' | 'paidAt'>,
+  receipt: Pick<CandidateBillingReceipt, 'planId' | 'amountKopecks' | 'paidAt' | 'periodStart' | 'periodEnd'>,
 ): { title: string; value: string } {
   const paid = day(receipt.paidAt);
   const amount = rubles(receipt.amountKopecks);
-  return { title: tierOf(receipt.planId).name, value: paid ? `${paid} · ${amount}` : amount };
+  const period = periodLabel(receipt.periodStart, receipt.periodEnd);
+  const name = tierOf(receipt.planId).name;
+  return {
+    title: period ? `${name} · ${period}` : name,
+    value: paid ? `${paid} · ${amount}` : amount,
+  };
 }
 
 /** Строки «Перейти к оплате» (макет T3b): тариф, сумма, период. */

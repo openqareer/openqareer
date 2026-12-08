@@ -361,6 +361,9 @@ describe('candidate billing HTTP contract', () => {
       headers: { authorization },
     });
     expect(receipts.statusCode).toBe(200);
+    expect(Date.parse(receipts.json().data[0].periodEnd)).toBeGreaterThan(
+      Date.parse(receipts.json().data[0].periodStart),
+    );
     expect(receipts.json().data).toMatchObject([
       {
         invoiceId: 1,

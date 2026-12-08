@@ -3,6 +3,7 @@ import { hasActiveProTrial, readProTrial, type ProTrialState } from './proTrial'
 import { randomUUID } from 'node:crypto';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { BILLING_PLANS } from './billingPlans';
+import { addCalendarMonth } from './receiptPeriods';
 import type { PaidPlanId } from './robokassaGateway';
 import { ConsultationRepository } from './consultationRepository';
 import { LadderRepository } from './ladderRepository';
@@ -365,6 +366,13 @@ export class SqliteBillingRepository {
     return rows.map(toInvoice);
   }
 
+  listPaidInvoices(userId: string): BillingInvoice[] {
+    const rows = this.database.prepare(
+      `SELECT * FROM billing_invoices WHERE user_id = ? AND status = 'paid'`,
+    ).all(userId) as unknown as InvoiceRow[];
+    return rows.map(toInvoice);
+  }
+
   listDueSubscriptions(now: string, limit: number): BillingSubscription[] {
     const rows = this.database.prepare(
       `SELECT s.* FROM billing_subscriptions AS s
@@ -701,14 +709,4 @@ function toSubscription(row: SubscriptionRow): BillingSubscription {
     lastInvoiceId: row.last_invoice_id, lastFailureCode: row.last_failure_code,
     cancellationEventId: row.cancellation_event_id,
   };
-}
-
-function addCalendarMonth(isoDate: string): string {
-  const date = new Date(isoDate);
-  const day = date.getUTCDate();
-  date.setUTCDate(1);
-  date.setUTCMonth(date.getUTCMonth() + 1);
-  const lastDay = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 0)).getUTCDate();
-  date.setUTCDate(Math.min(day, lastDay));
-  return date.toISOString();
 }

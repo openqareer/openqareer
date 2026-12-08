@@ -84,6 +84,13 @@ describe('тарифы и подписка', () => {
     expect(n(receiptLine({ planId: 'basic', amountKopecks: 99000, paidAt: null }).value)).toBe('990 ₽');
   });
 
+  it('receiptLine: оплаченный период в названии, последний день включительно', () => {
+    const title = (periodStart: string, periodEnd: string) =>
+      n(receiptLine({ planId: 'pro', amountKopecks: 990000, paidAt: periodStart, periodStart, periodEnd }).title);
+    expect(title('2026-12-01T09:00:00.000Z', '2027-01-01T09:00:00.000Z')).toBe('Pro · 1–31 декабря');
+    expect(title('2026-11-15T09:00:00.000Z', '2026-12-15T09:00:00.000Z')).toBe('Pro · 15 ноября – 14 декабря');
+  });
+
   it('переход к оплате: тариф, сумма, период', () => {
     expect(checkoutLines(summary(), 'basic').map(([label, value]) => [label, n(value)])).toEqual([
       ['Тариф', 'Standard · 30 откликов в месяц'],

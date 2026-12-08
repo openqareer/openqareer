@@ -35,6 +35,9 @@ export interface CandidateBillingReceipt {
   readonly receiptStatus: string | null;
   readonly fiscalDocumentNumber: string | null;
   readonly fiscalDate: string | null;
+  /** Оплаченный месяц; старый сервер поле не отдаёт. */
+  readonly periodStart?: string | null;
+  readonly periodEnd?: string | null;
 }
 
 export interface CandidateBillingReceiptPage {

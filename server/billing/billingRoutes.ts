@@ -11,6 +11,7 @@ import {
   sendError,
   withDeps,
 } from '../routes/helpers';
+import { receiptPeriods } from './receiptPeriods';
 
 const checkoutSchema = z
   .object({
@@ -360,8 +361,11 @@ function handleListReceipts(deps: RouteDeps, request: FastifyRequest, reply: Fas
     );
   const rows = deps.billingRepository.listReceipts(principal.userId, parsed.data);
   const last = rows.at(-1);
+  const periods = receiptPeriods(deps.billingRepository.listPaidInvoices(principal.userId));
   return reply.send({
     data: rows.map((invoice) => ({
+      periodStart: periods.get(invoice.invoiceId)?.start ?? null,
+      periodEnd: periods.get(invoice.invoiceId)?.end ?? null,
       invoiceId: invoice.invoiceId,
       planId: invoice.planId,
       amountKopecks: invoice.amountKopecks,
