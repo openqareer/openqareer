@@ -93,16 +93,17 @@ function mobileBackOf(match: B640Match, trail: readonly Crumb[]) {
 /** Куда ведёт «Назад» на переходе без своего родителя (Карьера, Дневник, Аккаунт, Тарифы). */
 const HOME_BACK = { path: B640_HOME_PATH, label: 'Назад к «Сегодня»' } as const;
 
-type TopbarMode = 'large' | 'bare' | 'back';
+type TopbarMode = 'large' | 'root' | 'bare' | 'back';
 
 function modeOf(code: string | undefined, hasBack: boolean): TopbarMode {
   if (hasBack || !code || !TAB_ROOT_CODES.has(code)) return 'back';
-  return code === 's03' ? 'large' : 'bare';
+  if (code === 's03') return 'large';
+  return code === 's01' ? 'bare' : 'root';
 }
 
 /** «Назад» и вид заголовка шапки 390 для экрана. */
 function mobileBarOf(match: B640Match | null, trail: readonly Crumb[]) {
-  if (match && DEAL_CODES.has(match.node.code)) return { back: null, mode: 'bare' as const };
+  if (match && DEAL_CODES.has(match.node.code)) return { back: null, mode: 'root' as const };
   const own = match ? mobileBackOf(match, trail) : null;
   const mode = modeOf(match?.node.code, own !== null);
   const back = own ?? (mode === 'back' && match ? HOME_BACK : null);

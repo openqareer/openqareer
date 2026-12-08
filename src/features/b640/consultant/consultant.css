@@ -71,3 +71,11 @@
     }
   }
 }
+/* B834: на телефоне подпись о диалогах стоит по краю поля ввода. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .panel-col > .cmp-line {
+      padding-inline: var(--career-space-4);
+    }
+  }
+}

@@ -98,6 +98,16 @@ function MoreItem({
   );
 }
 
+/** Четыре вкладки; открытое меню «Ещё» — единственная подсвеченная вкладка (B834). */
+function TabLinks({ active }: { readonly active: B640Nav | null }) {
+  return BOTTOM_ITEMS.map((item) => (
+    <Link key={item.id} to={item.path} aria-current={item.id === active ? 'page' : undefined}>
+      <Icon name={item.icon} />
+      <span>{item.label}</span>
+    </Link>
+  ));
+}
+
 /** Нижняя навигация 390: пять равных колонок, пятая — меню «Ещё». */
 export function BottomNav({ active, bellCount, initial }: BottomNavProps) {
   const { open, setOpen, buttonRef, menuRef } = useMoreMenu();
@@ -106,12 +116,7 @@ export function BottomNav({ active, bellCount, initial }: BottomNavProps) {
   return (
     <>
       <nav className="bottomnav" aria-label="Разделы">
-        {BOTTOM_ITEMS.map((item) => (
-          <Link key={item.id} to={item.path} aria-current={item.id === active ? 'page' : undefined}>
-            <Icon name={item.icon} />
-            <span>{item.label}</span>
-          </Link>
-        ))}
+        <TabLinks active={open ? null : active} />
         <button
           ref={buttonRef}
           className="more-btn"

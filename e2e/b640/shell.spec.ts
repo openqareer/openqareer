@@ -55,6 +55,7 @@ test.describe('B649: оболочка нового кабинета', () => {
       await expect(page.locator('.b640 .bottomnav')).toBeHidden();
       const account = await rail.locator('.rail-end').boundingBox();
       expect(account && account.y + account.height).toBeLessThanOrEqual(900);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-${width}-profile.png` });
     }
   });
 
@@ -143,7 +144,7 @@ test.describe('B649: оболочка нового кабинета', () => {
     );
   });
 
-  test('390: у «Сегодня» большой заголовок, у других корней заголовок появляется при прокрутке', async ({
+  test('390: у «Сегодня» большой заголовок, у «Профиля» шапка пустая', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
@@ -165,6 +166,74 @@ test.describe('B649: оболочка нового кабинета', () => {
     await page.goto('/app/career', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.b640 .mob-back')).toHaveAttribute('href', '/app/today');
     await expect(page.locator('.b640 .topbar h1')).toBeVisible();
+  });
+
+  test('390: у «Вакансий» и «Откликов» заголовок слева виден сразу и не меняется при прокрутке', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
+    await openCabinet(page, '/app');
+    const title = page.locator('.b640 .topbar h1');
+    const measure = () =>
+      title.evaluate((h) => {
+        const css = getComputedStyle(h);
+        const rect = h.getBoundingClientRect();
+        return {
+          box: [rect.x, rect.y, rect.width, rect.height].map(Math.round),
+          font: [css.fontSize, css.fontWeight, css.textAlign, css.opacity],
+        };
+      });
+    const expected = { box: [12, 12, 268, 30], font: ['20px', '700', 'start', '1'] };
+    for (const [path, name] of [
+      ['/app/vacancies', 'Вакансии'],
+      ['/app/responses', 'Отклики'],
+    ] as const) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(title).toHaveText(name);
+      await expect.poll(measure, { message: path }).toEqual(expected);
+      if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-390-${path.split('/').at(-1)}.png` });
+      await page.evaluate(() => {
+        document.body.style.minBlockSize = '2000px';
+        window.scrollTo(0, 300);
+      });
+      await expect(page.locator('.b640 #screen')).toHaveAttribute('data-scrolled', '');
+      expect(await measure(), path).toEqual(expected);
+    }
+  });
+
+  test('390: подпись о диалогах в листе консультанта с отступом поля ввода', async ({
+    page,
+  }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
+    await mockSignedInCabinet(page, { cabinetB640: true });
+    await page.route('**/api/v1/candidate/billing/quotas', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            plan: 'max',
+            unlimited: true,
+            period: null,
+            quotas: [],
+            fitPercentLimit: null,
+            consultation: {
+              dialogsUsed: 1,
+              dialogsLimit: null,
+              state: 'ok',
+              resetsAt: '2027-01-01T00:00:00.000Z',
+              upgradePlan: null,
+            },
+          },
+        },
+      }),
+    );
+    await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
+    const line = page.locator('.b640 aside.panel-col .cmp-line-t');
+    await expect(line).toHaveText('Диалоги с консультантом: без ограничений', { timeout: 15_000 });
+    const text = await line.boundingBox();
+    const field = await page.locator('.b640 aside.panel-col .cmp-row').boundingBox();
+    expect(Math.round(text?.x ?? 0)).toBe(16);
+    expect(Math.round(field?.x ?? 0)).toBe(16);
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-390-consultant.png` });
   });
 
   test('390: закреплённая кнопка и меню не пересекаются, меню над безопасной зоной', async ({

@@ -128,6 +128,7 @@
     .b640 .topbar .mob-left:empty { display: none; }
     .b640 .topbar h1 { grid-column: 1; font-size: var(--career-text-md); font-weight: 600; letter-spacing: normal; text-align: center; opacity: 0; }
     .b640 .topbar[data-mode="back"] h1 { grid-column: 2; opacity: 1; }
+    .b640 .topbar[data-mode="root"] h1 { font-size: var(--career-text-lg); line-height: 1.5; font-weight: 700; letter-spacing: -0.01em; text-align: start; opacity: 1; }
     .b640 .topbar .mob-acts { grid-column: 2; }
     .b640 .topbar[data-mode="back"] .mob-acts { grid-column: 3; }
     .b640 .app[data-scrolled] .topbar { background: color-mix(in oklch, var(--career-bg) 70%, transparent); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); box-shadow: 0 var(--career-border-width) 0 var(--career-line); }
