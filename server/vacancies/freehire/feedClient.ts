@@ -1,4 +1,5 @@
 import { withRequestTimeout } from '../requestTimeout';
+import { publicFetch } from '../../connectors/publicFetch';
 
 /**
  * HTTP-клиент лент, перенесённых из freehire (B641).
@@ -226,7 +227,7 @@ async function request(
 
 export function createFeedClient(options: FeedClientOptions = {}): FeedClient {
   const config: ClientConfig = {
-    fetchImpl: options.fetchImpl ?? fetch,
+    fetchImpl: options.fetchImpl ?? publicFetch,
     sleep:
       options.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))),
     now: options.now ?? Date.now,

@@ -3,6 +3,8 @@ import { buildJsonVacancy, fromIso, fromLooseDate } from './jsonVacancyRecord';
 import { parseDouCompanyVacanciesHtml } from './douVacanciesAdapter';
 import { withRequestTimeout } from './requestTimeout';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
+// SSRF: адреса досок берутся со страницы сайта, поэтому каждый fetch модуля проверяемый.
+import { publicFetch as fetch, publicWebFetch } from '../connectors/publicFetch';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { fetchWithStealthFallback } from './jobspyAdapters';
 import {
@@ -669,7 +671,9 @@ async function fetchPublicHops(url: string, init: RequestInit): Promise<Response
   let current = new URL(url);
   for (let hop = 0; ; hop += 1) {
     if (!(await isPublicTarget(current))) throw new Error('company_site_host_not_public');
-    const response = await fetch(current, { ...init, redirect: 'manual' });
+    // Сайт компании может быть на http: проверки те же, кроме требования https.
+    const send = current.protocol === 'https:' ? fetch : publicWebFetch;
+    const response = await send(current, { ...init, redirect: 'manual' });
     if (!REDIRECT_STATUSES.has(response.status)) return response;
     const location = response.headers.get('location');
     await response.body?.cancel();

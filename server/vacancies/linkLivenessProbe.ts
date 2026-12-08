@@ -1,3 +1,4 @@
+import { guardWebFetch } from '../connectors/publicFetch';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { mapWithConcurrency } from './boundedConcurrency';
 
@@ -323,7 +324,8 @@ function outcomeOf(response: Response): LinkProbeOutcome {
 }
 
 export function createHttpLinkProbe(options: HttpLinkProbeOptions = {}): LinkProbe {
-  const fetchImpl = options.fetchImpl ?? fetch;
+  // Адрес приходит из чужой ленты: имя и ответ DNS проверяются при соединении.
+  const fetchImpl = guardWebFetch(options.fetchImpl ?? fetch);
   const timeoutMs = options.timeoutMs ?? LINK_PROBE_TIMEOUT_MS;
 
   async function ask(url: string, method: 'HEAD' | 'GET'): Promise<Response> {

@@ -2,6 +2,8 @@ import type { ReadingRuleRuntime } from '../companyDirectory/readingRules/ruleRu
 import { parseRssJobFeed } from '../connectors/rssFeedParser';
 import { readBoundedText } from '../connectors/readBoundedJson';
 import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
+// SSRF: хосты досок приходят с чужих страниц, поэтому каждый fetch модуля проверяемый.
+import { publicFetch as fetch, publicWebFetch } from '../connectors/publicFetch';
 import { normalizeJsonSource } from './jsonSourceAdapters';
 import { parseAtsBoardSourceId, paceTalentclueRequest } from './atsBoardAdapters';
 import { atsBoardFeed, type AtsBoardEntry } from './freehire/atsFamilies';
@@ -138,7 +140,9 @@ async function fetchPublicResource(url: string, init: RequestInit): Promise<Resp
   for (let redirects = 0; ; redirects += 1) {
     if (!isPublicHost(current) || !(await resolvesPublic(current.hostname)))
       throw new Error('vacancy_source_host_not_public');
-    const response = await fetch(current, { ...init, redirect: 'manual' });
+    // RSS и robots бывают на http: проверки те же, кроме требования https.
+    const send = current.protocol === 'https:' ? fetch : publicWebFetch;
+    const response = await send(current, { ...init, redirect: 'manual' });
     if (!redirectStatuses.has(response.status)) return response;
 
     const location = response.headers.get('location');

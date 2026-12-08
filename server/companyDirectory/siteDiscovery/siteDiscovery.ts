@@ -6,6 +6,7 @@
 import { recordCompanyPlacements } from '../placement/placementWriter';
 import type { DatabaseSync } from 'node:sqlite';
 import { isPublicHost, resolvesPublic } from '../../connectors/publicHost';
+import { guardWebFetch } from '../../connectors/publicFetch';
 import type { BoardCandidate } from './atsBoards';
 
 export interface PendingCompany {
@@ -67,7 +68,7 @@ export async function page(
       const parsed = new URL(current);
       if (!isPublicHost(parsed) || !(await hostIsPublic(parsed.hostname)))
         return { status: 0, url, html: '' };
-      const response = await fetchImpl(current, { redirect: 'manual', headers: PAGE_HEADERS, signal: AbortSignal.timeout(PAGE_TIMEOUT_MS) });
+      const response = await guardWebFetch(fetchImpl)(current, { redirect: 'manual', headers: PAGE_HEADERS, signal: AbortSignal.timeout(PAGE_TIMEOUT_MS) });
       const location = response.headers?.get('location');
       if (response.status >= 300 && response.status < 400 && location) {
         current = new URL(location, current).href;

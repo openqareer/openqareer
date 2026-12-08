@@ -12,6 +12,7 @@ import {
   extendedBoardApi,
   isExtendedProvider,
 } from './atsBoardsExtended';
+import { guardFetch, publicFetch } from '../../connectors/publicFetch';
 import { avatureBoardParts, mokahrBoardParts } from '../../vacancies/atsBoardExternalProviders';
 
 export type DiscoveredProvider = AtsProvider | 'workday' | 'dou';
@@ -1189,9 +1190,11 @@ function paceNjoynProbe(): Promise<void> {
 
 export async function boardJobs(
   candidate: BoardCandidate,
-  fetchImpl: typeof fetch,
+  rawFetch: typeof fetch,
   timeoutMs = 12_000,
 ): Promise<number> {
+  // Хост доски задаёт чужая страница: все запросы ниже идут через общую проверку.
+  const fetchImpl = guardFetch(rawFetch);
   if (ATS_PROVIDERS.some((contract) => contract.provider === candidate.provider && contract.crawlPermission !== 'allowed')) {
     return -1;
   }
@@ -1217,7 +1220,7 @@ export async function boardJobs(
     const parts = candidate.slug.split('/');
     if (parts.length !== 4 || !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(parts[0] ?? '')) return -1;
     try {
-      const client = createFeedClient({ timeoutMs });
+      const client = createFeedClient({ timeoutMs, fetchImpl: publicFetch });
       const html = await client.getText(boardApi(candidate), { session: true });
       if (!/<form\b(?=[^>]*\bname=["']win0["'])/i.test(html)) return -1;
       const countHtml = /id=["']win0divHRS_AGNT_RSLT_Irowcnt\$0["'][^>]*>([\s\S]*?)<\//i.exec(html)?.[1] ?? '';

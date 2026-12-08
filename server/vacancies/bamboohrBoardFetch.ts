@@ -1,3 +1,4 @@
+import { publicFetch } from '../connectors/publicFetch';
 import { mapWithConcurrency } from './boundedConcurrency';
 import { withRequestTimeout } from './requestTimeout';
 
@@ -28,7 +29,7 @@ function datePostedOf(detail: unknown): string | undefined {
 /** Лента доски с датой публикации в каждой записи; карточка без ответа даты не даёт. */
 export async function fetchBamboohrBoard(
   board: string,
-  fetchImpl: Fetch = fetch,
+  fetchImpl: Fetch = publicFetch,
 ): Promise<unknown> {
   const list = (await getJson(fetchImpl, `https://${board}.bamboohr.com/careers/list`)) as {
     result?: unknown;

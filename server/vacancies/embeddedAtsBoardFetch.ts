@@ -7,6 +7,7 @@ import {
 } from './atsBoardAdapters';
 import { withRequestTimeout } from './requestTimeout';
 import { fetchBamboohrBoard } from './bamboohrBoardFetch';
+import { publicFetch as fetch } from '../connectors/publicFetch';
 
 /**
  * B628: сайт компании со встроенной доской BambooHR, Teamtailor, Personio или

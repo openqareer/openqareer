@@ -17,6 +17,7 @@
  * поэтому контракт Paycom — `robots_forbidden`, и движок этот путь не
  * опрашивает, пока владелец не решит иначе.
  */
+import { publicFetch } from '../connectors/publicFetch';
 import { PAYCOM_PORTAL_BASE } from './atsListingReaders';
 import { withRequestTimeout } from './requestTimeout';
 
@@ -137,7 +138,7 @@ async function previewPage(
 /** Доска Paycom целиком или честно частичное чтение; сбой первой страницы — отказ. */
 export async function fetchPaycomBoard(
   board: string,
-  fetchImpl: Fetch = fetch,
+  fetchImpl: Fetch = publicFetch,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
 ): Promise<PaycomBoardReading> {
   const { jwt, mantle } = await bootstrap(fetchImpl, board);

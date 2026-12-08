@@ -1,3 +1,4 @@
+import { publicFetch, publicWebFetch } from '../connectors/publicFetch';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { htmlToFeedText } from '../connectors/feedText';
 import { ObscuraRunner } from '../crawler/obscuraRunner';
@@ -620,7 +621,8 @@ export async function fetchWithStealthFallback(
   const httpFetch =
     deps.httpFetch ??
     (async (u, init) => {
-      const res = await fetch(u, init);
+      const send = u.startsWith('https:') ? publicFetch : publicWebFetch;
+      const res = await send(u, init);
       return {
         status: res.status,
         text: () => res.text(),

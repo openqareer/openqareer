@@ -9,6 +9,7 @@ import { withAtsRequest } from './atsRequestPacing';
 import { RobotsPolicyLoader } from './robotsPolicyLoader';
 import { withRequestTimeout } from './requestTimeout';
 import { decodeMokaPayload } from './mokahrTransport';
+import { publicFetch as fetch } from '../connectors/publicFetch';
 
 const FETCH_HEADERS = {
   'User-Agent': 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)',
