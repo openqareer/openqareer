@@ -15,6 +15,7 @@ import {
   wantRepository,
 } from './candidateCompanyRoutes';
 import type { RouteDeps } from './deps';
+import { withDirectoryIndustry } from './companyDirectoryFacts';
 import {
   authenticateCandidate,
   csrfError,
@@ -78,7 +79,10 @@ async function handleWantPage(deps: RouteDeps, request: FastifyRequest, reply: F
   if (context.vacanciesPending) reply.header('retry-after', PENDING_RETRY_SECONDS);
   return {
     data: {
-      items: filtered.slice(query.offset, query.offset + query.limit),
+      items: withDirectoryIndustry(
+        deps,
+        filtered.slice(query.offset, query.offset + query.limit),
+      ),
       total: filtered.length,
       offset: query.offset,
       limit: query.limit,

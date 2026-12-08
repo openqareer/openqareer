@@ -84,7 +84,6 @@ export function sortCandidateCompanyRows<T extends CandidateCompanyOpportunity>(
   }
   return [...rows].sort(
     (a, b) =>
-      Number(b.want) - Number(a.want) ||
       b.vacancyCount - a.vacancyCount ||
       knownCount(b.contactsCount) - knownCount(a.contactsCount) ||
       byName(a, b),

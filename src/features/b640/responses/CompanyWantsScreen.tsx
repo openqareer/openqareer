@@ -102,8 +102,12 @@ function faceAction(
     };
   }
   const hasVacancies = company.hasNewVacancies || (!pending && company.vacancyCount > 0);
+  const withoutVacancies =
+    (company.contactsCount ?? 0) > 0
+      ? 'Написать знакомому'
+      : (nextStepLabel(company) ?? 'Найти связи');
   return {
-    actionLabel: hasVacancies ? 'Смотреть вакансии' : (nextStepLabel(company) ?? 'Найти связи'),
+    actionLabel: hasVacancies ? 'Смотреть вакансии' : withoutVacancies,
     actionPath: companyPath(company),
   };
 }

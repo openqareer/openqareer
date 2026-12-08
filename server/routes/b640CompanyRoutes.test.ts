@@ -81,7 +81,7 @@ describe('B677: GET b640/companies/:id', () => {
       atsSlug: null,
       status: 'active',
       geo: null,
-      industry: null,
+      industry: 'Финтех',
       domainGroup: null,
       notes: null,
       createdAt: '2026-12-01T00:00:00.000Z',
@@ -92,6 +92,14 @@ describe('B677: GET b640/companies/:id', () => {
       (await h.get(`${BASE}/${encodeURIComponent(name)}`, 'flagged.test')).json().data;
     expect((await card('ромашка')).site).toBe('romashka.example');
     expect((await card('лютик')).site).toBeNull();
+    // Отрасль из справочника — там же и в списке; без записи её нет.
+    expect((await card('ромашка')).company.industry).toBe('Финтех');
+    const list = (await h.get(BASE, 'flagged.test')).json().data.items;
+    expect(
+      Object.fromEntries(
+        list.map((item: { name: string; industry: string | null }) => [item.name, item.industry]),
+      ),
+    ).toEqual({ Ромашка: 'Финтех', Лютик: null });
   });
   it('порции по limit и 404 для компании вне подборки', async () => {
     const h = await setup();

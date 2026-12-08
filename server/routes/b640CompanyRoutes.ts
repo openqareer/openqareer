@@ -2,7 +2,6 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { B640CompanyCard, B640CompanyPage } from '../../shared/b640Companies';
 import type { ApplicationStage } from '../../shared/applicationStage';
-import { nameKey } from '../companyDirectory/freehire/freehireImport';
 import {
   candidateCompanyKey,
   filterCandidateCompanyRows,
@@ -21,6 +20,7 @@ import {
   withRelocation,
 } from './b640CompanyModel';
 import { companyMissing, registerB640CompanyPeopleRoute } from './b640CompanyPeople';
+import { directoryCompany, withDirectoryIndustry } from './companyDirectoryFacts';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
 import { companyContext, filterCounts, pageQuerySchema } from './candidateCompanyRoutes';
@@ -43,13 +43,6 @@ const cardSchema = z.object({
 
 const OTHER_LIMIT = 20;
 const findCompany = (name: string) => getCompanyRegistry().findByName(name);
-
-/** Запись справочника по ключу названия или точному названию — оба чтения по индексу. */
-const companySite = (deps: RouteDeps, name: string) => {
-  const directory = deps.companyDirectoryRepo;
-  const record = directory?.getCompany(nameKey(name)) ?? directory?.getCompanyByName(name);
-  return siteHost(record?.websiteUrl);
-};
 
 function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
   return sendError(
@@ -78,7 +71,10 @@ async function getCompanies(deps: RouteDeps, request: FastifyRequest, reply: Fas
     filterCandidateCompanyRows(placed, query.filter, query.search),
     query.sort,
   );
-  const items = sorted.slice(query.offset, query.offset + query.limit);
+  const items = withDirectoryIndustry(
+    deps,
+    sorted.slice(query.offset, query.offset + query.limit),
+  );
   const data: B640CompanyPage = {
     items,
     total: sorted.length,
@@ -155,8 +151,8 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
   startShownPageFit(backgroundDeps, candidate.id, roleVacancies, 0, fitLimit, request);
   const shownIds = [...roleVacancies, ...otherVacancies].map((item) => item.cluster.id);
   const data: B640CompanyCard<MatchedVacancyItem> = {
-    company: withRelocation([row], findCompany)[0]!,
-    site: companySite(deps, row.name),
+    company: withDirectoryIndustry(deps, withRelocation([row], findCompany))[0]!,
+    site: siteHost(directoryCompany(deps, row.name)?.websiteUrl),
     roleVacancies,
     roleTotal: byRoles.length,
     roleNextOffset:

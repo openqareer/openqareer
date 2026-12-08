@@ -83,8 +83,8 @@
   }
   .b640 .rail a.nav .ico { inline-size: var(--career-icon-nav); block-size: var(--career-icon-nav); }
   .b640 .rail a.nav:hover { color: var(--career-text); background: var(--career-surface); }
-  .b640 .rail a.nav[aria-current="page"] { color: var(--career-text); background: var(--career-surface-raised); }
-  .b640 .rail a.nav[aria-current="page"] .ico { color: var(--career-accent); }
+  .b640 .rail a.nav[aria-current="page"] { color: var(--career-text); background: var(--career-accent-soft); font-weight: 600; }
+  .b640 .rail a.nav[aria-current="page"] .ico { color: var(--career-text); }
   .b640 .rail .rail-end { margin-block-start: auto; }
 
   .b640 .topbar {

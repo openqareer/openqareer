@@ -105,6 +105,7 @@
     }
     .b640 .cow-sort select {
       appearance: auto;
+      inline-size: 187px;
       block-size: var(--career-target-min);
       padding-inline: var(--career-space-3);
       background: var(--career-bg-elevated);

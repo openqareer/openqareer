@@ -13,8 +13,8 @@ import { isSaved } from '../vacancies/vacancyLinks';
 export type TabCounts = Readonly<Record<string, number>>;
 
 const NONE: TabCounts = {};
-/** Счётчики читаются после экрана: его первое чтение они не задерживают. */
-const READ_DELAY_MS = 1_200;
+/** Чтение начинается следующим тактом: экран свой запрос уже отправил. */
+const READ_DELAY_MS = 0;
 const FRESH_MS = 60_000;
 
 type Readers = Readonly<Record<string, () => Promise<number>>>;
@@ -50,13 +50,19 @@ export async function loadTabCounts(
   tabs: B640TabSetId,
   signal: AbortSignal = new AbortController().signal,
   skip?: string,
+  /** Каждое число сразу, как прочиталось: медленная подборка не держит остальные. */
+  onCount?: (code: string, count: number) => void,
 ): Promise<TabCounts> {
   const readers = READERS[tabs]?.(signal);
   if (!readers) return NONE;
   const read = await Promise.allSettled(
     Object.entries(readers)
       .filter(([code]) => code !== skip)
-      .map(async ([code, reader]) => [code, await reader()] as const),
+      .map(async ([code, reader]) => {
+        const count = await reader();
+        if (Number.isFinite(count) && !signal.aborted) onCount?.(code, count);
+        return [code, count] as const;
+      }),
   );
   return Object.fromEntries(
     read.flatMap((result) =>
@@ -104,7 +110,12 @@ export function useTabCounts(tabs: B640TabSetId | undefined, path: string): TabC
       // Список читает подборку сам и сообщает её размер; второго такого чтения не делаем.
       const skip =
         path.replace(/\/$/u, '') === LIST_PATH || listed !== undefined ? 's07' : undefined;
-      void loadTabCounts(tabs, controller.signal, skip).then((counts) => {
+      const add = (code: string, count: number) =>
+        setRead((current) => ({
+          tabs,
+          counts: { ...shownCounts(tabs, current), [code]: count },
+        }));
+      void loadTabCounts(tabs, controller.signal, skip, add).then((counts) => {
         if (controller.signal.aborted) return;
         writeSectionCache<Cached>(cacheKey(tabs), { counts, at: Date.now() });
         setRead({ tabs, counts });

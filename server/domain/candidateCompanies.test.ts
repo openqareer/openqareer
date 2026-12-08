@@ -67,7 +67,7 @@ describe('B439 candidate company projection', () => {
     expect(row?.contactsCount).toBeNull();
   });
 
-  it('sorts by wants, vacancy count, contacts, and name in the default order', () => {
+  it('sorts strictly by vacancy count, then contacts and name: a wanted company is not lifted', () => {
     const rows = buildCandidateCompanyRows({
       vacancies: [
         vacancy('v1', 'Бета'),
@@ -92,9 +92,9 @@ describe('B439 candidate company projection', () => {
     });
 
     expect(sortCandidateCompanyRows(rows, 'default').map((row) => row.name)).toEqual([
-      'Дельта',
       'Бета',
       'Альфа',
+      'Дельта',
     ]);
   });
 

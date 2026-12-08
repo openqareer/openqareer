@@ -67,6 +67,24 @@ describe('счётчики вкладок', () => {
     expect(api.getFirstListPage).not.toHaveBeenCalled();
   });
 
+  it('готовое число отдаётся сразу, не дожидаясь медленной подборки', async () => {
+    let finishList: (value: { total: number }) => void = () => undefined;
+    api.getFirstListPage.mockReturnValue(
+      new Promise((resolve) => {
+        finishList = resolve;
+      }),
+    );
+    api.listApplicationsPool.mockResolvedValue({ items: [] });
+    api.getB640CompanyPage.mockResolvedValue({ total: 519 });
+    const seen: Record<string, number> = {};
+    const done = loadTabCounts('vacancies', undefined, undefined, (code, count) => {
+      seen[code] = count;
+    });
+    await vi.waitFor(() => expect(seen).toEqual({ v06s: 0, v10: 519 }));
+    finishList({ total: 471 });
+    await expect(done).resolves.toEqual({ s07: 471, v06s: 0, v10: 519 });
+  });
+
   it('разделы без счётчиков не читают ничего', async () => {
     await expect(loadTabCounts('diary')).resolves.toEqual({});
     expect(api.getResponseSummary).not.toHaveBeenCalled();

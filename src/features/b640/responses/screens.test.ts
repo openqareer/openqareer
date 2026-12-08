@@ -51,7 +51,7 @@ describe('B656: «Хочу в компанию»', () => {
   it('у каждой компании следующий шаг ведёт в карточку этой компании (B801 О5)', () => {
     expect(
       companyWantFace(company({ wantStage: 'waiting', contactsCount: 1, nextStep: { text: 'написать Igor Siusiukov', dueAt: null } })),
-    ).toMatchObject({ actionLabel: 'Написать Igor Siusiukov', actionPath: CARD });
+    ).toMatchObject({ actionLabel: 'Написать знакомому', actionPath: CARD });
     expect(companyWantFace(company({ hasNewVacancies: true, vacancyCount: 2 }))).toMatchObject({
       actionLabel: 'Смотреть вакансии',
       actionPath: CARD,
