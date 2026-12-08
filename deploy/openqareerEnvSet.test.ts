@@ -132,6 +132,15 @@ describe('openqareer-env-set: B752', () => {
     run('CLUSTER_SPLIT_ENABLED=false\n', file);
     expect(readFileSync(file, 'utf8')).toBe('CLUSTER_SPLIT_ENABLED=false\n');
   });
+
+  it('ставит лимит памяти разбиения', () => {
+    const file = join(mkdtempSync(join(tmpdir(), 'env-set-')), 'openqareer.env');
+    writeFileSync(file, '');
+    expect(run('CLUSTER_SPLIT_RSS_LIMIT_BYTES=3758096384\n', file)).toContain(
+      'CLUSTER_SPLIT_RSS_LIMIT_BYTES set',
+    );
+    expect(readFileSync(file, 'utf8')).toBe('CLUSTER_SPLIT_RSS_LIMIT_BYTES=3758096384\n');
+  });
 });
 
 describe('openqareer-env-set: агент разбора ссылок (B817)', () => {

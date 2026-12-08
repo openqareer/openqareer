@@ -6,14 +6,16 @@ import { splitClustersStep, type ClusterSplitStepResult } from '../vacancies/clu
 /**
  * B752: водитель разбиения склеенных кластеров в процессе обслуживания.
  * Выключен по умолчанию (`CLUSTER_SPLIT_ENABLED`). Между шагами — пауза
- * таймером и `wal_checkpoint(PASSIVE)`; остановка при задержке цикла
- * событий, памяти процесса, росте WAL или просьбе шага.
+ * таймером и `wal_checkpoint(PASSIVE)`. Задержка цикла событий, память
+ * процесса и рост WAL откладывают следующий шаг на пять минут; просьба шага
+ * и ошибка останавливают водителя до перезапуска процесса.
  */
 
 export interface ClusterSplitConfig {
   readonly enabled: boolean;
   readonly pauseMs: number;
   readonly walLimitBytes: number;
+  readonly rssLimitBytes: number;
 }
 
 const DEFAULT_PAUSE_MS = 2_000;
@@ -21,7 +23,15 @@ const DEFAULT_WAL_LIMIT_BYTES = 1024 ** 3;
 /** Старт через минуту после готовности: восстановление и первая волна идут без него. */
 export const CLUSTER_SPLIT_START_DELAY_MS = 60_000;
 export const CLUSTER_SPLIT_LAG_P99_LIMIT_MS = 200;
-export const CLUSTER_SPLIT_RSS_LIMIT_BYTES = 1.5 * 1024 ** 3;
+const DEFAULT_RSS_LIMIT_BYTES = 1.5 * 1024 ** 3;
+export const CLUSTER_SPLIT_RESUME_MS = 5 * 60_000;
+/**
+ * Задержка считается постоянной, только если ни одно из стольких окон паузы подряд не
+ * было тихим. p99 окна в 2 с равен самой долгой стоянке в нём, а стоянки самого процесса
+ * обслуживания занимают около трети времени (B761): по одному окну разбиение вставало
+ * сразу. По журналу 08.12 за 6 часов: 1 окно — ~42 шага в час, 10 окон — ~630.
+ */
+export const CLUSTER_SPLIT_LAG_WINDOWS = 10;
 
 function nonNegativeInteger(value: string | undefined, fallback: number): number {
   if (value === undefined || value.trim() === '') return fallback;
@@ -36,6 +46,7 @@ export function readClusterSplitConfig(
     enabled: env.CLUSTER_SPLIT_ENABLED === '1' || env.CLUSTER_SPLIT_ENABLED === 'true',
     pauseMs: nonNegativeInteger(env.CLUSTER_SPLIT_PAUSE_MS, DEFAULT_PAUSE_MS),
     walLimitBytes: nonNegativeInteger(env.CLUSTER_SPLIT_WAL_LIMIT_BYTES, DEFAULT_WAL_LIMIT_BYTES),
+    rssLimitBytes: nonNegativeInteger(env.CLUSTER_SPLIT_RSS_LIMIT_BYTES, DEFAULT_RSS_LIMIT_BYTES),
   };
 }
 
@@ -68,9 +79,22 @@ export interface ClusterSplitDriverReport {
 
 function pauseReason(options: ClusterSplitDriverOptions, result: ClusterSplitStepResult) {
   if (result.stop) return 'step_stop';
-  if (options.rssBytes() > CLUSTER_SPLIT_RSS_LIMIT_BYTES) return 'rss';
+  if (options.rssBytes() > options.config.rssLimitBytes) return 'rss';
   if (options.walBytes() > options.config.walLimitBytes) return 'wal';
   return undefined;
+}
+
+/** Пауза между шагами; `true` — цикл событий не освободился ни в одном окне. */
+async function loopStaysBusy(options: ClusterSplitDriverOptions): Promise<boolean> {
+  // Чтение сбрасывает гистограмму: задержка самого шага (сведение кусков большого
+  // кластера — секунды процессора без блокировки базы) в окна паузы не попадает.
+  options.lagP99Ms();
+  for (let window = 0; window < CLUSTER_SPLIT_LAG_WINDOWS; window += 1) {
+    await options.sleep(options.config.pauseMs);
+    if (options.isStopped()) return false;
+    if (options.lagP99Ms() <= CLUSTER_SPLIT_LAG_P99_LIMIT_MS) return false;
+  }
+  return true;
 }
 
 export async function runClusterSplitDriver(
@@ -80,12 +104,11 @@ export async function runClusterSplitDriver(
   let steps = 0;
   let maxWriteMs = 0;
   let pagesUnresolved = 0;
-  const paused = (reason: string, stepId: string | null) => {
+  const paused = (reason: string, stepId: string | null, resumeInMs: number | null) => {
     options.log.warn(
-      { steps, reason, stepId, maxWriteMs, pagesUnresolved },
+      { steps, reason, stepId, maxWriteMs, pagesUnresolved, resumeInMs },
       'cluster_split_paused',
     );
-    return { steps, reason };
   };
   // Накопленный WAL переносится до первой записи, а не внутри её COMMIT.
   options.checkpoint();
@@ -100,14 +123,17 @@ export async function runClusterSplitDriver(
       options.log.info({ steps, maxWriteMs, pagesUnresolved }, 'cluster_split_completed');
       return { steps, reason: 'completed' };
     }
-    // Задержка цикла за сам шаг (сведение кусков большого кластера — секунды процессора,
-    // без блокировки базы) сторожа не останавливает: он судит по паузе между шагами.
-    options.lagP99Ms();
-    const reason = pauseReason(options, result);
-    if (reason) return paused(reason, result.stepId);
-    await options.sleep(options.config.pauseMs);
-    if (options.lagP99Ms() > CLUSTER_SPLIT_LAG_P99_LIMIT_MS) {
-      return paused('event_loop_lag', result.stepId);
+    let reason: string | undefined = pauseReason(options, result);
+    if (reason === 'step_stop') {
+      paused(reason, result.stepId, null);
+      return { steps, reason };
+    }
+    if (!reason && (await loopStaysBusy(options))) reason = 'event_loop_lag';
+    if (reason) {
+      paused(reason, result.stepId, CLUSTER_SPLIT_RESUME_MS);
+      await options.sleep(CLUSTER_SPLIT_RESUME_MS);
+      // WAL, накопленный за паузу, переносится до следующей записи.
+      if (!options.isStopped()) options.checkpoint();
     }
   }
   return { steps, reason: 'stopped' };

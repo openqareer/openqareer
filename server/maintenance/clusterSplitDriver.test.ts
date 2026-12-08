@@ -5,6 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it, vi } from 'vitest';
 import {
   checkpointPassive,
+  CLUSTER_SPLIT_LAG_WINDOWS,
+  CLUSTER_SPLIT_RESUME_MS,
   readClusterSplitConfig,
   runClusterSplitDriver,
 } from './clusterSplitDriver';
@@ -63,7 +65,11 @@ describe('cluster split config (B752)', () => {
       enabled: false,
       pauseMs: 2_000,
       walLimitBytes: GIB,
+      rssLimitBytes: 1.5 * GIB,
     });
+    expect(
+      readClusterSplitConfig({ CLUSTER_SPLIT_RSS_LIMIT_BYTES: String(3 * GIB) }),
+    ).toMatchObject({ rssLimitBytes: 3 * GIB });
     expect(readClusterSplitConfig({ CLUSTER_SPLIT_ENABLED: '1' })).toMatchObject({ enabled: true });
   });
 });
@@ -116,16 +122,52 @@ describe('cluster split driver (B752)', () => {
   });
 
   it.each([
-    ['event_loop_lag', { lagP99Ms: () => 250 }],
-    ['rss', { rssBytes: () => 1.6 * GIB }],
-    ['wal', { walBytes: () => 2 * GIB }],
-  ])('pauses on %s', async (reason, override) => {
-    const { options, log } = probes(override);
-    expect(await runClusterSplitDriver(options)).toEqual({ steps: 1, reason });
+    ['event_loop_lag', (high: () => boolean) => ({ lagP99Ms: () => (high() ? 250 : 10) })],
+    ['rss', (high: () => boolean) => ({ rssBytes: () => (high() ? 1.6 * GIB : GIB) })],
+    ['wal', (high: () => boolean) => ({ walBytes: () => (high() ? 2 * GIB : 0) })],
+  ])('waits five minutes after %s and goes on to completed', async (reason, probe) => {
+    // Перегрузка держится два шага подряд и проходит после второй паузы.
+    let waits = 0;
+    const sleep = vi.fn(async (ms: number) => {
+      if (ms === CLUSTER_SPLIT_RESUME_MS) waits += 1;
+    });
+    let calls = 0;
+    const { options, log } = probes({
+      ...probe(() => waits < 2),
+      sleep,
+      step: vi.fn(() => stepResult(++calls > 3)),
+    });
+    expect(await runClusterSplitDriver(options)).toEqual({ steps: 4, reason: 'completed' });
+    expect(CLUSTER_SPLIT_RESUME_MS).toBe(5 * 60_000);
+    expect(waits).toBe(2);
+    expect(log.warn).toHaveBeenCalledTimes(2);
     expect(log.warn).toHaveBeenCalledWith(
-      expect.objectContaining({ reason }),
+      expect.objectContaining({ reason, resumeInMs: CLUSTER_SPLIT_RESUME_MS }),
       'cluster_split_paused',
     );
+  });
+
+  it('a background stall in some windows does not pause: one quiet window is enough', async () => {
+    // Чтения после шага отбрасываются; из окон паузы тихое — только последнее.
+    let reads = 0;
+    const { options, log } = probes({
+      lagP99Ms: () => (++reads % (CLUSTER_SPLIT_LAG_WINDOWS + 1) === 0 ? 10 : 1_800),
+    });
+    expect(await runClusterSplitDriver(options)).toEqual({ steps: 3, reason: 'completed' });
+    expect(log.warn).not.toHaveBeenCalled();
+  });
+
+  it('stops during the five minute wait when the process shuts down', async () => {
+    let stopped = false;
+    const { options, step } = probes({
+      walBytes: () => 2 * GIB,
+      sleep: async () => {
+        stopped = true;
+      },
+      isStopped: () => stopped,
+    });
+    expect(await runClusterSplitDriver(options)).toEqual({ steps: 1, reason: 'stopped' });
+    expect(step).toHaveBeenCalledTimes(1);
   });
 
   it('its own step blocking the loop (planning a large cluster) does not pause it', async () => {
