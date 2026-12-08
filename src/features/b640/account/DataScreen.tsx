@@ -19,6 +19,7 @@ import {
 import { triggerFileDownload } from '../../resume/resumeExport';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { Dialog } from '../kit/Dialog';
+import { useIsMobile } from '../kit';
 import { Icon } from '../kit/Icon';
 import { ResultLine } from '../kit/ResultLine';
 import { buildNodePath, type B640Node } from '../routes';
@@ -35,7 +36,8 @@ import {
   type ConsentRow,
 } from './dataModel';
 import { SearchConsentRow } from './SearchConsentRow';
-import { ErrorLine, SettingsPage, useLoad, type Load } from './parts';
+import { ErrorCard } from './states';
+import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 
 /** Действующие согласия и принятая версия каждого. */
 type GrantedVersions = Partial<Readonly<Record<CandidateCapability, string>>>;
@@ -189,22 +191,23 @@ interface StopDialogProps {
 
 /** N5c: подтверждение «Остановить всё». */
 function StopDialog({ open, busy, failed, onStop, onClose }: StopDialogProps) {
+  const mobile = useIsMobile();
   return (
-    <Dialog open={open} title="Остановить всё?" onClose={onClose}>
-      <p className="c5-lead">Остановятся автоотклики на hh.ru и публикации в LinkedIn.</p>
+    <Dialog open={open} title="Остановить всё?" className={mobile ? 'acc-sheet dlx-sheet' : undefined} onClose={onClose}>
+      <p className={mobile ? 'scx-dl' : 'c5-lead'}>Остановятся автоотклики на hh.ru и публикации в LinkedIn.</p>
       {failed ? <ErrorLine text="Остановить не получилось" /> : null}
-      <div className="actions">
+      <div className={mobile ? 'acc-sheet-acts' : 'actions'}>
         <button
-          className="btn is-primary"
+          className={mobile ? 'btn is-danger' : 'btn is-primary'}
           type="button"
           disabled={busy}
           aria-busy={busy || undefined}
           onClick={onStop}
         >
-          <Icon name="pause" />
+          {mobile ? null : <Icon name="pause" />}
           Остановить всё
         </button>
-        <button className="btn" type="button" onClick={onClose}>
+        <button className={mobile ? 'cnx-keep' : 'btn'} type="button" onClick={onClose}>
           Отмена
         </button>
       </div>
@@ -274,39 +277,67 @@ async function downloadExport(): Promise<boolean> {
   return path !== null || !isTauriEnvironment();
 }
 
+interface ExportState {
+  readonly busy: boolean;
+  readonly failed: boolean;
+  readonly done: boolean;
+}
+
+/** Подпись строки выгрузки; на телефоне она же показывает ход и итог (g39z). */
+function exportLine(mobile: boolean, { busy, done }: ExportState): string {
+  if (!mobile) return 'Файл JSON со всеми данными профиля, откликов и дневника';
+  if (busy) return 'Выгрузка готовится';
+  return done ? `Файл сохранён: ${EXPORT_FILE}` : 'Файл JSON';
+}
+
+function ExportRow({ state, onSave }: { readonly state: ExportState; readonly onSave: () => void }) {
+  const mobile = useIsMobile();
+  const { busy, failed, done } = state;
+  return (
+    <li className="set-row">
+      <div className="set-l">
+        <span className="set-t">Выгрузка данных</span>
+        <span className="set-v" role={mobile ? 'status' : undefined}>
+          {exportLine(mobile, state)}
+        </span>
+        {busy && !mobile ? (
+          <p className="st-var-line" role="status">
+            <Icon name="clock" />
+            <span>Выгрузка готовится</span>
+          </p>
+        ) : null}
+        {failed && !mobile ? <ErrorLine text="Выгрузка не получилась" /> : null}
+        {done && !busy && !mobile ? <ResultLine text="Файл сохранён" /> : null}
+      </div>
+      <div className="set-r">
+        <button className="btn is-line" type="button" disabled={busy} onClick={onSave}>
+          <Icon name="download" />
+          {mobile && done && !busy ? 'Скачать ещё раз' : 'Скачать мои данные'}
+        </button>
+      </div>
+    </li>
+  );
+}
+
 /** «Ваши данные»: выгрузка файлом; ожидание, ошибка и результат — на месте строки. */
 function Export({ children }: { readonly children: React.ReactNode }) {
+  const mobile = useIsMobile();
   const [done, setDone] = useState(false);
   const { busy, failed, run } = useAction(() => undefined);
   const save = () => run(async () => setDone(await downloadExport()));
   return (
-    <Group title="Ваши данные">
-      <li className="set-row">
-        <div className="set-l">
-          <span className="set-t">Выгрузка данных</span>
-          <span className="set-v">Файл JSON со всеми данными профиля, откликов и дневника</span>
-          {busy ? (
-            <p className="st-var-line" role="status">
-              <Icon name="clock" />
-              <span>Выгрузка готовится</span>
-            </p>
-          ) : null}
-          {failed ? <ErrorLine text="Выгрузка не получилась" /> : null}
-          {done && !busy ? <ResultLine text="Файл сохранён" /> : null}
-        </div>
-        <div className="set-r">
-          <button className="btn is-line" type="button" disabled={busy} onClick={save}>
-            <Icon name="download" />
-            Скачать мои данные
-          </button>
-        </div>
-      </li>
-      {children}
-    </Group>
+    <>
+      <Group title="Ваши данные">
+        <ExportRow state={{ busy, failed, done }} onSave={save} />
+        {children}
+      </Group>
+      {failed && mobile ? <ErrorCard text="Выгрузка не получилась" onRetry={save} /> : null}
+    </>
   );
 }
 
 function Sections({ data, load }: { readonly data: AccountData; readonly load: Load<AccountData> }) {
+  const idle = data.automation !== null && automationLine(data.automation).text === 'выключены';
   return (
     <>
       <Group title="На что вы дали согласие">
@@ -322,7 +353,7 @@ function Sections({ data, load }: { readonly data: AccountData; readonly load: L
       </Group>
       {data.automation ? <Automation state={data.automation} onChanged={load.retry} /> : null}
       <Export>
-        {data.deletion !== undefined ? <AccountDeletionRow initial={data.deletion} /> : null}
+        {data.deletion !== undefined ? <AccountDeletionRow initial={data.deletion} idle={idle} /> : null}
       </Export>
     </>
   );
@@ -333,7 +364,7 @@ export function DataScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(loadData);
   return (
     <SettingsPage node={node} heading="Согласия и данные" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <ErrorLine text="Раздел не загрузился" onRetry={load.retry} /> : null}
+      {load.state === 'error' ? <SectionError text="Раздел не загрузился" onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <Sections data={load.data} load={load} /> : null}
     </SettingsPage>
   );

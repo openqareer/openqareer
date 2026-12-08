@@ -2,9 +2,12 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { installedAppVersion } from '../../appUpdate/appUpdateBridge';
 import type { AppUpdateStatusData } from '../../appUpdate/appUpdateTypes';
 import { desktopUpdater, type CheckOutcome } from '../../appUpdate/useDesktopUpdater';
+import { Icon } from '../kit/Icon';
 import { ResultLine, StatusLine } from '../kit/ResultLine';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { appBuildLine } from './appBuild';
 import { ErrorLine } from './parts';
+import { ErrorCard } from './states';
 
 /** Версия, которую на самом деле запускает .app; до ответа — версия сборки фронтенда. */
 function useInstalledVersion(): string {
@@ -80,9 +83,28 @@ function UpdateLine({ status, outcome, onCheck }: UpdateLineProps) {
   return null;
 }
 
+function CheckButton({ busy, onCheck }: { readonly busy: boolean; readonly onCheck: () => void }) {
+  const mobile = useIsMobile();
+  return (
+    <div className="set-r">
+      <button
+        className="btn is-sm"
+        type="button"
+        disabled={busy}
+        aria-busy={busy || undefined}
+        onClick={onCheck}
+      >
+        {mobile ? <Icon name="refresh" /> : null}
+        Проверить обновления
+      </button>
+    </div>
+  );
+}
+
 /** n06 в приложении: настоящая версия и правда об обновлении (B771). */
 export function AppVersionRow() {
   const version = useInstalledVersion();
+  const mobile = useIsMobile();
   const status = useSyncExternalStore(
     desktopUpdater.subscribe,
     desktopUpdater.getStatus,
@@ -96,25 +118,28 @@ export function AppVersionRow() {
     setBusy(false);
   }
   const idle = status.state === 'idle';
-  return (
+  const checkFailed = mobile && idle && outcome === 'failed';
+  const row = (
     <li className="set-row">
       <div className="set-l">
-        <span className="set-t">{appBuildLine(version, __APP_COMMIT__, __APP_BUILD_DATE__)}</span>
-        <UpdateLine status={status} outcome={outcome} onCheck={() => void check()} />
+        <span className="set-t">
+          {mobile ? `Версия ${version}` : appBuildLine(version, __APP_COMMIT__, __APP_BUILD_DATE__)}
+        </span>
+        {checkFailed ? null : (
+          <UpdateLine status={status} outcome={outcome} onCheck={() => void check()} />
+        )}
       </div>
-      {idle ? (
-        <div className="set-r">
-          <button
-            className="btn is-sm"
-            type="button"
-            disabled={busy}
-            aria-busy={busy || undefined}
-            onClick={() => void check()}
-          >
-            Проверить обновления
-          </button>
-        </div>
-      ) : null}
+      {idle ? <CheckButton busy={busy} onCheck={() => void check()} /> : null}
     </li>
+  );
+  return (
+    <>
+      {row}
+      {checkFailed ? (
+        <li className="stx-li">
+          <ErrorCard text="Не удалось проверить обновления" onRetry={() => void check()} />
+        </li>
+      ) : null}
+    </>
   );
 }

@@ -7,6 +7,7 @@ import {
 import { getAccount, updateAccountProfile } from '../../coach/coachApi';
 import { isTauriEnvironment } from '../../../services/desktop/desktopBridge';
 import { SegControl } from '../kit/SegControl';
+import { useIsMobile } from '../kit/useMediaQuery';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import type { B640Theme } from '../theme';
@@ -61,7 +62,7 @@ function ThemeRow() {
 /** Язык интерфейса один — русский: текстом, а не списком, где нечего выбрать (B774). */
 function LanguageRow() {
   return (
-    <li className="set-row">
+    <li className="set-row apx-lang">
       <div className="set-l">
         <span className="set-t">Язык</span>
       </div>
@@ -72,11 +73,38 @@ function LanguageRow() {
   );
 }
 
+interface ZoneSelectProps {
+  readonly labelId: string;
+  readonly zones: ReadonlyArray<{ readonly timezone: string }>;
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly onChange: (timezone: string) => void;
+}
+
+function ZoneSelect({ labelId, zones, value, disabled, onChange }: ZoneSelectProps) {
+  return (
+    <select
+      className="sec-sel"
+      aria-labelledby={labelId}
+      value={value}
+      disabled={disabled}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {zones.map((zone) => (
+        <option key={zone.timezone} value={zone.timezone}>
+          {zoneLabel(zone.timezone)}
+        </option>
+      ))}
+    </select>
+  );
+}
+
 /** Часовой пояс сохраняется сразу по выбору; сбой возвращает прежнее значение. */
 function TimezoneRow() {
   const labelId = useId();
   const load = useLoad(loadTimezone);
   const [failed, setFailed] = useState(false);
+  const mobile = useIsMobile();
   const current = load.state === 'ready' ? load.data : DEFAULT_ACCOUNT_TIMEZONE;
   const zones = COMMON_TIMEZONES.some((item) => item.timezone === current)
     ? COMMON_TIMEZONES
@@ -91,29 +119,28 @@ function TimezoneRow() {
       setFailed(true);
     }
   }
+  const busy = load.state !== 'ready';
+  const select = <ZoneSelect labelId={labelId} zones={zones} value={current} disabled={busy} onChange={(zone) => void choose(zone)} />;
   return (
     <li className="set-row">
       <div className="set-l">
         <span className="set-t" id={labelId}>
           Часовой пояс
         </span>
+        {mobile && load.state === 'ready' ? <span className="set-v">{zoneLabel(current)}</span> : null}
         {failed ? <ErrorLine text="Не сохранилось" /> : null}
         {load.state === 'error' ? <ErrorLine text="Не загрузилось" onRetry={load.retry} /> : null}
       </div>
       <div className="set-r">
-        <select
-          className="sec-sel"
-          aria-labelledby={labelId}
-          value={current}
-          disabled={load.state !== 'ready'}
-          onChange={(event) => void choose(event.target.value)}
-        >
-          {zones.map((zone) => (
-            <option key={zone.timezone} value={zone.timezone}>
-              {zoneLabel(zone.timezone)}
-            </option>
-          ))}
-        </select>
+        {/* g39: на телефоне действие текстом, под ним тот же системный список. */}
+        {mobile ? (
+          <span className="apx-tz">
+            <span aria-hidden="true">Другой часовой пояс</span>
+            {select}
+          </span>
+        ) : (
+          select
+        )}
       </div>
     </li>
   );

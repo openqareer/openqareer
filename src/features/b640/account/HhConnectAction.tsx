@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { HhConnectModal } from '../../connections/HhConnectModal';
+import { useIsMobile } from '../kit/useMediaQuery';
 import type { NativeImportMode } from '../../resume/resumeApi';
 import type { ParsedResume } from '../../workspace/resumeParser';
+import { HhLoginSheet } from './HhLoginSheet';
 import { connectHhFromSession } from './hhResumeSession';
 
 /** Признак флажка a11b «Импортировать данные из резюме»: `import=1` — профиль, `import=0` — только подключение. */
@@ -16,12 +18,15 @@ interface HhConnectActionProps {
   readonly onConnected: () => void;
   /** Вход выполнен, а резюме на hh.ru нет: окно закрылось, итог — строкой под площадкой. */
   readonly onEmpty: (empty: boolean) => void;
+  /** Открыть окно входа сразу. */
+  readonly autoOpen?: boolean;
 }
 
 /** n03, hh.ru не подключён: «Подключить» открывает окно входа; из a11b оно открыто сразу. */
-export function HhConnectAction({ onConnected, onEmpty }: HhConnectActionProps) {
+export function HhConnectAction({ onConnected, onEmpty, autoOpen = false }: HhConnectActionProps) {
   const [mode] = useState(() => hhImportMode(window.location.search));
-  const [open, setOpen] = useState(mode !== null);
+  const [open, setOpen] = useState(autoOpen || mode !== null);
+  const mobile = useIsMobile();
 
   async function connected(_resumes: readonly unknown[], parsed: ParsedResume, url: string) {
     await connectHhFromSession(parsed, url, mode);
@@ -49,6 +54,7 @@ export function HhConnectAction({ onConnected, onEmpty }: HhConnectActionProps) 
         onClose={() => setOpen(false)}
         onConnectSuccess={connected}
         onAuthenticatedEmpty={() => onEmpty(true)}
+        renderSurface={mobile ? (view) => <HhLoginSheet view={view} /> : undefined}
       />
     </>
   );

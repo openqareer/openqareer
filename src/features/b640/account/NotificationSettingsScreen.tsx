@@ -11,11 +11,13 @@ import {
   putInvitationPreference,
   type B640ChannelPreference,
 } from './invitationPreferenceApi';
+import { ActionDock, Icon, useIsMobile } from '../kit';
 import type { B640Node } from '../routes';
 import { DeliverySettingsGroup } from './DeliverySettingsGroup';
 import { deliverySettingsRead } from './deliverySettingsApi';
 import { CHANNEL_LABEL, NOTIFICATION_ROWS, type NotificationChannel, type NotificationRow } from './model';
-import { ErrorLine, SettingsPage, useLoad } from './parts';
+import { ErrorLine, SettingsPage, useLoad, SectionError } from './parts';
+import { PhoneBanner } from './states';
 import { prefetch } from './prefetch';
 import { telegramStateRead } from './telegramStateApi';
 import { useTelegramLink, type TelegramLink } from './useTelegramLink';
@@ -48,6 +50,7 @@ interface CellProps {
 }
 
 function SwitchCell({ row, channel, checked, disabled, onChange }: CellProps) {
+  const isMobile = useIsMobile();
   return (
     <span className="sw-cell">
       <input
@@ -59,6 +62,11 @@ function SwitchCell({ row, channel, checked, disabled, onChange }: CellProps) {
         disabled={disabled}
         onChange={(event) => onChange(event.currentTarget.checked)}
       />
+      {isMobile ? (
+        <span className="ntx-l" aria-hidden="true">
+          {CHANNEL_LABEL[channel]}
+        </span>
+      ) : null}
     </span>
   );
 }
@@ -68,6 +76,7 @@ function SwitchCell({ row, channel, checked, disabled, onChange }: CellProps) {
  * ссылка с ролью переключателя; нажатие и пробел начинают привязку на месте.
  */
 function TelegramGate({ row, link }: { readonly row: NotificationRow; readonly link: TelegramLink }) {
+  const isMobile = useIsMobile();
   const start = (event: { preventDefault: () => void }) => {
     event.preventDefault();
     if (!link.busy) link.start();
@@ -83,16 +92,39 @@ function TelegramGate({ row, link }: { readonly row: NotificationRow; readonly l
       onClick={start}
       onKeyDown={(event) => event.key === ' ' && start(event)}
     >
-      <span className="sw" aria-hidden="true" />
+      <span className={isMobile ? 'ntx-l' : 'sw'} aria-hidden="true">
+        {isMobile ? CHANNEL_LABEL.telegram : null}
+      </span>
     </a>
+  );
+}
+
+/** g35b: на телефоне ожидание — это одна кнопка «Открыть бота» над навигацией. */
+function TelegramDock({ startUrl }: { readonly startUrl: string }) {
+  return (
+    <>
+      <p className="vh" role="status">
+        Ждём подтверждения в Telegram
+      </p>
+      <ActionDock
+        primary={
+          <a className="btn is-primary is-block" href={startUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="telegram" />
+            Открыть бота
+          </a>
+        }
+      />
+    </>
   );
 }
 
 /** Состояние привязки Telegram на месте таблицы: ждём (N2b), подключён (N2c), ссылка устарела (N2d). */
 function TelegramLine({ link }: { readonly link: TelegramLink }) {
   const { state } = link;
+  const isMobile = useIsMobile();
   if (link.failed) return <ErrorLine text="Telegram не ответил" />;
   if (state.step === 'waiting') {
+    if (isMobile) return <TelegramDock startUrl={state.startUrl} />;
     return (
       <p className="set-res" role="status">
         <span>Ждём подтверждения в Telegram</span>
@@ -103,6 +135,15 @@ function TelegramLine({ link }: { readonly link: TelegramLink }) {
     );
   }
   if (state.step === 'expired') {
+    if (isMobile) {
+      return (
+        <PhoneBanner tone="warn" text="Ссылка устарела">
+          <button className="stx-btn" type="button" disabled={link.busy} onClick={link.start}>
+            Получить новую
+          </button>
+        </PhoneBanner>
+      );
+    }
     return (
       <p className="set-res is-err" role="status">
         <span>Ссылка устарела</span>
@@ -210,6 +251,9 @@ function SettingsTable({ settings, load }: { settings: Settings; load: ReturnTyp
   const { channels } = settings;
   const link = useTelegramLink(channels.telegram.connected, load.retry);
   const { saving, failed, toggle } = useToggle(settings, load.update);
+  // На телефоне подключённый Telegram («Отвязать») стоит под таблицей: сверху — сразу события (g35).
+  const below = useIsMobile() && link.state.step === 'connected' && !link.failed;
+  const telegramLine = channels.telegram.available ? <TelegramLine link={link} /> : null;
   const columns: NotificationChannel[] = [
     'app',
     ...(channels.emailAvailable ? (['email'] as const) : []),
@@ -221,7 +265,7 @@ function SettingsTable({ settings, load }: { settings: Settings; load: ReturnTyp
         Что и куда присылать
       </h3>
       {failed ? <ErrorLine text="Настройка не сохранилась" /> : null}
-      {channels.telegram.available ? <TelegramLine link={link} /> : null}
+      {below ? null : telegramLine}
       <Matrix
         events={settings.events}
         columns={columns}
@@ -229,6 +273,7 @@ function SettingsTable({ settings, load }: { settings: Settings; load: ReturnTyp
         saving={saving}
         onToggle={(row, channel, checked) => void toggle(row, channel, checked)}
       />
+      {below ? telegramLine : null}
     </section>
   );
 }
@@ -255,7 +300,7 @@ export function NotificationSettingsScreen({ node }: { readonly node: B640Node }
   const load = useLoad(settingsRead.read);
   return (
     <SettingsPage node={node} heading="Настройки уведомлений" busy={load.state === 'loading'}>
-      {load.state === 'error' ? <ErrorLine text="Настройки не загрузились" onRetry={load.retry} /> : null}
+      {load.state === 'error' ? <SectionError text="Настройки не загрузились" onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <SettingsTable settings={load.data} load={load} /> : null}
       {load.state === 'ready' ? <DeliverySettingsGroup telegram={load.data.channels.telegram.available} /> : null}
     </SettingsPage>

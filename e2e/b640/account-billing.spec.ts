@@ -76,7 +76,15 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     const download = page.waitForEvent('download');
     await screen.getByRole('button', { name: 'Скачать мои данные' }).click();
     expect((await download).suggestedFilename()).toBe('openqareer-candidate-export.json');
-    await expect(screen.locator('.res-row')).toHaveText('Файл сохранён');
+    // g39z: на телефоне итог выгрузки — в подписи строки и на кнопке.
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(screen.getByRole('status')).toHaveText(
+        'Файл сохранён: openqareer-candidate-export.json',
+      );
+      await expect(screen.getByRole('button', { name: 'Скачать ещё раз' })).toBeVisible();
+    } else {
+      await expect(screen.locator('.res-row')).toHaveText('Файл сохранён');
+    }
   });
 
   test('n05b: удаление с отсрочкой после окна и вход закрыт', async ({ page }) => {
@@ -84,7 +92,10 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     const screen = page.locator('[data-b640-node="n05"]');
     await screen.getByRole('button', { name: 'Удалить аккаунт' }).click();
     const dialog = page.getByRole('dialog', { name: 'Удалить аккаунт?' });
-    await expect(dialog.locator('.c5-list li')).toHaveCount(4);
+    // g37b: на телефоне при выключенных автооткликах строки об их остановке нет.
+    await expect(dialog.locator('.c5-list li')).toHaveCount(
+      page.viewportSize()!.width < 768 ? 3 : 4,
+    );
     await expectGates(page);
     await dialog.getByRole('button', { name: 'Оставить' }).click();
     await expect(dialog).toHaveCount(0);

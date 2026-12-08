@@ -178,19 +178,20 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     const back = page.locator(phone ? '.topbar .mob-back' : '.crumbs .crumb-back');
     await expect(back).toHaveAccessibleName('Назад: Сегодня');
     await expect(page.locator('.topbar h1')).toHaveCSS('font-size', phone ? '16px' : '20px');
-    const links = screen.locator('.set-list a.set-t.set-a');
-    await expect(links).toHaveText([
-      'Вход и безопасность',
+    const links = screen.locator('a.acx-row');
+    await expect(links.locator('.acx-t')).toHaveText([
       'Подключения',
       'Уведомления',
+      'Вход и безопасность',
       'Согласия и данные',
+      'Подписка и оплата',
       'Приложение',
-      'Подписка и платежи',
     ]);
-    await expect(screen.locator('.set-row .set-v').nth(1)).toHaveText('hh.ru подключён');
-    await expect(screen.locator('.set-row .set-v').last()).toHaveText('Pro');
+    await expect(links.nth(0).locator('.acx-s')).toHaveText('hh.ru подключён');
+    await expect(links.nth(4).locator('.acx-s')).toHaveText('Pro');
+    await expect(screen.getByRole('button', { name: 'Выйти из аккаунта' })).toBeVisible();
     await expectGates(page);
-    await links.nth(1).click();
+    await links.nth(0).click();
     await expect(page).toHaveURL(/\/app\/account\/connections$/u);
     await expect(page.locator('[data-b640-node="n03"]')).toBeVisible();
   });
@@ -198,6 +199,13 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
   test('n03: подключения и отключение площадки на месте', async ({ page }) => {
     const calls = await openAccount(page, '/app/account/connections');
     const screen = page.locator('[data-b640-node="n03"]');
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    if (phone) {
+      // B843 (g34): на телефоне сначала список, действия — по нажатию на строку.
+      await expect(screen.locator('.cnx-h')).toHaveText('Подключено 2 из 4');
+      await expectGates(page);
+      await screen.locator('.cnx-row', { hasText: 'hh.ru' }).click();
+    }
     await expect(screen.locator('.set-h')).toHaveText('Подключено 2 из 4');
     await expect(screen.locator('.cn-row .set-t')).toHaveText([
       'Почта',
@@ -207,10 +215,10 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     ]);
     await expectGates(page);
     await screen.getByRole('button', { name: 'Отключить hh.ru' }).click();
-    const confirm = screen.getByRole('dialog', { name: 'Отключить hh.ru?' });
+    const confirm = page.getByRole('dialog', { name: 'Отключить hh.ru?' });
     await expect(confirm).toBeVisible();
     await expectGates(page);
-    await confirm.getByRole('button', { name: 'Отключить' }).click();
+    await confirm.getByRole('button', { name: /^Отключить/u }).click();
     await expect(screen.locator('.set-h')).toHaveText('Подключено 1 из 4');
     await expect(confirm).toHaveCount(0);
     expect(calls.disconnected).toEqual(['hh']);
@@ -225,13 +233,23 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     );
     await page.reload({ waitUntil: 'domcontentloaded' });
     const screen = page.locator('[data-b640-node="n03"]');
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await screen.locator('.cnx-row', { hasText: 'вход истёк' }).click();
+    }
     const hh = screen.locator('.cn-row').nth(1);
-    await expect(hh.locator('.set-v.is-warn')).toHaveText('вход истёк');
+    // g39z: на телефоне — одна подпись «имя · вход истёк».
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(hh.locator('.set-v')).toHaveText(/вход истёк$/u);
+    } else {
+      await expect(hh.locator('.set-v.is-warn')).toHaveText('вход истёк');
+    }
     await expect(hh.getByRole('button', { name: 'Отключить hh.ru' })).toBeVisible();
     await expectGates(page);
   });
 
-  test('n02: переключатель сохраняется, Telegram привязывается на месте', async ({ page }) => {
+  test('n02: переключатель сохраняется, Telegram привязывается на месте', async ({
+    page,
+  }, testInfo) => {
     const calls = await openAccount(page, '/app/account/notifications');
     const screen = page.locator('[data-b640-node="n02"]');
     await expect(screen.locator('.set-mx.is-head .set-ch')).toHaveText([
@@ -255,7 +273,11 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     await expect(digest).toBeChecked();
 
     await screen.getByRole('switch', { name: /Ответы: Telegram — подключить/u }).click();
-    const waiting = screen.locator('p.set-res', { hasText: 'Ждём подтверждения в Telegram' });
+    // g35b: на телефоне ожидание — кнопка «Открыть бота» над навигацией.
+    const phone = testInfo.project.name === 'mobile-390';
+    const waiting = screen.locator(phone ? '.act-dock' : 'p.set-res', {
+      hasText: phone ? 'Открыть бота' : 'Ждём подтверждения в Telegram',
+    });
     await expect(waiting).toBeVisible();
     await expect(waiting.getByRole('link', { name: 'Открыть бота' })).toHaveAttribute(
       'href',
@@ -286,7 +308,7 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     await expectGates(page);
   });
 
-  test('n04: смена пароля на месте, устройства, выход', async ({ page }) => {
+  test('n04: смена пароля на месте, устройства, выход', async ({ page }, testInfo) => {
     const calls = await openAccount(page, '/app/account/security');
     const screen = page.locator('[data-b640-node="n04"]');
     await expect(screen.locator('.set-h')).toHaveText([
@@ -303,10 +325,17 @@ test.describe('B661: «Аккаунт» нового кабинета, част�
     await form.getByLabel('Повторите новый пароль').fill('test-next-1234');
     await expect(form.locator('.set-res.is-err')).toHaveText('Пароли не совпадают');
     await expect(form.getByRole('button', { name: 'Сохранить пароль' })).toBeDisabled();
-    await expectGates(page);
+    // g36b: на 390 форма раскрыта под «Паролем», кнопка по макету ниже линии 700.
+    await expectGates(
+      page,
+      testInfo.project.name === 'mobile-390'
+        ? { only: ['primary_pinned', 'spacing', 'modal_fit', 'row_actions', 'field_height'] }
+        : {},
+    );
     await form.getByLabel('Повторите новый пароль').fill('test-next-12345');
     await form.getByRole('button', { name: 'Сохранить пароль' }).click();
-    await expect(screen.locator('.res-row')).toHaveText('Пароль изменён');
+    const saved = testInfo.project.name === 'mobile-390' ? '.stx-ban' : '.res-row';
+    await expect(screen.locator(saved)).toHaveText('Пароль изменён');
     await expect(form).toHaveCount(0);
     expect(calls.passwordChanges).toBe(1);
     await expect(screen.getByRole('button', { name: 'Выйти из аккаунта' })).toBeVisible();

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { desktopUpdater } from '../../appUpdate/useDesktopUpdater';
 import { Switch } from '../kit/Settings';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { DESKTOP_DOWNLOAD_PATH } from '../../site/DesktopDownload';
 import { appBuildLine } from './appBuild';
 import { AppVersionRow } from './AppVersionRow';
@@ -66,8 +67,10 @@ const VERSION_LINE = appBuildLine(__APP_VERSION__, __APP_COMMIT__, __APP_BUILD_D
 /** n06 в приложении: «Обновления» и «Работа приложения» — настройки этого компьютера (B722). */
 export function DeviceSettingsSection() {
   const load = useLoad(getDeviceSettings);
+  // g39: узкое окно приложения показывает те же настройки; в браузере телефона их нет.
+  const mobile = useIsMobile();
   return (
-    <div className="only-desk">
+    <div className={mobile ? 'apx-device' : 'only-desk'}>
       <div className="sec-grp">
         <section className="set-group" aria-label="Обновления">
           <h3 className="set-h">Обновления</h3>

@@ -1,5 +1,5 @@
 import { reportHhAlive } from '../b640/apply/hh/hhAlive';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { HhProfileIdentity } from '../../services/connectors/hhProfileParser';
 import { ArrowSquareOut, SpinnerGap, WarningCircle } from '@phosphor-icons/react';
 import { isTauriEnvironment, probeNetworkStatus } from '../../services/desktop/desktopBridge';
@@ -63,6 +63,28 @@ export interface HhConnectModalProps {
   ) => void | Promise<void>;
   readonly onAuthenticatedEmpty: () => void;
   readonly initialUrl?: string;
+  /** Другой вид того же окна (лист входа на телефоне, g34b): состояние и действия те же. */
+  readonly renderSurface?: (view: HhLoginView) => ReactNode;
+}
+
+export interface HhLoginView {
+  readonly isOpen: boolean;
+  readonly step: ConnectorSessionStep;
+  readonly status?: HhWaitingNotice;
+  readonly error?: string;
+  /** Замер сказал, что hh.ru из этой сети не открывается. */
+  readonly blocked: boolean;
+  readonly isDesktop: boolean;
+  readonly choice?: readonly HhResumeItem[];
+  readonly selectedResumeId: string;
+  readonly importing: boolean;
+  readonly choiceLabel: string;
+  readonly choiceAction: string;
+  readonly onSelect: (id: string) => void;
+  readonly onImport: () => void;
+  readonly onStart: () => void;
+  readonly onShow: () => Promise<boolean>;
+  readonly onClose: () => void;
 }
 
 // One component, one JSX tree: splitting further would scatter the markup.
@@ -74,6 +96,7 @@ export function HhConnectModal({
   onClose,
   onConnectSuccess,
   onAuthenticatedEmpty,
+  renderSurface,
 }: HhConnectModalProps) {
   const [step, setStep] = useState<ConnectorSessionStep>('idle');
   const autoOpenAttempted = useRef(false);
@@ -414,6 +437,27 @@ export function HhConnectModal({
   // it is what the native window is measured against, and it is where the
   // candidate's own controls live.
   const sessionActive = step !== 'idle';
+
+  if (renderSurface) {
+    return renderSurface({
+      isOpen,
+      step,
+      status,
+      error,
+      blocked: route.tone === 'blocked',
+      isDesktop: isTauriEnvironment(),
+      choice,
+      selectedResumeId,
+      importing,
+      choiceLabel: resumeChoiceLabel(choice?.length ?? 0, connectOnly),
+      choiceAction: resumeChoiceAction(importing, connectOnly),
+      onSelect: setSelectedResumeId,
+      onImport: () => void importChoice(),
+      onStart: () => void startSession(),
+      onShow: () => showConnectorSession('hh'),
+      onClose: () => void closeModal(),
+    });
+  }
 
   return (
     <ImportModalShell

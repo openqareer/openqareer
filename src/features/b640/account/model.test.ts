@@ -29,9 +29,9 @@ const linkedinOn: CandidateConnection = { ...hh, platform: 'linkedin' };
 
 describe('модель «Аккаунта»', () => {
   it('подпись раздела «Вход и безопасность» считает устройства', () => {
-    expect(securitySummary(1)).toBe('Пароль, 1 устройство');
-    expect(securitySummary(2)).toBe('Пароль, 2 устройства');
-    expect(securitySummary(5)).toBe('Пароль, 5 устройств');
+    expect(securitySummary(1)).toBe('Пароль, двухфакторная защита, 1 устройство');
+    expect(securitySummary(2)).toBe('Пароль, двухфакторная защита, 2 устройства');
+    expect(securitySummary(5)).toBe('Пароль, двухфакторная защита, 5 устройств');
     expect(devicesTitle(2)).toBe('Устройства · 2');
   });
 

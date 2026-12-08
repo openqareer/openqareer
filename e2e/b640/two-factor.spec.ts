@@ -153,10 +153,11 @@ test('B401: enable 2FA, keep the codes once, sign in with an app code and a back
   expect(download.y).toBeGreaterThan(copyCodes.y);
   await expect(screen.getByRole('button', { name: 'Скачать' })).toHaveClass(/\bbtn\b/u);
   if (testInfo.project.name === 'mobile-390') {
-    expect(Math.round(copyCodes.width)).toBe(332);
-    // B645 (5a4083db): «Скачать» тянется с 29 до «Готово» у правого края (309), линии над строкой нет.
-    expect([Math.round(download.x), Math.round(done.x)]).toEqual([29, 309]);
-    expect(Math.abs(download.width - 276)).toBeLessThanOrEqual(2);
+    // B843: поля карточки по макету B813 v2 — содержимое от 32 до 358.
+    expect(Math.round(copyCodes.width)).toBe(326);
+    // B645 (5a4083db): «Скачать» тянется с 32 до «Готово» у правого края (306), линии над строкой нет.
+    expect([Math.round(download.x), Math.round(done.x)]).toEqual([32, 306]);
+    expect(Math.abs(download.width - 270)).toBeLessThanOrEqual(2);
     const divider = await screen
       .locator('.fa-done-row')
       .evaluate((row) => getComputedStyle(row).borderTopWidth);
@@ -169,7 +170,8 @@ test('B401: enable 2FA, keep the codes once, sign in with an app code and a back
   expect(stored).not.toContain(CODES[0]);
   await screen.getByRole('button', { name: 'Готово' }).click();
   await expect(screen.locator('.fa-codes')).toHaveCount(0);
-  await expect(row.locator('.set-v')).toHaveText('включена');
+  // На 390 под статусом ещё строка «Резервные коды: осталось N» (макет B813 v2).
+  await expect(row.locator('.set-v').first()).toHaveText('включена');
 
   // n04c: «Отключить» сразу открывает окно; промежуточной формы на странице нет.
   await expect(screen.getByLabel('Код из приложения-аутентификатора')).toHaveCount(0);

@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useIsMobile } from '../kit';
 import { InfoTip } from '../kit/InfoTip';
 import { SegControl, type SegOption } from '../kit/SegControl';
 import { Switch } from '../kit/Settings';
@@ -44,6 +45,33 @@ function useSave(settings: DeliverySettings, replace: (value: DeliverySettings) 
   return { saving, failed, save };
 }
 
+interface HideCompanyProps {
+  readonly telegram: boolean;
+  readonly checked: boolean;
+  readonly disabled: boolean;
+  readonly onChange: (checked: boolean) => void;
+}
+
+/** На телефоне пояснение стоит под названием (g35), на широком экране — в подсказке. */
+function HideCompanyRow({ telegram, checked, disabled, onChange }: HideCompanyProps) {
+  const hideId = useId();
+  const isMobile = useIsMobile();
+  return (
+    <li className="set-row">
+      <div className="set-l">
+        <span className="set-t" id={hideId}>
+          Не показывать название компании{' '}
+          {isMobile ? null : <InfoTip label="Что увидят вместо названия" text={hideHint(telegram)} />}
+        </span>
+        {isMobile ? <span className="set-v">{hideHint(telegram)}</span> : null}
+      </div>
+      <div className="set-r">
+        <Switch labelledBy={hideId} checked={checked} disabled={disabled} onChange={onChange} />
+      </div>
+    </li>
+  );
+}
+
 function DeliveryRows({
   settings,
   replace,
@@ -53,7 +81,6 @@ function DeliveryRows({
   readonly replace: (value: DeliverySettings) => void;
   readonly telegram: boolean;
 }) {
-  const hideId = useId();
   const { saving, failed, save } = useSave(settings, replace);
   return (
     <>
@@ -74,22 +101,12 @@ function DeliveryRows({
             />
           </div>
         </li>
-        <li className="set-row">
-          <div className="set-l">
-            <span className="set-t" id={hideId}>
-              Не показывать название компании{' '}
-              <InfoTip label="Что увидят вместо названия" text={hideHint(telegram)} />
-            </span>
-          </div>
-          <div className="set-r">
-            <Switch
-              labelledBy={hideId}
-              checked={settings.hideCompany}
-              disabled={saving}
-              onChange={(hideCompany) => void save({ ...settings, hideCompany })}
-            />
-          </div>
-        </li>
+        <HideCompanyRow
+          telegram={telegram}
+          checked={settings.hideCompany}
+          disabled={saving}
+          onChange={(hideCompany) => void save({ ...settings, hideCompany })}
+        />
       </ul>
     </>
   );
@@ -98,8 +115,10 @@ function DeliveryRows({
 /** n02: «Как часто» и «Не показывать название компании» под таблицей событий. */
 export function DeliverySettingsGroup({ telegram }: { readonly telegram: boolean }) {
   const load = useLoad(getDeliverySettings);
+  const isMobile = useIsMobile();
   return (
-    <section className="set-group" aria-label="Как присылать">
+    <section className="set-group ntx-how" aria-label="Как присылать">
+      {isMobile ? <h3 className="set-h">Как присылать</h3> : null}
       {load.state === 'error' ? <ErrorLine text="Настройки не загрузились" onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <DeliveryRows settings={load.data} replace={load.replace} telegram={telegram} /> : null}
     </section>

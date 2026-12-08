@@ -1,0 +1,104 @@
+/* B843: «Аккаунт» на 390 по макету B813 v2: состояния g39z. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='account'] :is(.stx-ban, .stx-err) {
+      display: grid;
+      grid-template-columns: var(--career-icon-md) minmax(0, 1fr);
+      gap: var(--career-space-3);
+      align-items: center;
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='account'] .stx-ban {
+      padding: var(--career-space-4) var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    .b640 .page[data-b640-section='account'] .stx-ban.is-warn {
+      border-color: transparent;
+      background: var(--career-warning-soft);
+    }
+    .b640 .page[data-b640-section='account'] .stx-ban > p {
+      margin: 0;
+    }
+    .b640 .page[data-b640-section='account'] .stx-ban > .ico {
+      color: var(--career-accent-hover);
+    }
+    .b640 .page[data-b640-section='account'] .stx-ban.is-warn > .ico {
+      color: var(--career-warning);
+    }
+    .b640 .page[data-b640-section='account'] .stx-err {
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .page[data-b640-section='account'] .stx-err > .ico {
+      align-self: start;
+      color: var(--career-danger);
+    }
+    .b640 .page[data-b640-section='account'] :is(.stx-ban, .stx-err) > .ico {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+    }
+    .b640 .page[data-b640-section='account'] .stx-btn {
+      display: inline-flex;
+      grid-column: 1 / -1;
+      gap: var(--career-space-2);
+      justify-self: start;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding: 0 var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-family: inherit;
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .b640 .page[data-b640-section='account'] .set-res > .btn.is-sm {
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .page[data-b640-section='account'] .stx-btn .ico {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+    }
+    .b640 .page[data-b640-section='account'] .stx-skel {
+      display: grid;
+      gap: var(--career-space-2);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .page[data-b640-section='account'] .stx-skel i {
+      display: block;
+      block-size: var(--career-space-3);
+      border-radius: var(--career-radius-pill);
+      background: var(--career-surface);
+    }
+    .b640 .page[data-b640-section='account'] .stx-skel i:nth-child(2) {
+      inline-size: 70%;
+    }
+    .b640 .page[data-b640-section='account'] .stx-skel i:nth-child(3) {
+      inline-size: 85%;
+    }
+    .b640 .page[data-b640-section='account'] .set-foot > .stx-ban {
+      flex: 1;
+    }
+    /* Ошибка отдельной строкой списка: карточка уже внутри белой группы. */
+    .b640 .page[data-b640-section='account'] li.stx-li {
+      display: block;
+      padding: 0;
+      list-style: none;
+    }
+  }
+}

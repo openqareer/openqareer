@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { useIsMobile } from '../kit';
 import { Dialog } from '../kit/Dialog';
 import { ErrorLine, type Load } from './parts';
 import { BackupCodes, CodeField, SetupForm, failureText } from './TwoFactorParts';
@@ -40,6 +41,7 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
   const { load, view, setView } = state;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isMobile = useIsMobile();
   if (load.state !== 'ready' || view.kind !== 'idle') return null;
   async function start() {
     setBusy(true);
@@ -52,15 +54,21 @@ export function TwoFactorRow({ state }: { readonly state: TwoFactorState }) {
       setBusy(false);
     }
   }
-  const { enabled } = load.data;
+  const { enabled, backupCodesLeft } = load.data;
   return (
     <li className="set-row">
       <div className="set-l">
         <span className="set-t">Двухфакторная защита</span>
         <span className="set-v">{enabled ? 'включена' : 'выключена'}</span>
+        {enabled && isMobile ? <span className="set-v">{`Резервные коды: осталось ${backupCodesLeft}`}</span> : null}
         {error ? <ErrorLine text={error} /> : null}
       </div>
-      {enabled ? (
+      {enabled && isMobile ? (
+        <div className="scx-acts">
+          <CodeButton action="codes" label="Новые коды" state={state} />
+          <CodeButton action="disable" label="Отключить" state={state} danger />
+        </div>
+      ) : enabled ? (
         <CodeButton action="disable" label="Отключить" state={state} />
       ) : (
         <div className="set-r">
@@ -81,12 +89,43 @@ interface CodeDialogProps {
   readonly onClose: () => void;
 }
 
+interface DialogActionsProps {
+  readonly action: CodeAction;
+  /** Нижний лист отключения на телефоне (g36c). */
+  readonly sheet: boolean;
+  readonly busy: boolean;
+  readonly empty: boolean;
+  readonly onClose: () => void;
+}
+
+function DialogActions({ action, sheet, busy, empty, onClose }: DialogActionsProps) {
+  const disabling = action === 'disable';
+  const confirmLabel = sheet ? 'Отключить защиту' : disabling ? 'Отключить' : 'Показать новые коды';
+  return (
+    <div className={sheet ? 'acc-sheet-acts acc-sheet-foot' : 'actions'}>
+      <button
+        className={disabling ? 'btn is-danger' : 'btn is-primary'}
+        type="submit"
+        disabled={empty || busy}
+        aria-busy={busy || undefined}
+      >
+        {confirmLabel}
+      </button>
+      <button className={sheet ? 'cnx-keep' : 'btn'} type="button" onClick={onClose}>
+        {disabling ? 'Оставить' : 'Отмена'}
+      </button>
+    </div>
+  );
+}
+
 /** n04c: окно отключения; код просим здесь же — без него сервер защиту не снимет. */
 function CodeDialog({ action, state, onClose }: CodeDialogProps) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const disabling = action === 'disable';
+  // g36c: на телефоне отключение — нижний лист; код сервер требует так же.
+  const sheet = useIsMobile() && disabling;
   async function run() {
     setBusy(true);
     setError(null);
@@ -105,7 +144,9 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
       open
       onClose={onClose}
       title={disabling ? 'Отключить двухфакторную защиту?' : 'Показать новые коды'}
+      className={sheet ? 'acc-sheet is-2fa' : undefined}
     >
+      {sheet ? <p className="scx-dl">Для входа останется только пароль.</p> : null}
       <form
         className="c5-form"
         onSubmit={(event) => {
@@ -115,30 +156,24 @@ function CodeDialog({ action, state, onClose }: CodeDialogProps) {
       >
         <CodeField label="Код из приложения-аутентификатора" value={code} onChange={setCode} />
         {error ? <ErrorLine text={error} /> : null}
-        <div className="actions">
-          <button
-            className={disabling ? 'btn is-danger' : 'btn is-primary'}
-            type="submit"
-            disabled={!code.trim() || busy}
-            aria-busy={busy || undefined}
-          >
-            {disabling ? 'Отключить' : 'Показать новые коды'}
-          </button>
-          <button className="btn" type="button" onClick={onClose}>
-            {disabling ? 'Оставить' : 'Отмена'}
-          </button>
-        </div>
+        <DialogActions action={action} sheet={sheet} busy={busy} empty={!code.trim()} onClose={onClose} />
       </form>
     </Dialog>
   );
 }
 
 /** Кнопка строки, открывающая окно с кодом. */
-function CodeButton({ action, label, state }: { readonly action: CodeAction; readonly label: string; readonly state: TwoFactorState }) {
+function CodeButton(props: {
+  readonly action: CodeAction;
+  readonly label: string;
+  readonly state: TwoFactorState;
+  readonly danger?: boolean;
+}) {
+  const { action, label, state, danger } = props;
   const [open, setOpen] = useState(false);
   return (
     <div className="set-r">
-      <button className="btn is-sm" type="button" onClick={() => setOpen(true)}>
+      <button className={danger ? 'btn is-sm is-danger' : 'btn is-sm'} type="button" onClick={() => setOpen(true)}>
         {label}
       </button>
       {open ? <CodeDialog action={action} state={state} onClose={() => setOpen(false)} /> : null}
@@ -149,6 +184,8 @@ function CodeButton({ action, label, state }: { readonly action: CodeAction; rea
 /** Строка включённой защиты: сколько кодов осталось и новые коды. */
 export function BackupCodesRow({ state }: { readonly state: TwoFactorState }) {
   const { load, view } = state;
+  // На телефоне коды стоят в строке самой защиты (g36).
+  if (useIsMobile()) return null;
   if (load.state !== 'ready' || view.kind !== 'idle' || !load.data.enabled) return null;
   return (
     <li className="set-row">

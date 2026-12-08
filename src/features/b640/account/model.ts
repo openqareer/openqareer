@@ -23,7 +23,7 @@ function plural(count: number, one: string, few: string, many: string): string {
 }
 
 export function securitySummary(devices: number): string {
-  return `Пароль, ${devices} ${plural(devices, 'устройство', 'устройства', 'устройств')}`;
+  return `Пароль, двухфакторная защита, ${devices} ${plural(devices, 'устройство', 'устройства', 'устройств')}`;
 }
 
 export function devicesTitle(devices: number): string {
@@ -133,9 +133,4 @@ export function notificationsSummary(
   if (places.length === 0) return 'Выключены';
   const text = places.length === 1 ? places[0] : `${places.slice(0, -1).join(', ')} и ${places.at(-1)}`;
   return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-export function consentsSummary(granted: number): string {
-  const word = plural(granted, 'согласие', 'согласия', 'согласий');
-  return granted > 0 ? `${granted} ${word}, выгрузка, удаление` : 'Выгрузка, удаление';
 }
