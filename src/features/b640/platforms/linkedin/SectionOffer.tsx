@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  LINKEDIN_VARIANTS_MAX,
-  type LinkedinOffer,
-} from '../../../../../shared/b640LinkedinProfile';
+import type { LinkedinOffer } from '../../../../../shared/b640LinkedinProfile';
 import { CoachApiError } from '../../../coach/apiClient';
 import { Icon } from '../../kit';
-import { CopyButton } from './CopyButton';
-import { LiError } from './LiError';
 import { requestOfferVariant } from './linkedinProfileApi';
 
 type Busy = 'done' | 'variant' | null;
@@ -157,58 +152,5 @@ export function DoneControl({
       <Icon name="check" />
       Выполнено
     </button>
-  );
-}
-
-/**
- * Предложение по разделу (a03): «Скопировать», «Предложить заново», «Выполнено». На LinkedIn ничего
- * не уходит: кандидат вставляет текст сам и подтверждает «Выполнено».
- */
-export function SectionOffer(props: SectionOfferProps) {
-  const { offer, label } = props;
-  const { busy, failed, run } = useOfferActions(props);
-  const shown = useShownVariant(offer);
-  const left = Math.max(0, LINKEDIN_VARIANTS_MAX - offer.variants.length);
-  const textId = `li-new-${offer.key.replace(/[^A-Za-z0-9_-]/gu, '-')}`;
-  return (
-    <>
-      <div className="li-offer">
-        <p className="li-new" id={textId} aria-live="polite">
-          {shown.text}
-        </p>
-        <OfferVariantSwitch
-          label={label}
-          index={shown.index}
-          total={offer.variants.length}
-          onSelect={shown.select}
-        />
-        <div className="li-offer-a">
-          <CopyButton text={shown.text} label={label} />
-          <button
-            className="icon-btn li-alt"
-            type="button"
-            aria-label={`Другой вариант: ${label} · осталось ${left}`}
-            aria-busy={busy === 'variant' || undefined}
-            disabled={busy !== null || props.locked === true || left === 0}
-            onClick={() => void run('variant')}
-          >
-            <Icon name="refresh" />
-          </button>
-          <DoneControl
-            offer={offer}
-            label={label}
-            textId={textId}
-            busy={busy === 'done'}
-            onDone={() => void run('done')}
-          />
-        </div>
-      </div>
-      {failed ? (
-        <LiError
-          text={failed.text}
-          onRetry={failed.final ? undefined : () => void run(failed.kind)}
-        />
-      ) : null}
-    </>
   );
 }

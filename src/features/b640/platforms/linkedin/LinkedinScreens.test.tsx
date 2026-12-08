@@ -91,8 +91,8 @@ describe('a03: профиль LinkedIn', () => {
     vi.mocked(profileApi.getLinkedinProfile).mockResolvedValue({ kind: 'no_import' });
     const view = mount(<Section node={node('a03')} params={{}} />);
     await flush();
-    expect(view.container.querySelector('.li-off a.btn')!.textContent).toContain('Подключить');
-    expect(view.container.querySelector('.li-sec')).toBeNull();
+    expect(view.container.querySelector('.b6-nc a.btn')!.textContent).toContain('Подключить');
+    expect(view.container.querySelector('.b6-sec')).toBeNull();
     view.unmount();
   });
   it('ошибка чтения: «Повторить» на месте', async () => {

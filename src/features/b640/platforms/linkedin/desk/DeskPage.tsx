@@ -3,6 +3,7 @@ import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import type { SectionProps } from '../../../sections';
 import './desk.css';
+import './desk-390.css';
 
 export type DeskTab = 'profile' | 'posts' | 'comments';
 

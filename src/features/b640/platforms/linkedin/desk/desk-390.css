@@ -1,0 +1,82 @@
+/* LinkedIn на телефоне: linkedin.html на 390 (g2-m.css и g2-m.js). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page.li2 {
+      gap: var(--career-space-3);
+      padding-block-start: var(--career-space-3);
+    }
+    .b640 .li2 .b6-seg {
+      border-radius: var(--career-radius-md);
+      background: var(--career-surface);
+    }
+    .b640 .li2 .b6-seg a {
+      padding: 0 var(--career-space-3);
+    }
+    .b640 .li2 .b6-offer > p {
+      flex: 1 1 100%;
+    }
+    /* Листание вариантов и действия не помещаются в строку 390 — переносятся. */
+    .b640 .li2 .b6-oa {
+      flex: 1 1 100%;
+      flex-wrap: wrap;
+    }
+    .b640 .li2 .b6-oa .btn,
+    .b640 .li2 .li2-pin > .btn {
+      padding-inline: var(--career-space-4);
+    }
+    /* «Не подключён»: карточка посередине экрана, пояснения на телефоне нет. */
+    .b640 .li2 .b6-nc {
+      margin-block-start: 25dvh;
+      border: 0;
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .li2 .b6-nc .b6-now {
+      display: none;
+    }
+    .b640 .li2 .b6-nc .q-title {
+      font-size: var(--career-text-md);
+      line-height: 1.3;
+    }
+
+    /* Главная кнопка закреплена над навигацией. */
+    .b640 .li2 .li2-pin {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      display: grid;
+    }
+    .b640 .li2 .li2-pin > .btn {
+      min-block-size: 50px;
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-md);
+    }
+    div.b640:has(.li2-pin) #career-main {
+      padding-block-end: calc(var(--career-mobile-nav-height) + 50px + var(--career-space-8));
+    }
+
+    .b640 .li2 .li2-more {
+      inline-size: 100%;
+    }
+    .b640 .li2 .li2-more > summary {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      min-block-size: var(--career-target-min);
+      color: var(--career-accent);
+      font-weight: 600;
+      list-style: none;
+    }
+    .b640 .li2 .li2-more[open] > summary .ico {
+      transform: rotate(180deg);
+    }
+    .b640 .li2 .li2-more > :not(summary) {
+      margin-block-end: var(--career-space-2);
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .li2 .li2-pin {
+      display: contents;
+    }
+  }
+}

@@ -116,7 +116,7 @@ async function mock(page: Page, options: MockOptions = {}) {
 const open = async (page: Page) => {
   await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-b640-node="a03"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.li-sec')).toHaveCount(7);
+  await expect(page.locator('.b6-sec')).toHaveCount(7);
 };
 const noOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
@@ -143,7 +143,7 @@ test.describe('B645 a03: профиль LinkedIn по макету', () => {
   test('семь разделов из импорта, без полей вставки и строки фактов', async ({ page }) => {
     await mock(page);
     await open(page);
-    await expect(page.locator('.li-sec-t')).toHaveText([
+    await expect(page.locator('.b6-sec h3')).toHaveText([
       'Заголовок',
       'О себе',
       'Опыт',
@@ -152,20 +152,20 @@ test.describe('B645 a03: профиль LinkedIn по макету', () => {
       'Навыки',
       'Языки',
     ]);
-    await expect(page.locator('#li-title')).toHaveText('Изменить 4 раздела из 7');
+    await expect(page.locator('.b6-lead')).toHaveText('Изменить 4 раздела из 7');
     await expect(page.locator('textarea, .li-facts, .li-facts-d')).toHaveCount(0);
     await expect(page.getByRole('button', { name: /Применить|Сохранить|Вставлено/ })).toHaveCount(
       0,
     );
     await expect(
-      page.getByRole('button', { name: 'Другой вариант: Заголовок · осталось 3' }),
+      page.getByRole('button', { name: 'Переписать с ИИ: Заголовок · осталось 3' }),
     ).toBeVisible();
-    const experience = page.locator('.li-sec').nth(2);
-    await expect(experience.locator(':scope > .li-rec .li-rec-l')).toHaveText([
-      'Финтех Лаб · Руководитель группы разработки',
-      'Сфера Платежи · Руководитель группы бэкенда',
+    const experience = page.locator('.b6-sec').nth(2);
+    await expect(experience.locator(':scope > .b6-now')).toHaveText([
+      /^Финтех Лаб · Руководитель группы разработки\./,
+      /^Сфера Платежи · Руководитель группы бэкенда\./,
     ]);
-    await expect(experience.locator('details.more-n > summary')).toHaveText(
+    await expect(experience.locator('details.li2-more > summary')).toHaveText(
       'Ещё 1 место работы · Альфа',
     );
     expect(await noOverflow(page)).toBe(true);
@@ -175,31 +175,32 @@ test.describe('B645 a03: профиль LinkedIn по макету', () => {
   test('«Выполнено» по разделу и «Отметить все выполненными»', async ({ page }) => {
     await mock(page);
     await open(page);
-    const headline = page.locator('.li-sec').first();
+    const headline = page.locator('.b6-sec').first();
     const one = page.waitForRequest((request) => request.url().endsWith('/linkedin/profile/done'));
     await headline.getByRole('button', { name: 'Выполнено' }).click();
     expect((await one).postDataJSON()).toEqual({ keys: ['headline'] });
     await expect(headline.locator('.li-done')).toHaveText('Выполнено');
-    await expect(page.locator('#li-title')).toHaveText('Изменить 3 раздела из 7');
-    await expectNotCovered(page, '.li-all .btn');
+    await expect(page.locator('.b6-lead')).toHaveText('Изменить 3 раздела из 7');
+    await expectNotCovered(page, '.li2-pin .btn');
     const all = page.waitForRequest((request) => request.url().endsWith('/linkedin/profile/done'));
     await page.getByRole('button', { name: 'Отметить все выполненными' }).click();
     expect((await all).postDataJSON()).toEqual({
       keys: ['about', 'experience:e1', 'experience:e3', 'skills'],
     });
-    await expect(page.locator('#li-title')).toHaveText('Все предложения выполнены');
-    await expect(page.locator('.li-all')).toHaveCount(0);
+    await expect(page.locator('.b6-lead')).toHaveText('Все предложения выполнены');
+    await expect(page.locator('.li2-pin button')).toHaveCount(0);
+    await expect(page.locator('.li2-pin a')).toHaveText('Новый пост');
   });
 
   test('«Скопировать», «Предложить заново» и листание «N из M»', async ({ page }) => {
     await mock(page);
     await open(page);
     // М6-1: листание стоит под текстом и не сжимает его (было 166 на 1440).
-    const text = (await page.locator('.li-offer .li-new').first().boundingBox())!;
+    const text = (await page.locator('.b6-offer > p').first().boundingBox())!;
     expect(text.width).toBeGreaterThan(300);
     await page.getByRole('button', { name: 'Скопировать: Заголовок' }).click();
     await expect(page.getByText('Скопировано')).toBeVisible();
-    await page.getByRole('button', { name: 'Другой вариант: Заголовок · осталось 3' }).click();
+    await page.getByRole('button', { name: 'Переписать с ИИ: Заголовок · осталось 3' }).click();
     await expect(page.locator('#li-new-headline')).toHaveText(
       'Руководитель разработки · финтех · Go, Kubernetes',
     );
@@ -209,10 +210,10 @@ test.describe('B645 a03: профиль LinkedIn по макету', () => {
     await expect(page.locator('#li-new-headline')).toContainText('Engineering Manager');
     await expect(variants).toHaveText(/^\s*1 из 2\s*$/);
     await expect(
-      page.getByRole('button', { name: 'Другой вариант: Заголовок · осталось 2' }),
+      page.getByRole('button', { name: 'Переписать с ИИ: Заголовок · осталось 2' }),
     ).toBeVisible();
-    const sw = (await page.locator('.li-offer .var-sw').first().boundingBox())!;
-    const shown = (await page.locator('.li-offer .li-new').first().boundingBox())!;
+    const sw = (await page.locator('.b6-offer .var-sw').first().boundingBox())!;
+    const shown = (await page.locator('.b6-offer > p').first().boundingBox())!;
     expect(shown.width).toBeGreaterThan(300);
     expect(sw.y).toBeGreaterThanOrEqual(shown.y + shown.height);
     expect(await noOverflow(page)).toBe(true);
@@ -227,7 +228,7 @@ test.describe('B645 a03: профиль LinkedIn по макету', () => {
       ['Оптимизация профиля', 'Посты и комментарии', 'Мои связи'],
       { timeout: 15_000 },
     );
-    await expect(page.locator('.li-sec')).toHaveCount(0);
+    await expect(page.locator('.b6-sec')).toHaveCount(0);
   });
 
   test('ошибка чтения: «Повторить» на месте', async ({ page }) => {
@@ -246,8 +247,8 @@ test.describe('B645 a03: профиль LinkedIn по макету', () => {
     await mock(page);
     await open(page);
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    await expectNotCovered(page, '.li-sec >> nth=5 >> .li-offer-a .btn');
-    await expectNotCovered(page, '.li-all .btn');
+    await expectNotCovered(page, '.b6-sec >> nth=5 >> .b6-oa .btn');
+    await expectNotCovered(page, '.li2-pin .btn');
   });
 
   test('снимки для сверки с макетом', async ({ page }, testInfo) => {

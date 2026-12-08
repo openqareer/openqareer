@@ -58,7 +58,7 @@ async function open(view: unknown = { kind: 'ready', sections: sections(), rewri
 }
 const byText = (root: HTMLElement, selector: string, text: string) =>
   [...root.querySelectorAll<HTMLElement>(selector)].find((item) => item.textContent?.includes(text)) ?? null;
-const title = (root: HTMLElement) => root.querySelector('#li-title')!.textContent;
+const title = (root: HTMLElement) => root.querySelector('.b6-lead')!.textContent;
 
 afterEach(() => {
   for (const mounted of mounts.splice(0)) mounted.unmount();
@@ -79,15 +79,15 @@ describe('a03: холодный вход (B645)', () => {
         await Promise.resolve();
       });
       const root = mounted.container;
-      expect(root.querySelectorAll('.li-sec-t')).toHaveLength(7);
+      expect(root.querySelectorAll('.b6-sec h3')).toHaveLength(7);
       expect(root.textContent).toContain('Готовим тексты для «О себе» и опыта');
-      expect(byText(root, '.li-new', 'Руковожу разработкой платёжной платформы.')).toBeNull();
+      expect(byText(root, '.b6-offer > p', 'Руковожу разработкой платёжной платформы.')).toBeNull();
       await act(async () => {
         await vi.advanceTimersByTimeAsync(4_000);
       });
       expect(api.getLinkedinProfile).toHaveBeenCalledTimes(2);
       expect(root.textContent).not.toContain('Готовим тексты');
-      expect(byText(root, '.li-new', 'Руковожу разработкой платёжной платформы.')).not.toBeNull();
+      expect(byText(root, '.b6-offer > p', 'Руковожу разработкой платёжной платформы.')).not.toBeNull();
     } finally {
       vi.useRealTimers();
     }
@@ -97,15 +97,15 @@ describe('a03: холодный вход (B645)', () => {
 describe('a03: профиль LinkedIn по макету', () => {
   it('семь разделов; «сейчас» из импорта; ни полей вставки, ни строки фактов', async () => {
     const root = (await open()).container;
-    expect([...root.querySelectorAll('.li-sec-t')].map((item) => item.textContent)).toEqual([
+    expect([...root.querySelectorAll('.b6-sec h3')].map((item) => item.textContent)).toEqual([
       'Заголовок', 'О себе', 'Опыт', 'Образование', 'Курсы и сертификаты', 'Навыки', 'Языки',
     ]);
     expect(title(root)).toBe('Изменить 4 раздела из 7');
     expect(root.querySelector('textarea, .li-facts, .li-facts-d')).toBeNull();
     expect(byText(root, 'button', 'Сохранить')).toBeNull();
     expect(byText(root, 'button', 'Применить')).toBeNull();
-    expect(byText(root, '#ls-courses ~ .li-rec .li-cur', 'В импорте LinkedIn этого раздела нет')).not.toBeNull();
-    expect(root.querySelector('[aria-label="Другой вариант: Заголовок · осталось 3"]')).not.toBeNull();
+    expect(byText(root, '.b6-sec[aria-label="Курсы и сертификаты"] .b6-now', 'В импорте LinkedIn этого раздела нет')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Переписать с ИИ: Заголовок · осталось 3"]')).not.toBeNull();
     expect(root.querySelector('[aria-label="Скопировать: Навыки"]')).not.toBeNull();
   });
 
@@ -113,26 +113,26 @@ describe('a03: профиль LinkedIn по макету', () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
     const root = (await open()).container;
-    const rec = root.querySelector('#ls-headline ~ .li-rec')!;
-    const order = [...rec.querySelectorAll('.li-offer-a > button')].map((item) => item.className);
-    expect(order).toEqual(['icon-btn li-copy', 'icon-btn li-alt', 'btn is-sm']);
-    const copyBtn = rec.querySelector('.li-offer-a .li-copy')!;
+    const rec = root.querySelector('.b6-sec[aria-label="Заголовок"]')!;
+    const order = [...rec.querySelectorAll('.b6-oa > button')].map((item) => item.className);
+    expect(order).toEqual(['ib', 'ib', 'btn is-sm']);
+    const copyBtn = rec.querySelector('.b6-oa .ib')!;
     expect(copyBtn.textContent).toBe('');
     expect(copyBtn.getAttribute('aria-label')).toBe('Скопировать: Заголовок');
     click(copyBtn as HTMLElement);
     await flush();
-    expect(writeText).toHaveBeenCalledWith(rec.querySelector('.li-new')!.textContent);
+    expect(writeText).toHaveBeenCalledWith(rec.querySelector('.b6-offer > p')!.textContent);
     expect(root.querySelectorAll('.is-primary')).toHaveLength(1);
     // Разделы без предложения — без кнопки.
-    expect(root.querySelectorAll('#ls-courses ~ .li-rec button')).toHaveLength(0);
+    expect(root.querySelectorAll('.b6-sec[aria-label="Курсы и сертификаты"] button')).toHaveLength(0);
   });
 
   it('«Опыт» как в «Профиле»: два места на виду, остальные под «Ещё N мест работы»', async () => {
     const root = (await open()).container;
-    const more = root.querySelector('.li-sec details.more-n')!;
+    const more = root.querySelector('.b6-sec details.li2-more')!;
     expect(more.querySelector('summary')!.textContent).toBe('Ещё 1 место работы · Альфа');
-    expect(more.querySelectorAll('.li-rec')).toHaveLength(1);
-    expect(root.querySelectorAll('.li-sec .li-rec-l')[0]!.textContent).toBe('Финтех Лаб · Тимлид');
+    expect(more.querySelectorAll('.b6-now')).toHaveLength(1);
+    expect(root.querySelector('.b6-sec[aria-label="Опыт"] .b6-now')!.textContent).toContain('Финтех Лаб · Тимлид');
   });
 
   it('«Выполнено» убирает раздел из счёта; «Опыт» считается, пока есть невыполненное место', async () => {
@@ -140,12 +140,12 @@ describe('a03: профиль LinkedIn по макету', () => {
       done: Object.fromEntries(keys.map((key) => [key, '2026-11-19T10:00:00Z'])),
     }));
     const root = (await open()).container;
-    click(byText(root, '#ls-headline ~ .li-rec button', 'Выполнено'));
+    click(byText(root, '.b6-sec[aria-label="Заголовок"] button', 'Выполнено'));
     await flush();
     expect(api.markOffersDone).toHaveBeenCalledWith(['headline']);
     expect(title(root)).toBe('Изменить 3 раздела из 7');
-    expect(root.querySelector('#ls-headline ~ .li-rec .li-done')!.textContent).toBe('Выполнено');
-    click(byText(root, '.li-sec button', 'Выполнено'));
+    expect(root.querySelector('.b6-sec[aria-label="Заголовок"] .li-done')!.textContent).toBe('Выполнено');
+    click(byText(root, '.b6-sec button', 'Выполнено'));
     await flush();
     expect(title(root)).toBe('Изменить 2 раздела из 7');
   });
@@ -155,11 +155,11 @@ describe('a03: профиль LinkedIn по макету', () => {
       done: Object.fromEntries(keys.map((key) => [key, '2026-11-19T10:00:00Z'])),
     }));
     const root = (await open()).container;
-    click(byText(root, '.li-all button', 'Отметить все выполненными'));
+    click(byText(root, '.li2-pin button', 'Отметить все выполненными'));
     await flush();
     expect(api.markOffersDone).toHaveBeenCalledWith(['headline', 'about', 'experience:e1', 'experience:e3', 'skills']);
     expect(title(root)).toBe('Все предложения выполнены');
-    expect(root.querySelector('.li-all')).toBeNull();
+    expect(root.querySelector('.li2-pin button')).toBeNull();
   });
 
   it('«Предложить заново»: новый вариант на экране, «2 из 2» и листание назад', async () => {
@@ -168,7 +168,7 @@ describe('a03: профиль LinkedIn по макету', () => {
     );
     const root = (await open()).container;
     expect(root.querySelector('[aria-label="Варианты: Навыки"]')).toBeNull();
-    click(root.querySelector('[aria-label="Другой вариант: Навыки · осталось 3"]'));
+    click(root.querySelector('[aria-label="Переписать с ИИ: Навыки · осталось 3"]'));
     await flush();
     expect(api.requestOfferVariant).toHaveBeenCalledWith('skills');
     expect(root.querySelector('#li-new-skills')!.textContent).toBe('Kubernetes · Go');
@@ -177,15 +177,15 @@ describe('a03: профиль LinkedIn по макету', () => {
     click(sw.querySelector('[aria-label="Предыдущий вариант"]'));
     expect(root.querySelector('#li-new-skills')!.textContent).toBe('Go · Kubernetes');
     expect(sw.querySelector('.num')!.textContent).toBe('1 из 2');
-    expect(root.querySelector('[aria-label="Другой вариант: Навыки · осталось 2"]')).not.toBeNull();
+    expect(root.querySelector('[aria-label="Переписать с ИИ: Навыки · осталось 2"]')).not.toBeNull();
   });
 
   it('модель не ответила — ошибка на месте с «Повторить»', async () => {
     vi.mocked(api.requestOfferVariant).mockRejectedValueOnce(new CoachApiError('x', 'variant_unavailable', true));
     const root = (await open()).container;
-    click(root.querySelector('[aria-label="Другой вариант: О себе · осталось 3"]'));
+    click(root.querySelector('[aria-label="Переписать с ИИ: О себе · осталось 3"]'));
     await flush();
-    expect(root.querySelector('.li-err')!.textContent).toContain('Не получилось предложить другой вариант');
+    expect(root.querySelector('.b6-erow[role="alert"]')!.textContent).toContain('Не получилось предложить другой вариант');
   });
 
   it('варианты кончились в другой вкладке (409) — слова сервера без «Повторить»', async () => {
@@ -193,29 +193,29 @@ describe('a03: профиль LinkedIn по макету', () => {
       new CoachApiError('Других вариантов больше не будет.', 'variant_limit_reached', false),
     );
     const root = (await open()).container;
-    click(root.querySelector('[aria-label="Другой вариант: О себе · осталось 3"]'));
+    click(root.querySelector('[aria-label="Переписать с ИИ: О себе · осталось 3"]'));
     await flush();
-    expect(root.querySelector('.li-err')!.textContent).toBe('Других вариантов больше не будет.');
-    expect(root.querySelector('.li-err button')).toBeNull();
+    expect(root.querySelector('.b6-erow[role="alert"]')!.textContent).toBe('Других вариантов больше не будет.');
+    expect(root.querySelector('.b6-erow[role="alert"] button')).toBeNull();
   });
 
   it('предложений нет вовсе — не «всё выполнено» и без «Отметить все»', async () => {
     const bare = sections().map((section) => ({ ...section, offer: null, ...(section.places ? { places: [] } : {}) }));
     const root = (await open({ kind: 'ready', sections: bare })).container;
     expect(title(root)).toBe('Предложений пока нет');
-    expect(root.querySelector('.li-all')).toBeNull();
+    expect(root.querySelector('.li2-pin button')).toBeNull();
   });
 
   it('три варианта — «Предложить заново» недоступна, без подписи', async () => {
     const third = offer('skills', '', { variants: ['Go', 'Go · SQL', 'SQL', 'SQL · Go'] });
     const root = (await open({ kind: 'ready', sections: sections({ skills: { offer: third } }) })).container;
-    expect(root.querySelector<HTMLButtonElement>('[aria-label="Другой вариант: Навыки · осталось 0"]')!.disabled).toBe(true);
-    expect(root.querySelector('#ls-skills ~ .li-rec .li-err')).toBeNull();
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Переписать с ИИ: Навыки · осталось 0"]')!.disabled).toBe(true);
+    expect(root.querySelector('.b6-sec[aria-label="Навыки"] .b6-erow')).toBeNull();
   });
 
   it('без импорта LinkedIn — «Подключить», разделов нет', async () => {
     const root = (await open({ kind: 'no_import' })).container;
-    expect(root.querySelector('.li-sec')).toBeNull();
+    expect(root.querySelector('.b6-sec')).toBeNull();
     const link = byText(root, 'a.btn', 'Подключить')!;
     expect(link.getAttribute('href')).toBe('/app/account/connections');
   });

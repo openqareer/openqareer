@@ -113,7 +113,7 @@ test.describe('B664: LinkedIn нового кабинета', () => {
     await mock(page);
     await page.goto(PROFILE, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-b640-node="a03"]')).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('.li-sec-t')).toHaveText([
+    await expect(page.locator('.b6-sec h3')).toHaveText([
       'Заголовок',
       'О себе',
       'Опыт',

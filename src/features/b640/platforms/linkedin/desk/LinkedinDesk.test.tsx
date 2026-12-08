@@ -152,9 +152,9 @@ describe('LinkedIn на 1440 (linkedin.html)', () => {
       done: { headline: '2026-12-07T10:00:00.000Z' },
     });
     const view = await open('a03');
-    click(view.container.querySelector('.b6-main > .btn.is-primary') as Element);
+    click(view.container.querySelector('.li2-pin > .btn.is-primary') as Element);
     await flush();
-    expect(view.container.querySelector('.b6-main > .btn.is-primary')?.textContent).toBe(
+    expect(view.container.querySelector('.li2-pin > .btn.is-primary')?.textContent).toBe(
       'Новый пост',
     );
   });

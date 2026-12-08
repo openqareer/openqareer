@@ -3,10 +3,12 @@ import type {
   LinkedinSectionView,
 } from '../../../../../../shared/b640LinkedinProfile';
 import { LINKEDIN_VARIANTS_MAX } from '../../../../../../shared/b640LinkedinProfile';
+import { pluralRu } from '../../../../../../shared/pluralRu';
+import { useNarrowScreen } from '../../../career/useNarrowScreen';
 import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import { CopyButton } from '../CopyButton';
-import { useProfile, type OfferHandlers } from '../ProfileSections';
+import { useProfile, type OfferHandlers } from '../useLinkedinProfile';
 import {
   DoneControl,
   OfferVariantSwitch,
@@ -115,6 +117,42 @@ function Place({
   );
 }
 
+/** На телефоне два места работы на виду, остальные раскрываются, как в «Профиле». */
+const PLACES_VISIBLE = 2;
+
+function Places({
+  places,
+  handlers,
+}: {
+  readonly places: readonly LinkedinPlace[];
+  readonly handlers: OfferHandlers;
+}) {
+  const narrow = useNarrowScreen();
+  const shown = narrow ? places.slice(0, PLACES_VISIBLE) : places;
+  const rest = places.slice(shown.length);
+  const names = rest.map((place) => place.label.split(' · ')[0]).join(', ');
+  return (
+    <>
+      {shown.map((place) => (
+        <Place key={place.id} place={place} handlers={handlers} />
+      ))}
+      {rest.length > 0 ? (
+        <details className="li2-more">
+          <summary>
+            <Icon name="down" />
+            <span>
+              {`Ещё ${pluralRu(rest.length, ['место работы', 'места работы', 'мест работы'])} · ${names}`}
+            </span>
+          </summary>
+          {rest.map((place) => (
+            <Place key={place.id} place={place} handlers={handlers} />
+          ))}
+        </details>
+      ) : null}
+    </>
+  );
+}
+
 function Section({
   section,
   handlers,
@@ -128,7 +166,7 @@ function Section({
     <section className="b6-sec" aria-label={title}>
       <h3>{title}</h3>
       {section.places ? (
-        section.places.map((place) => <Place key={place.id} place={place} handlers={handlers} />)
+        <Places places={section.places} handlers={handlers} />
       ) : (
         <>
           {section.current ? <p className="b6-now">{section.current}</p> : null}
@@ -145,7 +183,37 @@ function Lead({ sections }: { readonly sections: readonly LinkedinSectionView[] 
   const offered = sections.filter((section) => sectionOffers(section).length > 0).length;
   const applied = offered > 0 && pendingKeys(sections).length === 0;
   return (
-    <h2 className="b6-lead">{applied ? `Все предложения выполнены` : changeTitle(sections)}</h2>
+    <h2 className="b6-lead">{applied ? 'Все предложения выполнены' : changeTitle(sections)}</h2>
+  );
+}
+
+/** Одна главная кнопка экрана: отметить всё, а когда всё выполнено — новый пост. */
+function Primary({
+  pending,
+  busy,
+  onAll,
+}: {
+  readonly pending: boolean;
+  readonly busy: boolean;
+  readonly onAll: () => void;
+}) {
+  if (!pending)
+    return (
+      <Link className="btn is-primary" to={`${buildNodePath('a03b')}?view=new`}>
+        Новый пост
+      </Link>
+    );
+  return (
+    <button
+      className="btn is-primary"
+      type="button"
+      aria-busy={busy || undefined}
+      disabled={busy}
+      onClick={onAll}
+    >
+      <Icon name="check" />
+      Отметить все выполненными
+    </button>
   );
 }
 
@@ -158,22 +226,10 @@ export function ProfileDesk({ initial }: { readonly initial: readonly LinkedinSe
     <div className="b6-prof">
       <div className="b6-main">
         <Lead sections={sections} />
-        {pending ? (
-          <button
-            className="btn is-primary"
-            type="button"
-            aria-busy={allBusy || undefined}
-            disabled={allBusy}
-            onClick={() => void doneAll()}
-          >
-            <Icon name="check" />
-            Отметить все выполненными
-          </button>
-        ) : null}
-        {!pending && offered ? (
-          <Link className="btn is-primary" to={`${buildNodePath('a03b')}?view=new`}>
-            Новый пост
-          </Link>
+        {pending || offered ? (
+          <div className="li2-pin">
+            <Primary pending={pending} busy={allBusy} onAll={() => void doneAll()} />
+          </div>
         ) : null}
         {allFailed ? (
           <DeskError text="Не удалось сохранить отметки" onRetry={() => void doneAll()} />
@@ -194,9 +250,11 @@ export function NotConnectedDesk() {
         LinkedIn не подключён
       </h2>
       <p className="b6-now">Подключите профиль, и мы предложим, что изменить в каждом разделе.</p>
-      <Link className="btn is-primary" to={buildNodePath('n03')}>
-        Подключить
-      </Link>
+      <div className="li2-pin">
+        <Link className="btn is-primary" to={buildNodePath('n03')} aria-label="Подключить LinkedIn">
+          Подключить
+        </Link>
+      </div>
     </section>
   );
 }
