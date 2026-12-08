@@ -2,11 +2,25 @@
 import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { click, mount, type Mounted } from '../../kit/testDom';
-import { DraftEditor } from './DraftEditor';
+import { nodeByCode } from '../../routes';
+import Section from '../index';
 
 vi.mock('./postVariantsApi', () => ({ listPostVariants: vi.fn(), createPostVariant: vi.fn() }));
-vi.mock('../../../today/linkedinDraftApi', () => ({ updateDraft: vi.fn() }));
-vi.mock('./linkedinQueueApi', () => ({ enqueueDraft: vi.fn() }));
+const shell = vi.hoisted(() => ({ search: '?post=d1', navigate: vi.fn() }));
+vi.mock('../../shell/ShellContext', () => ({
+  useShell: () => shell,
+  useScreenChrome: () => undefined,
+}));
+vi.mock('../../../today/linkedinDraftApi', async (original) => ({
+  ...(await original<typeof import('../../../today/linkedinDraftApi')>()),
+  listDrafts: vi.fn(),
+  updateDraft: vi.fn(),
+}));
+vi.mock('./linkedinQueueApi', () => ({
+  enqueueDraft: vi.fn(),
+  getRhythm: vi.fn().mockResolvedValue(null),
+  listQueue: vi.fn().mockResolvedValue({ items: [], total: 0, offset: 0, limit: 20 }),
+}));
 vi.mock('../../../tariffs/useTariffQuotas', () => ({ useTariffQuotas: vi.fn() }));
 
 // jsdom без matchMedia: широкий экран (Fold и useIsMobile читают медиа-запрос).
@@ -64,11 +78,11 @@ const field = () => view!.container.querySelector<HTMLTextAreaElement>('#po-text
 async function render(quota: unknown = null) {
   vi.mocked(quotas.useTariffQuotas).mockReturnValue(quota as never);
   vi.mocked(variantsApi.listPostVariants).mockResolvedValue({ variants: [], remaining: 3 });
+  vi.mocked(draftApi.listDrafts).mockResolvedValue([DRAFT] as never);
   await act(async () => {
-    view = mount(
-      <DraftEditor draft={DRAFT} onChanged={() => undefined} onPlaced={() => undefined} />,
-    );
+    view = mount(<Section node={nodeByCode('a03b')!} params={{}} />);
   });
+  await flush();
   await flush();
 }
 
@@ -153,7 +167,7 @@ describe('B694 a03b: «Другой вариант» поста', () => {
       quotas: [quota],
       fitPercentLimit: null,
     });
-    const tip = view!.container.querySelector('h2.po-name .tip');
+    const tip = view!.container.querySelector('#po-title .tip');
     expect(tip?.querySelector('[aria-label="О посте"]')).not.toBeNull();
     expect(tip?.querySelector('[role="tooltip"]')?.textContent).toBe(
       'Ваши посты: осталось 88 из 90 в этом месяце.',
@@ -166,6 +180,6 @@ describe('B694 a03b: «Другой вариант» поста', () => {
       quotas: [quota],
       fitPercentLimit: null,
     });
-    expect(view!.container.querySelector('h2.po-name .tip')).toBeNull();
+    expect(view!.container.querySelector('#po-title .tip')).toBeNull();
   });
 });

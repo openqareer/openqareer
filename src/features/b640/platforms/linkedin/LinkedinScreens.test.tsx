@@ -10,8 +10,9 @@ vi.mock('../../career/useNarrowScreen', () => ({ useNarrowScreen: () => true }))
 
 // a03n — состояние в приложении; на сайте без импорта показывается a10.
 vi.mock('../../../../services/desktop/desktopBridge', () => ({ isTauriEnvironment: () => true }));
+const shell = vi.hoisted(() => ({ search: '', navigate: vi.fn() }));
 vi.mock('../../shell/ShellContext', () => ({
-  useShell: () => ({ navigate: () => undefined }),
+  useShell: () => shell,
   useScreenChrome: () => undefined,
 }));
 vi.mock('../../../today/linkedinDraftApi', async (original) => ({
@@ -84,7 +85,10 @@ const draft = (index: number, patch: Record<string, unknown> = {}) => ({
 const many = (count: number, kind = 'post', status = 'published') =>
   Array.from({ length: count }, (_, i) => draft(i, { kind, status }));
 
-afterEach(() => vi.clearAllMocks());
+afterEach(() => {
+  vi.clearAllMocks();
+  shell.search = '';
+});
 
 describe('a03: профиль LinkedIn', () => {
   it('без импорта LinkedIn: строка с «Подключить»', async () => {
@@ -109,15 +113,16 @@ describe('a03p, a03b, a05', () => {
     vi.mocked(api.listDrafts).mockResolvedValue(many(27) as never);
     const view = mount(<Section node={node('a03p')} params={{}} />);
     await flush();
-    expect(view.container.querySelectorAll('li.li-pub')).toHaveLength(20);
+    expect(view.container.querySelectorAll('li.b6-row')).toHaveLength(20);
     const more = [...view.container.querySelectorAll('button')].find((b) =>
       b.textContent?.includes('Показать ещё'),
     )!;
     await act(async () => click(more));
-    expect(view.container.querySelectorAll('li.li-pub')).toHaveLength(27);
+    expect(view.container.querySelectorAll('li.b6-row')).toHaveLength(27);
     view.unmount();
   });
-  it('посты: текущий черновик с «Скопировать»; без черновика — «Подготовить черновик»', async () => {
+  it('посты: черновик по ссылке из строки; без постов — «Постов пока нет» и «Новый пост»', async () => {
+    shell.search = '?post=d1';
     vi.mocked(api.listDrafts).mockResolvedValue([draft(1)] as never);
     const view = mount(<Section node={node('a03b')} params={{}} />);
     await flush();
@@ -125,16 +130,23 @@ describe('a03p, a03b, a05', () => {
     expect(view.container.textContent).toContain('Одобрить и поставить в план');
     expect(view.container.textContent).toContain('не больше 1 поста в неделю');
     view.unmount();
+    shell.search = '';
     vi.mocked(api.listDrafts).mockResolvedValue([] as never);
     const empty = mount(<Section node={node('a03b')} params={{}} />);
     await flush();
-    expect(empty.container.textContent).toContain('Подготовить черновик');
+    expect(empty.container.textContent).toContain('Постов пока нет');
+    expect(primaries(empty)).toEqual(['Новый пост']);
     empty.unmount();
   });
   it('«Одобрить и поставить в план»: одобряет черновик и ставит его в очередь', async () => {
     vi.mocked(api.listDrafts).mockResolvedValue([draft(1)] as never);
     vi.mocked(api.updateDraft).mockResolvedValue({} as never);
     vi.mocked(queue.enqueueDraft).mockResolvedValue({ scheduledAt: '2026-11-20T07:00:00.000Z' });
+    shell.search = '?post=d1';
+    // «К списку» после постановки в план: адрес меняется, строка результата остаётся.
+    shell.navigate.mockImplementationOnce(() => {
+      shell.search = '';
+    });
     const view = mount(<Section node={node('a03b')} params={{}} />);
     await flush();
     const approve = [...view.container.querySelectorAll('button')].find((b) =>

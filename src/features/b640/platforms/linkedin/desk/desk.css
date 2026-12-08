@@ -615,4 +615,15 @@
   .b640 .li2 .b6-topics {
     list-style: disc;
   }
+
+  /* Название поста — заголовок строки: вид тот же. */
+  .b640 .li2 .b6-rt h3.b6-rh {
+    font-size: inherit;
+    line-height: 1.5;
+    letter-spacing: normal;
+    text-wrap: wrap;
+  }
+  .b640 .li2 .b6-rh b {
+    display: block;
+  }
 }

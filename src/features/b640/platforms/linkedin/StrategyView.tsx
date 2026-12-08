@@ -14,8 +14,8 @@ import {
   type VoiceSample,
 } from '../../../../../shared/linkedinStrategy';
 import { PlatformRetry } from '../PlatformRetry';
-import { useLoad } from '../../today/useLoad';
 import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { useLoad } from '../../today/useLoad';
 import { getStrategy, saveStrategy } from './strategyApi';
 import { addTopic, removeAt, strategyProblem } from './strategyModel';
 
@@ -208,8 +208,7 @@ function Topics({
   readonly onChange: (next: LinkedinStrategy) => void;
 }) {
   const [draft, setDraft] = useState('');
-  const narrow = useNarrowScreen();
-  // 1440 (макет g31l): поле своей темы открывает чип «Добавить тему».
+  // Макет g31l: поле своей темы открывает чип «Добавить тему».
   const [typing, setTyping] = useState(false);
   useFocusWhen(typing, 'st-nt');
   const full = strategy.topics.length >= MAX_STRATEGY_TOPICS;
@@ -226,14 +225,14 @@ function Topics({
           topics={strategy.topics}
           onRemove={(index) => onChange({ ...strategy, topics: removeAt(strategy.topics, index) })}
         />
-        {full || narrow || typing ? null : (
+        {full || typing ? null : (
           <button className="chip" type="button" onClick={() => setTyping(true)}>
             <Icon name="plus" />
             Добавить тему
           </button>
         )}
       </div>
-      {full || !(narrow || typing) ? null : (
+      {full || !typing ? null : (
         <div className="rw-inline">
           <TextField
             id="st-nt"
@@ -300,21 +299,26 @@ function SaveDock({
   readonly onSave: () => void;
   readonly onDone: () => void;
 }) {
-  return (
-    <ActionDock
-      kind="commit"
-      primary={
-        <Button variant="primary" disabled={disabled} onClick={onSave}>
-          Сохранить стратегию
-        </Button>
-      }
-      secondary={
-        <Button variant="quiet" onClick={onDone}>
-          {saved ? 'К постам' : 'Отмена'}
-        </Button>
-      }
-    />
+  const narrow = useNarrowScreen();
+  const primary = (
+    <Button variant="primary" disabled={disabled} onClick={onSave}>
+      Сохранить стратегию
+    </Button>
   );
+  const secondary = (
+    <Button variant="quiet" onClick={onDone}>
+      {saved ? 'К постам' : 'Отмена'}
+    </Button>
+  );
+  // Телефон (g31l): главная закреплена над навигацией, «Отмена» — в конце карточки.
+  if (narrow)
+    return (
+      <div className="b6-acts">
+        <div className="li2-pin">{primary}</div>
+        {secondary}
+      </div>
+    );
+  return <ActionDock kind="commit" primary={primary} secondary={secondary} />;
 }
 
 function Editor({

@@ -27,15 +27,74 @@
     /* «Не подключён»: карточка посередине экрана, пояснения на телефоне нет. */
     .b640 .li2 .b6-nc {
       margin-block-start: 25dvh;
-      border: 0;
-      border-radius: var(--career-radius-md);
     }
     .b640 .li2 .b6-nc .b6-now {
       display: none;
     }
-    .b640 .li2 .b6-nc .q-title {
+
+    .b640 .li2 .li2-card,
+    .b640 .li2 .rw-strat,
+    .b640 .li2 .rw-wr {
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .li2 .q-title {
       font-size: var(--career-text-md);
       line-height: 1.3;
+    }
+
+    /* Посты: список, черновик, темы. */
+    .b640 .li2 .rw-bar {
+      justify-content: flex-end;
+    }
+    .b640 .li2 .rw-bar > .btn {
+      flex: none;
+    }
+    .b640 .li2 :is(.rw-wr, .rw-strat) fieldset {
+      min-inline-size: 0;
+    }
+    .b640 .li2 :is(.rw-wr, .rw-strat) .chips {
+      flex-wrap: wrap;
+      overflow: visible;
+    }
+    .b640 .li2 ul.b6-rows.li2-card {
+      padding: var(--career-space-4);
+    }
+    .b640 .li2 .b6-row {
+      gap: var(--career-space-4);
+      align-items: flex-start;
+      padding: var(--career-space-4) 0;
+    }
+    .b640 .li2 .b6-draft,
+    .b640 .li2 .rw-strat,
+    .b640 .li2 .rw-wr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .li2 .b6-draft {
+      gap: var(--career-space-4);
+    }
+    .b640 .li2 .rw-strat,
+    .b640 .li2 .rw-wr {
+      gap: var(--career-space-6);
+    }
+    .b640 .li2 .b6-draft .field > textarea {
+      min-block-size: 146px;
+      padding: var(--career-space-3) var(--career-space-4);
+    }
+    .b640 .li2 :is(.b6-draft, .rw-wr, .rw-strat) .b6-acts {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+    }
+    .b640 .li2 .b6-acts .btn {
+      gap: var(--career-space-2);
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .li2 .b6-acts > .btn.is-quiet {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      padding-inline: var(--career-space-2);
     }
 
     /* Главная кнопка закреплена над навигацией. */

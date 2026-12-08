@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Button, Link, StatusLine } from '../../kit';
 import { createDraft, DraftApiError, listDraftTopics } from '../../../today/linkedinDraftApi';
-import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { buildNodePath } from '../../routes';
 import { PlatformRetry } from '../PlatformRetry';
 import { useLoad } from '../../today/useLoad';
@@ -114,7 +113,7 @@ function QuotaTopics({
         ))}
       </ul>
       <p className="b6-now">{message}</p>
-      <div>
+      <div className="li2-pin">
         <Link className="btn is-primary" to={buildNodePath('t03')}>
           Перейти на Max
         </Link>
@@ -138,7 +137,6 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Do
   const [state, setState] = useState<'idle' | 'busy' | 'error'>('idle');
   const [error, setError] = useState('');
   const [spent, setSpent] = useState('');
-  const narrow = useNarrowScreen();
   const topic = own.trim() || choice?.title || '';
   async function start() {
     setState('busy');
@@ -159,8 +157,7 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Do
     setChoice(next);
   };
   const { profileItems, strategyItems } = topicChoices(topics);
-  if (spent && !narrow)
-    return <QuotaTopics topics={[...strategyItems, ...profileItems]} message={spent} />;
+  if (spent) return <QuotaTopics topics={[...strategyItems, ...profileItems]} message={spent} />;
   return (
     <section className="card rw-wr" aria-labelledby="wr-t">
       <h2 id="wr-t" className="q-title">
@@ -171,9 +168,11 @@ function Form({ topics, onDone }: { readonly topics: Topics; readonly onDone: Do
       <TopicGroup legend="Из ваших тем" items={strategyItems} choice={shown} onPick={pick} />
       <OwnTopic value={own} onChange={setOwn} />
       <div className="b6-acts">
-        <Button variant="primary" disabled={!topic} onClick={() => void start()}>
-          Подготовить черновик
-        </Button>
+        <div className="li2-pin">
+          <Button variant="primary" disabled={!topic} onClick={() => void start()}>
+            Подготовить черновик
+          </Button>
+        </div>
         <Button variant="quiet" onClick={() => onDone()}>
           Отмена
         </Button>

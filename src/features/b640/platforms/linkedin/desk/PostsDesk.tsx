@@ -35,7 +35,9 @@ function Row({ post, slot }: { readonly post: LinkedinDraft; readonly slot?: str
   return (
     <li className="b6-row">
       <Link className="b6-rt" to={`${buildNodePath('a03b')}?post=${encodeURIComponent(post.id)}`}>
-        <b>{post.topic}</b>
+        <h3 className="b6-rh">
+          <b>{post.topic}</b>
+        </h3>
         {when ? <span className="s num">{when}</span> : null}
       </Link>
       <span className={`li2-pill${tag.tone}`}>{tag.label}</span>
@@ -100,14 +102,16 @@ function DraftButtons({
   return (
     <div className="b6-acts">
       {/* Пока открыто «Что поменять», главная кнопка на экране одна — в окошке (g31n). */}
-      <button
-        className={variants.wishOpen ? 'btn is-line' : 'btn is-primary'}
-        type="button"
-        disabled={actions.save === 'busy'}
-        onClick={actions.on.approve}
-      >
-        Одобрить и поставить в план
-      </button>
+      <div className={variants.wishOpen ? 'li2-own' : 'li2-pin'}>
+        <button
+          className={variants.wishOpen ? 'btn is-line' : 'btn is-primary'}
+          type="button"
+          disabled={actions.save === 'busy'}
+          onClick={actions.on.approve}
+        >
+          Одобрить и поставить в план
+        </button>
+      </div>
       <VariantButton variants={variants} className="btn is-line" counter />
       <VariantSwitch variants={variants} label="Варианты поста" />
       {dirty ? (
@@ -169,10 +173,12 @@ function Bar() {
       <Link className="btn is-quiet" to={`${buildNodePath('a03b')}?view=strategy`}>
         Настроить стратегию
       </Link>
-      <Link className="btn is-primary" to={`${buildNodePath('a03b')}?view=new`}>
-        <Icon name="plus" />
-        Новый пост
-      </Link>
+      <div className="li2-pin">
+        <Link className="btn is-primary" to={`${buildNodePath('a03b')}?view=new`}>
+          <Icon name="plus" />
+          Новый пост
+        </Link>
+      </div>
     </div>
   );
 }
@@ -212,6 +218,7 @@ function Posts() {
           <span>{`Поставили в план: ${formatSlotLong(placed) ?? ''}`}</span>
         </p>
       ) : null}
+      <h2 className="vh">Посты</h2>
       <Bar />
       <List posts={posts} plan={plan} />
     </>

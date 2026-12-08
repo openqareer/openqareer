@@ -137,11 +137,12 @@ test.describe('B664: LinkedIn нового кабинета', () => {
   });
 
   test('публикации: по 20 и «Показать ещё»', async ({ page }) => {
-    await mock(page, { drafts: publications });
+    const posts = Array.from({ length: 25 }, (_, i) => draft(i + 1, 'post', 'published'));
+    await mock(page, { drafts: posts });
     await page.goto(PUBLISHED, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('li.li-pub')).toHaveCount(20, { timeout: 15_000 });
+    await expect(page.locator('li.b6-row')).toHaveCount(20, { timeout: 15_000 });
     await page.getByRole('button', { name: /Показать ещё/ }).click();
-    await expect(page.locator('li.li-pub')).toHaveCount(25);
+    await expect(page.locator('li.b6-row')).toHaveCount(25);
     await expectGates(page);
   });
 
@@ -150,7 +151,7 @@ test.describe('B664: LinkedIn нового кабинета', () => {
     await page.route('**/api/v1/candidate/text-variants?*', (route) =>
       route.fulfill({ json: { data: { variants: [], remaining: 3 } } }),
     );
-    await page.goto(POSTS, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${POSTS}?post=d1`, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#po-text')).toHaveValue('Текст черновика 1', { timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Одобрить и поставить в план' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Переписать с ИИ · 3' })).toBeVisible();
@@ -182,7 +183,7 @@ test.describe('B664: LinkedIn нового кабинета', () => {
         json: { data: { variant, variants: [variant], remaining: 2 } },
       });
     });
-    await page.goto(POSTS, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${POSTS}?post=d1`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Переписать с ИИ · 3' }).click({ timeout: 15_000 });
     const pop = page.getByRole('dialog', { name: 'Что поменять' });
     await pop.getByRole('button', { name: 'Короче' }).click();
@@ -201,7 +202,11 @@ test.describe('B664: LinkedIn нового кабинета', () => {
       timeout: 15_000,
     });
     await page.getByRole('button', { name: 'Повторить' }).click();
-    await expect(page.locator('#po-text')).toBeVisible();
+    await page
+      .getByRole('link', { name: /Тема 1$/ })
+      .first()
+      .click();
+    await expect(page.locator('#po-text')).toHaveValue('Текст черновика 1');
   });
 
   test('лента: пустое состояние «Новых постов нет»', async ({ page }) => {

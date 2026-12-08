@@ -5,9 +5,6 @@ import { click, mount } from '../../kit/testDom';
 import { nodeByCode } from '../../routes';
 import Section from '../index';
 
-// Эти проверки — разметка 390; 1440 проверяет desk/LinkedinDesk.test.tsx.
-vi.mock('../../career/useNarrowScreen', () => ({ useNarrowScreen: () => true }));
-
 const shell = vi.hoisted(() => ({ search: '', navigate: vi.fn() }));
 vi.mock('../../../../services/desktop/desktopBridge', () => ({ isTauriEnvironment: () => true }));
 vi.mock('../../shell/ShellContext', () => ({
@@ -64,9 +61,11 @@ describe('B820: стратегия и новый пост', () => {
   it('над списком — «Настроить стратегию» и «Новый пост»; они открывают свои экраны', async () => {
     const view = mount(posts());
     await flush();
-    click(buttonOf(view.container, 'Настроить стратегию')!);
+    const linkOf = (label: string) =>
+      [...view.container.querySelectorAll('a')].find((item) => item.textContent?.trim() === label)!;
+    click(linkOf('Настроить стратегию'));
     expect(shell.navigate).toHaveBeenCalledWith('/app/profile/linkedin/posts?view=strategy');
-    click(buttonOf(view.container, 'Новый пост')!);
+    click(linkOf('Новый пост'));
     expect(shell.navigate).toHaveBeenCalledWith('/app/profile/linkedin/posts?view=new');
     view.unmount();
   });
@@ -88,6 +87,7 @@ describe('B820: стратегия и новый пост', () => {
     ]);
     expect(buttonOf(root, 'Сохранить стратегию')!.disabled).toBe(true);
     expect(root.textContent).toContain('От 3 до 5 тем');
+    await act(async () => click(buttonOf(root, 'Добавить тему')!));
     const topic = root.querySelector<HTMLInputElement>('#st-nt')!;
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
