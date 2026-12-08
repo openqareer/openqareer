@@ -213,6 +213,9 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
 const node = (page: Page, code: string) => page.locator(`[data-b640-node="${code}"]`);
 
 test.describe('B651: «История изменений» (p10)', () => {
+  // От 1100 px «История» другая: profile-history-wide.spec.ts.
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1100, 'узкая раскладка');
+
   test('правки по дням, «Отменить» на месте, догрузка по 20; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/history');
     const screen = node(page, 'p10');

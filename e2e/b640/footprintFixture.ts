@@ -190,10 +190,33 @@ function summary(state: string, items: ReturnType<typeof item>[], headline: stri
   };
 }
 
-export type FootprintCase = 'fresh' | 'ready' | 'nothing' | 'checking' | 'failed' | 'nick';
+export type FootprintCase =
+  'fresh' | 'ready' | 'nothing' | 'checking' | 'failed' | 'nick' | 'networks';
+
+const CHECKED = '2026-11-11T09:00:00.000Z';
+const NETWORKS = (
+  [
+    ['instagram', 'Instagram', 'found', 'https://instagram.com/smirnov', null],
+    ['youtube', 'YouTube', 'not_checked', 'https://youtube.com/@smirnov', null],
+    ['tiktok', 'TikTok', 'not_found', null, null],
+    ['reddit', 'Reddit', 'not_checked', null, null],
+  ] as const
+).map(([network, label, state, url, reason]) => ({
+  network,
+  label,
+  state,
+  url,
+  reason,
+  checkedAt: state === 'not_checked' ? null : CHECKED,
+}));
 
 function caseSummary(kind: FootprintCase) {
   if (kind === 'ready') return summary('ready', [...RISKY, ...USEFUL], '6 находок, 4 стоит убрать');
+  if (kind === 'networks')
+    return {
+      ...summary('ready', [...RISKY, ...USEFUL], '6 находок, 4 стоит убрать'),
+      networks: NETWORKS,
+    };
   if (kind === 'nothing') return summary('ready', USEFUL, '2 находки, ничего рискового');
   if (kind === 'nick')
     return summary('ready', [...RISKY, NICK, ...USEFUL], '7 находок, 5 стоит убрать');

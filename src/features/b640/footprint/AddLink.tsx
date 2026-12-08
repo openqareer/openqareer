@@ -38,9 +38,8 @@ function LinkField({ value, busy, error, onChange, onSubmit }: LinkFieldProps) {
   );
 }
 
-/** «Добавить ссылку» в «Данных для поиска»: поле открывается на месте, Enter сохраняет. */
-export function AddLink() {
-  const [open, setOpen] = useState(false);
+/** Поле новой ссылки: проверка адреса, сохранение в контакты профиля и отказ строкой. */
+export function useAddLink(onSaved?: () => void) {
   const [value, setValue] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,7 +60,7 @@ export function AddLink() {
         return;
       }
       setValue('');
-      setOpen(false);
+      onSaved?.();
     } catch (reason) {
       reportFailure('ссылка для поиска не сохранилась', reason);
       setError('Ссылка не сохранилась');
@@ -75,6 +74,13 @@ export function AddLink() {
     setError(null);
   }
 
+  return { value, busy, error, change, submit };
+}
+
+/** «Добавить ссылку» в «Данных для поиска»: поле открывается на месте, Enter сохраняет. */
+export function AddLink() {
+  const [open, setOpen] = useState(false);
+  const { value, busy, error, change, submit } = useAddLink(() => setOpen(false));
   return (
     <details
       className="skill-add"

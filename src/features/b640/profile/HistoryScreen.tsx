@@ -1,13 +1,13 @@
-import { useState } from 'react';
-import { apiErrorMessage, CoachApiError } from '../../coach/apiClient';
-import { getProfileHistory, revertProfileHistoryEntry } from '../../resume/profileHistoryApi';
+import { getProfileHistory } from '../../resume/profileHistoryApi';
 import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
+import { useWideList } from '../vacancies/list/useWideList';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
-import { reapplyChange } from './profileExtrasApi';
 import { historyDays, historyHeading, type HistoryDay, type HistoryRow } from './historyModel';
 import { useHistoryFeed, type FeedState } from './useHistoryFeed';
+import { useRowAction } from './useRowAction';
+import { WideHistory } from './wide/WideHistory';
 
 const TIME_ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const HISTORY_TIP =
@@ -16,8 +16,6 @@ const HISTORY_TIP =
 function loadFirstPage(signal: AbortSignal) {
   return getProfileHistory(0, signal);
 }
-
-type RevertState = 'idle' | 'busy' | { readonly error: string };
 
 interface RowProps {
   readonly row: HistoryRow;
@@ -59,38 +57,6 @@ function RowDiff({ row, day, busy, onReapply }: RowDiffProps) {
       ) : null}
     </>
   );
-}
-
-/** «Отменить» и «Вернуть» у правки: ожидание на кнопке, отказ — строкой в правке. */
-function useRowAction(row: HistoryRow, onChanged: (id: string) => void) {
-  const [state, setState] = useState<RevertState>('idle');
-
-  async function run(action: (id: string) => Promise<void>, settled: string, fallback: string) {
-    setState('busy');
-    try {
-      await action(row.id);
-      setState('idle');
-      onChanged(row.id);
-    } catch (reason) {
-      // Уже сделано в другой вкладке: показываем как есть на сервере.
-      if (reason instanceof CoachApiError && reason.code === settled) {
-        setState('idle');
-        onChanged(row.id);
-        return;
-      }
-      setState({ error: apiErrorMessage(reason, fallback) });
-    }
-  }
-
-  const revert = () =>
-    void run(
-      revertProfileHistoryEntry,
-      'profile_change_already_reverted',
-      'Не удалось отменить правку.',
-    );
-  const reapply = () =>
-    void run(reapplyChange, 'profile_change_not_reverted', 'Не удалось вернуть правку.');
-  return { state, revert, reapply };
 }
 
 function Row({ row, day, onReverted }: RowProps) {
@@ -200,6 +166,11 @@ function History({ first }: { readonly first: FeedState }) {
 
 /** p10 «История»: правки профиля по дням, «Отменить» у каждой, по 20 на порцию. */
 export function HistoryScreen({ node }: { readonly node: B640Node }) {
+  const wide = useWideList();
+  return wide ? <WideHistory node={node} /> : <NarrowHistory node={node} />;
+}
+
+function NarrowHistory({ node }: { readonly node: B640Node }) {
   const first = useLoad(loadFirstPage);
   return (
     <div className="page" data-b640-node={node.code} data-b640-section={node.section}>

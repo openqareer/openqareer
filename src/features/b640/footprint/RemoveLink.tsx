@@ -4,7 +4,14 @@ import { removeLink, saveLink } from './profileLinks';
 import { reportFailure } from './reportFailure';
 
 /** «Убрать» у ссылки в «Данных для поиска»; тост даёт вернуть её (B668). */
-export function RemoveLink({ link }: { readonly link: string }) {
+export function RemoveLink({
+  link,
+  named = false,
+}: {
+  readonly link: string;
+  /** v2: тост называет убранную ссылку. */
+  readonly named?: boolean;
+}) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -23,7 +30,7 @@ export function RemoveLink({ link }: { readonly link: string }) {
     try {
       await removeLink(link);
       toast.show({
-        text: 'Ссылка убрана',
+        text: named ? `Ссылка ${link} убрана` : 'Ссылка убрана',
         undo: { label: 'Отменить', onUndo: () => void restore() },
       });
     } catch (reason) {

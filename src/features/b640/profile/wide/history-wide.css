@@ -1,0 +1,88 @@
+/* «История» от 1100 px, макет B813 v2 profile-history.html (g08h). */
+@layer b640.sections {
+  .b640 .hx-w {
+    margin-block-start: var(--career-space-4);
+    padding: var(--career-space-6);
+    border: 1px solid var(--career-line);
+    border-radius: var(--career-radius-lg);
+    background: var(--career-bg-elevated);
+  }
+  .b640 .hx-w-count {
+    margin: 0 0 var(--career-space-4);
+    font-size: var(--career-text-xs);
+    color: var(--career-text-soft);
+  }
+  .b640 .hx-w .seg-ctl {
+    display: inline-flex;
+    max-inline-size: 100%;
+    gap: 4px;
+    padding: 4px;
+    border: 0;
+    background: var(--career-surface);
+  }
+  .b640 .hx-w .seg-ctl label + label::before {
+    content: none;
+  }
+  .b640 .hx-w .seg-ctl span {
+    padding-inline: var(--career-space-3);
+    font-size: var(--career-text-xs);
+    white-space: nowrap;
+  }
+  .b640 .hx-w .seg-ctl input:checked + span {
+    background: var(--career-bg-elevated);
+    box-shadow: inset 0 0 0 1px var(--career-line-strong);
+  }
+  .b640 .hx-w .btn.is-quiet {
+    color: var(--career-accent);
+  }
+  .b640 .hx-w-day h3 {
+    margin: var(--career-space-5) 0 var(--career-space-1);
+    font-size: var(--career-text-sm);
+    font-weight: 600;
+    color: var(--career-text-soft);
+  }
+  .b640 .hx-w-day ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .hx-w-ed {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--career-space-1) var(--career-space-3);
+    align-items: center;
+    padding: var(--career-space-3) 0;
+    border-block-end: 1px solid var(--career-line);
+  }
+  .b640 .hx-w-ed .f {
+    grid-column: 1;
+    font-size: var(--career-text-sm);
+    font-weight: 600;
+  }
+  .b640 .hx-w-ed .ch {
+    grid-column: 1;
+    font-size: var(--career-text-xs);
+    overflow-wrap: anywhere;
+  }
+  .b640 .hx-w-ed del,
+  .b640 .hx-w-ed.is-act .f {
+    color: var(--career-text-soft);
+  }
+  .b640 .hx-w-ed ins {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .b640 .hx-w-ed .btn {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+  .b640 .hx-w-ed.is-undone .f,
+  .b640 .hx-w-ed.is-undone .ch {
+    opacity: 0.7;
+  }
+  .b640 .hx-w-rest {
+    display: flex;
+    justify-content: center;
+    margin-block-start: var(--career-space-6);
+  }
+}

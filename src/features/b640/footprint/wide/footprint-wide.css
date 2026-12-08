@@ -1,0 +1,239 @@
+/* «Что о вас в сети» от 1100 px, макет B813 v2 profile-web.html (g08b). */
+@layer b640.sections {
+  .b640 .page.fp-wide {
+    display: grid;
+    gap: var(--career-space-6);
+    align-content: start;
+  }
+  .b640 .fp-wide .fp-card {
+    display: grid;
+    align-content: start;
+    padding: var(--career-space-6);
+    border: 1px solid var(--career-line);
+    border-radius: var(--career-radius-lg);
+    background: var(--career-bg-elevated);
+  }
+  .b640 .fp-wide .btn.is-quiet:not(.is-danger-text) {
+    color: var(--career-accent);
+  }
+  .b640 .page.fp-wide {
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .fp-w-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 620fr) minmax(0, 400fr);
+    gap: var(--career-space-5);
+    align-items: start;
+  }
+  .b640 .fp-w-col {
+    display: grid;
+    gap: var(--career-space-5);
+  }
+  .b640 .fp-w-h {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--career-space-3);
+  }
+  .b640 .fp-w-h.is-line {
+    padding-block-end: var(--career-space-2);
+    border-block-end: 1px solid var(--career-line);
+  }
+  .b640 .fp-w-h h2 {
+    margin: 0;
+    font-size: var(--career-text-lg);
+    font-weight: 700;
+  }
+  .b640 .fp-w-h .num,
+  .b640 .fp-w-r,
+  .b640 .fp-wide .s,
+  .b640 .fp-w-note {
+    font-size: var(--career-text-xs);
+    color: var(--career-text-soft);
+  }
+  .b640 .fp-w-note {
+    margin: var(--career-space-4) 0 0;
+  }
+  .b640 .fp-w-change {
+    color: var(--career-accent);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .b640 .fp-wide .tag.ok {
+    background: var(--career-accent-soft);
+    color: var(--career-accent);
+  }
+  .b640 .fp-wide .tag.miss {
+    border-color: transparent;
+    background: var(--career-surface);
+  }
+  .b640 .fp-wide .fp-w-cats .ico {
+    color: var(--career-accent);
+  }
+  .b640 .fp-wide .fp-find .fp-acts .btn.is-quiet + .btn.is-quiet {
+    margin-inline-start: var(--career-space-3);
+  }
+  .b640 .fp-wide .fp-w-entries b {
+    font-size: var(--career-text-sm);
+  }
+  .b640 .fp-w-lead {
+    gap: var(--career-space-6);
+    justify-items: start;
+  }
+  .b640 .fp-w-counts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--career-text-soft);
+  }
+  .b640 .fp-w-counts li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--career-space-2);
+  }
+  .b640 .fp-w-counts b {
+    font-size: var(--career-text-lg);
+    color: var(--career-text);
+  }
+  .b640 .fp-w-counts .is-risk b {
+    color: var(--career-danger);
+  }
+  .b640 .fp-w-counts .is-good b {
+    color: var(--career-accent);
+  }
+  .b640 .fp-w-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-2);
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .fp-w-lead > .fp-w-acts {
+    margin-block-start: 0;
+  }
+  .b640 .fp-w-acts > .btn {
+    min-block-size: var(--career-target-min);
+  }
+  .b640 .is-danger-text {
+    color: var(--career-danger);
+  }
+  /* Находка: название слева, метка справа, подробность и действия ниже. */
+  .b640 .fp-wide .fp-finds {
+    margin: 0;
+  }
+  .b640 .fp-wide .row.fp-find {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+  .b640 .fp-wide .tag.part.is-high {
+    background: var(--career-danger-soft);
+    color: var(--career-danger);
+  }
+  .b640 .fp-wide .fp-find > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--career-space-3);
+    row-gap: var(--career-space-2);
+  }
+  .b640 .fp-wide .fp-find .row-title {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .b640 .fp-wide .fp-find .fp-risk {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+  }
+  .b640 .fp-wide .fp-find .row-sub,
+  .b640 .fp-wide .fp-find .fp-acts,
+  .b640 .fp-wide .fp-find .res-row {
+    grid-column: 1 / -1;
+  }
+  .b640 .fp-wide .fp-find .fp-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--career-space-3);
+  }
+  .b640 .fp-w-cats,
+  .b640 .fp-w-rows,
+  .b640 .fp-w-entries {
+    display: grid;
+    margin: var(--career-space-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .b640 .fp-w-cats li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+  }
+  .b640 .fp-w-bar {
+    inline-size: 100%;
+    block-size: var(--career-space-1);
+    margin-block-start: var(--career-space-4);
+    appearance: none;
+    border: 0;
+    background: var(--career-line);
+    accent-color: var(--career-accent);
+  }
+  .b640 .fp-w-bar::-webkit-progress-bar {
+    background: var(--career-line);
+  }
+  .b640 .fp-w-bar::-webkit-progress-value {
+    background: var(--career-accent);
+  }
+  .b640 .fp-w-rows li {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    padding-block: var(--career-space-1);
+  }
+  .b640 .fp-w-rows li + li,
+  .b640 .fp-w-entries li + li {
+    border-block-start: 1px solid var(--career-line);
+  }
+  .b640 .fp-w-grow {
+    flex: 1;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .b640 .fp-w-grow .s,
+  .b640 .fp-w-entries .s {
+    display: block;
+  }
+  .b640 .fp-w-entries li {
+    padding-block: var(--career-space-4);
+  }
+  .b640 .fp-w-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--career-space-3);
+  }
+  .b640 .fp-w-add {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-2);
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .fp-w-add input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: var(--career-target-min);
+    padding-inline: var(--career-space-4);
+    border: 1px solid var(--career-line-field);
+    border-radius: var(--career-radius-ctl);
+    font-size: var(--career-text-md);
+    background: transparent;
+  }
+  .b640 .fp-w-add small {
+    flex-basis: 100%;
+  }
+}

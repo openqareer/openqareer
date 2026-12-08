@@ -17,6 +17,8 @@ import { repeatIds, useStartSearch } from './useStartSearch';
 import { reportFailure } from './reportFailure';
 import { checksStatus } from './removalModel';
 import { NetworkRows } from './NetworkRows';
+import { WideSummary } from './wide/WideSummary';
+import { useWideList } from '../vacancies/list/useWideList';
 
 const PAGE = 20;
 
@@ -181,13 +183,9 @@ function ChecksModule({ data, reload }: ViewProps) {
   );
 }
 
-/** «Отозвать» спрашивает подтверждение на месте: проверки и находки удалятся вместе с согласием. */
-function ConsentModule({ data, reload }: ViewProps) {
-  const [open, setOpen] = useState(false);
+export function useRevokeConsent(reload: () => void) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
-  const since = shortDate(data.consentGrantedAt);
-
   async function revoke() {
     setBusy(true);
     setError(false);
@@ -201,6 +199,14 @@ function ConsentModule({ data, reload }: ViewProps) {
       setBusy(false);
     }
   }
+  return { busy, error, revoke };
+}
+
+/** «Отозвать» спрашивает подтверждение на месте: проверки и находки удалятся вместе с согласием. */
+function ConsentModule({ data, reload }: ViewProps) {
+  const [open, setOpen] = useState(false);
+  const { busy, error, revoke } = useRevokeConsent(reload);
+  const since = shortDate(data.consentGrantedAt);
 
   return (
     <section className="mod" aria-labelledby="fp-cons">
@@ -236,6 +242,8 @@ function ConsentModule({ data, reload }: ViewProps) {
 /** P2: сводка следа, находки, проверки и согласие. */
 export function SummaryView({ node, data, reload }: ViewProps & { readonly node: B640Node }) {
   const mobile = useIsMobile();
+  const wide = useWideList();
+  if (wide) return <WideSummary node={node} data={data} reload={reload} />;
   return (
     <div className="page two" {...pageAttrs(node)}>
       <div className="col">

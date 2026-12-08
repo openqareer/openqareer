@@ -376,6 +376,8 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
 });
 
 test.describe('B673: «Вернуть» в «Истории изменений» (p10)', () => {
+  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1100, 'узкая раскладка');
+
   test('отменённую правку можно применить снова; у дохода нет «Отменить»', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/history');
     const rows = node(page, 'p10').locator('.hx-row');

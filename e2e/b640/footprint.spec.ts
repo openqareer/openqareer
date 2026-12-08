@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { expectGates } from './gates';
 import { fid, finishSearch, NICK_URL, openFootprint, type FootprintCase } from './footprintFixture';
 
@@ -9,6 +9,18 @@ const node = (page: Page, code: string) =>
   page.locator(`[data-b640-node="${code}"]:not([data-b640-state]), [data-b640-state="${code}"]`);
 /** В интерфейсе нет способа поиска, названий источников и инструментов. */
 const HIDDEN = /sherlock|maigret|hibp|wayback|exa\b|утечк|парол/iu;
+
+/** От 1100 px сводка идёт по макету v2 (profile-web.html). */
+const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1100;
+const categories = (page: Page, screen: Locator) =>
+  screen.locator(wide(page) ? '.fp-w-cats li' : '.fp-cat');
+const toProfile = (page: Page) => (wide(page) ? 'Добавить в опыт' : 'В профиль');
+const requests = (page: Page) =>
+  page.locator('section', { has: page.locator(wide(page) ? '#fp-w-req' : '#fp-sum') });
+const lastCheck = (page: Page) =>
+  wide(page)
+    ? requests(page).locator('li', { hasText: 'Последняя проверка' })
+    : requests(page).locator('dd').first();
 
 test.describe('B652: «Цифровой след»', () => {
   test('до поиска: без галочки согласия кнопка недоступна; согласие и поиск — ожидание на месте', async ({
@@ -36,19 +48,25 @@ test.describe('B652: «Цифровой след»', () => {
 
     await finishSearch(page);
     await expect(
-      node(page, 'p02').getByRole('heading', { name: '6 находок, 4 стоит убрать' }),
+      node(page, 'p02').getByRole('heading', {
+        name: wide(page)
+          ? 'Нашли 6 упоминаний. 3 стоит убрать до откликов'
+          : '6 находок, 4 стоит убрать',
+      }),
     ).toBeVisible({ timeout: 10_000 });
   });
 
   test('сводка P2: категории, находки с уровнем, проверки и согласие; гейты', async ({ page }) => {
     await openFootprint(page, '/app/profile/footprint', 'ready');
     const screen = node(page, 'p02');
-    await expect(screen.locator('.fp-cat')).toHaveCount(5);
+    await expect(categories(page, screen)).toHaveCount(5);
     await expect(screen.locator('.fp-find')).toHaveCount(6);
-    await expect(screen.getByText('Согласие дано 10.11 ·')).toBeVisible();
+    await expect(
+      screen.getByText(wide(page) ? 'дано 10 ноября' : 'Согласие дано 10.11 ·'),
+    ).toBeVisible();
     await expect(screen.getByRole('link', { name: 'В профиль' })).toHaveCount(0);
     // B382: доклад — «В профиль», профиль GitHub — только «Это не моё».
-    await expect(screen.getByRole('button', { name: 'В профиль' })).toHaveCount(1);
+    await expect(screen.getByRole('button', { name: toProfile(page) })).toHaveCount(1);
     await expect(
       screen
         .locator('.fp-find', { hasText: 'Профиль на GitHub' })
@@ -79,17 +97,17 @@ test.describe('B652: «Цифровой след»', () => {
     const row = screen.locator('.fp-find', { hasText: 'Duolingo' });
     await expect(row).toContainText('важно');
     await expect(row).not.toContainText('владение нужно подтвердить');
-    await expect(row.getByRole('button', { name: 'В профиль' })).toHaveCount(0);
+    await expect(row.getByRole('button', { name: toProfile(page) })).toHaveCount(0);
     // B382 (макет p02): из списка внешних ссылок нет — «Проверить» ведёт на f03b.
     const check = row.getByRole('link', { name: 'Проверить' });
     await expect(check).toHaveAttribute('href', `/app/profile/footprint/findings/${fid(7)}`);
     await expect(check).not.toHaveAttribute('target', '_blank');
-    await expect(screen.locator('.fp-cat', { hasText: 'Полезные доказательства' })).toContainText(
-      '2 находки',
-    );
-    await expect(screen.locator('.fp-cat', { hasText: 'Нужно проверить сейчас' })).toContainText(
-      '2 находки',
-    );
+    await expect(
+      categories(page, screen).filter({ hasText: 'Полезные доказательства' }),
+    ).toContainText('2 находки');
+    await expect(
+      categories(page, screen).filter({ hasText: 'Нужно проверить сейчас' }),
+    ).toContainText('2 находки');
     await row.getByRole('button', { name: 'Это не моё' }).click();
     await expect.poll(() => calls.reviews).toEqual([{ id: fid(7), review: 'not_self' }]);
     await expect(screen.locator('.fp-find', { hasText: 'Duolingo' })).toHaveCount(0);
@@ -218,9 +236,9 @@ test.describe('B652: «Цифровой след»', () => {
     await expectGates(page);
     // B645 p02: итог проверки — в «Проверках и запросах» сводки.
     await page.goto('/app/profile/footprint', { waitUntil: 'domcontentloaded' });
-    const checks = page.locator('section', { has: page.locator('#fp-sum') });
+    const checks = requests(page);
     await expect(checks.getByRole('heading', { name: 'Проверки и запросы' })).toBeVisible();
-    await expect(checks.locator('dd').first()).toContainText(/ · Удалено: .+$/u);
+    await expect(lastCheck(page)).toContainText(/ · Удалено: .+$/u);
     await expect(checks.getByText('Жалоба отправлена')).toHaveCount(0);
   });
 
@@ -236,10 +254,14 @@ test.describe('B652: «Цифровой след»', () => {
     await expect(page.getByText(/Удалено · проверено/u)).toHaveCount(0);
     // B645 p02: запрос не закрыт удалением — строка «Жалоба отправлена» в сводке.
     await page.goto('/app/profile/footprint', { waitUntil: 'domcontentloaded' });
-    const checks = page.locator('section', { has: page.locator('#fp-sum') });
-    await expect(checks.locator('dd').first()).toContainText(/ · Ещё на месте: .+$/u);
-    await expect(checks.locator('dt', { hasText: 'Жалоба отправлена' })).toHaveCount(1);
-    await expect(checks.locator('dd').nth(1)).toContainText(/ — сайту 18\.11$/u);
+    const checks = requests(page);
+    await expect(lastCheck(page)).toContainText(/ · Ещё на месте: .+$/u);
+    if (wide(page)) {
+      await expect(checks.getByText('Жалоба отправлена 18.11', { exact: true })).toHaveCount(1);
+    } else {
+      await expect(checks.locator('dt', { hasText: 'Жалоба отправлена' })).toHaveCount(1);
+      await expect(checks.locator('dd').nth(1)).toContainText(/ — сайту 18\.11$/u);
+    }
   });
 
   test('F4: рискового нет — честная строка и «Искать со ссылками»', async ({ page }) => {
@@ -262,12 +284,16 @@ test.describe('B652: «Цифровой след»', () => {
   test('отзыв согласия: подтверждение на месте, затем экран до поиска', async ({ page }) => {
     const calls = await openFootprint(page, '/app/profile/footprint', 'ready');
     const screen = node(page, 'p02');
-    await screen.locator('.revoke summary').click();
+    const ask = () =>
+      wide(page)
+        ? screen.getByRole('button', { name: 'Отозвать согласие' }).click()
+        : screen.locator('.revoke summary').click();
+    await ask();
     await screen.getByRole('button', { name: 'Оставить' }).click();
     expect(calls.revoked).toBe(0);
-    await screen.locator('.revoke summary').click();
+    await ask();
     // Отзыв удаляет проверки и находки — диалог говорит это прямо.
-    await expect(screen.locator('.revoke-q')).toHaveText(
+    await expect(screen.locator(wide(page) ? '.fp-w-ask p' : '.revoke-q')).toHaveText(
       'Отозвать согласие? Проверки и находки удалятся.',
     );
     await screen
@@ -276,6 +302,22 @@ test.describe('B652: «Цифровой след»', () => {
       .click();
     await expect(node(page, 'f01').getByRole('button', { name: 'Начать поиск' })).toBeDisabled();
     expect(calls.revoked).toBe(1);
+  });
+
+  test('от 1100 px: «Соцсети», и «стоит убрать» одно в заголовке и счёте', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'desktop-1440', 'широкая раскладка');
+    await openFootprint(page, '/app/profile/footprint', 'networks');
+    const card = page.locator('section[aria-labelledby="fp-w-nets"]');
+    await expect(card.locator('li')).toHaveCount(4);
+    await expect(card).toContainText('Instagram');
+    const removed = await page.locator('.fp-w-counts li.is-risk b').innerText();
+    await expect(page.locator('#fp-title')).toContainText(`${removed} стоит убрать`);
+    if (SHOTS) {
+      mkdirSync('.s13-shots', { recursive: true });
+      await page.screenshot({ path: '.s13-shots/networks-1440-light.png', fullPage: true });
+    }
   });
 
   const SCREENS: ReadonlyArray<readonly [string, string, FootprintCase]> = [

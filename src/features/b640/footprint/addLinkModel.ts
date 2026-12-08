@@ -2,7 +2,7 @@ import type { ResumeDraft } from '../../resume/resumeTypes';
 
 /** Потолки ссылок профиля, как на сервере (`contact.links`). */
 export const LINK_MAX = 500;
-const LINKS_MAX = 20;
+export const LINKS_MAX = 20;
 
 /** Адрес страницы: без протокола добавляем https, не адрес — `null`. */
 export function normalizeLink(raw: string): string | null {

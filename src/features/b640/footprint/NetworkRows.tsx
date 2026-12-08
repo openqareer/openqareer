@@ -15,7 +15,7 @@ interface NetworkRowsProps {
 }
 
 /** «Найдено · 29 ноября · не подтверждено»; «Не проверено» — без даты, причина строкой ниже. */
-function stateLine(item: FootprintNetworkStatus): string {
+export function stateLine(item: FootprintNetworkStatus): string {
   const dated = item.state === 'found' || item.state === 'not_found';
   const date = dated ? dayMonth(item.checkedAt) : null;
   const unconfirmed = item.state === 'found' && item.unconfirmed ? 'не подтверждено' : null;
