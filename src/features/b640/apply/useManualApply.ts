@@ -51,6 +51,29 @@ function useRefreshWhilePreparing(known: Known, refresh: () => void): void {
   }, [preparing, refresh]);
 }
 
+/** Отдаёт начатое заранее чтение очереди один раз. */
+export type TakeEarlyRead = () => Promise<ManualApplyItem> | null;
+
+/** Очередь читается вместе с вакансией, а не после неё: отклик открывается на запрос раньше. */
+export function useEarlyManualApply(target: ApplyTarget): TakeEarlyRead {
+  const [take] = useState<TakeEarlyRead>(() => {
+    let read = isUnsent(target) ? getManualApply(target.vacancyId) : null;
+    // Ошибку разберёт тот, кто заберёт чтение.
+    read?.catch(() => undefined);
+    return () => {
+      const first = read;
+      read = null;
+      return first;
+    };
+  });
+  return take;
+}
+
+function readQueue(vacancyId: string, enqueue: boolean, takeEarly?: TakeEarlyRead) {
+  if (enqueue) return queueManualApply({ vacancyId, reason: 'linkedin' });
+  return takeEarly?.() ?? getManualApply(vacancyId);
+}
+
 /**
  * Отклик, который кандидат отправляет сам (B787). LinkedIn встаёт в очередь нажатием
  * «Откликнуться»; остальные попадают в неё по причине площадки. Не в очереди — обычный отклик.
@@ -58,6 +81,7 @@ function useRefreshWhilePreparing(known: Known, refresh: () => void): void {
 export function useManualApply(
   target: ApplyTarget,
   source: string | undefined,
+  takeEarly?: TakeEarlyRead,
 ): {
   readonly manual: ManualApplyFlow | 'loading' | null;
   readonly queue: QueueManual;
@@ -78,15 +102,13 @@ export function useManualApply(
   useEffect(() => {
     if (!unsent) return undefined;
     let active = true;
-    const read =
-      linkedin && !declined
-        ? queueManualApply({ vacancyId, reason: 'linkedin' })
-        : getManualApply(vacancyId);
-    read.then((item) => active && setKnown(item)).catch(() => active && setKnown(null));
+    readQueue(vacancyId, linkedin && !declined, takeEarly)
+      .then((item) => active && setKnown(item))
+      .catch(() => active && setKnown(null));
     return () => {
       active = false;
     };
-  }, [vacancyId, unsent, linkedin, declined]);
+  }, [vacancyId, unsent, linkedin, declined, takeEarly]);
 
   const refresh = useCallback(() => {
     getManualApply(vacancyId)
@@ -95,7 +117,6 @@ export function useManualApply(
   }, [vacancyId]);
 
   useRefreshWhilePreparing(known, refresh);
-
   const queue = useCallback(
     async (reason: ManualApplyReason, host?: string): Promise<boolean> => {
       if (!now.current) return false;

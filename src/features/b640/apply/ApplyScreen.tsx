@@ -57,7 +57,13 @@ import { screenTitle } from './screenTitle';
 import { MobileApply } from './MobileApply';
 import { WideApply, WideHead } from './wide/WideApply';
 import { WideApplyView } from './inlineApply';
-import { useManualApply, type ManualApplyFlow, type QueueManual } from './useManualApply';
+import {
+  useEarlyManualApply,
+  useManualApply,
+  type ManualApplyFlow,
+  type QueueManual,
+  type TakeEarlyRead,
+} from './useManualApply';
 import { useApprovalHold, useVariantApproval } from './useVariantApproval';
 
 const COLD_CIRCLE = 3;
@@ -686,10 +692,14 @@ function ApplyFlow(props: FlowProps) {
 function WithManual({
   target,
   cluster,
-}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press'>) {
+  early,
+}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press'> & {
+  readonly early?: TakeEarlyRead;
+}) {
   const { manual, queue, declined, held, press } = useManualApply(
     target,
     applyRoute({ application: target.application, cluster }).source,
+    early,
   );
   if (manual === 'loading') {
     return (
@@ -716,8 +726,11 @@ function WithManual({
  * экран ничего не называет и действий не предлагает: после открытия площадка не меняется.
  */
 function FromPool({ target }: { readonly target: ApplyTarget }) {
+  const early = useEarlyManualApply(target);
   const { state, retry } = useApplyCluster(target.vacancyId);
-  if (state.status === 'ready') return <WithManual target={target} cluster={state.cluster} />;
+  if (state.status === 'ready') {
+    return <WithManual target={target} cluster={state.cluster} early={early} />;
+  }
   return (
     <Pending loading={state.status !== 'failed'} fallbacks={textsOf({ target, cluster: null })}>
       {state.status === 'failed' ? (

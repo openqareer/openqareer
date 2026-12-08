@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationView } from '../../applications/applicationsApi';
 import { mount, type Mounted } from '../kit/testDom';
 import { pressApply, pressSend } from './applyIntent';
-import { useManualApply } from './useManualApply';
+import { useEarlyManualApply, useManualApply } from './useManualApply';
 
 const api = vi.hoisted(() => ({ getManualApply: vi.fn(), queueManualApply: vi.fn() }));
 vi.mock('./data/manualApplyApi', () => api);
@@ -47,5 +47,21 @@ describe('отклик LinkedIn после «Не откликаюсь» (Д16)'
     pressSend({ label: 'Отправить' }, '/app/responses/a/letter?step=send');
     view = mount(<Probe stage="saved" />);
     expect(api.queueManualApply).toHaveBeenCalledTimes(1);
+  });
+});
+
+function Early() {
+  const application = { id: 'a', stage: 'saved' } as unknown as ApplicationView;
+  const target = { vacancyId: 'v', application };
+  const early = useEarlyManualApply(target);
+  useManualApply(target, 'hh.ru', early);
+  return null;
+}
+
+describe('очередь отклика читается вместе с вакансией', () => {
+  it('начатое заранее чтение не повторяется', () => {
+    view = mount(<Early />);
+    expect(api.getManualApply).toHaveBeenCalledTimes(1);
+    expect(api.queueManualApply).not.toHaveBeenCalled();
   });
 });
