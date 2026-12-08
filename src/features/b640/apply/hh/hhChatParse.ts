@@ -17,6 +17,8 @@ export interface HhNegotiationChat {
   /** Чат в архиве, отклик удалён или работодатель закрыл переписку: ответить нельзя, анкету не ищем. */
   readonly archived: boolean;
   readonly messages: number;
+  /** Есть новые сообщения, или hh не сказал, что их нет: такой чат не запрашиваем. */
+  readonly unread: boolean;
 }
 
 const QUESTIONS_MIN = 2;
@@ -90,6 +92,7 @@ function topicChat(item: unknown): HhNegotiationChat | null {
       topic.inboxAvailabilityState === 'DISABLED_BY_EMPLOYER',
     messages:
       typeof topic.conversationMessagesCount === 'number' ? topic.conversationMessagesCount : 0,
+    unread: topic.hasNewMessages !== false,
   };
 }
 

@@ -6,7 +6,8 @@ import { ensureSettledHhWindow } from './hhWindow';
 /**
  * B807: анкеты из чатов откликов hh.ru, прочитанные в окне hh.ru кандидата. Только чтение:
  * список откликов и JSON истории чата; страница чата не открывается (она ставит «прочитано»),
- * в чат приложение ничего не пишет.
+ * в чат приложение ничего не пишет. Чаты с непрочитанным не запрашиваются вовсе: не проверено,
+ * что чтение истории не ставит «прочитано», а прочтение видит работодатель.
  */
 export interface HhChatTarget {
   readonly applicationId: string;
@@ -41,7 +42,10 @@ export async function findChatForms(
   if (!list) return [];
   const byVacancy = new Map(targets.map((target) => [target.hhVacancyId, target.applicationId]));
   const chats = negotiationChats(list)
-    .filter((chat) => !chat.archived && chat.messages > 1 && byVacancy.has(chat.vacancyId))
+    .filter(
+      (chat) =>
+        !chat.archived && !chat.unread && chat.messages > 1 && byVacancy.has(chat.vacancyId),
+    )
     .slice(0, HH_CHAT_READS_MAX);
   const found: HhChatFound[] = [];
   for (const chat of chats) {

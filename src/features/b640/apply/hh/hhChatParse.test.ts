@@ -47,6 +47,7 @@ describe('B807 negotiationChats', () => {
         lastState: 'RESPONSE',
         archived: false,
         messages: 2,
+        unread: false,
       },
       {
         vacancyId: '120000002',
@@ -54,6 +55,7 @@ describe('B807 negotiationChats', () => {
         lastState: 'DISCARD',
         archived: true,
         messages: 3,
+        unread: false,
       },
     ]);
   });
@@ -69,7 +71,7 @@ describe('B807 negotiationChats', () => {
       },
     });
     expect(negotiationChats(body)).toEqual([
-      { vacancyId: '7', chatId: '8', lastState: '', archived: false, messages: 0 },
+      { vacancyId: '7', chatId: '8', lastState: '', archived: false, messages: 0, unread: true },
     ]);
   });
 
@@ -180,6 +182,26 @@ describe('B807 findChatForms', () => {
     expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('5100000001')]);
   });
 
+  it('never requests a chat with unread messages or with the flag unknown', async () => {
+    const topic = { vacancyId: 1, conversationMessagesCount: 2 };
+    const list = JSON.stringify({
+      applicantNegotiations: {
+        topicList: [
+          { ...topic, chatId: 11, hasNewMessages: true },
+          { ...topic, chatId: 12 },
+          { ...topic, chatId: 13, hasNewMessages: false },
+        ],
+      },
+    });
+    const urls: string[] = [];
+    const read = async (url: string) => {
+      urls.push(url);
+      return url.includes('negotiations') ? list : CHAT;
+    };
+    await findChatForms([{ applicationId: 'a', hhVacancyId: '1' }], read);
+    expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('13')]);
+  });
+
   it('reads nothing without targets and stops when the list is unreadable', async () => {
     const urls: string[] = [];
     const read = async (url: string) => {
@@ -196,6 +218,7 @@ describe('B807 findChatForms', () => {
       vacancyId: 100 + index,
       chatId: 200 + index,
       conversationMessagesCount: 2,
+      hasNewMessages: false,
     }));
     const list = JSON.stringify({ applicantNegotiations: { topicList: topics } });
     let chats = 0;
