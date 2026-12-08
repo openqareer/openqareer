@@ -9,7 +9,8 @@
  * sample of at least MIN_REPORT_SAMPLE, otherwise it is not published.
  */
 import type { DatabaseSync } from 'node:sqlite';
-import { catalogSourceView } from '../../shared/catalogSources';
+import { catalogSourceCategory, catalogSourceView } from '../../shared/catalogSources';
+import { syncSection } from '../observability/syncSections';
 import { parseSalaryRangeEvidence } from '../salaryMarket/salaryMarketRanges';
 import { readCatalogSources } from '../vacancies/catalogSources';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
@@ -286,9 +287,8 @@ function summarizeSourceGroups(
   let activePoolVacancies = 0;
   for (const row of sources) {
     activePoolVacancies += row.count;
-    const view = catalogSourceView(row.sourceId, row.count);
     const category =
-      view.category ??
+      catalogSourceCategory(row.sourceId) ??
       (row.sourceId.includes('hh')
         ? 'hh.ru'
         : row.sourceId.includes('linkedin')
@@ -316,7 +316,10 @@ export async function readMarketDashboardExtras(
   const salaryIndex = readSalaryMarketIndex(database);
   const topSkills = collectSkills90d(database);
   if (sources.length === 0 && salaryIndex.length === 0 && topSkills.length === 0) return null;
-  const { activePoolVacancies, sourceGroups, topSources } = summarizeSourceGroups(sources);
+  const { activePoolVacancies, sourceGroups, topSources } = syncSection(
+    'market:source-groups',
+    () => summarizeSourceGroups(sources),
+  );
   const topSalaryRoles = [...salaryIndex]
     .sort(
       (a, b) =>

@@ -31,20 +31,31 @@ const ATS_NAMES: Readonly<Record<string, string>> = {
   recruitee: 'Recruitee',
 };
 
+const ATS_ID = /^ats-([a-z]+)-(.+)$/u;
+const TELEGRAM_ID = /^src-tg-(.+)$/u;
+const ATS_CATEGORY = 'ATS компаний';
+const TELEGRAM_CATEGORY = 'Telegram каналы';
+
+/** Категория без имени: свод по десяткам тысяч источников не строит имена (B761). */
+export function catalogSourceCategory(sourceId: string): string | undefined {
+  if (ATS_ID.test(sourceId)) return ATS_CATEGORY;
+  return TELEGRAM_ID.test(sourceId) ? TELEGRAM_CATEGORY : undefined;
+}
+
 /** «ats-greenhouse-stripe» → «Stripe · Greenhouse», «src-tg-react» → «Telegram: react». */
 export function catalogSourceView(sourceId: string, count: number): CatalogSourceEntry {
-  const ats = /^ats-([a-z]+)-(.+)$/u.exec(sourceId);
+  const ats = ATS_ID.exec(sourceId);
   if (ats) {
     const platform = ATS_NAMES[ats[1]!] ?? titleWords(ats[1]!);
     return {
       sourceId,
       name: `${titleWords(ats[2]!)} · ${platform}`,
-      category: 'ATS компаний',
+      category: ATS_CATEGORY,
       count,
     };
   }
-  const telegram = /^src-tg-(.+)$/u.exec(sourceId);
+  const telegram = TELEGRAM_ID.exec(sourceId);
   if (telegram)
-    return { sourceId, name: `Telegram: ${telegram[1]}`, category: 'Telegram каналы', count };
+    return { sourceId, name: `Telegram: ${telegram[1]}`, category: TELEGRAM_CATEGORY, count };
   return { sourceId, name: titleWords(sourceId.replace(/^src-/u, '')), count };
 }

@@ -23,6 +23,7 @@ import { createIndexNowNotifier } from './indexNow';
 import type { SitemapFile } from './sitemapXml';
 import { readMarketDashboardExtras, readMarketReports, refreshMarketReports } from './marketReport';
 import { setMarketDashboardExtras, setMarketReports } from './marketReportSnapshot';
+import { syncSection } from '../observability/syncSections';
 
 interface SitemapLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -171,11 +172,17 @@ export function scheduleCatalogSitemapRefresh(databasePath: string, log: Sitemap
       await nextTurn();
       database = new DatabaseSync(databasePath, { readOnly: true });
       applySqliteBusyTimeout(database);
-      setCatalogSitemaps(await sitemaps.readIfChanged(database));
+      const opened = database;
+      // Имя получает только синхронное начало чтения: дальше оно само идёт порциями.
+      setCatalogSitemaps(
+        await syncSection('sitemap-refresh:files', () => sitemaps.readIfChanged(opened)),
+      );
       await nextTurn();
       setListingHistory(await readListingHistory(database));
       await nextTurn();
-      setMarketReports(readMarketReports(database));
+      setMarketReports(
+        syncSection('sitemap-refresh:market-reports', () => readMarketReports(opened)),
+      );
       setMarketDashboardExtras(await readMarketDashboardExtras(database));
     } catch (error: unknown) {
       log.error(sitemapFailure(error), 'catalog-sitemaps-refresh-failed');

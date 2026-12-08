@@ -12,6 +12,7 @@ import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { readCatalogSources, setCatalogSources } from '../vacancies/catalogSources';
 import { readLandingStats } from './landingStatsJob';
+import { syncSection } from '../observability/syncSections';
 
 interface StatsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -72,7 +73,8 @@ export function scheduleLandingStatsRefresh(databasePath: string, log: StatsLog)
       await nextTurn();
       database = new DatabaseSync(databasePath, { readOnly: true });
       applySqliteBusyTimeout(database);
-      const stats = readLandingStats(database);
+      const opened = database;
+      const stats = syncSection('landing-refresh:stats', () => readLandingStats(opened));
       if (stats) setLandingStats(stats);
       await nextTurn();
       setCatalogSources(await readCatalogSources(database));
