@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../shared/employerName';
 import type { ApplicationView } from './applicationDerivedFields';
 import { deliveryState, isClosedApplicationStage } from '../../shared/applicationStage';
 import { pluralRu } from '../../shared/pluralRu';
@@ -286,7 +287,7 @@ function queueKindFor(application: ApplicationView): 'follow_up' | 'interview' |
 
 function companyOf(application: ApplicationView): string | null {
   if (!application.vacancy || application.vacancy.companyHidden) return null;
-  return application.vacancy.company || null;
+  return namedEmployer(application.vacancy.company);
 }
 
 function followUpStatusFor(application: ApplicationView): TodayFollowUpStatus | null {

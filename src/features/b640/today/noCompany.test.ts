@@ -34,13 +34,13 @@ describe('«Сегодня»: отклик без компании назван 
     expect(queueMobileTitle(reminder)).toBe(`Напомнить про ответ по «${ROLE}»`);
   });
 
-  it('недоставленный отклик не получает замену вместо компании', () => {
+  it.each(['', 'Компания не указана'])('недоставленный отклик, компания «%s»', (company) => {
     const application = {
       id: 'a1',
       stage: 'saved',
       createdAt: '2026-12-01T09:00:00.000Z',
       appliedAt: null,
-      vacancy: { title: ROLE, company: '', url: '', source: 'hh' },
+      vacancy: { title: ROLE, company, url: '', source: 'hh' },
       materials: {},
       delivery: { state: 'failed', reason: 'Нужен вход в hh.ru' },
     } as unknown as ApplicationView;

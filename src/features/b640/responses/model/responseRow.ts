@@ -1,3 +1,4 @@
+import { namedEmployer } from '../../../../../shared/employerName';
 import { applicationReachedStage } from '../../../applications/pipelineAnalytics';
 import { wasSent } from './sentState';
 import { deliveryState } from '../../../../../shared/applicationStage';
@@ -430,7 +431,7 @@ export function buildResponseRow(
     id: application.id,
     role: vacancy?.title?.trim() || 'Без названия',
     company: company || (vacancy?.companyHidden ? 'Компания скрыта' : 'Компания не указана'),
-    employer: company || null,
+    employer: namedEmployer(company),
     sent: savedLabel(application) ?? shortDate(sentIso) ?? '',
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,

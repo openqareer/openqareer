@@ -813,4 +813,20 @@ describe('B542: reminder names the person and the changes strip comes from event
     });
     expect(snapshot.sinceLastVisit.changes).toEqual([]);
   });
+
+  it('замена «Компания не указана» от площадки не становится именем компании', () => {
+    const unnamed = application({
+      vacancy: { title: 'IT Director', company: 'Компания не указана', url: '', source: 'hh' },
+      followUp: {
+        dueAt: '2026-09-22T00:00:00.000Z',
+        urgency: 'stale',
+        source: 'standard_schedule',
+        daysSinceContact: 6,
+      },
+    });
+    const input = { ...BASE_INPUT, applications: [unnamed], newVacancies: [] };
+    const snapshot = buildTodaySnapshot(input);
+
+    expect(snapshot.queue[0].company).toBeNull();
+  });
 });
