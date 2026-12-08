@@ -115,7 +115,8 @@ describe('SemanticBackfill (B267 S2)', () => {
     const third = backfill.step(10);
     const again = backfill.step(10);
 
-    expect([first.backfilled, second.backfilled, third.backfilled]).toEqual([10, 10, 5]);
+    // Догон идёт от свежих (v24…), обход — по ключу от v00: за первый шаг две порции.
+    expect([first.backfilled, second.backfilled, third.backfilled]).toEqual([20, 5, 0]);
     expect([first.poolRowsScanned, second.poolRowsScanned, third.poolRowsScanned]).toEqual([
       10, 10, 5,
     ]);
@@ -131,7 +132,7 @@ describe('SemanticBackfill (B267 S2)', () => {
     for (let index = 0; index < 25; index += 1)
       addVacancy(database, `v${String(index).padStart(2, '0')}`, 'Software Engineer');
     const beforeRestart = new SemanticBackfill(database);
-    beforeRestart.step(10);
+    // Один шаг: догон взял v15…v24, обход — v00…v09, середина ещё не разобрана.
     beforeRestart.step(10);
 
     const afterRestart = new SemanticBackfill(database);
@@ -216,7 +217,8 @@ describe('SemanticBackfill (B267 S2)', () => {
     const report = backfill.step(1_000);
     const elapsed = performance.now() - startedAt;
 
-    expect(report.backfilled).toBe(1_000);
+    // Порция догона и порция обхода — две отдельные транзакции.
+    expect(report.backfilled).toBe(2_000);
     expect(elapsed).toBeLessThan(timeBudget(1_000));
   });
 
@@ -293,6 +295,38 @@ describe('SemanticBackfill (B267 S2)', () => {
       .prepare("SELECT count(*) AS n FROM vacancy_semantic WHERE id = 'z9'")
       .get() as { n: number };
     expect(count.n).toBeGreaterThan(0);
+  });
+
+  it('догон берёт свежие вакансии первыми, а строки без даты — следом (B761)', () => {
+    const database = poolDatabase();
+    addVacancy(database, 'v1', 'Software Engineer', { publishedMs: 1_000 });
+    addVacancy(database, 'v2', 'Software Engineer', { publishedMs: 2_000 });
+    addVacancy(database, 'v3', 'Software Engineer', { publishedMs: 3_000 });
+    addVacancy(database, 'v4', 'Software Engineer');
+    database.prepare("UPDATE vacancy_pool_index SET published_ms = NULL WHERE id = 'v4'").run();
+    const backfill = new SemanticBackfill(database);
+    const labelled = () => [...new Set(semanticRows(database).map((row) => row.id))];
+
+    // Порция в одну строку: догон берёт свежую v3, обход по ключу — v1.
+    backfill.step(1);
+    expect(labelled()).toEqual(['v1', 'v3']);
+
+    backfill.step(10);
+    expect(labelled()).toEqual(['v1', 'v2', 'v3', 'v4']);
+  });
+
+  it('догон после старта доходит до вакансии без даты (B761)', () => {
+    const database = poolDatabase();
+    for (const id of ['a1', 'a2', 'z9']) addVacancy(database, id, `QA Engineer ${id}`);
+    new SemanticBackfill(database).step(100);
+    database.exec("UPDATE vacancy_pool_index SET published_ms = NULL WHERE id = 'z9'");
+    database.exec("DELETE FROM vacancy_semantic WHERE id = 'z9'");
+
+    const restarted = new SemanticBackfill(database);
+    restarted.step(1);
+    restarted.step(1);
+
+    expect(semanticRows(database).map((row) => row.id)).toContain('z9');
   });
 
   it('CIO и ИТ-директор приводятся к одной роли, служба поддержки — к поддержке, чужие названия не трогаются (04.11)', () => {

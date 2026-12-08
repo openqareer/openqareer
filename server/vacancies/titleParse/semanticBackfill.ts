@@ -8,6 +8,7 @@ import { gradeRangeOfTitle } from './gradeRange';
 import { isChiefInformationTitle } from './chiefInformationTitle';
 import { exactOntologyTitleKeys, rulesParse } from './rulesParse';
 import { freehireItFunction } from './freehireClassify/classify';
+import { MISSING_START, readMissingRows, type MissingCursor } from './missingRows';
 
 /**
  * Фоновое наполнение смыслового индекса правилами (B267 S2, план §4 фаза 1).
@@ -81,8 +82,7 @@ export class SemanticBackfill {
   private cursor = '';
   private pruneCursor = 0;
   private prunedSincePass = 0;
-  private missingCursor = '';
-  private missingDone = false;
+  private missingCursor: MissingCursor | null = MISSING_START;
   private gradeCursor = '';
   /** Устаревших разборов не осталось — до рестарта таблицу больше не обходим. */
   private relabelDone = false;
@@ -458,31 +458,18 @@ export class SemanticBackfill {
   /**
    * Живые вакансии без строки индекса возвращаются сразу, а не по ходу прохода: проход начинается с
    * начала при каждом старте, и частые выкаты не давали ему дойти до строк, снятых правкой разбора
-   * (04.11: 7 эталонных вакансий пропали из подбора). Список читается один раз за процесс, около 1 с.
+   * (04.11: 7 эталонных вакансий пропали из подбора). Окно в MISSING_WINDOW строк за шаг, от свежих
+   * вакансий к старым; проход один раз за процесс.
    */
   private catchUpMissing(chunk: number): { backfilled: number; newKeys: number } {
-    // B641 10.11: один запрос по всему индексу занимал 17,8 с на проде. Теперь
-    // окно в MISSING_WINDOW строк индекса за шаг; проход один раз за процесс.
-    if (this.missingDone) return { backfilled: 0, newKeys: 0 };
-    const from = this.missingCursor;
-    const end = this.database
-      .prepare('SELECT id FROM vacancy_pool_index WHERE id > ? ORDER BY id LIMIT 1 OFFSET ?')
-      .get(from, MISSING_WINDOW - 1) as { id: string } | undefined;
-    const upperBound = end ? 'AND i.id <= ?' : '';
-    const params = end ? [from, end.id, chunk] : [from, chunk];
-    const rows = this.database
-      .prepare(
-        `SELECT i.id, i.published_ms, i.is_remote, json_extract(p.payload, '$.title') AS title
-         FROM vacancy_pool_index i JOIN vacancy_pool p ON p.id = i.id
-         WHERE i.id > ? ${upperBound} AND i.expired = 0
-           AND NOT EXISTS (SELECT 1 FROM vacancy_semantic s WHERE s.id = i.id)
-         ORDER BY i.id LIMIT ?`,
-      )
-      .all(...params) as unknown as PoolRow[];
-    // Полная порция — в окне могут остаться строки: курсор встаёт на последнюю.
-    if (rows.length === chunk) this.missingCursor = rows[rows.length - 1]!.id;
-    else if (end) this.missingCursor = end.id;
-    else this.missingDone = true;
+    if (!this.missingCursor) return { backfilled: 0, newKeys: 0 };
+    const { rows, next } = readMissingRows(
+      this.database,
+      this.missingCursor,
+      MISSING_WINDOW,
+      chunk,
+    );
+    this.missingCursor = next;
     return this.writeChunk(rows);
   }
 
