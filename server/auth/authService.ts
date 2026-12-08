@@ -29,6 +29,8 @@ import {
   derivePassword,
   normalizeUsername,
 } from './authServiceCore';
+import { hashToken } from './authCoreUtils';
+import { recordSessionIp } from './sessionRepository';
 import type {
   AppSignInDelivery,
   AccountProfileUpdate,
@@ -410,6 +412,12 @@ export class AuthService extends AuthServiceCore {
     const user = this.findUserById(userId);
     if (!user || user.blocked_at) return null;
     return this.issueSession(user, clientDeviceId);
+  }
+
+  /** B843: IP новой сессии. */
+  recordSessionIp(sessionToken: string, ip: string): void {
+    if (!sessionToken) return;
+    recordSessionIp(this.database, hashToken(sessionToken), ip);
   }
 
   issueAppSession(

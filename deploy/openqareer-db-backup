@@ -144,6 +144,10 @@ check_copy() {
     // Копия своя: накатить WAL и свернуть его в один файл, затем проверять.
     const writable = new DatabaseSync(process.argv[1]);
     writable.exec("PRAGMA wal_checkpoint(TRUNCATE); PRAGMA journal_mode=DELETE");
+    // B843: IP входа живёт не дольше сессии, в копию он не попадает.
+    if (writable.prepare("PRAGMA table_info(sessions)").all().some((column) => column.name === "ip")) {
+      writable.exec("PRAGMA secure_delete=ON; UPDATE sessions SET ip = NULL");
+    }
     writable.close();
     const copy = new DatabaseSync(process.argv[1], { readOnly: true });
     const rows = copy.prepare(`PRAGMA ${process.argv[2]}`).all();

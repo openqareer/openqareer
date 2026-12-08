@@ -86,9 +86,14 @@ export function updatedLine(iso: string, now: Date = new Date()): string | null 
   return when ? `Обновлено ${when}` : null;
 }
 
+/** g36: адрес входа перед остальной строкой; без адреса — только она. */
+export function withIp(session: AccountSession, line: string): string {
+  return session.ip ? `${session.ip} · ${line}` : line;
+}
+
 export function deviceLine(session: AccountSession, now: Date = new Date()): string {
-  if (session.current) return 'сейчас · эта сессия';
-  return whenLabel(session.lastSeenAt, now) ?? 'давно';
+  const when = session.current ? 'сейчас · эта сессия' : (whenLabel(session.lastSeenAt, now) ?? 'давно');
+  return withIp(session, when);
 }
 
 export function deviceName(session: AccountSession): string {

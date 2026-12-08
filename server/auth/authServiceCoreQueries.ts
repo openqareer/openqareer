@@ -5,6 +5,7 @@ export interface SessionRow {
   last_seen_at: string;
   device_id_hash: string | null;
   device_label?: string | null;
+  ip?: string | null;
 }
 
 export const USER_SELECT = `

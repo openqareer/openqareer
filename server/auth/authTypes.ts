@@ -79,6 +79,8 @@ export interface AccountSnapshot {
     expiresAt: string;
     /** B754: «iPhone · Safari»; `null` — устройство не распознано. */
     deviceLabel: string | null;
+    /** B843: адрес входа; виден только в списке своих сессий. */
+    ip: string | null;
   }>;
 }
 
@@ -249,6 +251,7 @@ export interface SessionAuth {
   ): Promise<{ principal: AuthPrincipal; sessionToken: string } | null>;
   getAccount?(sessionToken: string): AccountSnapshot | null;
   labelSession?(sessionToken: string, label: string): void;
+  recordSessionIp?(sessionToken: string, ip: string): void;
   /** B755: письмо владельцу о новом ключе входа; без почты или без отправителя — ничего. */
   notifyPasskeyAdded?(userId: string, passkeyId: string, deviceLabel: string | null): Promise<void>;
   /** B755: сессия приложения по коду из системного листа — с названием «Приложение openqareer · Mac». */

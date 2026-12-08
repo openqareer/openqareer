@@ -8,6 +8,7 @@ import {
   deviceLine,
   deviceName,
   devicesTitle,
+  withIp,
   NOTIFICATION_ROWS,
   notificationsSummary,
   securitySummary,
@@ -87,6 +88,17 @@ describe('модель «Аккаунта»', () => {
     expect(deviceLine(session, now)).toBe('сейчас · эта сессия');
     expect(deviceLine({ ...session, current: false, lastSeenAt: new Date(2026, 10, 16, 21, 40).toISOString() }, now)).toBe(
       'вчера, 21:40',
+    );
+  });
+
+  it('B843: адрес стоит перед временем; без адреса строка прежняя', () => {
+    const now = new Date(2026, 10, 17, 12, 0);
+    const lastSeenAt = new Date(2026, 10, 16, 21, 40).toISOString();
+    const session = { id: 'a', current: false, createdAt: '', lastSeenAt, expiresAt: '' };
+    expect(deviceLine({ ...session, ip: '203.0.113.7' }, now)).toBe('203.0.113.7 · вчера, 21:40');
+    expect(deviceLine({ ...session, ip: null }, now)).toBe('вчера, 21:40');
+    expect(withIp({ ...session, ip: '203.0.113.7' }, 'сейчас · этот сеанс')).toBe(
+      '203.0.113.7 · сейчас · этот сеанс',
     );
   });
 

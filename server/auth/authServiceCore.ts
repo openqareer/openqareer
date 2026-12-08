@@ -494,7 +494,7 @@ export class AuthServiceCore implements SessionAuth {
     const currentTokenHash = hashToken(sessionToken);
     const sessions = this.database
       .prepare(
-        `SELECT token_hash, expires_at, created_at, last_seen_at, device_id_hash, device_label
+        `SELECT token_hash, expires_at, created_at, last_seen_at, device_id_hash, device_label, ip
          FROM sessions
          WHERE user_id = ? AND expires_at > ?
          ORDER BY last_seen_at DESC, created_at DESC`,
@@ -518,6 +518,8 @@ export class AuthServiceCore implements SessionAuth {
         lastSeenAt: session.last_seen_at,
         expiresAt: session.expires_at,
         deviceLabel: session.device_label ?? null,
+        // Адреса видит только сам кандидат, не администратор, вошедший за него.
+        ip: principal.impersonatedBy ? null : (session.ip ?? null),
       })),
     };
   }

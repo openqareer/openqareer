@@ -13,7 +13,24 @@ export function labelDevice(
   if (label) deps.authService.labelSession?.(sessionToken, label);
 }
 
-/** Новая сессия: cookie и название устройства из запроса, которым она открыта. */
+/** B843: `request.ip` верит X-Forwarded-For только от локального прокси. */
+export function recordDeviceIp(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  sessionToken: string,
+): void {
+  try {
+    deps.authService.recordSessionIp?.(sessionToken, request.ip);
+  } catch (error) {
+    // Сессия уже создана: занятая база не должна превращать вход в ошибку. Адрес не логируется.
+    request.log.warn(
+      { reason: error instanceof Error ? error.name : 'unknown' },
+      'session-ip-skipped',
+    );
+  }
+}
+
+/** Новая сессия: cookie, название устройства и адрес из запроса, которым она открыта. */
 export function startSession(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -22,4 +39,5 @@ export function startSession(
 ): void {
   setSessionCookie(reply, sessionToken, deps.config.secureCookies);
   labelDevice(deps, request, sessionToken);
+  recordDeviceIp(deps, request, sessionToken);
 }

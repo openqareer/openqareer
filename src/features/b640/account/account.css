@@ -237,3 +237,10 @@
     }
   }
 }
+
+@layer b640.sections {
+  /* B843: адрес IPv6 без пробелов не должен распирать строку сессии. */
+  .b640 .set-v.is-session {
+    overflow-wrap: anywhere;
+  }
+}

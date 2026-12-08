@@ -25,6 +25,7 @@ import {
 } from './companyDirectory/placement/aggregatorBackfill';
 import { DatabaseSync } from 'node:sqlite';
 import { readServerConfig } from './config';
+import { scheduleSessionPurge } from './auth/sessionPurgeSchedule';
 import { applySqliteBusyTimeout } from './data/sqliteBusyTimeout';
 import { createJsonLineLog } from './maintenance/jsonLineLog';
 import { MaintenanceWorker } from './maintenance/maintenanceWorker';
@@ -483,6 +484,8 @@ try {
       );
     }, CLUSTER_SPLIT_START_DELAY_MS);
   }
+  // B843: IP входа живёт не дольше сессии.
+  stopJobs.push(scheduleSessionPurge(semanticDatabase, log));
   // B535: landing numbers are counted here, never on the web server's event loop.
   stopJobs.push(scheduleLandingStatsJob(semanticDatabase, log));
   // CPO 27.10: курсы ЦБ для фильтра «Зарплата», раз в сутки, наружу ходит только этот процесс.

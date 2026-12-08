@@ -13,6 +13,7 @@ import {
   withDeps,
 } from './helpers';
 import { IMPERSONATED_CODE, IMPERSONATED_MESSAGE } from './twoFactorRoutes';
+import { recordDeviceIp } from './sessionDevice';
 
 const stores = new WeakMap<RouteDeps['config'], AppCodeStore>();
 
@@ -102,6 +103,7 @@ async function postExchange(deps: RouteDeps, request: FastifyRequest, reply: Fas
     ? (deps.authService.issueAppSession?.(userId, clientDeviceId(request)) ?? null)
     : null;
   if (!userId || !issued) return refuse();
+  recordDeviceIp(deps, request, issued.sessionToken);
   deps.authService
     .notifyAppSignIn?.(userId, now)
     ?.catch((error: unknown) => request.log.error({ err: error }, 'app sign-in email failed'));

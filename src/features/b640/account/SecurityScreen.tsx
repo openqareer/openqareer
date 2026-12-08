@@ -10,7 +10,7 @@ import { Icon } from '../kit/Icon';
 import { ResultLine } from '../kit/ResultLine';
 import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
-import { deviceLine, deviceName, devicesTitle, emailConfirmed, type AccountSession } from './model';
+import { deviceLine, deviceName, devicesTitle, emailConfirmed, withIp, type AccountSession } from './model';
 import { ErrorLine, SettingsPage, useLoad, type Load, SectionError } from './parts';
 import { PhoneBanner } from './states';
 import { EmailCodeForm, EmailForm, NameForm, PasswordForm } from './securityForms';
@@ -235,7 +235,7 @@ function DeviceRow({ session, busy, onRevoke }: DeviceRowProps) {
     <li className="set-row">
       <div className="set-l">
         <span className="set-t">{deviceName(session)}</span>
-        <span className="set-v">{isMobile && session.current ? 'сейчас · этот сеанс' : deviceLine(session)}</span>
+        <span className="set-v is-session">{isMobile && session.current ? withIp(session, 'сейчас · этот сеанс') : deviceLine(session)}</span>
       </div>
       {session.current ? null : (
         <div className="set-r">
