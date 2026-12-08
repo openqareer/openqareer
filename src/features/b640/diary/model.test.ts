@@ -88,7 +88,7 @@ describe('лента по неделям', () => {
     const saved = summary('2025-12-22', ['a', 'b'], ['Сам дописал'], 'Тестовая среда');
     expect(summaryHeadline(saved, entries)).toBe('Итог недели: Релиз 7 дней');
     expect(summaryBody(saved, entries)).toBe(
-      'Получилось: Встреча Сам дописал Мешает: Тестовая среда',
+      'Помогло: Встреча Сам дописал Мешает: Тестовая среда',
     );
     expect(summaryHeadline(summary('2025-12-22', []), entries)).toBe('Итог недели подведён');
   });

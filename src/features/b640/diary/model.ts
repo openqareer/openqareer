@@ -174,7 +174,7 @@ export function summaryBody(
     ...summary.achievedNotes,
   ];
   const lines: string[] = [];
-  if (achieved.length > 1) lines.push(`Получилось: ${achieved.slice(1).join(' ')}`);
+  if (achieved.length > 1) lines.push(`Помогло: ${achieved.slice(1).join(' ')}`);
   if (summary.blockers.trim()) lines.push(`Мешает: ${summary.blockers.trim()}`);
   return lines.join(' ');
 }
