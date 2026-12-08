@@ -1,0 +1,181 @@
+/* «Тарифы» на 390 по макету B821 g40. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .tfm {
+      display: grid;
+      gap: var(--career-space-5);
+      min-inline-size: 0;
+    }
+    .b640 .tfm .tfm-lead {
+      margin: 0;
+      padding-inline: var(--career-space-1);
+      font-size: var(--career-text-md);
+      font-weight: 400;
+      line-height: 1.5;
+    }
+    .b640 .tfm-cmp {
+      inline-size: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      overflow: hidden;
+      background: var(--career-bg-elevated);
+      border-radius: var(--career-radius-md);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .tfm-cmp thead td {
+      inline-size: 98px;
+    }
+    .b640 .tfm-cmp tbody tr {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .tfm-cmp th,
+    .b640 .tfm-cmp td {
+      block-size: 47px;
+      padding: var(--career-space-2) 2px;
+      text-align: center;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+    .b640 .tfm-cmp thead th {
+      padding-inline: 0;
+      overflow-wrap: normal;
+      block-size: 76px;
+      font-weight: 400;
+    }
+    .b640 .tfm-cmp thead th > * {
+      display: block;
+    }
+    .b640 .tfm-cmp thead b {
+      font-weight: 700;
+    }
+    .b640 .tfm-cmp thead small,
+    .b640 .tfm-cmp thead em {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-cmp thead em {
+      font-style: normal;
+      font-weight: 600;
+      color: var(--career-accent);
+    }
+    .b640 .tfm-cmp tbody th {
+      padding-inline-start: 10px;
+      text-align: start;
+      vertical-align: top;
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+      overflow-wrap: break-word;
+    }
+    .b640 .tfm-cmp .is-cur {
+      background: var(--career-accent-soft);
+    }
+    .b640 .tfm-cmp .is-no {
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-note {
+      margin: calc(-1 * var(--career-space-3)) 0 0;
+      padding-inline: var(--career-space-1);
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-note a {
+      color: var(--career-accent);
+      text-decoration: underline;
+    }
+    .b640 .tfm-list,
+    .b640 .tfm-card {
+      margin: 0;
+      background: var(--career-bg-elevated);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .tfm-list {
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .tfm-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      min-block-size: 55px;
+      padding: var(--career-space-2) var(--career-space-4);
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 .tfm-list span {
+      display: grid;
+      gap: 1px;
+    }
+    .b640 .tfm-list b {
+      font-size: var(--career-text-md);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .b640 .tfm-list small {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    .b640 .tfm-card {
+      display: grid;
+      gap: var(--career-space-2);
+      padding: var(--career-space-4);
+    }
+    .b640 .tfm-card h2 {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.5;
+    }
+    .b640 .tfm-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .tfm-tags li {
+      min-block-size: 28px;
+      padding: 4px var(--career-space-3);
+      background: var(--career-surface);
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .tfm-live h2 {
+      font-size: var(--career-text-lg);
+    }
+    .b640 .tfm-live > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .tfm-price {
+      font-size: var(--career-text-xl);
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .b640 .tfm-price small {
+      margin-inline-start: var(--career-space-1);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .tfm-live .req-btn .ico {
+      display: none;
+    }
+  }
+  @media (max-width: 380px) {
+    .b640 .tfm-cmp thead td {
+      inline-size: 80px;
+    }
+    .b640 .tfm-cmp thead b {
+      font-size: var(--career-text-xs);
+    }
+  }
+  @media (max-width: 340px) {
+    .b640 .tfm-cmp thead th {
+      overflow-wrap: anywhere;
+    }
+  }
+}

@@ -4,10 +4,12 @@ import {
   type CandidateBillingSummary,
 } from '../../shell/candidateBillingApi';
 import type { B640Node } from '../routes';
+import { useIsMobile } from '../kit';
 import { Link } from '../shell/Link';
 import { isPaidPlan, payUrl } from './billingModel';
 import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
 import { ErrorLine, useLoad } from './parts';
+import { TariffsPhone } from './TariffsPhone';
 import { renewNote, TARIFF_GRID, TARIFF_NOTE, tierPrice, type TariffGridTier } from './tariffGrid';
 import './tariffs.css';
 
@@ -137,6 +139,7 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
 /** t01 «Тарифы»: четыре тарифа по сетке B832 и заявка на живого консультанта. */
 export function TariffsScreen({ node }: { readonly node: B640Node }) {
   const load = useLoad(getCandidateBillingSummary);
+  const phone = useIsMobile();
   return (
     <div
       className="page"
@@ -147,7 +150,13 @@ export function TariffsScreen({ node }: { readonly node: B640Node }) {
       {load.state === 'error' ? (
         <ErrorLine text="Тарифы не загрузились" onRetry={load.retry} />
       ) : null}
-      {load.state === 'ready' ? <Tiers summary={load.data} /> : null}
+      {load.state === 'ready' ? (
+        phone ? (
+          <TariffsPhone summary={load.data} />
+        ) : (
+          <Tiers summary={load.data} />
+        )
+      ) : null}
     </div>
   );
 }

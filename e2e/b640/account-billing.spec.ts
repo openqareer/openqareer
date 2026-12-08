@@ -305,14 +305,20 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
   }, testInfo) => {
     const calls = await openAccount(page, '/app/tariffs', 'free');
     const screen = page.locator('[data-b640-node="t01"]');
-    await expect(screen.locator('article.tier')).toHaveCount(4);
-    await expect(screen.locator('article.tier.now h3')).toContainText('Free');
+    const phone = testInfo.project.name === 'mobile-390';
+    // На 390 вместо карточек тарифов — таблица сравнения и закреплённая кнопка (B821 g40).
+    if (phone) {
+      await expect(screen.locator('.tfm-cmp thead th')).toHaveCount(4);
+      await expect(screen.locator('.tfm-cmp thead th.is-cur b')).toHaveText('Free');
+    } else {
+      await expect(screen.locator('article.tier')).toHaveCount(4);
+      await expect(screen.locator('article.tier.now h3')).toContainText('Free');
+    }
     await expect(screen).not.toContainText(/Executive|на сутки/iu);
     await expectGates(page);
-    if (testInfo.project.name === 'mobile-390') {
-      await expect(screen.locator('article.tier:visible')).toHaveCount(1);
-    }
-    await screen.locator('article.tier.next a.btn.is-primary').click();
+    await screen
+      .locator(phone ? '.act-dock a.btn.is-primary' : 'article.tier.next a.btn.is-primary')
+      .click();
     await expect(page).toHaveURL(/\/app\/account\/billing\?pay=basic$/u);
     const pay = page.locator('[data-b640-view="checkout"]');
     await expect(pay.locator('.lead-title')).toHaveText('Перейти к оплате Standard');
