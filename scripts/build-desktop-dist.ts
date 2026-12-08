@@ -14,7 +14,7 @@ const DESKTOP_BACKGROUND = '#090d12';
 
 /** Server code, public pages and files only the site needs. */
 const SITE_ONLY =
-  /^(?:.+\.html|.+\.mjs|llms.*\.txt|robots\.txt|og-cover.*|og|landing|\.vite|health)$/u;
+  /^(?:.+\.html|.+\.mjs|chunks|data|llms.*\.txt|robots\.txt|og-cover.*|og|landing|\.vite|health)$/u;
 /**
  * The only chunk with landing text. `landing-*` next to it are shared styles the
  * cabinet loads, so they stay. This one stays by name too: `index` lists it among

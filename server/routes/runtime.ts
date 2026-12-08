@@ -485,6 +485,21 @@ function registerEntryFallback(app: FastifyInstance, config: ServerConfig): void
   });
 }
 
+/**
+ * The release folder holds the server beside the client build, and the server
+ * part is not public. `*.mjs` matches the root only, so `assets/*.mjs` (the PDF
+ * worker) stays served. A new server folder in `scripts/build-server.mjs` has
+ * to be listed here.
+ */
+const SERVER_ONLY_FILES = [
+  '*.mjs',
+  '*.fingerprint',
+  'chunks/**',
+  'data/**',
+  'fonts/**',
+  'no-warm-reserve',
+];
+
 function registerLegacyRedirects(app: FastifyInstance): void {
   app.get('/tools/country-fit', (request, reply) => {
     const qIndex = request.url.indexOf('?');
@@ -515,7 +530,7 @@ export async function registerStaticDelivery(
       // Sitemaps are generated in the maintenance process. Exclude the index
       // and child directory so files left in `dist` cannot shadow live routes.
       globIgnore: [
-        'server.mjs',
+        ...SERVER_ONLY_FILES,
         'health',
         'sitemap.xml',
         'sitemaps/**',
@@ -538,7 +553,7 @@ export async function registerStaticDelivery(
             : 'public, max-age=31536000, immutable',
         );
       },
-      allowedPath: (pathName) => pathName !== '/server.mjs' && pathName !== '/health',
+      allowedPath: (pathName) => pathName !== '/health',
     });
 
     registerEntryFallback(app, config);

@@ -58,7 +58,16 @@ describe('.app bundle without the landing (B589)', () => {
     expect(['index.html', 'assets', 'fonts', 'favicon.svg', 'logo.png'].every(isDesktopFile)).toBe(
       true,
     );
-    for (const name of ['login.html', 'server.mjs', 'landing', 'og', 'llms.txt', 'robots.txt']) {
+    for (const name of [
+      'login.html',
+      'server.mjs',
+      'chunks',
+      'data',
+      'landing',
+      'og',
+      'llms.txt',
+      'robots.txt',
+    ]) {
       expect(isDesktopFile(name)).toBe(false);
     }
   });
