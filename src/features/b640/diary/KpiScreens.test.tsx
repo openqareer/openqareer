@@ -177,20 +177,17 @@ describe('d02l на 390: список, «Верно» и лист правки',
     vi.stubGlobal('matchMedia', mediaOf(true));
   });
 
-  it('строки списком с подписью; ⓘ источника и веса; «Загрузить заново» в меню', async () => {
+  it('строки списком с подписью; ⓘ источника и веса; «Загрузить заново» под списком', async () => {
     const page = await open(<KpiReviewScreen node={nodeByCode('d02l')!} />, '?import=imp-1');
     expect(page.querySelector('.kp-tbl')).toBeNull();
-    expect(page.querySelector('.kp-h')?.textContent).toBe('Проверьте 2 показателя');
+    expect(page.querySelector('.kp-h')?.textContent).toBe('Проверьте, как мы поняли');
+    expect(page.querySelector('.kp-count')?.textContent).toBe('2 показателя');
     const rows = page.querySelectorAll('.kp-row');
     expect(rows).toHaveLength(2);
     expect(rows[0]!.querySelector('.kp-v')?.textContent).toBe('7 дней');
     expect(rows[0]!.querySelector('.kp-s')?.textContent).toBe('квартал · вес 50 % · руководитель');
     expect(page.querySelector('[aria-label="Откуда показатели"]')).not.toBeNull();
-    expect(page.querySelector('[aria-label="Как считается вес"]')).not.toBeNull();
-    const menu = page.querySelector<HTMLButtonElement>('[aria-label="Ещё действия: показатели"]')!;
-    click(menu);
-    expect(menu.getAttribute('aria-expanded')).toBe('true');
-    const again = page.querySelector('.kp-head [role="menuitem"]');
+    const again = page.querySelector('.kp-again a');
     expect(again?.textContent).toBe('Загрузить заново');
     expect(again?.getAttribute('href')).toBe('/app/diary/goals/import');
   });

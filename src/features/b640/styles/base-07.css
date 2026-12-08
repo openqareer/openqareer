@@ -188,6 +188,8 @@
   .b640 .gb-f input.is-draft { border-style: dashed; color: var(--career-text-soft); }
   .b640 .gb-sugg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--career-space-1) var(--career-space-2); color: var(--career-text-soft); font-size: var(--career-text-xs); }
   .b640 .gb-sugg .row-act { min-block-size: var(--career-target-min); }
+  .b640 .gb-sugg-yn { display: contents; }
+  .b640 .gt-lead { display: contents; }
   .b640 .gb-acts { display: flex; }
   @media (max-width: 767px) {
     .b640 .gb-row { flex-direction: column; }

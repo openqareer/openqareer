@@ -14,10 +14,12 @@ import {
 } from '../adaptation/adaptationApi';
 import { Icon } from '../kit/Icon';
 import { StatusLine } from '../kit/ResultLine';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { GoalTaskSuggestion, useGoalTaskSuggestion } from './GoalTaskSuggestion';
 import { goalTasks, taskWhen, withGoalTask, type NewGoalTask } from './goalTasksModel';
+import { longDate, shortDate } from './model';
 
 interface Plan {
   readonly workplace: CareerDiaryWorkplaceWithPlanning;
@@ -66,6 +68,17 @@ interface TaskRowsProps {
   readonly suggestion: ReactNode;
 }
 
+/** Срок задачи: на 390 по макету месяц полностью — «до 20 февраля». */
+function TaskDue({ task }: { readonly task: Parameters<typeof taskWhen>[0] }) {
+  const mobile = useIsMobile();
+  const short = taskWhen(task);
+  return (
+    <span className="gt-when num">
+      {mobile ? short.replace(shortDate(task.dueDate), longDate(task.dueDate)) : short}
+    </span>
+  );
+}
+
 function TaskRows({ plan, goalId, onChanged, suggestion }: TaskRowsProps) {
   // Отметка видна сразу; не сохранилась — возвращается прежняя и строка ошибки.
   const [pending, setPending] = useState<{ id: string; completed: boolean } | null>(null);
@@ -102,7 +115,7 @@ function TaskRows({ plan, goalId, onChanged, suggestion }: TaskRowsProps) {
               onChange={(event) => void toggle(task.id, event.target.checked)}
             />
             <label htmlFor={`gt-${task.id}`}>{task.title}</label>
-            <span className="gt-when num">{taskWhen(task)}</span>
+            <TaskDue task={task} />
           </li>
         ))}
         {suggestion}

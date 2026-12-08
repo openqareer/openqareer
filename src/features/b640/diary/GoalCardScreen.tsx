@@ -152,9 +152,11 @@ function GoalCardView({ card, version, onChanged }: GoalCardViewProps) {
   return (
     <>
       <div className="col">
-        <GoalHead card={card} onChanged={onChanged} />
-        <GoalState card={card} goal={goal} onMeasure={() => setMeasuring(true)} />
-        <GoalHistory goal={goal} version={version} />
+        <div className="gt-lead">
+          <GoalHead card={card} onChanged={onChanged} />
+          <GoalState card={card} goal={goal} onMeasure={() => setMeasuring(true)} />
+          <GoalHistory goal={goal} version={version} />
+        </div>
         <GoalTasks goalId={card.id} />
         <GoalEntries goal={card} />
       </div>

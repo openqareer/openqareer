@@ -117,11 +117,13 @@ export function quarterLabel(day: string): string {
 }
 
 /** «директор · договорились 12 декабря · до 29 января». */
-export function goalByline(card: CareerDiaryGoalCard, now: string): string {
+export function goalByline(card: CareerDiaryGoalCard, now: string, yearGoalYear = false): string {
   const who = SETTERS.find((setter) => setter.value === card.details.setBy)?.label ?? 'Вы';
   const parts = [who.toLowerCase()];
   if (card.details.agreedOn) parts.push(`договорились ${longDate(card.details.agreedOn, now)}`);
-  parts.push(`до ${longDate(card.dueDate, now)}`);
+  // 390 (B821): у годовой цели год в сроке виден и в текущем году.
+  const dueNow = yearGoalYear && card.horizon === 'year' ? '' : now;
+  parts.push(`до ${longDate(card.dueDate, dueNow)}`);
   return parts.join(' · ');
 }
 

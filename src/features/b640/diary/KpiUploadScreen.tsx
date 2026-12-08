@@ -6,6 +6,7 @@ import {
 } from '../../../../shared/careerDiaryKpi';
 import { CoachApiError } from '../../coach/apiClient';
 import { ActionDock } from '../kit/ActionDock';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { Button } from '../kit/Button';
 import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
@@ -216,6 +217,19 @@ function TextField({
   );
 }
 
+/** Заголовок d02k; на 390 он короче (макет B821). */
+function UploadHead() {
+  const mobile = useIsMobile();
+  return (
+    <div className="lead-head">
+      <h2 className="lead-title" id="kd-title">
+        {mobile ? 'Загрузите KPI' : 'Загрузите KPI — разберём на цели'}
+      </h2>
+      <InfoTip label="Пояснение" text={ABOUT} />
+    </div>
+  );
+}
+
 /** Экран d02k «Загрузить KPI»: текст, таблица или фото слайда → черновик на проверку. */
 export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
   const [text, setText] = useState('');
@@ -229,12 +243,7 @@ export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
       data-b640-node={node.code}
       data-b640-section={node.section}
     >
-      <div className="lead-head">
-        <h2 className="lead-title" id="kd-title">
-          Загрузите KPI — разберём на цели
-        </h2>
-        <InfoTip label="Пояснение" text={ABOUT} />
-      </div>
+      <UploadHead />
       <form
         className="gb-form"
         onSubmit={(event) => (event.preventDefault(), void submit(text, picked))}

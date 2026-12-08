@@ -132,31 +132,6 @@ function RowSheet({ row, onChange, onClose }: SheetProps) {
   );
 }
 
-function HeadMenu() {
-  const [open, setOpen] = useState(false);
-  return (
-    <div className="lk-menu">
-      <button
-        className="icon-btn"
-        type="button"
-        aria-label="Ещё действия: показатели"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => setOpen((value) => !value)}
-      >
-        <Icon name="more" />
-      </button>
-      <ul className="lk-menu-l" role="menu" hidden={!open}>
-        <li role="none">
-          <Link role="menuitem" to={buildNodePath('d02k')}>
-            Загрузить заново
-          </Link>
-        </li>
-      </ul>
-    </div>
-  );
-}
-
 interface ItemProps {
   readonly row: KpiDraftRow;
   readonly error?: string;
@@ -208,12 +183,11 @@ export function KpiMobileList({ draft, rows, errors, onChange }: ListProps) {
     <section className="kp only-mob" aria-labelledby="kp-t">
       <div className="kp-head">
         <h2 className="kp-h" id="kp-t">
-          {`Проверьте ${count}`}
+          Проверьте, как мы поняли
         </h2>
-        <InfoTip label="Откуда показатели" text={sourceLine(draft)} />
-        <InfoTip label="Как считается вес" text={weightNote(rows)} />
-        <HeadMenu />
+        <InfoTip label="Откуда показатели" text={`${sourceLine(draft)} ${weightNote(rows)}`} />
       </div>
+      <p className="kp-count">{count}</p>
       <ul className="kp-list">
         {rows.map((row) => (
           <KpiItem
@@ -225,6 +199,12 @@ export function KpiMobileList({ draft, rows, errors, onChange }: ListProps) {
           />
         ))}
       </ul>
+      <p className="kp-again">
+        <Link className="btn is-quiet" to={buildNodePath('d02k')}>
+          <Icon name="repeat" />
+          Загрузить заново
+        </Link>
+      </p>
       <RowSheet
         row={rows.find((row) => row.id === editing) ?? null}
         onChange={onChange}

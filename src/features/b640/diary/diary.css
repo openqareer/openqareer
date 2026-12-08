@@ -58,20 +58,6 @@
   .b640 .page.kd-page {
     gap: var(--career-space-5);
   }
-  /* B645 d02k на 390: подпись в 16 px от шапки, поле 110 (6,875rem), «Разобрать» — правая половина панели.
-     Только на d02k (поле #kd-text): на d02l «Принять» во всю ширину панели. */
-  @media (max-width: 767px) {
-    .b640 .page.kd-page:has(#kd-text) {
-      gap: var(--career-space-4);
-    }
-    .b640 .kd-text {
-      block-size: 6.875rem;
-    }
-    .b640 .kd-page:has(#kd-text) .actions.m-commit.m-commit > .btn.is-primary.is-primary {
-      flex: 0 0 50%;
-      margin-inline-start: auto;
-    }
-  }
   .b640 .kd-f {
     gap: var(--career-space-2);
     justify-items: stretch;

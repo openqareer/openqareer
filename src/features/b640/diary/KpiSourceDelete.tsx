@@ -9,18 +9,20 @@ const WHAT = { text: 'текст', table: 'файл', photo: 'фото' } as con
 
 /** Удаление загруженного исходника по запросу кандидата; черновик и цели остаются. */
 export function KpiSourceDelete({ draft }: { readonly draft: CareerDiaryKpiImport }) {
-  const [stored, setStored] = useState(draft.sourceStored);
+  const [removed, setRemoved] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const what = WHAT[draft.sourceKind];
-  if (!stored) return <StatusLine state="ok" text={`Загруженный ${what} удалён`} />;
+  if (removed) return <StatusLine state="ok" text={`Загруженный ${what} удалён`} />;
+  // Хранить нечего — ни ссылки, ни сообщения об удалении, которого не было.
+  if (!draft.sourceStored) return null;
   async function remove() {
     setBusy(true);
     setFailed(false);
     try {
       await deleteKpiSource(draft.id);
-      setStored(false);
+      setRemoved(true);
       setOpen(false);
     } catch {
       setFailed(true);

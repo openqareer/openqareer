@@ -1,3 +1,4 @@
+import { useIsMobile } from '../kit/useMediaQuery';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { Icon } from '../kit/Icon';
 import { buildNodePath } from '../routes';
@@ -21,6 +22,7 @@ export interface GoalItemProps {
 
 /** Цель в списке (`li.dn-goal`): заголовок, метка, показатели и пометка о старом замере. */
 export function GoalItem({ card, now, quarterView = false }: GoalItemProps) {
+  const mobile = useIsMobile();
   const tag = riskTag(card.risk.status);
   const stale = staleFlag(card, now);
   const quarters = quarterLine(card.details.quarterTargets, card.unit);
@@ -32,7 +34,7 @@ export function GoalItem({ card, now, quarterView = false }: GoalItemProps) {
         </Link>
         <span className={tag.className}>{tag.text}</span>
       </div>
-      <div className="row-sub">{goalByline(card, now)}</div>
+      <div className="row-sub">{goalByline(card, now, mobile)}</div>
       <IndicatorList card={card} now={now} quarterView={quarterView} />
       {quarters ? <p className="row-sub">{quarters}</p> : null}
       <GoalFlags card={card} stale={stale} />

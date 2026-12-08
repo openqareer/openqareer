@@ -236,3 +236,45 @@ describe('B744 · d02b: «Сейчас» из записей', () => {
     expect(page.querySelector('.gb-sugg')).toBeNull();
   });
 });
+
+describe('B821 · d02b на 390: значение из записей — вопросом', () => {
+  beforeEach(() => {
+    vi.stubGlobal('matchMedia', () => ({
+      matches: true,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const ask = async () => {
+    hints.getGoalBaseline.mockResolvedValue(FOUND);
+    const page = await open(<GoalFormScreen node={nodeByCode('d02b')!} />);
+    typeInto(page.querySelector('#gb-0-i'), 'Время до первого ревью, часов');
+    await leave(page.querySelector('#gb-0-i'));
+    return page;
+  };
+
+  it('«Сейчас» остаётся пустым, «Да» подставляет значение', async () => {
+    const page = await ask();
+    expect(now(page).value).toBe('');
+    expect(page.querySelector('.gb-sugg-t')?.textContent).toBe('Подставить 18 в «Сейчас»?');
+    click(button(page, 'Да'));
+    expect(now(page).value).toBe('18');
+    expect(page.querySelector('.gb-sugg')).toBeNull();
+  });
+
+  it('«Нет» и своё значение убирают вопрос', async () => {
+    const page = await ask();
+    click(button(page, 'Нет'));
+    expect(now(page).value).toBe('');
+    expect(page.querySelector('.gb-sugg')).toBeNull();
+  });
+
+  it('кандидат вписал своё — вопрос снят, значение его', async () => {
+    const page = await ask();
+    typeInto(page.querySelector('#gb-0-now'), '20');
+    expect(now(page).value).toBe('20');
+    expect(page.querySelector('.gb-sugg')).toBeNull();
+  });
+});

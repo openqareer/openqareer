@@ -248,3 +248,9 @@ describe('quarterTargetText', () => {
     expect(quarterTargetText(card(), '2026-08-01')).toBeNull();
   });
 });
+
+it('B821: на 390 у годовой цели год в сроке есть и в текущем году', () => {
+  const year = card({ horizon: 'year', dueDate: '2027-12-31' });
+  expect(goalByline(year, '2027-02-14', true)).toMatch(/до 31 декабря 2027$/u);
+  expect(goalByline(year, '2027-02-14')).toMatch(/до 31 декабря$/u);
+});

@@ -81,7 +81,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await list.locator('.lead').getByRole('link').first().click();
     const card = page.locator('[data-b640-node="d02a"]');
     await expect(card.locator('.gt-h')).toHaveText('Закрыть 2 вакансии в команду');
-    await expect(card).toHaveCSS('padding-top', phone ? '12px' : '8px');
+    await expect(card).toHaveCSS('padding-top', '8px');
     await expectGates(page);
     await card.getByRole('button', { name: 'Внести замер' }).click();
     const dialog = page.getByRole('dialog');
@@ -106,7 +106,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const calls = await openGoals(page, '/app/diary/goals/new', 'd02b');
     const form = page.locator('[data-b640-node="d02b"]');
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(form).toHaveCSS('padding-top', phone ? '12px' : '24px');
+    await expect(form).toHaveCSS('padding-top', phone ? '16px' : '24px');
     await expectGates(page);
     await form.getByRole('button', { name: 'Сохранить цель' }).click();
     await expect(form.locator('.va-err').first()).toHaveText('Назовите цель');
@@ -120,7 +120,11 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(calls.goals).toEqual([expect.objectContaining({ title: 'Сократить время ревью' })]);
   });
 
-  test('B744: d02b — «Сейчас» из записей черновиком, цитата в ⓘ, «Верно»', async ({ page }) => {
+  test('B744: d02b — «Сейчас» из записей черновиком, цитата в ⓘ, «Верно»', async ({
+    page,
+  }, testInfo) => {
+    // 390 (B821): поле не заполняется заранее — вопрос «Подставить 18 в «Сейчас»?».
+    const asks = testInfo.project.name === 'mobile-390';
     await mockSignedInCabinet(page, { cabinetB640: true });
     await mockDiary(page);
     const asked: unknown[] = [];
@@ -139,12 +143,13 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await form.getByLabel('Показатель').first().fill('Время до первого ревью, часов');
     await form.getByLabel('Цель', { exact: true }).first().focus();
     const now = form.getByLabel('Сейчас').first();
-    await expect(now).toHaveValue('18');
-    await expect(now).toHaveClass(/is-draft/u);
-    await expect(form.locator('.gb-sugg-t')).toHaveText('18 — из ваших записей');
+    await expect(now).toHaveValue(asks ? '' : '18');
+    await expect(form.locator('.gb-sugg-t')).toHaveText(
+      asks ? 'Подставить 18 в «Сейчас»?' : '18 — из ваших записей',
+    );
     expect(asked).toEqual([{ indicator: 'Время до первого ревью, часов' }]);
     await expectGates(page);
-    await form.getByRole('button', { name: 'Верно' }).click();
+    await form.getByRole('button', { name: asks ? 'Да' : 'Верно', exact: true }).click();
     await expect(form.locator('.gb-sugg')).toHaveCount(0);
     await expect(now).toHaveValue('18');
     await expect(now).not.toHaveClass(/is-draft/u);
@@ -229,7 +234,9 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect(section.locator('.gt-row label')).toHaveText([
       'Финальное интервью, решение за 2 дня',
     ]);
-    await expect(section.locator('.gt-when')).toHaveText(['до 14 янв']);
+    // На 390 по макету B821 месяц полностью.
+    const narrow14 = (page.viewportSize()?.width ?? 1440) < 768;
+    await expect(section.locator('.gt-when')).toHaveText([narrow14 ? 'до 14 января' : 'до 14 янв']);
     await expectGates(page);
     await section.getByLabel('Финальное интервью, решение за 2 дня').check();
     await expect.poll(() => saved.length).toBe(1);
@@ -336,7 +343,9 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await add.click();
     await expect(row).toHaveCount(0);
     await expect(section.locator('.gt-row label')).toHaveText([SUGGESTED]);
-    await expect(section.locator('.gt-when')).toHaveText(['до 12 янв']);
+    // На 390 по макету B821 месяц полностью.
+    const narrow12 = (page.viewportSize()?.width ?? 1440) < 768;
+    await expect(section.locator('.gt-when')).toHaveText([narrow12 ? 'до 12 января' : 'до 12 янв']);
     await expect
       .poll(() => calls.suggestion)
       .toEqual([
