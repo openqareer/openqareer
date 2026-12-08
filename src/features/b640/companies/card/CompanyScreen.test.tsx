@@ -21,7 +21,8 @@ vi.mock('../../../vacancies/candidateCompaniesApi', () => ({
 // Ширина экрана для `useIsMobile`: в jsdom своего matchMedia нет.
 let mobile = false;
 vi.stubGlobal('matchMedia', (query: string) => ({
-  matches: mobile,
+  // Телефон не совпадает с запросами «от такой-то ширины»: иначе включится раскладка 1440.
+  matches: mobile && !query.includes('min-width'),
   media: query,
   addEventListener: () => undefined,
   removeEventListener: () => undefined,

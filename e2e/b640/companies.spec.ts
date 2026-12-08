@@ -178,6 +178,7 @@ async function mockCompanies(page: Page): Promise<void> {
       json: {
         data: {
           company: { ...COMPANIES[3]!, want: wants.has(KEY) },
+          site: null,
           roleVacancies: [
             vacancy(
               'cluster-0',
@@ -225,6 +226,14 @@ async function openCompany(page: Page): Promise<void> {
   await expect(page.locator('[data-b640-node="v10b"]')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#co-name')).toContainText('Ладога Банк');
 }
+
+// Узкая раскладка; широкую (от 1100 px) проверяет companies-desk.spec.ts.
+test.beforeEach(({ page }) => {
+  test.skip(
+    (page.viewportSize()?.width ?? 1440) >= 1100,
+    'широкая раскладка — companies-desk.spec.ts',
+  );
+});
 
 test.describe('B655/B677: «Компании и люди» нового кабинета', () => {
   test.beforeEach(() => {

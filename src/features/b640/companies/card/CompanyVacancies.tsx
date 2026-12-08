@@ -89,7 +89,7 @@ function RoleRow({ item, stage, rates }: RowProps & { readonly stage: Applicatio
   );
 }
 
-function Others({ others, total, rates }: { readonly others: readonly MatchedVacancyItem[]; readonly total: number; readonly rates: CurrencyRates | undefined }) {
+export function OtherVacancies({ others, total, rates }: { readonly others: readonly MatchedVacancyItem[]; readonly total: number; readonly rates: CurrencyRates | undefined }) {
   if (total === 0) return null;
   return (
     <details className="more-n">
@@ -141,7 +141,7 @@ export function CompanyVacancies(props: CompanyVacanciesProps) {
         </div>
       ) : null}
       {moreFailed ? <StatusLine state="err" text="Не удалось загрузить. Нажмите ещё раз." /> : null}
-      <Others others={props.others} total={props.othersTotal} rates={rates} />
+      <OtherVacancies others={props.others} total={props.othersTotal} rates={rates} />
     </section>
   );
 }

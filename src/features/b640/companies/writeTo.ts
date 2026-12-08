@@ -19,3 +19,10 @@ export function writeToLabel(fullName: string): string {
   const form = /^[А-ЯЁа-яё-]+$/.test(first) ? dative(first) : undefined;
   return form ? `Написать ${form}` : FALLBACK;
 }
+
+/** «Я написал Денису»: тот же падеж, что у «Написать …». */
+export function writtenLabel(fullName: string): string {
+  const label = writeToLabel(fullName);
+  // Без уверенного падежа не гадаем, кому: «Я написал».
+  return label === FALLBACK ? 'Я написал' : label.replace(/^Написать/u, 'Я написал');
+}

@@ -9,14 +9,17 @@ import { DEFAULT_COMPANY_WANT_QUERY, getCompanyWantPage } from '../../applicatio
 import { apiErrorMessage } from '../../coach/apiClient';
 import { setCandidateCompanyWantByName } from '../../vacancies/candidateCompaniesApi';
 import { companyLookupKey } from '../../vacancies/vacancyScreenCollections';
-import { Button, InfoTip, Link, ResultLine, StatusLine } from '../kit';
+import { Button, Icon, InfoTip, Link, ResultLine, StatusLine } from '../kit';
 import { buildNodePath } from '../routes';
 import { CompanySeg } from '../companies/CompanySeg';
+import { getB640CompanyPage } from '../companies/companiesApi';
 import { companyNodePath } from '../vacancies/companyPath';
+import { useWideList } from '../vacancies/list/useWideList';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useAsync, type AsyncState } from './data/useAsync';
 import { longDate, pluralRu, type TagTone } from './model/responseRow';
 import './wants-m.css';
+import '../companies/wide/companies-wide.css';
 
 const NAME_MAX = 120;
 
@@ -143,6 +146,7 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const wide = useWideList();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -179,7 +183,7 @@ function AddCompanyForm({ primary, onAdded }: AddFormProps) {
         />
         {error ? <StatusLine state="err" text={error} /> : null}
       </div>
-      <Button type="submit" variant={primary ? 'primary' : 'default'} icon="plus" busy={busy}>
+      <Button type="submit" variant={primary ? 'primary' : 'default'} icon={wide ? undefined : 'plus'} busy={busy}>
         {primary ? 'Добавить компанию' : 'Добавить'}
       </Button>
     </form>
@@ -196,11 +200,12 @@ interface CompanyRowProps {
 
 function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
   const face = companyWantFace(company, pending, draftId);
+  const wide = useWideList();
   return (
     <li className={next ? 'cw-row is-next' : 'cw-row'}>
       <Link className="cw-co" to={companyPath(company)}>
         <b>{company.name}</b>
-        {company.industry ? <span className="cw-ind"> · {company.industry}</span> : null}
+        {company.industry ? <span className="cw-ind">{wide ? '' : ' · '}{company.industry}</span> : null}
       </Link>
       <span className="cw-st">
         <span className={`tag ${face.tag.tone}`}>{face.tag.label}</span>
@@ -213,13 +218,18 @@ function CompanyRow({ company, pending, draftId, next }: CompanyRowProps) {
       </span>
       <span className="cw-act">
         <Link
-          className={next ? 'btn is-primary' : 'btn cw-ib'}
+          className={next ? 'btn is-primary' : wide ? 'btn is-quiet' : 'btn cw-ib'}
           to={face.actionPath}
           aria-label={`${face.actionLabel}: ${company.name}`}
         >
           {face.actionLabel}
         </Link>
       </span>
+      {wide ? (
+        <Link className="cw-open" to={companyPath(company)} aria-label={`Открыть: ${company.name}`}>
+          <Icon name="right" />
+        </Link>
+      ) : null}
     </li>
   );
 }
@@ -274,6 +284,25 @@ function useDrafts(): Pick<WantsState, 'applications' | 'approved'> {
   return { applications: state.data ?? NO_APPLICATIONS, approved: approvedLetters };
 }
 
+/** Число на вкладке «Все компании» (g23); не загрузилось — вкладка без числа. */
+function useAllCompaniesCount(): number | undefined {
+  const wide = useWideList();
+  const [all, setAll] = useState<number>();
+  useEffect(() => {
+    if (!wide) return undefined;
+    let live = true;
+    getB640CompanyPage()
+      .then((page) => {
+        if (live) setAll(page.filterCounts.all);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [wide]);
+  return all;
+}
+
 function useCompanyWantsList(): WantsState {
   const [stage, setStage] = useState<CandidateCompanyWantStageFilter>('all');
   const [extra, setExtra] = useState<readonly CandidateCompanyOpportunity[]>([]);
@@ -318,7 +347,7 @@ function useCompanyWantsList(): WantsState {
 
 function WantsPending({ wants }: { readonly wants: WantsState }) {
   return (
-    <div className="page two" data-b640-node="o08" data-b640-section="companies">
+    <div className="page two cow cow-wants" data-b640-node="o08" data-b640-section="companies">
       <CompanySeg current="o08" />
       {wants.state.status === 'error' ? (
         <StatusLine
@@ -341,7 +370,7 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
 
 function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
   return (
-    <div className="page two" data-b640-node="o08" data-b640-section="companies">
+    <div className="page two cow cow-wants" data-b640-node="o08" data-b640-section="companies">
       <CompanySeg current="o08" />
       <div className="col col-wide">
         <section className="lead" aria-labelledby="cw-title">
@@ -406,12 +435,14 @@ function WantsList({ wants, page }: WantsListProps) {
 /** «Хочу в компанию» (O8) и пустое состояние (O8b). */
 export function CompanyWantsScreen() {
   const wants = useCompanyWantsList();
+  const all = useAllCompaniesCount();
+  const wide = useWideList();
   const page = wants.state.data;
   if (!page) return <WantsPending wants={wants} />;
   if (page.counts.all === 0) return <WantsEmpty onAdded={wants.onAdded} />;
   return (
-    <div className="page two" data-b640-node="o08" data-b640-section="companies">
-      <CompanySeg current="o08" />
+    <div className="page two cow cow-wants" data-b640-node="o08" data-b640-section="companies">
+      <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
       <div className="col col-wide">
         <section className="lead" aria-labelledby="cw-title">
           <div className="lead-head">

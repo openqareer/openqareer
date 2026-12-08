@@ -13,6 +13,8 @@ export interface MessageDraftProps {
   readonly onSent: (sentAt: string) => void;
   /** «Не отправлять»: черновик убран, родитель убирает панель. */
   readonly onClose: () => void;
+  /** Карточка компании на широком экране (g19): поле без подписи и свои названия кнопок. */
+  readonly card?: { readonly sentLabel: string };
 }
 
 type DraftState = ReturnType<typeof useContactMessage>;
@@ -70,6 +72,42 @@ function Actions({ state }: { readonly state: DraftState }) {
   );
 }
 
+interface CardActionsProps {
+  readonly state: DraftState;
+  readonly sentLabel: string;
+  /** Свернуть, не убирая черновик: он продолжится по той же кнопке. */
+  readonly onCollapse: () => void;
+}
+
+function CardActions({ state, sentLabel, onCollapse }: CardActionsProps) {
+  const { message, pending } = state;
+  const ready = Boolean(message && state.text.trim() && !state.variants.busy);
+  return (
+    <div className="actions">
+      <Button icon="copy" disabled={!ready} busy={pending} onClick={state.approve}>
+        Скопировать и открыть LinkedIn
+      </Button>
+      <Button variant="quiet" disabled={!ready || pending} onClick={state.markWritten}>
+        {sentLabel}
+      </Button>
+      <span className="msg-extra">
+        {message && state.step === 'draft' ? (
+          <>
+            <VariantSwitch variants={state.variants} label="Варианты сообщения" />
+            <VariantButton variants={state.variants} />
+          </>
+        ) : null}
+        <Button variant="quiet" onClick={onCollapse}>
+          Свернуть
+        </Button>
+        <Button variant="quiet" onClick={state.discard}>
+          Не отправлять
+        </Button>
+      </span>
+    </div>
+  );
+}
+
 /**
  * Панель черновика сообщения (a02d): текст правит и одобряет кандидат, платформа ничего не отправляет.
  * «Одобрить и отправить» копирует текст и открывает профиль получателя, «Отправил» отмечает отправку.
@@ -83,16 +121,16 @@ export function MessageDraft(props: MessageDraftProps) {
   return <Draft key={JSON.stringify(props.target)} {...props} />;
 }
 
-function Draft({ target, kind, recipientName, onSent, onClose }: MessageDraftProps) {
+function Draft({ target, kind, recipientName, onSent, onClose, card }: MessageDraftProps) {
   const fieldId = useId();
   const state = useContactMessage({ target, kind, recipientName, onSent, onClose });
   return (
     <div className="lk-inline" role="group" aria-labelledby={`${fieldId}-l`}>
-      <div className="lk-dr-top">
+      <div className={card ? 'vh' : 'lk-dr-top'}>
         <label className="lk-lbl" id={`${fieldId}-l`} htmlFor={fieldId}>
-          Черновик
+          {card ? `Письмо: ${recipientName}` : 'Черновик'}
         </label>
-        {state.step === 'draft' ? (
+        {!card && state.step === 'draft' ? (
           <VariantSwitch variants={state.variants} label="Варианты сообщения" />
         ) : null}
       </div>
@@ -100,14 +138,18 @@ function Draft({ target, kind, recipientName, onSent, onClose }: MessageDraftPro
         <textarea
           className="lk-draft lk-edit"
           id={fieldId}
-          rows={5}
+          rows={card ? 3 : 5}
           value={state.text}
           disabled={state.pending || state.variants.busy}
           onChange={(event) => state.setText(event.currentTarget.value)}
         />
       ) : null}
       <Notes state={state} />
-      <Actions state={state} />
+      {card ? (
+        <CardActions state={state} sentLabel={card.sentLabel} onCollapse={onClose} />
+      ) : (
+        <Actions state={state} />
+      )}
     </div>
   );
 }

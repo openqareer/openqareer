@@ -15,6 +15,7 @@ import { useHideMany } from './useHideMany';
 import type { HideMany } from './useTriage';
 import type { MenuView, RowMenuActions } from './RowMenu';
 import type { TableMenu } from './VacancyTable';
+import { useWantChanges } from '../../companies/useCompanyWant';
 
 export interface RowInteractions {
   /** `undefined` — кандидат ещё не раскрывал и не сворачивал строки. */
@@ -44,7 +45,10 @@ function errorText(reason: unknown, fallback: string): string {
 function useWantRecords() {
   const [records, setRecords] = useState(() => wantedCompanyRecords([]));
   const [attempt, setAttempt] = useState(0);
-  useOnReveal(useCallback(() => setAttempt((value) => value + 1), []));
+  const reread = useCallback(() => setAttempt((value) => value + 1), []);
+  useOnReveal(reread);
+  // Отметку сняли или поставили в шапке карточки компании: меню строки не должно помнить старую.
+  useWantChanges(reread);
   useEffect(() => {
     let alive = true;
     listCandidateCompanyWants()

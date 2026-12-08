@@ -132,7 +132,19 @@ function useMessageActions({ message, text, runner, replace, onSent }: ActionsIn
       if (alive.current) onSent(sent.sentAt);
     });
   };
-  return { step, notice, approve, markSent };
+  /** «Я написал» без «Скопировать»: кандидат отправил сам — одобряем и отмечаем одним шагом. */
+  const markWritten = () => {
+    if (!message) return;
+    void run(async () => {
+      // Правка после «Скопировать» тоже сохраняется; правка снимает одобрение, поэтому одобряем всегда.
+      const draft = text.trim();
+      if (draft !== message.text) await editB640ContactMessage(message.id, draft);
+      await approveB640ContactMessage(message.id);
+      const sent = await markB640ContactMessageSent(message.id);
+      if (alive.current) onSent(sent.sentAt);
+    });
+  };
+  return { step, notice, approve, markSent, markWritten };
 }
 
 interface DiscardInput {

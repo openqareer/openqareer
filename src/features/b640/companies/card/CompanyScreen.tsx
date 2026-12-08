@@ -3,6 +3,8 @@ import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { ActionDock, Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { useScreenChrome } from '../../shell/ShellContext';
+import { useWideList } from '../../vacancies/list/useWideList';
+import { WideCompanyCard } from '../wide/WideCompanyCard';
 import { companyAbout } from '../format';
 import { WantButton } from '../list/CompanyRow';
 import { RetryLine } from '../RetryLine';
@@ -111,25 +113,47 @@ function peopleNext(card: LoadedCard): PeopleNext {
   return { kind: 'recruiter', company: card.details.company.name };
 }
 
-function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly companyId: string }) {
-  const { company } = card.details;
-  const want = useCompanyWant(card.markWant);
-  const people = usePeople(companyId, true);
+/** Какой черновик открыт и кому уже отметили «Отправил» в этом визите. */
+function usePeopleDraft() {
   const [openId, setOpenId] = useState<string | null>(null);
   const [sent, setSent] = useState<ReadonlyMap<string, string>>(new Map());
-  const onSent = (personId: string, sentAt: string) => {
-    setSent((now) => new Map(now).set(personId, sentAt));
-    setOpenId(null);
+  const draft = {
+    openId,
+    sent,
+    onSent: (personId: string, sentAt: string) => {
+      setSent((now) => new Map(now).set(personId, sentAt));
+      setOpenId(null);
+    },
+    onToggle: (personId: string) =>
+      setOpenId((current) => (current === personId ? null : personId)),
   };
-  const onToggle = (personId: string) =>
-    setOpenId((current) => (current === personId ? null : personId));
   const onWrite = (person: B640CompanyPerson) => {
     setOpenId(person.id);
     document.getElementById(personRowId(person.id))?.scrollIntoView({ block: 'center' });
   };
-  const known = people.people.find(
-    (person) => person.circle === 1 && person.name && person.message,
-  );
+  return { draft, onWrite };
+}
+
+function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly companyId: string }) {
+  const { company } = card.details;
+  const want = useCompanyWant(card.markWant);
+  const people = usePeople(companyId, true);
+  const wide = useWideList();
+  const { draft, onWrite } = usePeopleDraft();
+  const known = people.people.find((person) => person.circle === 1 && person.name && person.message);
+  if (wide) {
+    return (
+      <WideCompanyCard
+        card={card}
+        want={want}
+        people={people}
+        next={peopleNext(card)}
+        draft={draft}
+        known={known}
+        onWrite={onWrite}
+      />
+    );
+  }
   return (
     <>
       {company.want ? (
@@ -153,7 +177,7 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
         <CompanyPeople
           state={people}
           next={peopleNext(card)}
-          draft={{ openId, onToggle, sent, onSent }}
+          draft={draft}
         />
       </div>
     </>
@@ -164,9 +188,11 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
 export function CompanyScreen({ companyId }: { readonly companyId: string }) {
   const card = useCompany(companyId);
   const name = card.details?.company.name;
-  useScreenChrome({ title: name, crumb: name });
+  const wide = useWideList();
+  // g19: на широком экране в верхней полосе раздел, а название — в шапке карточки.
+  useScreenChrome({ title: wide ? 'Вакансии' : name, crumb: name });
   return (
-    <div className="page" data-b640-node="v10b" data-b640-section="companies">
+    <div className={wide ? 'page cow cow-card' : 'page'} data-b640-node="v10b" data-b640-section="companies">
       {card.load === 'ready' && card.details ? (
         <Loaded card={{ ...card, details: card.details }} companyId={companyId} />
       ) : (

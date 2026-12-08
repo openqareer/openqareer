@@ -7,10 +7,10 @@ import { RetryLine } from '../RetryLine';
 import type { CompanyPeopleState } from './usePeople';
 import './people.css';
 
-const CIRCLES_TIP =
+export const CIRCLES_TIP =
   'Круг 1 — вы знакомы, круг 2 — вас может представить общий контакт, круг 3 — холодный отклик.';
 
-const ACTION_LABELS: Readonly<Record<B640CompanyPerson['nextStep'], string>> = {
+export const ACTION_LABELS: Readonly<Record<B640CompanyPerson['nextStep'], string>> = {
   write_known_contact: 'Написать знакомому',
   ask_for_introduction: 'Попросить представить',
   cold_application: 'Холодный отклик',
@@ -117,7 +117,7 @@ function toVacancies(): void {
   heading?.focus({ preventScroll: true });
 }
 
-function NextStep({ next }: { readonly next: PeopleNext }) {
+export function NextStep({ next }: { readonly next: PeopleNext }) {
   if (next.kind === 'vacancies') {
     return (
       <button className="btn" type="button" onClick={toVacancies}>

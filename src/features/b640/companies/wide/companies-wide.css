@@ -1,0 +1,469 @@
+/* «Компании» на 1440 по макетам B813 v2: vacancies-companies.html (g18, g23) и company.html (g19). */
+@layer b640.sections {
+  @media (min-width: 1100px) {
+    .b640 .page.cow {
+      --cow-field-line: color-mix(in oklch, var(--career-text-dim) 70%, var(--career-bg));
+      --cow-accent-text: color-mix(in oklch, var(--career-accent-hover), var(--career-accent) 33%);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      align-content: start;
+      gap: var(--career-space-3);
+      padding-block-start: var(--career-space-3);
+      max-inline-size: calc(1040px + 2 * var(--career-space-10));
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    /* Вкладки раздела стоят на 32 px ниже верхней полосы, список — сразу под ними. */
+    .b640 .sec-tabs:has(+ .kept-slot .page.cow),
+    .b640 .sec-tabs:has(+ .page.cow) {
+      padding-block-start: var(--career-space-8);
+    }
+    .b640 .cow > * {
+      min-inline-size: 0;
+    }
+    .b640 .cow :is(h2, h3, p, ul) {
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .cow ul {
+      list-style: none;
+    }
+    .b640 .cow .btn.is-quiet {
+      color: var(--cow-accent-text);
+    }
+
+    /* Переключатель «Все компании · Хочу в компанию». */
+    .b640 .cow .co-seg {
+      gap: var(--career-space-1);
+      background: var(--career-surface);
+    }
+    .b640 .cow .co-seg a {
+      justify-content: center;
+      min-inline-size: 165px;
+      gap: var(--career-space-2);
+    }
+    .b640 .cow .co-seg a span {
+      font-weight: 400;
+    }
+    .b640 .cow .co-seg a[aria-current='page'] {
+      color: var(--cow-accent-text);
+    }
+    .b640 .cow-bar {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--career-space-3);
+    }
+    .b640 .cow-bar input {
+      inline-size: 100%;
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-md);
+      background: var(--career-bg);
+      border: var(--career-border-width) solid var(--cow-field-line);
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .cow-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin-block-start: calc(-1 * var(--career-space-1));
+    }
+    .b640 .cow .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      background: var(--career-bg-elevated);
+      border-radius: var(--career-radius-pill);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .cow .chip[aria-pressed='true'] {
+      background: var(--career-accent-soft);
+      border-color: var(--career-accent);
+    }
+
+    /* Число компаний и порядок. */
+    .b640 .cow-count {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .cow-count h2 {
+      font-size: var(--career-text-lg);
+    }
+    .b640 .cow-count > span,
+    .b640 .cow-sort > span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-sort {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin-inline-start: auto;
+    }
+    .b640 .cow-sort select {
+      appearance: auto;
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-3);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+
+    /* Строки компаний. */
+    .b640 .cow-list {
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .cow-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: var(--career-space-4);
+      padding: var(--career-space-4) var(--career-space-5);
+    }
+    .b640 .cow-row + .cow-row {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .cow-logo {
+      display: grid;
+      place-items: center;
+      inline-size: 48px;
+      block-size: 48px;
+      flex: none;
+      background: var(--career-surface);
+      border-radius: var(--career-radius-ctl);
+      color: var(--career-text-soft);
+      font-weight: 700;
+    }
+    .b640 .cow-name h3 {
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    .b640 .cow-name h3 a {
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 .cow-name div {
+      margin-block-start: 2px;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-n {
+      display: grid;
+      justify-items: end;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-n b {
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+    }
+    .b640 .cow-row > .btn {
+      padding-inline: var(--career-space-3);
+      margin-inline-end: calc(-1 * var(--career-space-3));
+    }
+    .b640 .cow-foot {
+      display: grid;
+      justify-items: center;
+      gap: var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-empty,
+    .b640 .cow-none {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-2);
+    }
+    .b640 .cow-empty {
+      padding: var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    .b640 .cow-empty p {
+      color: var(--career-text-dim);
+    }
+
+    /* Окно «Фильтры» (g18z). */
+    .b640 .cow-set {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .cow-set legend {
+      margin-block-end: var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .cow-set .cn {
+      margin-inline-start: var(--career-space-2);
+      color: var(--career-text-dim);
+    }
+
+    /* «Хочу в компанию» (g23). */
+    .b640 .cow-wants > .co-seg {
+      justify-self: start;
+    }
+    .b640 .cow-wants .lead {
+      display: block;
+      padding: var(--career-space-5) var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    .b640 .cow-wants .lead-title {
+      font-size: var(--career-text-lg);
+      line-height: 1.2;
+    }
+    .b640 .cow-wants .lead-head {
+      display: flex;
+      align-items: center;
+      block-size: calc(var(--career-space-5) + var(--career-space-3));
+      margin: 0;
+    }
+    .b640 .cow-wants .chips {
+      margin: var(--career-space-3) 0 0;
+    }
+    .b640 .cow-wants .cw-list {
+      margin-block-start: var(--career-space-2);
+      border-block-start: 0;
+    }
+    .b640 .cow-wants .cw-list > .cw-row {
+      max-block-size: none;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 150px minmax(0, 1fr) 190px var(--career-target-min);
+      align-items: center;
+      gap: var(--career-space-2) var(--career-space-4);
+      padding: var(--career-space-4) 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .cow-wants .cw-list > .cw-row:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
+    }
+    .b640 .cow-wants .cw-co {
+      display: grid;
+      align-content: center;
+      padding-block: 0;
+      min-block-size: var(--career-target-min);
+      color: var(--career-text);
+      text-decoration: none;
+    }
+    .b640 .cow-wants .cw-ind,
+    .b640 .cow-wants .cw-brief {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+    .b640 .cow-wants .tag.ok {
+      background: var(--career-accent-soft);
+      color: var(--career-accent);
+    }
+    .b640 .cow-wants .cw-add label {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .cow-wants .cw-ind-m {
+      display: none;
+    }
+    .b640 .cow-wants .cw-act {
+      justify-self: end;
+    }
+    .b640 .cow-wants .cw-open {
+      display: grid;
+      place-items: center;
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+      margin-inline-end: calc(-1 * var(--career-space-2));
+      color: var(--career-text-soft);
+    }
+    .b640 .cow-wants .cw-add {
+      display: flex;
+      align-items: end;
+      gap: var(--career-space-3);
+      margin-block-start: var(--career-space-5);
+      padding-block-start: var(--career-space-5);
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .cow-wants .cw-add .field {
+      flex: 1;
+    }
+    .b640 .cow-wants .cw-add input {
+      border: var(--career-border-width) solid var(--cow-field-line);
+      background: var(--career-bg);
+    }
+
+    /* Карточка компании (g19). */
+    .b640:has(.page.cow-card) .crumbs {
+      display: none;
+    }
+    .b640 .page.cow-card {
+      gap: var(--career-space-6);
+      padding-block-start: var(--career-space-8);
+    }
+    .b640 .cow-crumb {
+      display: inline-flex;
+      justify-self: start;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: var(--career-target-min);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      text-decoration: underline;
+    }
+    .b640 .cow-crumb svg {
+      inline-size: var(--career-icon-sm);
+      block-size: var(--career-icon-sm);
+    }
+    .b640 .cow-head,
+    .b640 .cow-ppl {
+      padding: var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+    }
+    .b640 .cow-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-4);
+    }
+    .b640 .cow-head > div:nth-of-type(1) {
+      flex: 1;
+      min-inline-size: 0;
+    }
+    .b640 .cow-head h2,
+    .b640 .cow-vacs h2,
+    .b640 .cow-ppl h2 {
+      font-size: var(--career-text-lg);
+      line-height: 1.5;
+    }
+    .b640 .cow-head p {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-head-acts {
+      display: flex;
+      gap: var(--career-space-2);
+    }
+    .b640 .cow-vacs {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-6);
+    }
+    /* Компания названа в шапке: в строках таблицы её не повторяем. */
+    .b640 .cow-vacs .vw-co {
+      display: none;
+    }
+
+    /* Мои связи. */
+    .b640 .cow-ppl-h {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-4);
+      margin-block-end: var(--career-space-2);
+    }
+    .b640 .cow-ppl-h > span {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-person {
+      display: grid;
+      grid-template-columns: 40px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-2);
+    }
+    .b640 .cow-ava {
+      display: grid;
+      place-items: center;
+      inline-size: 40px;
+      block-size: 40px;
+      background: var(--career-surface);
+      border-radius: 50%;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .cow-who-t {
+      display: grid;
+    }
+    .b640 .cow-who-t > span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-who-t b {
+      font-weight: 600;
+    }
+    .b640 .cow-circle {
+      display: inline-flex;
+      margin-inline-start: var(--career-space-2);
+      padding-inline: var(--career-space-2);
+      background: var(--career-surface);
+      border-radius: var(--career-radius-pill);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .cow-circle.is-1 {
+      background: var(--career-accent-soft);
+    }
+    .b640 .cow-draft {
+      grid-column: 1 / -1;
+      padding: var(--career-space-5);
+      background: var(--career-surface);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .cow-draft .lk-inline {
+      display: grid;
+      gap: var(--career-space-4);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .b640 .cow-draft textarea {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-block-size: 114px;
+      padding: var(--career-space-5) var(--career-space-6);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    .b640 .cow-draft .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-3);
+      margin: 0;
+    }
+    .b640 .cow-draft .msg-extra {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin-inline-start: auto;
+    }
+    /* Варианты и «Не отправлять» — тихими, чтобы не спорить с двумя кнопками макета. */
+    .b640 .cow-draft .msg-extra .btn {
+      background: none;
+      border-color: transparent;
+      color: var(--cow-accent-text);
+    }
+  }
+}
