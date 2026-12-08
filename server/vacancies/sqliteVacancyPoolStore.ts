@@ -68,6 +68,7 @@ import { MATCH_ORDER_SCHEMA } from './vacancyMatchIndex';
 import { VacancyMatchReader, type MatchRowReader } from './vacancyMatchReader';
 import { buildSemanticMatchQuery } from './semanticMatchQuery';
 import { hasSemanticCoverIndex } from './semanticCoverIndex';
+import { isMatchFactsReady } from './matchFactsTable';
 import {
   storedHhSampleByRole,
   storedHhSampleByText,
@@ -450,6 +451,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
    * обслуживатель её не опустошает, а лишний запрос на каждого кандидата не нужен. */
   private semanticTableSeenReady = false;
   private semanticCoverIndexSeen = false;
+  private matchFactsSeen = false;
   /** Докуда дошло обогащение управленческими навыками по описаниям (B307). */
   private descriptionSkillsCursor = 0;
   /** Позиция прохода очистки сирот (B535): сначала кластеры, потом карточки. */
@@ -892,7 +894,14 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       preferRemote,
       limit,
       coverIndex: this.isSemanticCoverIndexReady(),
+      facts: this.isMatchFactsReady(),
     });
+  }
+
+  /** B702: перенос идёт в обслуживании; до его конца подбор читает прежние таблицы. */
+  private isMatchFactsReady(): boolean {
+    this.matchFactsSeen ||= isMatchFactsReady(this.database);
+    return this.matchFactsSeen;
   }
 
   /** B725: индекс строит обслуживание; до того подбор идёт по прежнему. */
@@ -1104,8 +1113,12 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   reinstateExpired(vacancyIds: readonly string[]): number {
     if (vacancyIds.length === 0) return 0;
-    const pool = this.database.prepare('UPDATE vacancy_pool SET expired_at = NULL WHERE id = ? AND expired_at IS NOT NULL');
-    const index = this.database.prepare('UPDATE vacancy_pool_index SET expired = 0 WHERE id = ? AND expired = 1');
+    const pool = this.database.prepare(
+      'UPDATE vacancy_pool SET expired_at = NULL WHERE id = ? AND expired_at IS NOT NULL',
+    );
+    const index = this.database.prepare(
+      'UPDATE vacancy_pool_index SET expired = 0 WHERE id = ? AND expired = 1',
+    );
     let restored = 0;
     this.inTransaction(() => {
       for (const id of vacancyIds) {

@@ -5,9 +5,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 import { SemanticBackfill } from './titleParse/semanticBackfill';
+import { backfillMatchFactsBatch, ensureMatchFacts } from './matchFactsTable';
 
 const directories: string[] = [];
 const closers: Array<() => void> = [];
+const paths = new WeakMap<SqliteVacancyPoolStore, string>();
 afterEach(() => {
   for (const close of closers.splice(0)) close();
   for (const directory of directories.splice(0))
@@ -44,6 +46,7 @@ function poolWith(
   const path = join(directory, 'pool.db');
   const store = new SqliteVacancyPoolStore({ databasePath: path, matchMode });
   closers.push(() => store.close());
+  paths.set(store, path);
   const vacancies = [
     card('vp-eng', 'VP of Engineering'),
     card('cto', 'Chief Technology Officer'),
@@ -106,5 +109,25 @@ describe('подбор по смыслу на хранилище (B267 S3)', () 
     const store = poolWith('legacy', true);
 
     expect(store.queryMatchCandidates(vp, { nowMs, limit: 50 })).toHaveLength(6);
+  });
+});
+
+describe('подбор по таблице фактов (B702)', () => {
+  it('после переноса хранилище отдаёт ту же подборку, и она следит за снятой записью', () => {
+    const store = poolWith('semantic', true);
+    const read = () =>
+      store.queryMatchCandidates(vp, { nowMs, limit: 50 }).map((vacancy) => vacancy.id);
+    const before = read();
+    const database = new DatabaseSync(paths.get(store)!);
+    closers.push(() => database.close());
+
+    ensureMatchFacts(database);
+    while (!backfillMatchFactsBatch(database, 2).completed) {
+      /* до конца пула */
+    }
+    expect(read()).toEqual(before);
+
+    database.prepare('UPDATE vacancy_pool_index SET expired = 1 WHERE id = ?').run('cto');
+    expect(read()).toEqual(before.filter((id) => id !== 'cto'));
   });
 });
