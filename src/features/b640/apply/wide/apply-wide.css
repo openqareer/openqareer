@@ -1,0 +1,550 @@
+/* Отклик одной страницей от 768 px по макету B813 v2 (apply.html: g06, g06s). */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .page.ap-wide {
+      --ap-accent-text: color-mix(in oklch, var(--career-accent-hover), var(--career-accent) 33%);
+      align-content: start;
+      gap: 0;
+      padding-block-start: var(--career-space-8);
+      max-inline-size: calc(1040px + 2 * var(--career-space-10));
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    .b640 .ap-wide > * {
+      min-inline-size: 0;
+    }
+    .b640 .ap-wide :is(h2, h3, p, ul) {
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .ap-wide ul {
+      list-style: none;
+    }
+
+    /* Крошка и шапка. */
+    /* Путь макета — «‹ Вакансия» на самой странице. */
+    .b640:has(.page.ap-wide) .crumbs {
+      display: none;
+    }
+    .b640 .ap-wide .ap-crumb {
+      display: inline-flex;
+      justify-self: start;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-block-size: var(--career-target-min);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      text-decoration: underline;
+    }
+    .b640 .ap-wide .ap-crumb svg {
+      inline-size: var(--career-icon-sm);
+      block-size: var(--career-icon-sm);
+    }
+    .b640 .ap-wide > .ap-hero {
+      display: block;
+      padding: 0;
+      margin-block-start: calc(var(--career-space-6) + var(--career-space-2));
+    }
+    .b640 .ap-wide .ap-hero h2 {
+      font-size: var(--career-text-xl);
+      line-height: 1.2;
+      overflow-wrap: anywhere;
+    }
+    .b640 .ap-wide .ap-hero p {
+      margin-block-start: var(--career-space-2);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide .ap-hero-text {
+      display: inline;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--ap-accent-text);
+      font: inherit;
+      font-weight: 600;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .b640 .ap-wide > .vac-col {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .ap-wide:has(> .ap-hero [aria-expanded='false']) > .vac-col {
+      display: none;
+    }
+
+    /* Две колонки. */
+    .b640 .ap-wide .ap-w-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 400px);
+      align-items: start;
+      gap: var(--career-space-6);
+      margin-block-start: calc(var(--career-space-5) + var(--career-space-6));
+    }
+    .b640 .ap-wide .ap-w-col {
+      display: grid;
+      gap: var(--career-space-5);
+      min-inline-size: 0;
+    }
+    .b640 .ap-wide .ap-w-col.is-side {
+      position: sticky;
+      inset-block-start: var(--career-space-4);
+    }
+    .b640 .ap-wide :is(.ap-w-card, .ap-w-col > .ap-grp) {
+      min-inline-size: 0;
+      margin: 0;
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-wide .ap-w-card:empty {
+      display: none;
+    }
+
+    /* Блоки шагов внутри карточки своих рамок и отступов не имеют. */
+    .b640 .ap-wide .ap-w-card :is(.lead, .mod, .col) {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+    .b640 .ap-wide .ap-w-card .col:empty {
+      display: none;
+    }
+    .b640 .ap-wide :is(.ap-gh, .lead-title, .ap-sec-h h2) {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.35;
+    }
+    .b640 .ap-wide .ap-gh {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--career-space-4);
+    }
+    .b640 .ap-wide .ap-gh span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      font-weight: 400;
+    }
+
+    /* Действия состояний (g06z). */
+    .b640 .ap-wide .ap-w-card .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-4);
+    }
+
+    /* Кнопки макета: 44 px, контурная и тихая акцентная. */
+    .b640 .ap-wide :is(.ap-w-card, .ap-w-col > .ap-grp) .btn:not(:where(.hh2-acts > .btn)) {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--career-space-2);
+      min-block-size: var(--career-target-min);
+      padding: 0 var(--career-space-5);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+      line-height: 1.2;
+      text-decoration: none;
+    }
+    .b640 .ap-wide :is(.ap-w-card, .ap-w-col > .ap-grp) .btn:not(.is-quiet, .is-primary) {
+      background: var(--career-bg-elevated);
+    }
+    .b640 .ap-wide :is(.ap-w-card, .ap-w-col > .ap-grp) .btn.is-quiet {
+      padding: 0 var(--career-space-3);
+      border-color: transparent;
+      background: transparent;
+      color: var(--ap-accent-text);
+    }
+
+    /* «Проверьте факты» и вопросы: строки на подложке. */
+    .b640 .ap-wide :is(.ap-list, .ap-qs) {
+      display: grid;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-3);
+      border: 0;
+      background: none;
+    }
+    .b640 .ap-wide :is(.ap-fact, .ap-qs > li) {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      padding: var(--career-space-2) var(--career-space-3);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-surface);
+    }
+    .b640 .ap-wide .ap-gh + .ap-list,
+    .b640 .ap-wide .ap-sec-h + .ap-qs {
+      margin-block-start: var(--career-space-3);
+    }
+    .b640 .ap-wide .ap-sec-h > span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide .ap-qs > li {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      column-gap: var(--career-space-3);
+      row-gap: 0;
+    }
+    .b640 .ap-wide .ap-qs > li > :is(b, span) {
+      grid-column: 1;
+      overflow-wrap: anywhere;
+    }
+    .b640 .ap-wide .ap-qs > li > .btn {
+      grid-column: 2;
+      grid-row: 1 / span 2;
+      align-self: center;
+    }
+    .b640 .ap-wide .ap-qs > li > .chips {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .ap-wide .chips .chip {
+      min-block-size: var(--career-target-min);
+      padding: 0 var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .ap-wide .chips .chip[aria-pressed='true'] {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+    }
+    .b640 .ap-wide .chips .chip.is-more {
+      border-style: dashed;
+    }
+    .b640 .ap-wide .ap-qs > li.is-open {
+      display: block;
+    }
+    .b640 .ap-wide .ap-qs .qa {
+      padding-block: 0;
+      border: 0;
+    }
+    .b640 .ap-wide .ap-qs .qa :is(.field, textarea) {
+      inline-size: 100%;
+      max-inline-size: none;
+    }
+
+    /* Значок слева заменён словом «верно» или кнопками справа. */
+    .b640 .ap-wide .ap-fact > svg {
+      display: none;
+    }
+    .b640 .ap-wide .ap-fact-t {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-3);
+      min-inline-size: 0;
+    }
+    .b640 .ap-wide .ap-fact-t textarea {
+      flex: 1 1 100%;
+    }
+    .b640 .ap-wide .ap-fact-acts {
+      display: inline-flex;
+      gap: var(--career-space-3);
+    }
+    .b640 .ap-wide .ap-fact-ok {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      color: var(--ap-accent-text);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b640 .ap-wide .ap-fact-ok svg {
+      inline-size: var(--career-icon-sm);
+      block-size: var(--career-icon-sm);
+    }
+
+    /* Письмо: заголовок с вариантами, «Кому», тон и язык строкой. */
+    .b640 .ap-wide [data-block='letter'] .lead {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2) var(--career-space-4);
+    }
+    .b640 .ap-wide [data-block='letter'] .lead > * {
+      flex: 1 1 100%;
+      margin: 0;
+    }
+    .b640 .ap-wide [data-block='letter'] .lead > :is(.ap-seg, .lt-to, .ap-lopts) {
+      flex: 0 1 auto;
+      margin-block-start: var(--career-space-1);
+    }
+    .b640 .ap-wide .ap-sec-h {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--career-space-4);
+    }
+    .b640 .ap-wide .var-sw {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide .ap-seg {
+      display: flex;
+      flex-wrap: wrap;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      gap: var(--career-space-1);
+      padding: var(--career-space-1);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-surface);
+    }
+    .b640 .ap-wide .ap-seg label {
+      position: relative;
+      flex: 1 1 auto;
+    }
+    .b640 .ap-wide .ap-seg input {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    .b640 .ap-wide .ap-seg span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      padding: 0 var(--career-space-3);
+      border-radius: var(--career-radius-sm);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      text-align: center;
+    }
+    .b640 .ap-wide .ap-seg input:checked + span {
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      box-shadow: inset 0 0 0 var(--career-border-width) var(--career-line-strong);
+    }
+    .b640 .ap-wide .ap-seg input:focus-visible + span {
+      outline: 2px solid var(--career-accent);
+      outline-offset: var(--career-focus-offset);
+    }
+    .b640 .ap-wide .ap-lopts {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2) var(--career-space-4);
+    }
+    .b640 .ap-wide :is(.ls-f, .cv-tpl) {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide :is(.ls-f, .cv-tpl) select {
+      inline-size: auto;
+      min-block-size: var(--career-target-min);
+      padding-block: 0;
+      /* Справа место под стрелку списка. */
+      padding-inline: var(--career-space-1) var(--career-space-6);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      background-color: transparent;
+      color: var(--ap-accent-text);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+    }
+    .b640 .ap-wide [data-block='letter'] textarea.ap-letter {
+      box-sizing: border-box;
+      inline-size: 100%;
+      min-block-size: 0;
+      field-sizing: content;
+      margin-block-start: var(--career-space-1);
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg);
+      font-size: var(--career-text-sm);
+      line-height: 1.6;
+      resize: vertical;
+    }
+    .b640 .ap-wide :is(.ap-acts, .cv-lead .actions) {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-2);
+    }
+
+    /* Отправка. */
+    .b640 .ap-wide .ap-w-card.ap-w-send {
+      display: grid;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-4);
+    }
+    .b640 .ap-wide > .ap-w-send.is-open {
+      margin-block-start: calc(var(--career-space-5) + var(--career-space-6));
+    }
+    .b640 .ap-wide > .ap-w-send.is-open + .ap-w-grid {
+      margin-block-start: var(--career-space-5);
+    }
+    .b640 .ap-wide .ap-w-card.ap-w-send > .btn.btn.is-primary {
+      inline-size: 100%;
+      min-block-size: 52px;
+      padding: 0 var(--career-space-6);
+      border-color: var(--career-accent);
+      background: var(--career-accent);
+      color: var(--career-accent-ink);
+      font-size: var(--career-text-md);
+      opacity: 1;
+    }
+    .b640 .ap-wide .ap-w-note {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      text-align: center;
+    }
+    .b640 .ap-wide .ap-w-note.is-warn {
+      color: var(--career-warning);
+    }
+    .b640 .ap-wide .ap-w-acts {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: var(--career-space-2);
+    }
+
+    /* Резюме: основа, лист и действия. */
+    .b640 .ap-wide .cv-lead .actions > .actions {
+      flex-basis: 100%;
+      margin: 0;
+    }
+    .b640 .ap-wide .cv-lead {
+      display: grid;
+      gap: var(--career-space-3);
+    }
+    .b640 .ap-wide .ap-base {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-1) var(--career-space-3);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .ap-wide .ap-base p {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: var(--career-space-1);
+      min-inline-size: 0;
+    }
+    .b640 .ap-wide .ap-base span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide .cv-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .ap-wide .ap-peek {
+      overflow: hidden;
+    }
+    /* Макет: «Скачать» начинает свою строку слева. */
+    .b640 .ap-wide .cv-bar .cv-dl {
+      margin-inline: 0 auto;
+    }
+    .b640 .ap-wide .ap-peek .cv-stage,
+    .b640 .ap-wide .ap-peek:not(:has(.cv-stage)) {
+      max-block-size: 480px;
+      overflow: hidden;
+    }
+    .b640 .ap-wide .ap-peek:not(:has(.cv-stage)) {
+      padding: var(--career-space-6);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-space-1);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide .ap-check {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-wide .ap-check input {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      accent-color: var(--career-accent);
+    }
+  }
+
+  @media (min-width: 1101px) and (max-width: 1240px) {
+    .b640 .ap-wide .ap-w-col :is(.ap-acts, .actions) {
+      column-gap: var(--career-space-1);
+    }
+    .b640 .ap-wide .ap-w-col :is(.ap-acts, .actions) .btn.btn {
+      padding-inline: var(--career-space-2);
+    }
+  }
+
+  /* Уже 1100 px — одна колонка, отправка в конце. */
+  @media (min-width: 768px) and (max-width: 1100px) {
+    .b640 .ap-wide .ap-w-grid {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .b640 .ap-wide .ap-w-col {
+      display: contents;
+    }
+    .b640 .ap-wide .ap-w-send {
+      order: 10;
+    }
+  }
+
+  @media (min-width: 768px) {
+    /* Пока отправка разбирает правки резюме hh.ru, второй такой же список на странице не нужен. */
+    .b640 .ap-wide:has(.ap-w-send.is-open .hh2-sec) [data-block='resume'] {
+      display: none;
+    }
+  }
+}
+
+/* g06z от 768 px: «Создать резюме под вакансию» и причины «Не откликаюсь». Лист живёт вне .ap-wide. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .ap-create {
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .ap-why {
+      display: grid;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .b640 .ap-why > .vt-opt {
+      min-block-size: var(--career-target-min);
+      align-items: center;
+    }
+  }
+}

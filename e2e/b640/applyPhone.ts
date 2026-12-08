@@ -32,13 +32,22 @@ export async function openApplySheet(page: Page, name: ApplyStepName): Promise<v
   await expect(applySheet(page, name)).toBeVisible();
 }
 
-const tab = (page: Page, name: ApplyStepName) =>
-  page.getByRole('navigation', { name: 'Отклик' }).getByRole('link', { name });
+const BLOCKS: Readonly<Record<ApplyStepName, string>> = {
+  Резюме: 'resume',
+  Письмо: 'letter',
+  Анкета: 'form',
+  Отправка: 'send',
+};
 
-/** Какой шаг открыт: вкладка от 768, лист на 390. */
+/** Блок страницы отклика от 768 px: всё стоит на одной странице. */
+export const applyBlock = (page: Page, name: ApplyStepName) =>
+  page.locator(`[data-block="${BLOCKS[name]}"]`);
+
+/** Какой шаг открыт: блок страницы от 768, лист на 390. */
 export async function expectApplyStep(page: Page, name: ApplyStepName): Promise<void> {
   if (!phone(page)) {
-    await expect(tab(page, name)).toHaveAttribute('aria-current', 'page');
+    await expect(applyBlock(page, name)).toBeVisible();
+    if (name === 'Отправка') await expect(applyBlock(page, name)).toHaveClass(/is-open/u);
     return;
   }
   // Сначала дождаться самой страницы: по ней видно, лист это или блок на месте.
@@ -50,6 +59,35 @@ export async function expectApplyStep(page: Page, name: ApplyStepName): Promise<
 }
 
 export async function goApplyStep(page: Page, name: ApplyStepName): Promise<void> {
-  if (phone(page)) await openApplySheet(page, name);
-  else await tab(page, name).click();
+  if (phone(page)) return openApplySheet(page, name);
+  const block = applyBlock(page, name);
+  await expect(block).toBeVisible();
+  if (name !== 'Отправка') return block.scrollIntoViewIfNeeded();
+  if (!(await block.evaluate((node) => node.classList.contains('is-open')))) {
+    await block.getByRole('button', { name: 'Откликнуться' }).click();
+  }
 }
+
+/** «Одобрить» письма: от 768 рядом стоит «Одобрить резюме», имя полное. */
+export const approveLetter = (page: Page) =>
+  page.getByRole('button', { name: phone(page) ? 'Одобрить' : 'Одобрить письмо' });
+
+/** От письма к отправке. */
+export async function toSend(page: Page): Promise<void> {
+  if (phone(page)) await page.getByRole('button', { name: 'К отправке' }).click();
+  else await goApplyStep(page, 'Отправка');
+}
+
+/** «Кому»: список на 390, переключатель от 768. */
+export async function pickRecipient(page: Page, label: string): Promise<void> {
+  if (phone(page)) await page.getByLabel('Кому').selectOption({ label });
+  else await page.getByRole('radio', { name: label }).check();
+}
+
+/** Новый вариант письма: «Переписать с ИИ» на 390, «Что поменять» от 768. */
+export const rewriteButton = (page: Page, left?: number) =>
+  page.getByRole('button', {
+    name: phone(page)
+      ? new RegExp(`Переписать с ИИ${left ? ` · ${left}` : ''}`, 'u')
+      : /^Что поменять/u,
+  });

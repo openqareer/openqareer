@@ -3,6 +3,7 @@ import { showHhCaptcha } from './hhDesktop';
 import type { HhResumeFit } from '../../../../../shared/hhCandidateSession';
 import type { HhResumeItem } from '../../../connections/hhSessionPoll';
 import { Button, Dialog, InfoTip, StatusLine, useIsMobile } from '../../kit';
+import { useStateCopy } from '../wide/useStateCopy';
 import { editsWord } from './HhResumeEdits';
 import { PhoneChoices } from './HhPhoneChoices';
 import type { HhResumeVacancyReview } from './hhSessionApi';
@@ -161,7 +162,7 @@ function CreateForVacancy({
   readonly chosen: HhResumeItem | undefined;
   readonly editCount: number;
 }) {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (!mobile || !onCreate || !chosen || editCount === 0 || chosen.id === copyId) return null;
   return (
     <div className="ap-create">

@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { HhResumeEdit, HhResumeEditSection } from '../../../../../shared/hhCandidateSession';
-import { Button, Dialog, Icon, SegControl, useIsMobile, useToast } from '../../kit';
+import { Button, Dialog, Icon, SegControl, useToast, useIsMobile } from '../../kit';
 import { editsReadyLine } from '../model/phoneTexts';
 import { HhEditVariantButton, HhEditVariantError, HhEditVariantSwitch } from '../HhEditVariant';
 import { useHhEditVariants } from '../useHhEditVariants';
 import { showHhCaptcha } from './hhDesktop';
 import { canApply, useHhResumeApply, type HhApplyState, type HhResumeApply } from './useHhResumeApply';
+import { useStateCopy } from '../wide/useStateCopy';
 
 /** B678, A1c: разбор резюме hh.ru — разделы hh.ru, сейчас и предложение платформы. */
 const SECTIONS: ReadonlyArray<readonly [HhResumeEditSection, string]> = [
@@ -271,7 +272,7 @@ export interface HhResumeEditsProps extends Pick<HhEditsListProps, 'resumeId' | 
 }
 
 export function HhResumeEdits({ resumeId, resumeTitle, edits, onBack }: HhResumeEditsProps) {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   return (
     <section className="lead" aria-labelledby="hh2-title">
       <h2 className="lead-title" id="hh2-title">

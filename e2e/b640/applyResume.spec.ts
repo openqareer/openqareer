@@ -189,7 +189,7 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     await open(page, { ...FULL, experience: [FULL.experience[0], gap] }, handler);
     // 390 (B843, макет g06): заголовок экрана — куда уходит отклик, «Резюме» названо листом.
     if (phone(page)) await expectApplyStep(page, 'Резюме');
-    else await expect(page.getByRole('heading', { level: 1 })).toHaveText('Резюме');
+    else await expect(page.getByRole('heading', { level: 1 })).toHaveText('Отклик');
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Даты в «Сфера Платежи»')).toHaveCount(1);
     await page.getByText('Что изменено · 1').click();
@@ -244,15 +244,10 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     await expect(button).toHaveCount(1);
     const size = page.viewportSize()!;
     if (size.width >= 768) {
-      const dock = page.locator('.act-dock.is-auto');
-      await expect(dock).toHaveCSS('position', 'sticky');
-      const [box, bar, lead] = await Promise.all([
-        button.boundingBox(),
-        dock.boundingBox(),
-        page.locator('.cv-lead').boundingBox(),
-      ]);
-      expect(Math.abs(bar!.y + bar!.height - size.height)).toBeLessThanOrEqual(1);
-      expect(Math.abs(box!.x - lead!.x)).toBeLessThanOrEqual(1);
+      // v2: резюме стоит колонкой, одобрение — под листом, своей полосы нет.
+      await expect(page.locator('.act-dock.is-auto')).toHaveCount(0);
+      await button.scrollIntoViewIfNeeded();
+      await expect(button).toBeInViewport();
       await page
         .getByRole('article', { name: 'Резюме' })
         .evaluate((node) => node.scrollIntoView(false));
@@ -339,6 +334,9 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     const selected = { id: 'a', title: resumes[0]!.title, text: 'x', sections: SECTIONS };
     const prepared = await openHh(page, { resumes, selected, readAt: 'x' });
     const select = page.getByLabel('Резюме hh.ru');
+    if (!phone(page)) {
+      await page.getByRole('button', { name: 'Выбрать другое' }).click({ timeout: 15_000 });
+    }
     await expect(select).toHaveValue('a', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Вёл платформу.')).toBeVisible();
@@ -356,12 +354,14 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     await page.getByRole('button', { name: 'Одобрить резюме' }).click();
     // 390 (B843): одобренное резюме возвращает на страницу отклика, письмо — в своей строке.
     if (phone(page)) await openApplySheet(page, 'Письмо');
-    await expect(page.getByRole('heading', { name: 'Проверьте письмо' })).toBeVisible();
+    const title = phone(page) ? 'Проверьте письмо' : 'Письмо';
+    await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
   });
 
   test('резюме hh.ru не читали — выбора нет, путь дальше к письму', async ({ page }) => {
     const prepared = await openHh(page, null);
-    await expect(page.getByRole('button', { name: 'К письму' })).toBeVisible({ timeout: 15_000 });
+    const next = phone(page) ? 'К письму' : 'Одобрить резюме';
+    await expect(page.getByRole('button', { name: next })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByLabel('Резюме hh.ru')).toHaveCount(0);
     expect(prepared).toEqual([]);
     await expectGates(page);

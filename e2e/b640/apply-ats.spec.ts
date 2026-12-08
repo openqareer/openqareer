@@ -4,7 +4,6 @@ import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../src/features/legal/cap
 import { installDesktopApiTestBridge } from '../../scripts/desktop-api-test-bridge.mjs';
 import { expectGates } from './gates';
 import { mockResponses } from './responsesFixture';
-import { phone } from './applyPhone';
 
 const SHOTS = process.env.B640_SHOTS;
 const VACANCY = 'v-ats';
@@ -283,11 +282,11 @@ const commands = (page: Page, name: string) =>
       ),
     name,
   );
-// g06s на 390: к отправке ведёт закреплённая «Откликнуться».
+// g06s: к отправке ведёт «Откликнуться» — закреплённая на 390, в правой колонке от 768.
 const toSend = (page: Page) =>
   (page.viewportSize()?.width ?? 0) < 768
     ? page.locator('.ap-send .btn').click()
-    : page.getByRole('button', { name: 'К отправке' }).click();
+    : page.locator('.ap-w-send').getByRole('button', { name: 'Откликнуться' }).click();
 const send = (page: Page) => page.getByRole('button', { name: 'Отправить отклик', exact: true });
 const withForm = (page: Page) =>
   page.getByRole('button', { name: 'Отправить отклик с анкетой' }).locator('visible=true');
@@ -334,14 +333,8 @@ test.describe('B787: отклик на сайте работодателя в п
     page,
   }, info) => {
     const calls = await open(page, 'form');
-    // g06s на 390: готовый ответ читается строкой, поле открывается по «Изменить».
-    if ((page.viewportSize()?.width ?? 0) < 768) {
-      await expect(page.locator('.ap-q', { hasText: 'Full name' })).toContainText(
-        'Марина Соколова',
-      );
-    } else {
-      await expect(page.getByLabel('Full name')).toHaveValue('Марина Соколова');
-    }
+    // g06s: готовый ответ читается строкой, поле открывается по «Изменить».
+    await expect(page.locator('.ap-q', { hasText: 'Full name' })).toContainText('Марина Соколова');
     await expect(page.getByText('privacy policy')).toHaveCount(0);
     await expect(page.getByText('Вернулись с сайта компании?')).toHaveCount(0);
     await expectLayout(page);
@@ -413,7 +406,7 @@ test.describe('B787: отклик на сайте работодателя в п
     await answerQuestion(page);
     await withForm(page).first().click();
     await send(page).click();
-    const field = page.getByLabel(phone(page) ? 'Код из письма на почте' : 'Код', { exact: true });
+    const field = page.getByLabel('Код из письма на почте', { exact: true });
     await expect(field).toBeFocused();
     await expect(page.getByRole('heading', { name: 'На почту пришёл код' })).toBeVisible();
     for (const theme of ['light', 'dark'] as const) {
@@ -432,7 +425,7 @@ test.describe('B787: отклик на сайте работодателя в п
     await shot(page, 'code-wrong', info.project.name);
     await field.fill(' aB3d E9x0 ');
     await expect(field).toHaveValue('aB3dE9x0');
-    await (phone(page) ? page.getByRole('button', { name: 'Подтвердить' }) : send(page)).click();
+    await page.getByRole('button', { name: 'Подтвердить' }).click();
     await expect(page.getByText(new RegExp(`^Отправлено .* · ${HOST}$`, 'u'))).toBeVisible();
     expect(await commands(page, 'ats_form_code')).toHaveLength(2);
     expect(await commands(page, 'ats_form_submit')).toHaveLength(1);

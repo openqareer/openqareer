@@ -1,9 +1,10 @@
-import { Button, Icon, ResultLine, StatusLine, useIsMobile } from '../kit';
+import { Button, Icon, ResultLine, StatusLine } from '../kit';
 import type { PreviousControls } from './usePreviousLetter';
+import { useStateCopy } from './wide/useStateCopy';
 
-/** «Письмо одобрено»; на 390 — что уйдёт именно этот текст, и возврат прежнего (g06z). */
+/** «Письмо одобрено»; в окне отклика — что уйдёт именно этот текст, и возврат прежнего (g06z). */
 export function LetterApproved({ previous }: { readonly previous?: PreviousControls }) {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (!mobile) return <ResultLine text="Письмо одобрено" />;
   return (
     <>

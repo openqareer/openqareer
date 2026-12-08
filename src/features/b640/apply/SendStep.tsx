@@ -3,7 +3,7 @@ import { listApplications, patchApplication } from '../../applications/applicati
 import { recordVacancyApplication } from '../../coach/coachApi';
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
-import { Button, Icon, Link, ResultLine, StatusLine, useIsMobile, useToast } from '../kit';
+import { Button, Icon, Link, ResultLine, StatusLine, useToast } from '../kit';
 import { HhAlready } from './hh/HhPhoneStates';
 import { buildNodePath } from '../routes';
 import { sendFrom, viaPlatform } from '../responses/model/platform';
@@ -12,6 +12,7 @@ import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import type { ApplyHead } from './model/applyModel';
 import { HhSendStep, type HhSendStepProps } from './hh/HhSendStep';
 import { SkipFromSend } from './SkipFromSend';
+import { useStateCopy } from './wide/useStateCopy';
 
 type Sent =
   { readonly kind: 'idle' | 'busy' | 'done' } | { readonly kind: 'error'; readonly text: string };
@@ -175,7 +176,7 @@ interface AlreadySentProps {
 
 /** Отклик уже ушёл: площадка отправки и переход к нему. */
 function AlreadySent({ platform, responseId, sentAt }: AlreadySentProps) {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (mobile && platform && platform.label === 'hh.ru') {
     return (
       <section className="lead" aria-label="Отправка">
@@ -250,7 +251,7 @@ function WebSendStep(props: SendStepProps) {
   const { vacancyId, head, sourceType, approved, letterText, onLetter } = props;
   const [sent, setSent] = useState<Sent>({ kind: 'idle' });
   const [copied, setCopied] = useState(false);
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (!approved) return <NeedsLetter onLetter={onLetter} />;
   const applicationId = approved.applicationId;
   function confirm() {

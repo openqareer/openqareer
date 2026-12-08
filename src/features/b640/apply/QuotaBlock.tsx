@@ -2,13 +2,14 @@ import { useCallback } from 'react';
 import { getApplicationFunnel, type ApplicationFunnel } from '../../applications/applicationsApi';
 import { TARIFF_LEVELS } from '../../tariffs/tariffsData';
 import { QUOTA_PLAN_NAMES, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
-import { Icon, Link, useIsMobile } from '../kit';
+import { Icon, Link } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
 import type { ApplyHead } from './model/applyModel';
 import { quotaLine } from './model/phoneTexts';
 import { quotaPeriodText, type ApplicationPeriod } from './model/quotaPeriod';
+import { useStateCopy } from './wide/useStateCopy';
 
 const FREE = [
   'Вакансии',
@@ -95,7 +96,7 @@ export function QuotaBlock({ head, quota, period }: QuotaBlockProps) {
   const { state } = useAsync(load, '');
   const plan = quota.upgradePlan ? QUOTA_PLAN_NAMES[quota.upgradePlan] : null;
   const level = TARIFF_LEVELS.find((item) => item.name === plan);
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (mobile) return <PhoneQuota funnel={state.data} period={period} />;
   return (
     <>

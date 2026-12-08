@@ -1,7 +1,8 @@
-import { Button, StatusLine, useIsMobile } from '../kit';
+import { Button, StatusLine } from '../kit';
+import { useStateCopy } from './wide/useStateCopy';
 
 export function LoadingApply() {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (mobile) {
     return (
       <div className="ap-loading" role="status" aria-busy="true">

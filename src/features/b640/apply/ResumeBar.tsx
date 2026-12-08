@@ -8,7 +8,7 @@ import {
 import type { ResumeLang } from '../../../../shared/resumeVacancyEdits';
 import { downloadResumeFile } from '../../site/resumeBuilder/resumeBuilderApi';
 import type { ExportFormat } from '../../site/resumeBuilder/resumeBuilderStorage';
-import { InlineApply } from './inlineApply';
+import { InlineApply, WideApplyView } from './inlineApply';
 import { Icon, useToast } from '../kit';
 
 const FORMATS: readonly { readonly id: ExportFormat; readonly label: string }[] = [
@@ -146,19 +146,24 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
 /** Параметры файла (макет o03): шаблон и скачивание. */
 export function ResumeBar({ resume, template, onTemplate, lang }: Props) {
   const id = useId();
+  // v2: «Шаблон» подписан рядом с выбором.
+  const wide = useContext(WideApplyView) !== null;
   return (
     <div className="cv-bar" role="group" aria-label="Параметры файла">
       <div className="cv-tpl">
-        <label className="vh" htmlFor={id}>
-          Шаблон резюме
+        <label className={wide ? 'ap-tpl-l' : 'vh'} htmlFor={id}>
+          {wide ? 'Шаблон' : 'Шаблон резюме'}
         </label>
         <select
           id={id}
+          aria-label={wide ? 'Шаблон резюме' : undefined}
           value={template}
           onChange={(event) => onTemplate(event.currentTarget.value as ResumeTemplate)}
         >
           {RESUME_TEMPLATES.map((item) => (
-            <option key={item} value={item}>{`Шаблон: ${RESUME_TEMPLATE_LABELS[item]}`}</option>
+            <option key={item} value={item}>
+              {wide ? RESUME_TEMPLATE_LABELS[item] : `Шаблон: ${RESUME_TEMPLATE_LABELS[item]}`}
+            </option>
           ))}
         </select>
       </div>

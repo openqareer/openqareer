@@ -153,7 +153,7 @@ function Questions({ props, show }: { readonly props: MobileApplyProps; readonly
 }
 
 /** Чего не хватает до отправки: сервер принимает отклик только с одобренным письмом. */
-function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
+export function pending(props: MobileApplyProps): { text: string; warn?: boolean } | null {
   if (props.inline) return null;
   if (props.onSite) return { text: 'Резюме и письмо вставьте в форму на сайте' };
   if (props.letter.approval.saved) {
@@ -215,7 +215,7 @@ function SendButton({ props, onSend }: { readonly props: MobileApplyProps; reado
 }
 
 /** Лист отправки после первого открытия не снимается: он помнит, что отклик уже уходит. */
-function useOpened(open: boolean): boolean {
+export function useOpened(open: boolean): boolean {
   const [opened, setOpened] = useState(open);
   if (open && !opened) setOpened(true);
   return open || opened;

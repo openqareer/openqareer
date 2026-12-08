@@ -113,14 +113,16 @@ test.describe('B798: список → объект → назад', () => {
     await list.apply.click();
     await expect(page.locator('[data-b640-node="o02"]').first()).toBeVisible();
     await expect(page.locator('.b640')).toHaveAttribute('data-active', 'vacancies');
-    await expect(page.locator('.ctx-title').first()).toContainText(list.title);
+    // Макет v2: от 768 px вакансию называет шапка страницы, на 390 — шапка кабинета.
+    const named = page.locator(wide ? '.ap-hero p' : '.ctx-title').first();
+    await expect(named).toContainText(list.title);
     if (wide) {
-      const crumbs = page.locator('nav.crumbs');
-      await expect(crumbs.getByRole('link').first()).toHaveText('Вакансии');
+      const back = page.locator('.ap-crumb').filter({ hasText: 'Вакансия' });
+      await expect(back).toBeVisible();
       await expect(page.locator('.rail a[aria-current="page"]')).toHaveText('Вакансии');
       await expect(page.locator('.vac-col .vac-text')).toContainText(TEXT);
       await page.reload();
-      await expect(crumbs.getByRole('link').first()).toHaveText('Вакансии');
+      await expect(back).toBeVisible();
       await expect(page.locator('.b640')).toHaveAttribute('data-active', 'vacancies');
       await page.goBack();
       await expect(page.locator(ROWS).first()).toBeVisible();

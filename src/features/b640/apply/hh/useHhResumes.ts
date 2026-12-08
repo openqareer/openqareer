@@ -44,6 +44,8 @@ export interface HhResumesState {
   readonly pick: (resumeId: string) => Promise<void>;
   /** Прочитать страницу выбранного резюме ещё раз. */
   readonly reread: () => void;
+  /** Запросить сохранённый список у сервера ещё раз. */
+  readonly reload: () => void;
   /** Снимок, сохранённый сервером. */
   readonly replace: (saved: HhResumeSnapshot) => void;
 }
@@ -184,7 +186,7 @@ function loadStatus(status: string, refreshing: boolean): { readonly loading: bo
 
 export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}): HhResumesState {
   const load = useCallback((signal: AbortSignal) => getHhResumes(signal, vacancyId), [vacancyId]);
-  const { state, replaceData } = useAsync(load, '');
+  const { state, reload, replaceData } = useAsync(load, '');
   const [picker, setPicker] = useState<HhPicker>({ kind: 'closed' });
   const [saving, setSaving] = useState(false);
   const read = useRef<ReadonlyMap<string, HhResumeContent>>(new Map());
@@ -233,7 +235,7 @@ export function useHhResumes(vacancyId: string, options: HhResumesOptions = {}):
     saving,
     choose,
     pick,
-    reread,
+    reread, reload,
     replace: replaceData,
   };
 }

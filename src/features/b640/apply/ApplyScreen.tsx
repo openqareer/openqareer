@@ -1,10 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type Dispatch,
-  type SetStateAction,
-} from 'react';
+import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { hhVacancyIdFromUrl } from '../../../../shared/hhCandidateSession';
 import { listApplications, type ApplicationView } from '../../applications/applicationsApi';
 import { fetchTariffQuotas, type TariffQuotaStatus } from '../../tariffs/tariffQuotaApi';
@@ -45,6 +39,7 @@ import { readApplicationPeriod, type ApplicationPeriod } from './model/quotaPeri
 import { ResumeDates } from './ResumeDates';
 import { ResumeStep } from './ResumeStep';
 import { HhResumeStep } from './hh/HhResumeStep';
+import { SharedHhResumes } from './hh/sharedHhResumes';
 import { approvedLabel, NeedsLetter, NeedsResume, SendStep } from './SendStep';
 import { useShownResume, type ShownResume } from './useShownResume';
 import { useLetterVariants, type LetterVariantsState } from './useLetterVariants';
@@ -60,7 +55,8 @@ import { LetterFacts } from './LetterFacts';
 import type { MatchedVacancyItem } from '../../coach/cabinetTypes';
 import { screenTitle } from './screenTitle';
 import { MobileApply } from './MobileApply';
-import { StepTabs } from './StepTabs';
+import { WideApply, WideHead } from './wide/WideApply';
+import { WideApplyView } from './inlineApply';
 import { useManualApply, type ManualApplyFlow, type QueueManual } from './useManualApply';
 import { useApprovalHold, useVariantApproval } from './useVariantApproval';
 
@@ -239,28 +235,15 @@ function OpenSendBody(props: BodyProps) {
   );
 }
 
-type EditorProps = BodyProps & { readonly only?: 'letter' | 'resume' };
-
-/** Текст вакансии слева; в листе 390 (`only`) он уже на странице, остаются даты резюме. */
-function EditorColumn({ body, document }: { readonly body: EditorProps; readonly document: ResumeDocument | null }) {
-  if (body.only === 'letter') return null;
-  if (body.only) return <ResumeDates document={document} />;
-  return (
-    <VacancyColumn head={body.head} fallbacks={body.texts}>
-      {body.step === 'resume' ? <ResumeDates document={document} /> : null}
-    </VacancyColumn>
-  );
-}
+type EditorProps = BodyProps & { readonly only: 'letter' | 'resume' };
 
 function EditorBody(props: EditorProps) {
   const { vacancyId, head, step, letter, variants, resumeOk, resumeSeen } = props;
   const [document, setDocument] = useState<ResumeDocument | null>(null);
-  const [dock, setDock] = useState<HTMLElement | null>(null);
-  const mobile = useIsMobile();
   const onHh = Boolean(head.url && hhVacancyIdFromUrl(head.url));
   return (
     <>
-      <EditorColumn body={props} document={document} />
+      {props.only === 'resume' ? <ResumeDates document={document} /> : null}
       <div className="col">
         {/* Резюме собирается один раз и остаётся при переходе между шагами. */}
         {onHh && step === 'resume' ? (
@@ -269,7 +252,7 @@ function EditorBody(props: EditorProps) {
             vacancyTitle={head.title}
             confirmed={resumeOk}
             onConfirm={() => void props.onResumeOk(null)}
-            dock={dock}
+            dock={null}
           />
         ) : null}
         {!onHh && resumeSeen && props.only !== 'letter' && props.resume.gate !== 'checking' ? (
@@ -279,7 +262,7 @@ function EditorBody(props: EditorProps) {
               approved={props.resume.shown}
               confirmed={resumeOk}
               onConfirm={props.onResumeOk}
-              dock={dock}
+              dock={null}
               onDocument={setDocument}
             />
           </div>
@@ -295,9 +278,6 @@ function EditorBody(props: EditorProps) {
           </div>
         )}
       </div>
-      {step === 'resume' && !mobile ? (
-        <div className="act-dock is-auto cv-dock" ref={setDock} />
-      ) : null}
     </>
   );
 }
@@ -345,12 +325,11 @@ interface FlowState {
   readonly body: BodyProps;
   readonly quota: ExhaustedQuota | null;
   readonly questionnaire: QuestionnaireState;
-  readonly done: Readonly<Record<ApplyStep, boolean>>;
   /** Ещё не известно, что показать на шаге: читается одобрение письма или анкета из адреса. */
   readonly opening: boolean;
   /** Шаг ещё открывается, но текст вакансии уже слева. */
   readonly textFirst: boolean;
-  /** Два окна: вакансия и редактор. */
+  /** Вакансия и письмо вместе: на 390 текст вакансии открывается из шапки. */
   readonly wide: boolean;
 }
 
@@ -446,15 +425,6 @@ function useQueuedQuestions(
   }, [state, reload]);
 }
 
-function doneSteps(
-  resume: boolean,
-  letter: LetterScreenState,
-  { submitted }: QuestionnaireState,
-): FlowState['done'] {
-  const form = submitted.kind === 'done';
-  return { resume, letter: Boolean(letter.approval.saved), form, send: false };
-}
-
 /** Письмо одобрено вместе с резюме: вкладка и сам шаг показывают одно состояние. */
 function useResumeStep(
   step: ApplyStep,
@@ -525,7 +495,6 @@ function useApplyFlow({ target, cluster, manual, press, ...rest }: FlowProps): F
     opening: stepOpening({ step, approvalPending, formLoading: questionnaire.loading }),
     textFirst: step === 'letter' || step === 'resume',
     wide: shown !== 'send' && shown !== 'form' && !quota,
-    done: doneSteps(resume.resumeOk, letter, questionnaire),
     body: {
       vacancyId: target.vacancyId,
       texts: textsOf({ target, cluster }),
@@ -569,120 +538,155 @@ function FormBody({ body }: { readonly body: BodyProps }) {
   );
 }
 
-/** Одобрение письма ещё читается: текст вакансии слева уже на месте. */
-function OpeningEditor({ body }: { readonly body: BodyProps }) {
-  return (
-    <>
-      <VacancyColumn head={body.head} fallbacks={body.texts} />
-      <div className="col">
-        <LoadingApply />
-      </div>
-    </>
-  );
-}
-
-/** Окно отклика на 390: те же блоки шагов, но в листах одной страницы (B843). */
-function PhoneApply({ flow }: { readonly flow: FlowState }) {
+/** Одна страница отклика: от 768 px — две колонки (v2), на 390 — листы (B843). */
+function OnePage({ flow, mobile }: { readonly flow: FlowState; readonly mobile: boolean }) {
   const { body, head } = flow;
   const { letter } = body;
   const url = body.manual?.item.url ?? head.url;
-  const onSite = Boolean(body.manual ?? body.ats.apply);
+  const onHh = Boolean(url && hhVacancyIdFromUrl(url));
   // g06s — по адресу вакансии, а не по очереди: вид не меняется после «Откликнуться».
-  const inline = Boolean(url) && !hhVacancyIdFromUrl(url ?? '');
+  const inline = !mobile || (Boolean(url) && !onHh);
   // На странице все блоки видны сразу, шаг их не прячет.
-  const at = (step: ApplyStep) => (inline ? { ...body, step, resumeSeen: true } : { ...body, step });
-  return (
-    <>
-      <VacancyColumn head={head} fallbacks={body.texts} />
-      <MobileApply
-        step={flow.shown}
-        setStep={flow.setStep}
-        letter={letter}
-        variants={body.variants}
-        questionnaire={flow.questionnaire}
-        resumeOk={body.resumeOk}
-        resumeSeen={body.resumeSeen}
-        onSite={onSite}
-        inline={inline}
-        siteUrl={inline && body.manual ? url ?? null : null}
-        onApply={body.onLetterSend}
-        hasForm={Boolean(flow.questionnaire.form ?? body.ats.apply)}
-        facts={
-          <LetterFacts
-            ids={letter.draft.pitch?.usedEvidenceIds ?? []}
-            onRebuild={letter.approval.saved ? null : letter.draft.retry}
-          />
-        }
-        letterBody={<EditorBody {...at('letter')} only="letter" />}
-        resumeBody={<EditorBody {...at('resume')} only="resume" />}
-        formBody={<FormBody body={body} />}
-        sendBody={<SendBody {...body} />}
+  const at = (step: ApplyStep) =>
+    inline ? { ...body, step, resumeSeen: true } : { ...body, step };
+  const props = {
+    step: flow.shown,
+    setStep: flow.setStep,
+    letter,
+    variants: body.variants,
+    questionnaire: flow.questionnaire,
+    resumeOk: body.resumeOk,
+    resumeSeen: body.resumeSeen,
+    onSite: Boolean(body.manual ?? body.ats.apply),
+    inline,
+    siteUrl: !onHh && body.manual ? (url ?? null) : null,
+    onApply: body.onLetterSend,
+    hasForm: Boolean(flow.questionnaire.form ?? body.ats.apply),
+    facts: (
+      <LetterFacts
+        ids={letter.draft.pitch?.usedEvidenceIds ?? []}
+        onRebuild={letter.approval.saved ? null : letter.draft.retry}
       />
-    </>
+    ),
+    letterBody: <EditorBody {...at('letter')} only="letter" />,
+    resumeBody: <EditorBody {...at('resume')} only="resume" />,
+    formBody: <FormBody body={body} />,
+    sendBody: <SendBody {...body} />,
+  };
+  if (mobile) {
+    return (
+      <>
+        <VacancyColumn head={head} fallbacks={body.texts} />
+        <MobileApply {...props} />
+      </>
+    );
+  }
+  const item = !onHh && url ? body.manual?.item : undefined;
+  const page = (
+    <WideApply
+      props={{ ...props, kind: !url || onHh ? 'hh' : 'site' }}
+      sent={item ? { vacancyId: item.vacancyId, applicationId: item.applicationId } : null}
+    />
+  );
+  return onHh ? <SharedHhResumes vacancyId={body.vacancyId}>{page}</SharedHhResumes> : page;
+}
+
+type ScreenProps = {
+  readonly flow: FlowState;
+  readonly salary: NonNullable<ApplyCluster>['salary'];
+};
+
+/** Страница от 768 px (макет v2): крошка, шапка и две колонки. */
+function WideScreen({ flow, salary }: ScreenProps) {
+  const { head, quota, opening, body, shown } = flow;
+  return (
+    <div
+      className="page ap-wide"
+      data-b640-node="o02"
+      data-b640-section="apply"
+      data-apply-step={shown}
+    >
+      {quota ? (
+        <WideApplyView.Provider value="hh">
+          <QuotaBlock head={head} {...quota} />
+        </WideApplyView.Provider>
+      ) : (
+        <>
+          <WideHead head={head} vacancyId={body.vacancyId} salary={salary} withText />
+          <VacancyColumn head={head} fallbacks={body.texts} />
+          {opening ? <LoadingApply /> : <OnePage flow={flow} mobile={false} />}
+        </>
+      )}
+    </div>
   );
 }
 
-function StepBody({ shown, body }: { readonly shown: ApplyStep; readonly body: BodyProps }) {
-  if (shown === 'send') return <SendBody {...body} />;
-  if (shown === 'form') return <FormBody body={body} />;
-  return <EditorBody {...body} />;
+/** Окно отклика на 390 (g06). */
+function PhoneScreen({
+  flow,
+  salary,
+  applicationId,
+}: ScreenProps & { readonly applicationId: string | null }) {
+  const { head, quota, opening, body, shown } = flow;
+  const wide = flow.wide && (!opening || flow.textFirst);
+  return (
+    <div
+      className={wide ? 'page two split-editor' : 'page two'}
+      data-b640-node="o02"
+      data-b640-section="apply"
+      data-apply-step={shown}
+    >
+      {quota ? null : <ApplyHero head={head} salary={salary} withText={!opening || wide} />}
+      {quota ? (
+        <QuotaBlock head={head} {...quota} />
+      ) : (
+        <FlowHead head={head} applicationId={applicationId} />
+      )}
+      {opening && !quota && wide ? (
+        <>
+          <VacancyColumn head={head} fallbacks={body.texts} />
+          <div className="col">
+            <LoadingApply />
+          </div>
+        </>
+      ) : null}
+      {opening && !quota && !wide ? <LoadingApply /> : null}
+      {!quota && !opening ? <OnePage flow={flow} mobile /> : null}
+    </div>
+  );
 }
 
 function ApplyFlow(props: FlowProps) {
   const flow = useApplyFlow(props);
   const mobile = useIsMobile();
-  const { shown, head, quota, questionnaire, opening, body } = flow;
+  const { shown, head, quota, opening, body } = flow;
   const wide = flow.wide && (!opening || flow.textFirst);
-  const ready = !quota && !opening;
-  const form = questionnaire.form;
-  // Два окна (вакансия и письмо) включает признак макета `data-main-right`.
+  // Плотные отступы и два окна — признаки макета 390; страница от 768 px их не берёт.
+  const phoneData = {
+    ...(quota || shown === 'resume' || (shown === 'send' && !isTauriEnvironment())
+      ? {}
+      : { mtight: '1' }),
+    ...(wide ? { 'main-right': '1' } : {}),
+    // Открытое «Что поменять» — лист снизу (признак макета `data-vsheet`).
+    ...(body.variants.wishOpen ? { vsheet: '1' } : {}),
+  };
   useScreenChrome({
     crumb: quota ? 'Закончились отклики' : head.title,
-    ...screenTitle({ mobile, quota: Boolean(quota), shown, source: head.source }),
-    rootData: {
-      // «Резюме» (o03) и «Отправка» в вебе (o04d) без плотных отступов; письмо, анкета и a01 — с ними.
-      ...(quota || shown === 'resume' || (shown === 'send' && !isTauriEnvironment()) ? {} : { mtight: '1' }),
-      ...(wide ? { 'main-right': '1' } : {}),
-      // Открытое «Что поменять» на 390 — лист снизу (признак макета `data-vsheet`).
-      ...(body.variants.wishOpen ? { vsheet: '1' } : {}),
-    },
+    ...screenTitle({ mobile, source: head.source, quota: Boolean(quota) }),
+    rootData: mobile ? phoneData : {},
   });
+  const salary = props.cluster?.salary;
+  if (!mobile) return <WideScreen flow={flow} salary={salary} />;
   return (
-    <>
-      {/* t02: отклики закончились — ни шагов, ни шапки отклика. */}
-      {quota || mobile ? null : (
-        <StepTabs
-          step={shown}
-          done={flow.done}
-          hasForm={Boolean(form ?? body.ats.apply)}
-          onStep={flow.setStep}
-        />
-      )}
-      <div
-        className={wide ? 'page two split-editor' : 'page two'}
-        data-b640-node="o02"
-        data-b640-section="apply"
-        data-apply-step={shown}
-      >
-        {mobile && !quota ? (
-          <ApplyHero head={head} salary={props.cluster?.salary} withText={ready || wide} />
-        ) : null}
-        {quota ? (
-          <QuotaBlock head={head} {...quota} />
-        ) : (
-          <FlowHead head={head} applicationId={props.target.application?.id ?? null} />
-        )}
-        {opening && !quota && wide ? <OpeningEditor body={body} /> : null}
-        {opening && !quota && !wide ? <LoadingApply /> : null}
-        {ready && mobile ? <PhoneApply flow={flow} /> : null}
-        {ready && !mobile ? <StepBody shown={shown} body={body} /> : null}
-      </div>
-    </>
+    <PhoneScreen flow={flow} salary={salary} applicationId={props.target.application?.id ?? null} />
   );
 }
 
 /** До отправки: отклик, который кандидат отправляет сам, собран заранее (B787). */
-function WithManual({ target, cluster }: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press'>) {
+function WithManual({
+  target,
+  cluster,
+}: Omit<FlowProps, 'manual' | 'queue' | 'declined' | 'held' | 'press'>) {
   const { manual, queue, declined, held, press } = useManualApply(
     target,
     applyRoute({ application: target.application, cluster }).source,
@@ -715,10 +719,7 @@ function FromPool({ target }: { readonly target: ApplyTarget }) {
   const { state, retry } = useApplyCluster(target.vacancyId);
   if (state.status === 'ready') return <WithManual target={target} cluster={state.cluster} />;
   return (
-    <Pending
-      loading={state.status !== 'failed'}
-      fallbacks={textsOf({ target, cluster: null })}
-    >
+    <Pending loading={state.status !== 'failed'} fallbacks={textsOf({ target, cluster: null })}>
       {state.status === 'failed' ? (
         <LoadFailed text="Отклик не загрузился." onRetry={retry} />
       ) : (

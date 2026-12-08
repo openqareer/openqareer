@@ -1,17 +1,20 @@
 import { createPortal } from 'react-dom';
-import { useId, useState, type ReactNode } from 'react';
+import { useContext, useId, useState, type ReactNode } from 'react';
 import { hhSectionsRead, type HhResumeSections } from '../../../../../shared/hhCandidateSession';
 import { isPositionTerms } from '../../../../../shared/hhPositionTerms';
 import { isTauriEnvironment } from '../../../../services/desktop/desktopBridge';
 import { Button, Link, SegControl, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { HhResumeSelect } from '../HhResumeSelect';
+import { WideApplyView } from '../inlineApply';
+import { useResumePeek } from '../wide/useResumePeek';
 import { editsWord, HhEditsList } from './HhResumeEdits';
 import { HhResumeSheet } from './HhResumeSheet';
 import { showHhCaptcha } from './hhDesktop';
 import { useHhHiddenCopy, useHhMissing, type HhHiddenCopy } from './useHhHiddenCopy';
 import { useHhResumeEdits, type HhResumeEditsState } from './useHhResumeEdits';
-import { useHhResumes, type HhResumesState } from './useHhResumes';
+import { WithHhResumes } from './sharedHhResumes';
+import type { HhResumesState } from './useHhResumes';
 
 export interface HhResumeStepProps {
   readonly vacancyId: string;
@@ -182,15 +185,18 @@ function ResumeBody({
   missing,
   copyReady,
   canWrite,
-}: ResumeBodyProps) {
+  sheet,
+}: ResumeBodyProps & { readonly sheet: ReactNode }) {
   const selected = resumes.snapshot?.selected ?? null;
   const read = selected !== null && hhSectionsRead(selected.sections) ? selected.sections : null;
   const running = copy.state.kind === 'running';
+  const wide = useContext(WideApplyView) !== null;
+  const untitled = wide ? 'Резюме под эту вакансию' : 'Резюме';
   return (
     <>
       <div className="lead-head">
         <h2 className="lead-title is-long" id="rs-title">
-          {edits.length > 0 ? `${editsWord(edits.length)} под эту вакансию` : 'Резюме'}
+          {edits.length > 0 ? `${editsWord(edits.length)} под эту вакансию` : untitled}
         </h2>
       </div>
       {resumes.snapshot && !running ? (
@@ -216,7 +222,7 @@ function ResumeBody({
           canWrite={canWrite && !running}
         />
       ) : null}
-      {read ? <ResumeContent sections={read} /> : null}
+      {read ? sheet : null}
     </>
   );
 }
@@ -232,7 +238,14 @@ interface ActionsProps {
   readonly onConfirm: () => void;
 }
 
+/** v2: всё на одной странице, поэтому вместо «К письму» — состояние одобрения. */
+function confirmLabel(wide: boolean, confirmed: boolean, selected: boolean): string {
+  if (confirmed) return wide ? 'Резюме одобрено' : 'К письму';
+  return selected || wide ? 'Одобрить резюме' : 'К письму';
+}
+
 function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }: ActionsProps) {
+  const wide = useContext(WideApplyView) !== null;
   const selected = resumes.snapshot?.selected ?? null;
   if (!selected && !resumes.loading && isTauriEnvironment()) {
     return (
@@ -244,30 +257,28 @@ function StepActions({ resumes, copy, offer, unfinished, confirmed, onConfirm }:
   const running = copy.state.kind === 'running';
   const failed = copy.state.kind === 'failed' ? copy.state : null;
   const create = (offer || unfinished || failed !== null) && failed?.retry !== false;
+  const make = create ? (
+    <Button
+      variant="primary"
+      busy={running}
+      disabled={running || resumes.loading}
+      onClick={copy.create}
+    >
+      {failed ? 'Повторить' : unfinished ? 'Продолжить создание' : 'Создать резюме под вакансию'}
+    </Button>
+  ) : null;
   return (
     <>
-      {create ? (
-        <Button
-          variant="primary"
-          busy={running}
-          disabled={running || resumes.loading}
-          onClick={copy.create}
-        >
-          {failed
-            ? 'Повторить'
-            : unfinished
-              ? 'Продолжить создание'
-              : 'Создать резюме под вакансию'}
-        </Button>
-      ) : null}
+      {/* v2: в узкой колонке «Создать» стоит своим рядом над одобрением. */}
+      {make && wide ? <div className="actions">{make}</div> : make}
       {unfinished ? null : (
         <Button
           variant={create ? 'quiet' : 'primary'}
           icon="check"
-          disabled={resumes.loading || running}
+          disabled={resumes.loading || running || (wide && confirmed)}
           onClick={onConfirm}
         >
-          {confirmed || !selected ? 'К письму' : 'Одобрить резюме'}
+          {confirmLabel(wide, confirmed, Boolean(selected))}
         </Button>
       )}
     </>
@@ -327,6 +338,28 @@ function EditModeChoice({
   );
 }
 
+function MainResumeCheck({
+  mode,
+  disabled,
+  onChange,
+}: {
+  readonly mode: HhEditMode;
+  readonly disabled: boolean;
+  readonly onChange: (mode: HhEditMode) => void;
+}) {
+  return (
+    <label className="ap-check">
+      <input
+        type="checkbox"
+        checked={mode === 'current'}
+        disabled={disabled}
+        onChange={(event) => onChange(event.currentTarget.checked ? 'current' : 'copy')}
+      />
+      Изменить основное резюме вместо нового
+    </label>
+  );
+}
+
 /** B787: незавершённая копия (id не подтверждён или ещё не готова, в т.ч. перепривязанная
  * с другой вакансии) — «за» исходным резюме: продолжить, а не начать заново. */
 function ownCopyOf(snapshot: HhResumesState['snapshot'], selectedId: string | null) {
@@ -336,15 +369,32 @@ function ownCopyOf(snapshot: HhResumesState['snapshot'], selectedId: string | nu
   return copy.copyId === selectedId || (unfinished && copy.sourceId === selectedId) ? copy : null;
 }
 
+/** Прочитанное резюме hh.ru листом (v2). */
+function useHhPeek(selected: NonNullable<HhResumesState['snapshot']>['selected'] | undefined) {
+  return useResumePeek(
+    selected && hhSectionsRead(selected.sections) ? (
+      <ResumeContent sections={selected.sections} />
+    ) : null,
+  );
+}
+
 /** Шаг «Резюме» отклика на hh.ru: отклик уходит резюме hh.ru, своё резюме не готовится. */
-export function HhResumeStep({
+export function HhResumeStep(props: HhResumeStepProps) {
+  return (
+    <WithHhResumes vacancyId={props.vacancyId}>
+      {(resumes) => <HhResume {...props} resumes={resumes} />}
+    </WithHhResumes>
+  );
+}
+
+function HhResume({
   vacancyId,
   vacancyTitle,
   confirmed,
   onConfirm,
   dock,
-}: HhResumeStepProps) {
-  const resumes = useHhResumes(vacancyId);
+  resumes,
+}: HhResumeStepProps & { readonly resumes: HhResumesState }) {
   const { snapshot } = resumes;
   const edits = useHhResumeEdits(vacancyId, snapshot);
   const missing = useHhMissing(vacancyId, snapshot);
@@ -357,21 +407,14 @@ export function HhResumeStep({
   // B787: кандидат выбирает — скрытая копия под вакансию или правки в текущее резюме.
   const [mode, setMode] = useState<HhEditMode>('copy');
   const offer = choice && mode === 'copy';
-  const action = (
-    <StepActions
-      resumes={resumes}
-      copy={copy}
-      offer={offer}
-      unfinished={ownCopy !== null && ownCopy.stage !== 'ready'}
-      confirmed={confirmed}
-      onConfirm={onConfirm}
-    />
-  );
+  const unfinished = ownCopy !== null && ownCopy.stage !== 'ready';
+  const action = <StepActions {...{ resumes, copy, offer, unfinished, confirmed, onConfirm }} />;
+  const wide = useContext(WideApplyView) !== null;
+  const peek = useHhPeek(snapshot?.selected);
+  const modes = { mode, disabled: copy.state.kind === 'running', onChange: setMode };
   return (
     <section className="lead cv-lead" aria-labelledby="rs-title">
-      {choice ? (
-        <EditModeChoice mode={mode} disabled={copy.state.kind === 'running'} onChange={setMode} />
-      ) : null}
+      {choice && !wide ? <EditModeChoice {...modes} /> : null}
       <ResumeBody
         resumes={resumes}
         edits={edits}
@@ -379,8 +422,18 @@ export function HhResumeStep({
         missing={missing}
         copyReady={ownCopy?.stage === 'ready'}
         canWrite={isTauriEnvironment() && !offer && !ownCopy}
+        sheet={peek.sheet}
       />
-      {dock ? createPortal(action, dock) : <div className="actions">{action}</div>}
+      {dock ? (
+        createPortal(action, dock)
+      ) : (
+        <div className="actions">
+          {action}
+          {peek.button}
+        </div>
+      )}
+      {choice && wide ? <MainResumeCheck {...modes} /> : null}
+      {peek.dialog}
       <StepSheet resumes={resumes} currentId={selectedId} />
     </section>
   );

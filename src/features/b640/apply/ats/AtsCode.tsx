@@ -7,8 +7,9 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { Button, Icon, useIsMobile } from '../../kit';
+import { Button, Icon } from '../../kit';
 import type { AtsCodeError } from './atsSession';
+import { useStateCopy } from '../wide/useStateCopy';
 
 const CODE_CHARS = 8;
 const ERRORS: Readonly<Record<AtsCodeError, string>> = {
@@ -36,7 +37,7 @@ const codeOf = (text: string): string => text.replace(/[^a-z0-9]/giu, '').slice(
 
 function CodeField({ field, value, readOnly, error, onChange }: CodeFieldProps) {
   const id = useId();
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   return (
     <div className="field ap-code">
       <label htmlFor={id}>{mobile ? 'Код из письма на почте' : 'Код'}</label>
@@ -71,7 +72,7 @@ export function AtsCode({ sending, error, onSend, children }: AtsCodeProps) {
   const [code, setCode] = useState('');
   const [edited, setEdited] = useState(false);
   const shown = edited || sending ? undefined : error;
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   useEffect(() => {
     if (!sending) input.current?.focus();
   }, [sending]);

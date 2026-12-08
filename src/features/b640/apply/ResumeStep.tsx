@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useCallback, useEffect, useMemo, useState, useContext } from 'react';
+import { useCallback, useEffect, useMemo, useState, useContext, type ReactNode } from 'react';
 import type {
   ResumeEditDecision,
   ResumeEditsState,
@@ -22,6 +22,8 @@ import { ResumeEdits } from './ResumeEdits';
 import { sheetFromDocument } from './model/resumeSheet';
 import { ResumeBar, type ResumeLangControl } from './ResumeBar';
 import { ResumePage } from './ResumePage';
+import { useResumePeek } from './wide/useResumePeek';
+import { WideApplyView } from './inlineApply';
 
 const TITLES: Readonly<Record<LetterResumePreview['kind'], string>> = {
   targeted: 'Резюме под эту вакансию',
@@ -38,15 +40,18 @@ const SKELETON = ['w1', 'w2', 'w3', 'w4', 'w5', 'w2', 'w3', 'w4'] as const;
 function ResumeFile({
   document,
   lang,
+  template,
+  onTemplate,
 }: {
   readonly document: ResumeDocument;
   readonly lang: ResumeLangControl | null;
+  readonly template: ResumeTemplate;
+  readonly onTemplate: (template: ResumeTemplate) => void;
 }) {
-  const [template, setTemplate] = useState<ResumeTemplate>('strict');
   const resume = useMemo(() => sheetFromDocument(document), [document]);
   return (
     <>
-      <ResumeBar resume={resume} template={template} onTemplate={setTemplate} lang={lang} />
+      <ResumeBar resume={resume} template={template} onTemplate={onTemplate} lang={lang} />
       {lang?.switching ? (
         <SheetSkeleton label="Резюме переводится" />
       ) : (
@@ -122,11 +127,15 @@ interface StepActionsProps {
   readonly disabled: boolean;
   readonly onConfirm: () => void;
   readonly dock: HTMLElement | null;
+  /** «Открыть» рядом с одобрением (v2). */
+  readonly extra?: ReactNode;
 }
 
-function StepActions({ kind, confirmed, disabled, onConfirm, dock }: StepActionsProps) {
+function StepActions({ kind, confirmed, disabled, onConfirm, dock, extra }: StepActionsProps) {
   // g06s: главная кнопка на странице уже есть.
   const demoted = useContext(PrimaryDemoted);
+  // v2: всё на одной странице, «К письму» вести некуда.
+  const wide = useContext(WideApplyView) !== null;
   const action =
     kind === 'none' ? (
       <Link className={demoted ? 'btn' : 'btn is-primary'} to={buildNodePath('s01')}>
@@ -134,11 +143,23 @@ function StepActions({ kind, confirmed, disabled, onConfirm, dock }: StepActions
         Открыть профиль
       </Link>
     ) : (
-      <Button variant="primary" icon="check" disabled={disabled} onClick={onConfirm}>
-        {confirmed ? 'К письму' : 'Одобрить резюме'}
+      <Button
+        variant="primary"
+        icon="check"
+        disabled={disabled || (wide && confirmed)}
+        onClick={onConfirm}
+      >
+        {confirmed ? (wide ? 'Резюме одобрено' : 'К письму') : 'Одобрить резюме'}
       </Button>
     );
-  return dock ? createPortal(action, dock) : <div className="actions">{action}</div>;
+  return dock ? (
+    createPortal(action, dock)
+  ) : (
+    <div className="actions">
+      {action}
+      {extra}
+    </div>
+  );
 }
 
 /** Переключение языка: пока строки переводятся, лист прежний. */
@@ -222,6 +243,16 @@ function useConfirm(onConfirm: ResumeStepProps['onConfirm'], versionId: string |
   return { busy, confirm };
 }
 
+/** Лист резюме с одним шаблоном и в колонке, и в открытом окне. */
+function useSheetPeek(document: ResumeDocument | null | undefined, lang: ResumeLangControl | null) {
+  const [template, setTemplate] = useState<ResumeTemplate>('strict');
+  return useResumePeek(
+    document ? (
+      <ResumeFile document={document} lang={lang} template={template} onTemplate={setTemplate} />
+    ) : null,
+  );
+}
+
 /** Шаг «Резюме» (O3): то резюме, которое уйдёт с откликом. */
 export function ResumeStep(props: ResumeStepProps) {
   const { vacancyId, approved, confirmed, onConfirm, dock, onDocument } = props;
@@ -230,6 +261,7 @@ export function ResumeStep(props: ResumeStepProps) {
   const preview = state.data?.preview;
   const edits = state.data?.choices.edits ?? [];
   useEffect(() => onDocument(preview?.document ?? null), [onDocument, preview?.document]);
+  const peek = useSheetPeek(preview?.document, approved ? null : lang);
   if (!preview) {
     return <ResumePending error={state.status === 'error' ? state.error : null} onRetry={reload} />;
   }
@@ -257,10 +289,10 @@ export function ResumeStep(props: ResumeStepProps) {
           }
         />
       ) : null}
-      {preview.document ? (
-        <ResumeFile document={preview.document} lang={approved ? null : lang} />
-      ) : null}
+      {peek.sheet}
+      {peek.dialog}
       <StepActions
+        extra={peek.button}
         kind={preview.kind}
         confirmed={confirmed}
         disabled={busy || state.status !== 'ready' || Boolean(lang?.busy)}

@@ -6,7 +6,6 @@ import {
   type StoredLetterApproval,
 } from '../../vacancies/vacancyLetterApi';
 import type { ApprovalState, LetterScreenState } from '../../vacancies/vacancyLetterController';
-import { useIsMobile } from '../kit';
 import { readPreviousLetter } from './data/previousLetterApi';
 import type { LetterVariantsState } from './useLetterVariants';
 
@@ -41,11 +40,10 @@ function usable(approval: StoredLetterApproval | null | undefined): approval is 
 }
 
 function usePreviousApproval(vacancyId: string, savedId: string | undefined): Previous | null {
-  const mobile = useIsMobile();
   const [found, setFound] = useState<{ readonly key: string; readonly value: Previous } | null>(
     null,
   );
-  const key = mobile && savedId ? `${vacancyId}:${savedId}` : null;
+  const key = savedId ? `${vacancyId}:${savedId}` : null;
   useEffect(() => {
     if (!key) return undefined;
     const controller = new AbortController();

@@ -8,6 +8,7 @@ import {
 } from '../../../../shared/textVariants';
 import { Button, Icon, StatusLine, useIsMobile } from '../kit';
 import type { LetterVariantsState } from './useLetterVariants';
+import { useStateCopy } from './wide/useStateCopy';
 
 /** То, что нужно кнопке и листанию: у письма и у поста (B694) одно и то же. */
 export type VariantControlsState = Pick<
@@ -116,7 +117,7 @@ function usePopFocus(onClose: () => void) {
 
 /** «Что поменять»: чипы и своё пожелание к другому варианту. */
 export function WishPop({ popId, variants, phoneWish, counter }: WishProps) {
-  const phone = useIsMobile() && phoneWish === true;
+  const phone = useStateCopy() && phoneWish === true;
   const [chips, setChips] = useState<readonly VariantWishChip[]>([]);
   const [text, setText] = useState('');
   const ref = usePopFocus(() => variants.setWishOpen(false));

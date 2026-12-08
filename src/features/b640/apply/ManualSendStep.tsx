@@ -3,7 +3,7 @@ import { manualApplyReasonText, manualApplyUrl } from '../../../../shared/manual
 import { apiErrorMessage } from '../../coach/apiClient';
 import type { ApprovedVacancyLetterResult } from '../../vacancies/vacancyLetterApi';
 import { loadLetterResumePreview } from '../../vacancies/vacancyLetterResumePreview';
-import { Button, Icon, Link, ResultLine, StatusLine, useIsMobile } from '../kit';
+import { Button, Icon, Link, ResultLine, StatusLine } from '../kit';
 import { useAsync } from '../responses/data/useAsync';
 import { pluralRu } from '../responses/model/responseRow';
 import { buildNodePath } from '../routes';
@@ -18,6 +18,7 @@ import { CopyItem } from './SendStep';
 import type { ManualApplyFlow } from './useManualApply';
 import { easyApplyPayload } from './linkedin/easyApplyModel';
 import { useEasyApplyFill } from './linkedin/EasyApplyFill';
+import { useStateCopy } from './wide/useStateCopy';
 
 type Closing =
   | { readonly kind: 'idle' | 'sending' | 'skipping' | 'sent' }
@@ -115,7 +116,7 @@ interface FooterProps {
 function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) {
   const busy = closing.kind === 'sending' || closing.kind === 'skipping';
   const noun = pluralRu(missing, ['вопрос', 'вопроса', 'вопросов']);
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   return (
     <div className="actions ap-state">
       {fillAction}
@@ -146,7 +147,7 @@ function Footer({ closing, missing, fillAction, onForm, onClose }: FooterProps) 
 }
 
 /** «Отправлено» и «Не откликаюсь». */
-function useClosing(vacancyId: string) {
+export function useClosing(vacancyId: string) {
   const { navigate } = useShell();
   const [closing, setClosing] = useState<Closing>({ kind: 'idle' });
   function close(how: 'sent' | 'skip') {
@@ -166,7 +167,7 @@ function useClosing(vacancyId: string) {
   return { closing, close };
 }
 
-function SentResult({ applicationId }: { readonly applicationId: string }) {
+export function SentResult({ applicationId }: { readonly applicationId: string }) {
   return (
     <>
       <ResultLine text="Отклик отмечен как отправленный" />

@@ -4,7 +4,7 @@ import { pluralRu } from '../../../../../shared/pluralRu';
 import { grantAccountCapabilityConsent } from '../../../account/accountCapabilityConsentApi';
 import { CAPABILITY_CONSENT_CURRENT_VERSION } from '../../../legal/capabilityConsents';
 import { ConsentDialog, useAction } from '../../account/consentParts';
-import { Button, Dialog, Icon, Link, ResultLine, StatusLine, useIsMobile, useToast } from '../../kit';
+import { Button, Dialog, Icon, Link, ResultLine, StatusLine, useToast } from '../../kit';
 import { hhConfirmLine } from '../model/phoneTexts';
 import { HhAlready, HhAsks, HhFormSent, HhSending, HhSignIn } from './HhPhoneStates';
 import { buildNodePath } from '../../routes';
@@ -15,7 +15,9 @@ import { HhResumeSheet } from './HhResumeSheet';
 import { useHhResumeEdits } from './useHhResumeEdits';
 import { elapsedLabel, QUESTION_TEXT, uniqueResumeTitle, type HhSendQuestion } from './hhSendModel';
 import { useHhApply, type HhApplyControls, type HhApplyInput } from './useHhApply';
-import { useHhResumes, type HhResumesState } from './useHhResumes';
+import { WithHhResumes } from './sharedHhResumes';
+import type { HhResumesState } from './useHhResumes';
+import { useStateCopy } from '../wide/useStateCopy';
 
 export interface HhSendStepProps {
   /** Вакансия платформы: с ней сверяются резюме hh.ru (B678). */
@@ -138,7 +140,7 @@ function HhQuestion({ about, apply }: { readonly about: HhSendQuestion; readonly
 /** g06z на 390: отмеченный вопрос уходит главной кнопкой тем же вызовом, что и «да» на компьютере. */
 function useTick(apply: HhApplyControls) {
   const [ticked, setTicked] = useState<HhSendQuestion | null>(null);
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   const about = apply.state.kind === 'question' ? apply.state.about : null;
   // Невидимая на широком экране галочка согласия не даёт.
   const checked = mobile && about !== null && ticked === about;
@@ -176,7 +178,7 @@ function isSent(kind: string): kind is keyof typeof SENT_TEXT {
 
 function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
   const { state } = apply;
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (state.kind === 'sending') {
     if (mobile) return <HhSending text={`Ждём ответа hh.ru · ${state.seconds} с`} />;
     return <StatusLine state="wait" text={`Ждём ответа hh.ru · ${elapsedLabel(state.seconds)}`} />;
@@ -224,7 +226,7 @@ function Outcome({ apply, resumes, responsePath, props, tick }: OutcomeProps) {
 }
 
 function ConfirmDialog({ apply, title, summary }: { apply: HhApplyControls; title: string; summary: string }) {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   const footer = (
     <>
       <Button onClick={apply.cancel}>Отмена</Button>
@@ -318,14 +320,21 @@ function SendSheet({
 
 /** Шаг «Отправка» в приложении (a01): отклик через hh.ru от имени кандидата после подтверждения. */
 export function HhSendStep(props: HhSendStepProps) {
-  const resumes = useHhResumes(props.vacancyId);
+  return (
+    <WithHhResumes vacancyId={props.vacancyId}>
+      {(resumes) => <HhSend props={props} resumes={resumes} />}
+    </WithHhResumes>
+  );
+}
+
+function HhSend({ props, resumes }: { readonly props: HhSendStepProps; readonly resumes: HhResumesState }) {
   const { edits, loading: editsLoading } = useHhResumeEdits(props.vacancyId, resumes.snapshot);
   const [reviewing, setReviewing] = useState(false);
   const selected = resumes.snapshot?.selected;
   const resumeId = selected?.id ?? null;
   const apply = useStepApply(props, resumes);
   const tick = useTick(apply);
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   const summary = hhConfirmLine(selected?.title, props.form?.answered ?? 0);
   // g06z: пока hh.ru просит вход, на 390 главной кнопки выше нет.
   const signingIn = mobile && apply.state.kind === 'signin';

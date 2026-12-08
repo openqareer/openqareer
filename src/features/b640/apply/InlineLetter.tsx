@@ -1,8 +1,10 @@
-import type { MouseEvent } from 'react';
+import { useContext, type MouseEvent, type ReactNode } from 'react';
 import type { LetterScreenState } from '../../vacancies/vacancyLetterController';
 import { Button, useToast } from '../kit';
 import type { LetterVariantsState } from './useLetterVariants';
+import type { ApplyApprovalState } from './usePreviousLetter';
 import { VariantButton, VariantSwitch } from './VariantControls';
+import { WideApplyView } from './inlineApply';
 
 /** g06s: «Письмо» и листание вариантов одной строкой. */
 export function InlineLetterHead({
@@ -27,6 +29,8 @@ function focusLetter(event: MouseEvent<HTMLButtonElement>): void {
 
 function CopyLetter({ text }: { readonly text: string }) {
   const toast = useToast();
+  // g06: на hh.ru письмо уходит само, кнопка копирования короткая.
+  const short = useContext(WideApplyView) === 'hh';
   const copy = () => {
     const failed = () => toast.show({ text: 'Не получилось скопировать' });
     try {
@@ -39,55 +43,117 @@ function CopyLetter({ text }: { readonly text: string }) {
     }
   };
   return (
-    <Button variant="quiet" icon="copy" disabled={!text.trim()} onClick={copy}>
-      Скопировать письмо
+    <Button
+      variant="quiet"
+      icon={short ? undefined : 'copy'}
+      disabled={!text.trim()}
+      onClick={copy}
+    >
+      {short ? 'Скопировать' : 'Скопировать письмо'}
     </Button>
   );
 }
 
-/** g06s: одобрить и изменить, ниже — что поменять и скопировать. */
-export function InlineLetterActions({
-  letter,
-  variants,
-}: {
+type ActionsProps = {
   readonly letter: LetterScreenState;
   readonly variants: LetterVariantsState;
-}) {
+};
+
+/** Решение о письме: одобрить или изменить. */
+function Decision({ letter }: Pick<ActionsProps, 'letter'>) {
   const { approval, draft } = letter;
-  // Два ряда, как в макете: решение о письме, ниже — что с ним ещё сделать.
+  if (approval.saved) {
+    return (
+      <Button
+        variant="quiet"
+        icon="edit"
+        disabled={(approval as ApplyApprovalState).previous?.busy === true}
+        onClick={approval.reset}
+      >
+        Изменить
+      </Button>
+    );
+  }
+  return (
+    <>
+      <Button
+        icon="check"
+        busy={approval.busy || draft.loading}
+        disabled={!draft.text.trim()}
+        onClick={() => void approval.approve()}
+      >
+        Одобрить письмо
+      </Button>
+      <Button variant="quiet" onClick={focusLetter}>
+        Изменить
+      </Button>
+    </>
+  );
+}
+
+function Rewrite({ letter, variants }: ActionsProps) {
+  if (letter.approval.saved) return null;
+  return (
+    <VariantButton variants={variants} className="btn is-quiet" label="Что поменять" phoneWish />
+  );
+}
+
+function Copying({ letter }: ActionsProps) {
+  const { approval, draft } = letter;
+  return (
+    <>
+      <CopyLetter text={draft.text} />
+      {!approval.saved && approval.revert ? (
+        <Button variant="quiet" icon="undo" onClick={approval.revert}>
+          Вернуть прежний
+        </Button>
+      ) : null}
+    </>
+  );
+}
+
+/** Что с письмом ещё сделать. */
+function Extras(props: ActionsProps) {
+  return (
+    <>
+      <Rewrite {...props} />
+      <Copying {...props} />
+    </>
+  );
+}
+
+/** Действия письма: на 390 два ряда (g06s), от 768 px — один (v2). */
+export function InlineLetterActions(props: ActionsProps): ReactNode {
+  const wide = useContext(WideApplyView);
+  // v2 g06: на hh.ru все действия одним рядом; на сайте компании копирование — вторым.
+  if (wide === 'hh') {
+    return (
+      <div className="ap-acts">
+        <Decision letter={props.letter} />
+        <Extras {...props} />
+      </div>
+    );
+  }
+  if (wide === 'site') {
+    return (
+      <>
+        <div className="ap-acts">
+          <Decision letter={props.letter} />
+          <Rewrite {...props} />
+        </div>
+        <div className="ap-acts">
+          <Copying {...props} />
+        </div>
+      </>
+    );
+  }
   return (
     <>
       <div className="ap-acts">
-        {approval.saved ? (
-          <Button variant="quiet" icon="edit" onClick={approval.reset}>
-            Изменить
-          </Button>
-        ) : (
-          <>
-            <Button
-              icon="check"
-              busy={approval.busy || draft.loading}
-              disabled={!draft.text.trim()}
-              onClick={() => void approval.approve()}
-            >
-              Одобрить письмо
-            </Button>
-            <Button variant="quiet" onClick={focusLetter}>
-              Изменить
-            </Button>
-          </>
-        )}
+        <Decision letter={props.letter} />
       </div>
       <div className="ap-acts">
-        {approval.saved ? null : (
-          <VariantButton variants={variants} className="btn is-quiet" label="Что поменять" phoneWish />
-        )}
-        <CopyLetter text={draft.text} />
-        {!approval.saved && approval.revert ? (
-          <Button variant="quiet" icon="undo" onClick={approval.revert}>
-            Вернуть прежний
-          </Button>
-        ) : null}
+        <Extras {...props} />
       </div>
     </>
   );

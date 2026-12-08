@@ -5,7 +5,7 @@ import { LetterApproved } from './LetterApproved';
 import type { ApplyApprovalState } from './usePreviousLetter';
 import type { LetterVariantsState } from './useLetterVariants';
 import { VariantButton, VariantSwitch } from './VariantControls';
-import { InlineApply } from './inlineApply';
+import { InlineApply, WideApplyView } from './inlineApply';
 import { InlineLetterActions, InlineLetterHead } from './InlineLetter';
 import {
   COLD_RECIPIENT,
@@ -15,6 +15,7 @@ import {
 } from './model/applyModel';
 import type { ReferralKind } from './model/referralModel';
 import { ReferralChain, ReferralLetter, SentMessages, useSentHistory } from './ReferralLetter';
+import { useStateCopy } from './wide/useStateCopy';
 
 const TONES = [
   { value: 'executive', label: 'Деловой' },
@@ -48,12 +49,59 @@ interface RecipientProps {
   readonly children?: ReactNode;
 }
 
+function RecipientSeg({
+  name,
+  options,
+  value,
+  disabled,
+  onPick,
+}: {
+  readonly name: string;
+  readonly options: readonly RecipientOption[];
+  readonly value: string;
+  readonly disabled: boolean;
+  readonly onPick: (option: RecipientOption) => void;
+}) {
+  return (
+    <div className="ap-seg" role="radiogroup" aria-label="Кому">
+      {options.map((option) => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            name={name}
+            checked={option.value === value}
+            disabled={disabled}
+            onChange={() => onPick(option)}
+          />
+          <span>{option.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
 /** «Кому»: работодателю напрямую или через знакомого. Строка видна и при одном адресате (B645). */
 function Recipient({ letter, options, selected, onPick, children }: RecipientProps) {
   const id = useId();
   // g06s: единственный адресат строкой «Кому» не показывается.
   const inline = useContext(InlineApply);
+  const wide = useContext(WideApplyView);
   if (options.length === 0 || (inline && options.length === 1)) return null;
+  // v2: два-три адресата видны сразу переключателем.
+  if (wide && options.length <= 3) {
+    return (
+      <>
+        <RecipientSeg
+          name={id}
+          options={options}
+          value={selected?.value ?? COLD_RECIPIENT}
+          disabled={isLocked(letter)}
+          onPick={onPick}
+        />
+        {children}
+      </>
+    );
+  }
   return (
     <div className="lt-to">
       <label className="lt-to-l" htmlFor={id}>
@@ -175,7 +223,7 @@ interface ApprovalProps {
 /** Не собрался снимок резюме: письмо не одобряется, пока резюме не готово. */
 function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
   const failure = letter.approval.resumeFailure;
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   if (!failure) return null;
   return (
     <StatusLine
@@ -201,7 +249,7 @@ function ResumeGate({ letter }: { readonly letter: LetterScreenState }) {
 
 /** Факты профиля опровергли число письма: дальше только пересборка и новое одобрение. */
 function StaleFacts({ letter }: { readonly letter: LetterScreenState }) {
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   return (
     <>
       <StatusLine state="err" text="Факты профиля изменились" className="ap-stale" />
@@ -295,7 +343,7 @@ function Approval({ letter, variants, onSend }: ApprovalProps) {
 
 function DraftFailure({ letter }: { readonly letter: LetterScreenState }) {
   const { draft } = letter;
-  const mobile = useIsMobile();
+  const mobile = useStateCopy();
   return (
     <StatusLine
       state="err"

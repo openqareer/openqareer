@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import type { HhResumeSummary } from '../../../../shared/hhCandidateSession';
 import { apiErrorMessage } from '../../coach/apiClient';
-import { StatusLine, useToast } from '../kit';
+import { Button, StatusLine, useToast } from '../kit';
+import { WideApplyView } from './inlineApply';
 
 interface HhResumeSelectProps {
   readonly resumes: readonly HhResumeSummary[];
@@ -11,13 +12,10 @@ interface HhResumeSelectProps {
   readonly onPick: (resumeId: string) => Promise<void>;
 }
 
-/** «Резюме hh.ru» (макет o03): каким резюме уйдёт отклик на hh.ru. */
-export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResumeSelectProps) {
-  const id = useId();
+/** Выбранное видно сразу, пока выбор сохраняется; сбой возвращает прежнее. */
+function usePick(onPick: HhResumeSelectProps['onPick']) {
   const toast = useToast();
-  // Выбранное видно сразу, пока выбор сохраняется; сбой возвращает прежнее.
   const [picked, setPicked] = useState<string | null>(null);
-  const busy = picked !== null || reading;
   const change = async (resumeId: string) => {
     setPicked(resumeId);
     try {
@@ -28,7 +26,40 @@ export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResum
       setPicked(null);
     }
   };
+  return { picked, change };
+}
+
+function BasedOn({ title, onOther }: { readonly title: string; readonly onOther?: () => void }) {
+  return (
+    <div className="ap-base">
+      <p>
+        <span>На основе резюме</span>
+        <b>{title}</b>
+      </p>
+      {onOther ? (
+        <Button variant="quiet" onClick={onOther}>
+          Выбрать другое
+        </Button>
+      ) : null}
+    </div>
+  );
+}
+
+/** «Резюме hh.ru» (макет o03): каким резюме уйдёт отклик на hh.ru. */
+export function HhResumeSelect({ resumes, selectedId, reading, onPick }: HhResumeSelectProps) {
+  const id = useId();
+  const { picked, change } = usePick(onPick);
+  const busy = picked !== null || reading;
   const value = picked ?? selectedId ?? '';
+  // v2: выбранное резюме названо строкой, список открывается по «Выбрать другое».
+  const wide = useContext(WideApplyView) !== null;
+  const [asked, setAsked] = useState(false);
+  const title = resumes.find((item) => item.id === value)?.title;
+  if (wide && title && !asked && !busy) {
+    return (
+      <BasedOn title={title} onOther={resumes.length > 1 ? () => setAsked(true) : undefined} />
+    );
+  }
   return (
     <div className="cv-hh">
       <label className="cv-hh-l" htmlFor={id}>
