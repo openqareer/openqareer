@@ -196,7 +196,7 @@ export function indicatorView(goal: CareerDiaryGoalSummary): IndicatorView {
     target: latest ? targetText(goal) : '',
     sub: latest
       ? `${shortDate(latest.measuredAt.slice(0, 10))}${baseline}`
-      : '— · внесите в итоге недели',
+      : 'внесите в итоге недели',
   };
 }
 
