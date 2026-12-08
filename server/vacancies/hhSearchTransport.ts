@@ -279,6 +279,6 @@ export function directThenFallback(
     const answer = await direct(url);
     if (answer.status === 200 && answer.body) return answer;
     if (isForbiddenVacancyPage(answer.body)) return answer;
-    return fallback(url);
+    return { ...(await fallback(url)), via: 'fallback' };
   };
 }

@@ -33,8 +33,13 @@ export const LIVENESS_REQUEST_FRESH_MS = 3 * 24 * HOUR_MS;
 export const LIVENESS_REQUEST_TTL_MS = 14 * 24 * HOUR_MS;
 /** Одна вакансия перечитывается не чаще. */
 export const LIVENESS_RECHECK_MS = 24 * HOUR_MS;
-/** Площадка не ответила о вакансии: она не сверена, следующая попытка такта — через час. */
-export const LIVENESS_RETRY_MS = HOUR_MS;
+/**
+ * Площадка не ответила о вакансии: она не сверена, следующая попытка такта — через сутки. Раз в час
+ * 5 % очереди давали 62 % попыток такта (прод 07–08.12).
+ */
+export const LIVENESS_RETRY_MS = 24 * HOUR_MS;
+/** Отказала площадка, а не вакансия: строка уступает очередь и возвращается через час. */
+export const LIVENESS_REFUSED_RETRY_MS = HOUR_MS;
 /**
  * Карточек hh и столько же с других площадок за такт (раз в минуту) через общий темп загрузчика hh: верх подборки — за 8 минут
  * (по 5 за такт — 40 минут, прод 25.11). Суточный расход держит `LIVENESS_RECHECK_MS`.
@@ -155,13 +160,15 @@ export function markSelectionLivenessTried(
   database: DatabaseSync,
   id: string,
   nowMs: number,
+  retryInMs: number = LIVENESS_RETRY_MS,
 ): void {
   database
     .prepare(
       `INSERT INTO selection_liveness_tried (vacancy_id, tried_ms) VALUES (?, ?)
        ON CONFLICT(vacancy_id) DO UPDATE SET tried_ms = excluded.tried_ms`,
     )
-    .run(id, nowMs);
+    // Короткий срок — отметка задним числом: очередь считает его от того же `LIVENESS_RETRY_MS`.
+    .run(id, nowMs - LIVENESS_RETRY_MS + retryInMs);
   database
     .prepare('DELETE FROM selection_liveness_tried WHERE tried_ms < ?')
     .run(nowMs - LIVENESS_REQUEST_TTL_MS);
@@ -189,15 +196,22 @@ export interface SelectionLivenessReport {
   readonly unknown: number;
   /** Площадка отказала: остальные её строки этого такта не читаются и повторятся, другие идут. */
   readonly blocked?: true;
+  /** Кто и чем: `hh:refused` — отказ на запрос, `hh:pause` — выжидаем, запроса не было. */
+  readonly blockedBy?: readonly string[];
 }
+
+/** `blocked` — пауза без запроса; `refused` — площадка отказала на запрос. */
+export type LivenessVerdict = 'open' | 'gone' | 'unknown' | 'blocked' | 'refused';
 
 export interface SelectionLivenessSteps {
   due(limit: number): readonly string[];
-  check(id: string): Promise<'open' | 'gone' | 'unknown' | 'blocked'>;
+  check(id: string): Promise<LivenessVerdict>;
   retire(id: string): void;
   markChecked(id: string): void;
   /** Ответа о вакансии нет: запомнить попытку, не отмечая сверенной. */
   markTried(id: string): void;
+  /** Площадка отказала на запрос этой строки: убрать её из головы очереди. */
+  markRefused(id: string): void;
   stopped(): boolean;
 }
 
@@ -205,15 +219,16 @@ export async function runSelectionLiveness(
   steps: SelectionLivenessSteps,
 ): Promise<SelectionLivenessReport> {
   const counts = { gone: 0, open: 0, unknown: 0 };
-  const blocked = new Set<string>();
+  const blocked = new Map<string, 'refused' | 'pause'>();
   const report = () => ({ checked: counts.gone + counts.open + counts.unknown, ...counts });
   for (const id of steps.due(LIVENESS_PER_TICK)) {
     if (steps.stopped()) break;
     const platform = platformOf(id);
     if (blocked.has(platform)) continue;
     const verdict = await steps.check(id);
-    if (verdict === 'blocked') {
-      blocked.add(platform);
+    if (verdict === 'blocked' || verdict === 'refused') {
+      blocked.set(platform, verdict === 'refused' ? 'refused' : 'pause');
+      if (verdict === 'refused') steps.markRefused(id);
       continue;
     }
     if (verdict === 'gone') steps.retire(id);
@@ -221,5 +236,7 @@ export async function runSelectionLiveness(
     if (verdict === 'unknown') steps.markTried(id);
     else steps.markChecked(id);
   }
-  return blocked.size > 0 ? { ...report(), blocked: true } : report();
+  if (blocked.size === 0) return report();
+  const blockedBy = [...blocked].map(([platform, reason]) => `${platform}:${reason}`);
+  return { ...report(), blocked: true, blockedBy };
 }

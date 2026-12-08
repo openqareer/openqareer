@@ -158,6 +158,8 @@ function createDescriptionLoader(transport: ReturnType<typeof buildHhPageFetcher
     sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
     // 03.11: адаптивный темп (старт 2/с, потолок 10/с); первый отказ делит его пополам.
     rate: new HhTextRateController(),
+    onRefusal: (shape) =>
+      console.warn(JSON.stringify({ event: 'platform-refusal', platform: 'hh', ...shape })),
   });
 }
 

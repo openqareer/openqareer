@@ -28,6 +28,8 @@ export interface HhSearchTransportResult {
   readonly retryAfterMs?: number;
   /** Статус 0: тип ошибки, код причины и время до сбоя — для журнала (B643). */
   readonly failure?: string;
+  /** Ответил запасной путь, а не прямой (B797, для журнала отказов). */
+  readonly via?: 'fallback';
 }
 
 export type HhSearchTransport = (url: string) => Promise<HhSearchTransportResult>;

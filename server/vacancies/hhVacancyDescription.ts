@@ -1,5 +1,5 @@
 import { decodeFeedEntities, htmlToFeedText } from '../connectors/feedText';
-import type { HhSearchTransport } from './hhSearchFetcher';
+import type { HhSearchTransport, HhSearchTransportResult } from './hhSearchFetcher';
 import type { HhTextRateController } from './hhTextRate';
 
 /** Не чаще одного чтения карточки в секунду — медленнее обычного просмотра человеком. */
@@ -64,6 +64,18 @@ export interface HhVacancyDescriptionLoaderOptions {
   readonly maxConcurrent?: number;
   /** 03.11: адаптивный темп (AIMD); если задан, он заменяет `minIntervalMs` и `maxConcurrent`. */
   readonly rate?: HhTextRateController;
+  /** B797: площадка отказала на запрос — вид ответа для журнала, без текста страницы. */
+  readonly onRefusal?: (shape: HhRefusalShape) => void;
+}
+
+export interface HhRefusalShape {
+  readonly code: number;
+  readonly route: 'direct' | 'fallback';
+  readonly captcha: boolean;
+  /** На странице есть состояние вакансии: это карточка, а не заглушка. */
+  readonly vacancyState: boolean;
+  readonly length: number;
+  readonly retryAfterMs?: number;
 }
 
 /** Страница-заглушка антибота: ответ 200 без карточки, но с маркером капчи. */
@@ -86,6 +98,22 @@ const TRANSIENT_STREAK_TO_PAUSE = 3;
 interface CachedHhVacancyDetails {
   readonly details?: HhVacancyDetails;
   readonly retryAt?: number;
+}
+
+/** 403/429/451 без пометки «работодатель ограничил доступ» — отказ нам, а не карточке. */
+function isBareRefusal({ status, body }: HhSearchTransportResult): boolean {
+  return REFUSAL_STATUSES.has(status) && !FORBIDDEN_VACANCY_MARKER.test(body);
+}
+
+function refusalShape(response: HhSearchTransportResult): HhRefusalShape {
+  return {
+    code: response.status,
+    route: response.via ?? 'direct',
+    captcha: CAPTCHA_MARKER.test(response.body),
+    vacancyState: VACANCY_STATUS_MARKER.test(response.body),
+    length: response.body.length,
+    ...(response.retryAfterMs !== undefined ? { retryAfterMs: response.retryAfterMs } : {}),
+  };
 }
 
 function isHhVacancyUrl(value: string): boolean {
@@ -298,8 +326,7 @@ export class HhVacancyDescriptionLoader {
     try {
       const response = await this.options.transport(url);
       transient = response.status === 429 || response.status >= 500;
-      refused =
-        REFUSAL_STATUSES.has(response.status) && !FORBIDDEN_VACANCY_MARKER.test(response.body);
+      refused = isBareRefusal(response);
       restricted = response.status === 403 && FORBIDDEN_VACANCY_MARKER.test(response.body);
       serverWaitMs = response.retryAfterMs ?? 0;
       if (isGoneAnswer(response.status, response.body)) details = { archived: true, skills: [] };
@@ -307,6 +334,7 @@ export class HhVacancyDescriptionLoader {
         details = detailsFromPage(response.body);
         if (!details && isCaptchaPage(response.body)) refused = true;
       }
+      if (refused) this.options.onRefusal?.(refusalShape(response));
     } catch {
       transient = true;
     }

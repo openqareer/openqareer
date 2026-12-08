@@ -6,6 +6,7 @@ import {
   LINKEDIN_LIVENESS_PER_TICK,
   LIVENESS_PER_TICK,
   LIVENESS_RECHECK_MS,
+  LIVENESS_REFUSED_RETRY_MS,
   LIVENESS_RETRY_MS,
   runSelectionLiveness,
 } from './selectionLiveness';
@@ -105,14 +106,17 @@ describe('B797: сверка живости верха подборок', () => 
     expect(pool.getVacancy('x:1')).toBeUndefined();
   });
 
-  it('отказ площадки обрывает такт и не тратит очередь', async () => {
+  it('отказ площадки обрывает такт, а спрошенная строка уходит из головы очереди', async () => {
     const pool = openStore();
     pool.mergeSourceSlice(HH, [hh(1), hh(2)]);
     const { engine, asked } = engineOf(pool, () => ({ status: 429, body: '' }));
     engine.requestSelectionLiveness([`${HH}:1`, `${HH}:2`]);
-    expect(await step(engine)).toEqual({ checked: 0, gone: 0, open: 0, unknown: 0, blocked: true });
+    const refusedTick = { checked: 0, gone: 0, open: 0, unknown: 0, blocked: true };
+    expect(await step(engine)).toEqual({ ...refusedTick, blockedBy: ['hh:refused'] });
     expect(asked).toHaveLength(1);
-    expect(pool.dueSelectionLiveness(10)).toHaveLength(2);
+    expect(pool.dueSelectionLiveness(10)).toEqual([`${HH}:2`]);
+    const hourLater = Date.now() + LIVENESS_REFUSED_RETRY_MS + 1_000;
+    expect(pool.dueSelectionLiveness(10, hourLater)).toEqual([`${HH}:2`, `${HH}:1`]);
   });
 
   it('отказ hh не останавливает другие площадки', async () => {
@@ -121,7 +125,8 @@ describe('B797: сверка живости верха подборок', () => 
     pool.mergeSourceSlice('src-other', [vacancy('x:1', 'src-other', 'https://jobs.example.com/1')]);
     const { engine } = engineOf(pool, () => ({ status: 403, body: '' }));
     engine.requestSelectionLiveness([`${HH}:1`, `${HH}:2`, 'x:1']);
-    expect(await step(engine)).toEqual({ checked: 1, gone: 1, open: 0, unknown: 0, blocked: true });
+    const tick = { checked: 1, gone: 1, open: 0, unknown: 0, blocked: true };
+    expect(await step(engine)).toEqual({ ...tick, blockedBy: ['hh:refused'] });
   });
 
   it('25 строк hh при отказе не вытесняют другие площадки из такта', async () => {
@@ -205,7 +210,8 @@ describe('B797: сверка живости верха подборок', () => 
       recluster: { mode: 'keyed', batchSize: 100 },
     });
     engine.requestSelectionLiveness(rows.map((row) => row.id));
-    expect(await step(engine)).toEqual({ checked: 0, gone: 0, open: 0, unknown: 0, blocked: true });
+    const pauseTick = { checked: 0, gone: 0, open: 0, unknown: 0, blocked: true };
+    expect(await step(engine)).toEqual({ ...pauseTick, blockedBy: ['linkedin:pause'] });
     expect(asked).toBe(1);
     expect(pool.dueSelectionLiveness(10)).toEqual(rows.map((row) => row.id));
   });
@@ -286,7 +292,7 @@ describe('B797: сверка живости верха подборок', () => 
     const now = Date.now();
     pool.requestSelectionLiveness([`${HH}:1`, `${HH}:2`]);
     pool.markSelectionLivenessTried(`${HH}:1`, now - LIVENESS_RETRY_MS - 1_000);
-    pool.markSelectionLivenessChecked(`${HH}:2`, now - LIVENESS_RECHECK_MS - 1_000);
+    pool.markSelectionLivenessChecked(`${HH}:2`, now - LIVENESS_RECHECK_MS - 60_000);
     expect(pool.dueSelectionLiveness(10)).toEqual([`${HH}:2`, `${HH}:1`]);
     pool.markSelectionLivenessTried(`${HH}:1`, now);
     expect(pool.dueSelectionLiveness(10)).toEqual([`${HH}:2`]);
@@ -294,7 +300,7 @@ describe('B797: сверка живости верха подборок', () => 
     expect(pool.dueSelectionLiveness(10)).toContain(`${HH}:1`);
   });
 
-  it('такт без ответа о вакансии не отмечает её сверенной, повтор — через час', async () => {
+  it('такт без ответа о вакансии не отмечает её сверенной, повтор — через сутки', async () => {
     const pool = openStore();
     pool.mergeSourceSlice(HH, [hh(1)]);
     const { engine } = engineOf(pool, () => ({ status: 200, body: '<html></html>' }));
@@ -302,6 +308,7 @@ describe('B797: сверка живости верха подборок', () => 
     expect(await step(engine)).toMatchObject({ unknown: 1 });
     expect(pool.selectionRecentlyChecked(`${HH}:1`)).toBe(false);
     expect(pool.dueSelectionLiveness(10)).toEqual([]);
+    expect(pool.dueSelectionLiveness(10, Date.now() + 23 * 60 * 60 * 1_000)).toEqual([]);
     expect(pool.dueSelectionLiveness(10, Date.now() + LIVENESS_RETRY_MS + 1_000)).toHaveLength(1);
   });
 
@@ -372,6 +379,7 @@ describe('B797: сверка живости верха подборок', () => 
       retire: () => undefined,
       markChecked: () => undefined,
       markTried: () => undefined,
+      markRefused: () => undefined,
       stopped: () => false,
     });
     expect(report.checked).toBe(0);

@@ -301,7 +301,7 @@ export interface VacancyPoolStore {
   closedSelectionAsync?(): Promise<ReadonlySet<string>>;
   selectionRecentlyChecked?(id: string, nowMs?: number): boolean;
   dueSelectionLiveness?(limit: number, nowMs?: number): string[];
-  markSelectionLivenessTried?(vacancyId: string, nowMs?: number): void;
+  markSelectionLivenessTried?(vacancyId: string, nowMs?: number, retryInMs?: number): void;
   markSelectionLivenessChecked?(vacancyId: string, nowMs?: number): void;
   /** hh-записи без текста: каталог, потом пул, свежие первыми; курсор обхода (B535). */
   loadHhTextCandidates?(

@@ -147,7 +147,8 @@ describe('directThenFallback', () => {
   it('a bare direct 403 still goes to the egress path', async () => {
     const fallback = vi.fn(async () => ({ status: 200, body: 'page' }));
     const fetch = directThenFallback(async () => ({ status: 403, body: '' }), fallback);
-    await expect(fetch('https://hh.ru/vacancy/1')).resolves.toEqual({ status: 200, body: 'page' });
+    const answer = { status: 200, body: 'page', via: 'fallback' };
+    await expect(fetch('https://hh.ru/vacancy/1')).resolves.toEqual(answer);
   });
 });
 

@@ -28,7 +28,7 @@ describe('B797: гостевая проверка вакансии LinkedIn', ()
     ['объявление удалено', 404, '', 'gone'],
     ['карточка открыта', 200, CARD, 'open'],
     ['стена входа без карточки', 200, '<html>Sign in</html>', 'unknown'],
-    ['отказ площадки', 999, '', 'blocked'],
+    ['отказ площадки', 999, '', 'refused'],
   ] as const)('%s', async (_name, status, body, verdict) => {
     await expect(probeOf(status, body).probe(URL_)).resolves.toBe(verdict);
   });
@@ -49,7 +49,7 @@ describe('B797: гостевая проверка вакансии LinkedIn', ()
 
   it('429 ставит паузу общему бюджету, следующий запрос не уходит', async () => {
     const { probe, fetcher, budget } = probeOf(429, '');
-    await expect(probe(URL_)).resolves.toBe('blocked');
+    await expect(probe(URL_)).resolves.toBe('refused');
     expect(budget.isPaused()).toBe(true);
     await expect(probe(URL_)).resolves.toBe('blocked');
     expect(fetcher).toHaveBeenCalledTimes(1);
