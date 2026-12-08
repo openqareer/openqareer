@@ -1,44 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { QuestionnaireQuestion } from '../../shared/applicationQuestionnaire';
-import type { SalaryMarketGroup, SalaryMarketSnapshot } from '../../shared/salaryMarketSnapshot';
+import type { MarketSalaryEstimateView } from '../../shared/marketSalaryEstimate';
 import { buildQuestionnaire } from './applicationQuestionnaire';
 import { salaryMarketAnswers, type SalaryVacancy } from './salaryMarketAnswer';
 
-const NOW = Date.parse('2026-11-25T12:00:00.000Z');
-const bound = (p50: number) => ({ p25: p50, p50, p75: p50, p90: p50 });
-const group = (
-  currency: string,
-  period: SalaryMarketGroup['period'],
-  taxBasis: SalaryMarketGroup['taxBasis'],
-  low: number,
-  high: number,
-): SalaryMarketGroup => ({
-  currency,
-  period,
-  taxBasis,
-  sampleSize: 20,
-  lower: bound(low),
-  upper: bound(high),
-});
-const groups = [
-  group('USD', 'year', 'unknown', 120_000, 160_000),
-  group('RUR', 'month', 'net', 150_000, 250_000),
-];
-const snapshot = {
-  role: 'product-manager',
-  updatedAt: '2026-11-25T04:00:00.000Z',
-  salary: { status: 'available', groups },
-  countrySlices: [
-    { country: 'US', grade: 'all', groups: [groups[0]] },
-    { country: 'RU', grade: 'all', groups: [groups[1]] },
-    { country: 'FR', grade: 'all', groups: [group('EUR', 'year', 'unknown', 50_000, 70_000)] },
-    {
-      country: 'PL',
-      grade: 'all',
-      groups: [{ ...group('PLN', 'month', 'unknown', 1, 2), sampleSize: 19 }],
-    },
-  ],
-} as unknown as SalaryMarketSnapshot;
+const ESTIMATE: MarketSalaryEstimateView = {
+  low: 10_000,
+  high: 14_000,
+  currency: 'USD',
+  period: 'month',
+  tax: 'unknown',
+  computedAt: '2026-11-25T04:00:00.000Z',
+};
 const VACANCY: SalaryVacancy = {
   title: 'Product Manager',
   location: 'United States',
@@ -56,17 +29,15 @@ const ask = (text: string, extra: Partial<QuestionnaireQuestion> = {}): Question
 const run = (
   question: QuestionnaireQuestion,
   vacancy: Partial<SalaryVacancy> = {},
-  data: SalaryMarketSnapshot | null = snapshot,
+  estimate: MarketSalaryEstimateView | undefined = ESTIMATE,
 ) =>
-  salaryMarketAnswers(
-    [question],
-    {
-      vacancy: { ...VACANCY, ...vacancy },
-      readSnapshot: () => data,
-      rates: { date: '2026-11-25', rubPerUnit: { USD: 80, EUR: 100 } },
-    },
-    NOW,
-  )[0];
+  salaryMarketAnswers([question], {
+    vacancy: { ...VACANCY, ...vacancy },
+    readEstimate: () => estimate,
+    rates: { date: '2026-11-25', rubPerUnit: { USD: 80, EUR: 100 } },
+  })[0];
+const noEstimate = (question: QuestionnaireQuestion) =>
+  salaryMarketAnswers([question], { vacancy: VACANCY, readEstimate: () => undefined })[0];
 const own = {
   salary: {
     from: 100_000,
@@ -87,15 +58,29 @@ describe('B788: рыночная зарплата', () => {
     });
   });
 
-  it('затем рынок роли: источник, выборка и дата названы', () => {
-    const answer = run(ask('Salary expectations'));
-    expect(answer?.text).toBe('140 000 USD per year');
-    expect(answer?.source).toMatch(
-      /Соединенные Штаты, 20 вилок, каталог OpenQareer, 25\.11\.2026/u,
-    );
-    expect(run(ask('Желаемая зарплата на руки'), { location: 'Россия' })?.text).toBe(
+  it('затем та же «Оценка openqareer», что на карточке: середина вилки и дата', () => {
+    expect(run(ask('Monthly salary expectation'))).toEqual({
+      questionId: 'q',
+      text: '12 000 USD per month',
+      source: 'Оценка openqareer, 25.11',
+      live: true,
+    });
+    expect(run(ask('Salary expectations'))?.text).toBe('12 000 USD per month');
+    expect(run(ask('Annual salary expectation'))?.text).toBe('144 000 USD per year');
+    const rub = { ...ESTIMATE, low: 150_000, high: 250_000, currency: 'RUB', tax: 'net' as const };
+    expect(run(ask('Желаемая зарплата на руки'), { location: 'Россия' }, rub)?.text).toBe(
       '200 000 ₽ в месяц на руки',
     );
+  });
+
+  it('широкая оценка идёт только вакансии с названной страной', () => {
+    const wide = { ...ESTIMATE, wide: true };
+    expect(
+      run(ask('Salary expectations'), { location: 'Dubai, United Arab Emirates' }, wide)?.text,
+    ).toBe('12 000 USD per month');
+    const remote = { location: 'Remote', isRemote: true };
+    expect(run(ask('Salary expectations'), remote, wide)).toBeUndefined();
+    expect(run(ask('Salary expectations'), { location: null }, wide)).toBeUndefined();
   });
 
   it('период и валюта вопроса; числовое поле получает число', () => {
@@ -117,13 +102,6 @@ describe('B788: рыночная зарплата', () => {
     ['gross у данных без налоговой базы', ask('Gross salary expectation'), {}],
     ['почасовой вопрос без почасовых данных', ask('Hourly salary expectation'), {}],
     ['две валюты', ask('Salary expectations (USD or EUR)'), {}],
-    [
-      'Германия: среза нет, Франция за неё не отвечает',
-      ask('Salary expectations'),
-      { location: 'Germany' },
-    ],
-    ['Польша: 19 вилок', ask('Salary expectations'), { location: 'Poland' }],
-    ['удалёнка без страны', ask('Salary expectations'), { location: 'Remote', isRemote: true }],
     ['числовое поле без периода', ask('Salary expectations', { numeric: true }), {}],
     ['числовое поле без периода при вилке', ask('Salary expectations', { numeric: true }), own],
     [
@@ -131,17 +109,20 @@ describe('B788: рыночная зарплата', () => {
       ask('Annual salary expectation', { numeric: true }),
       { salary: { from: 5000, to: 7000, currency: 'USD' } },
     ],
-    ['страна не названа', ask('Salary expectations'), { location: null }],
-    ['уровень без своего среза', ask('Salary expectations'), { title: 'Junior Product Manager' }],
-    ['роль не из справочника', ask('Salary expectations'), { title: 'Zzz Qqq' }],
   ])('остаётся кандидату: %s', (_, question, vacancy) =>
     expect(run(question, vacancy)).toBeUndefined(),
   );
 
-  it('без данных и по старым данным цифры нет', () => {
-    expect(run(ask('Salary expectations'), {}, null)).toBeUndefined();
-    const old = { ...snapshot, updatedAt: '2026-01-01T00:00:00.000Z' };
-    expect(run(ask('Salary expectations'), {}, old)).toBeUndefined();
+  it('зарплату, названную вакансией, оценка не перебивает', () => {
+    const unknownPeriod = { salary: { from: 200_000, to: 240_000, currency: 'USD' } };
+    expect(run(ask('Annual salary expectation'), unknownPeriod)).toBeUndefined();
+    expect(
+      run(ask('Gross salary expectation'), own, { ...ESTIMATE, tax: 'gross' }),
+    ).toBeUndefined();
+  });
+
+  it('нет оценки — вопрос остаётся кандидату', () => {
+    expect(noEstimate(ask('Salary expectations'))).toBeUndefined();
   });
 
   it('ожидания из профиля и ответ кандидата важнее рынка; стёртое не возвращается', () => {
@@ -158,7 +139,7 @@ describe('B788: рыночная зарплата', () => {
         profile: { salaryFloor, salaryCurrency: 'USD' },
         readAt: null,
         submittedAt: null,
-        salaryMarket: { vacancy: { ...VACANCY, ...own }, readSnapshot: () => null },
+        salaryMarket: { vacancy: { ...VACANCY, ...own }, readEstimate: () => undefined },
       });
     expect(view(9000, []).answers[0]?.text).toBe('от 9 000 $');
     expect(view(undefined, []).answers[0]?.text).toBe('120 000 USD per year');

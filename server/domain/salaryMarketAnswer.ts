@@ -4,21 +4,18 @@ import type {
 } from '../../shared/applicationQuestionnaire';
 import { convertAmount, currencyCode, type CurrencyRates } from '../../shared/currencyRates';
 import {
-  MIN_COUNTRY_SALARY_SAMPLE,
-  type SalaryMarketGroup,
-  type SalaryMarketSnapshot,
-} from '../../shared/salaryMarketSnapshot';
+  marketSalaryLabel,
+  type MarketSalaryEstimateView,
+} from '../../shared/marketSalaryEstimate';
 import { nearestAccepted } from '../../shared/questionnaireNumber';
-import { pluralRu } from '../../shared/pluralRu';
 import { periodOfEvidence } from '../../shared/vacancySalaryPeriod';
 import { salaryGeography } from '../salaryMarket/salaryMarketGeography';
-import { classifySalaryMarketTitle } from '../salaryMarket/salaryMarketClassification';
 import { salaryAsk, type SalaryAsk } from './salaryQuestion';
 import type { VacancySalary } from './unifiedVacancy';
 
 /**
  * B788: ответ на обязательный вопрос о зарплате, когда кандидат ожиданий не назвал. Сначала вилка
- * самой вакансии, затем готовый расчёт роли по стране вакансии. Без периода, выборки и даты цифры нет.
+ * самой вакансии, затем «Оценка openqareer» — то же число, что на карточке вакансии (B803).
  */
 export interface SalaryVacancy {
   readonly title: string;
@@ -31,7 +28,7 @@ export interface SalaryVacancy {
 
 export interface SalaryMarketInput {
   readonly vacancy: SalaryVacancy;
-  readonly readSnapshot: (role: string) => SalaryMarketSnapshot | null;
+  readonly readEstimate: () => MarketSalaryEstimateView | undefined;
   readonly rates?: CurrencyRates;
 }
 
@@ -45,7 +42,6 @@ interface Figure {
 }
 
 const MONTHS = 12;
-const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 const SIGNS: Readonly<Record<string, string>> = { RUB: '₽', USD: '$', EUR: '€', GBP: '£' };
 const PERIOD_WORDS: Readonly<Record<Period, readonly [ru: string, en: string]>> = {
   hour: ['в час', 'per hour'],
@@ -69,13 +65,11 @@ const round = (value: number): number =>
 const dateOf = (iso: string): string =>
   new Date(iso).toLocaleDateString('ru-RU', { timeZone: 'Europe/Moscow' });
 
-const fresh = (iso: string, now: number): boolean => {
-  const at = Date.parse(iso);
-  return Number.isFinite(at) && now - at <= MAX_AGE_MS;
-};
-
 const positive = (value: number | undefined): value is number =>
   value !== undefined && Number.isFinite(value) && value > 0;
+
+export const statesSalary = (salary: VacancySalary | undefined): boolean =>
+  positive(salary?.from) || positive(salary?.to);
 
 /** Вилка вакансии: середина «от — до» или единственная названная граница. */
 function vacancyFigure({ salary, sourceName, observedAt }: SalaryVacancy): Figure | null {
@@ -101,65 +95,22 @@ function vacancyFigure({ salary, sourceName, observedAt }: SalaryVacancy): Figur
   };
 }
 
-interface MarketGroup {
-  readonly currency: string;
-  readonly period: Period;
-  readonly basis: 'gross' | 'net' | 'unknown';
-  readonly sample: number;
-  readonly amount: number;
-}
-
-function groupsOf(groups: readonly SalaryMarketGroup[]): readonly MarketGroup[] {
-  return groups.map((group) => ({
-    currency: codeOf(group.currency),
-    period: group.period,
-    basis: group.taxBasis,
-    sample: group.sampleSize,
-    amount: round((group.lower.p50 + group.upper.p50) / 2),
-  }));
-}
-
-/** Рынок вакансии — срез её страны. Страна не названа или среза нет — цифры нет. */
-function marketGroups(
-  snapshot: SalaryMarketSnapshot,
-  grade: string,
-  vacancy: SalaryVacancy,
-): { readonly groups: readonly MarketGroup[]; readonly market: string } | null {
-  const country = salaryGeography(vacancy.location, vacancy.isRemote).countryCode;
-  const slice = snapshot.countrySlices?.find(
-    (item) => item.country === country && item.grade === (grade === 'unknown' ? 'all' : grade),
-  );
-  if (!country || !slice) return null;
-  const name = new Intl.DisplayNames(['ru'], { type: 'region' }).of(country) ?? country;
-  return { groups: groupsOf(slice.groups), market: name };
-}
-
-function usable(group: MarketGroup, ask: SalaryAsk): boolean {
-  return (
-    group.sample >= MIN_COUNTRY_SALARY_SAMPLE &&
-    (!ask.currency || ask.currency === group.currency) &&
-    (!ask.basis || ask.basis === group.basis) &&
-    (!ask.period ||
-      ask.period === group.period ||
-      (ask.period !== 'hour' && group.period !== 'hour'))
-  );
-}
-
-function marketFigure(input: SalaryMarketInput, ask: SalaryAsk, now: number): Figure | null {
-  const title = classifySalaryMarketTitle(input.vacancy.title, null);
-  if (title.profession.kind !== 'b267') return null;
-  const snapshot = input.readSnapshot(title.role);
-  if (!snapshot || !fresh(snapshot.updatedAt, now)) return null;
-  const scope = marketGroups(snapshot, title.grade.grade, input.vacancy);
-  // Почасовая ставка — только когда о ней спросили: иначе она встала бы вместо оклада.
-  const [best] = (scope?.groups ?? [])
-    .filter((group) => usable(group, ask) && (ask.period === 'hour' || group.period !== 'hour'))
-    .sort((a, b) => b.sample - a.sample);
-  if (!best || !scope) return null;
-  const noun = pluralRu(best.sample, ['вилка', 'вилки', 'вилок']);
+/**
+ * Названную вакансией зарплату оценка не подменяет. Широкая оценка без названной страны вакансии
+ * не подставляется.
+ */
+function marketFigure({ vacancy, readEstimate }: SalaryMarketInput): Figure | null {
+  if (statesSalary(vacancy.salary)) return null;
+  const estimate = readEstimate();
+  if (!estimate) return null;
+  if (estimate.wide && !salaryGeography(vacancy.location, vacancy.isRemote).countryCode)
+    return null;
   return {
-    ...best,
-    source: `Рынок: ${title.roleLabel}, ${scope.market}, ${noun}, каталог OpenQareer, ${dateOf(snapshot.updatedAt)}`,
+    amount: round((estimate.low + estimate.high) / 2),
+    currency: codeOf(estimate.currency),
+    period: estimate.period,
+    basis: estimate.tax,
+    source: marketSalaryLabel(estimate.computedAt),
   };
 }
 
@@ -203,7 +154,6 @@ function answerText(
 export function salaryMarketAnswers(
   questions: readonly QuestionnaireQuestion[],
   input: SalaryMarketInput | undefined,
-  now: number = Date.now(),
 ): readonly QuestionnaireSuggestion[] {
   if (!input) return [];
   return questions.flatMap((question) => {
@@ -216,7 +166,7 @@ export function salaryMarketAnswers(
     const answer =
       (own && answerText(own, ask, question, input.rates)) ??
       (() => {
-        const market = marketFigure(input, ask, now);
+        const market = marketFigure(input);
         return market && answerText(market, ask, question, input.rates);
       })();
     return answer ? [{ questionId: question.id, ...answer, live: true as const }] : [];

@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from '../app';
 import { config as baseConfig, noSessions } from '../appTestHarness';
 import type { SessionAuth } from '../auth/authService';
@@ -56,7 +56,7 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 });
 
-async function setup() {
+async function setup(overrides: Partial<Parameters<typeof buildApp>[0]> = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'oq-questionnaire-'));
   const config = {
     ...baseConfig,
@@ -91,6 +91,7 @@ async function setup() {
     authService,
     coachProvider: {} as never,
     serveStatic: false,
+    ...overrides,
   });
   const forms = new SqliteQuestionnaireRepository({
     databasePath: config.databasePath,
@@ -335,6 +336,48 @@ describe('questionnaire routes with the B640 flag', () => {
     expect(rights()).toEqual([{ country: 'US', status: 'needs_visa' }]);
     await reply('v2', 'No');
     expect(rights()).toEqual([]);
+  });
+
+  it('B788: puts the estimate shown on the vacancy card into the salary question', async () => {
+    const cluster = {
+      canonicalTitle: 'Chief Technology Officer',
+      canonicalLocation: 'Dubai, United Arab Emirates',
+      canonicalCompany: 'Acme',
+      primaryUrl: 'https://acme.teamtailor.com/jobs/1',
+      isRemote: false,
+      sources: [],
+    };
+    const estimate = vi.fn(() => ({
+      low: 12_000,
+      high: 16_000,
+      currency: 'USD',
+      period: 'month' as const,
+      tax: 'unknown' as const,
+      computedAt: '2026-12-01T00:00:00.000Z',
+      wide: true,
+    }));
+    const { app, forms, sessions } = await setup({
+      multiSourceVacancyEngine: {
+        getActiveCluster: () => cluster,
+        getVacancy: () => undefined,
+      } as never,
+      marketSalaryEstimates: { estimate },
+    });
+    forms.saveQuestions(sessions.get(flagged)!.candidate!.id, 'v1', {
+      questions: [
+        { id: 'q1', text: 'Expected monthly salary in USD', required: true, kind: 'text' },
+      ],
+      formUrl: null,
+      readAt: new Date().toISOString(),
+    });
+    const view = (await call(app, 'GET', url('v1'), flagged)).json().data;
+    expect(view.answers).toEqual([{ questionId: 'q1', text: '14 000 USD per month' }]);
+    expect(view.suggestions[0].source).toBe('Оценка openqareer, 01.12');
+    expect(estimate).toHaveBeenCalledWith(cluster, expect.any(Function));
+    // Вилка склейки из нескольких источников на карточке есть — оценка за неё не отвечает.
+    Object.assign(cluster, { salary: { from: 20_000, to: 30_000, currency: 'USD' } });
+    cluster.sources.push({} as never, {} as never);
+    expect((await call(app, 'GET', url('v1'), flagged)).json().data.suggestions).toEqual([]);
   });
 
   it('B641: fills LinkedIn from a profile link written without https', async () => {

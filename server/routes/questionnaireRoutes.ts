@@ -30,9 +30,9 @@ import {
   type QuestionnaireProfileFacts,
 } from '../domain/questionnaireProfileAnswers';
 import { learnedWorkRights, mergeWorkRights, withdrawnCountries } from '../domain/workRightAnswers';
-import type { SalaryMarketInput } from '../domain/salaryMarketAnswer';
+import { statesSalary, type SalaryMarketInput } from '../domain/salaryMarketAnswer';
+import { resolveRowVacancyCluster } from '../vacancies/poolVacancyCluster';
 import { getCurrencyRates } from '../currency/cbrRates';
-import { readMarketSnapshot } from '../salaryMarket/readMarketSnapshot';
 import { salaryGeography } from '../salaryMarket/salaryMarketGeography';
 import { boardFormRef, readBoardFormQuestions } from '../vacancies/boardFormReader';
 import { greenhouseJobRef, readGreenhouseQuestions } from '../vacancies/greenhouseQuestions';
@@ -300,9 +300,19 @@ function vacancyMarket(deps: RouteDeps, vacancyId: string): SalaryMarketInput | 
       ...(source ? { sourceName: source.sourceName ?? sourceHost(source.sourceUrl) } : {}),
       ...(source ? { observedAt: source.observedAt } : {}),
     },
-    readSnapshot: (role) => readMarketSnapshot(deps.config.databasePath, role),
+    readEstimate: () => cardEstimate(deps, vacancyId),
     rates: getCurrencyRates(),
   };
+}
+
+/** Та же запись и тот же расчёт, что у карточки вакансии; при названной вилке оценки нет. */
+function cardEstimate(deps: RouteDeps, vacancyId: string) {
+  const card = resolveRowVacancyCluster(deps.multiSourceEngine, vacancyId);
+  if (!card || statesSalary(card.salary)) return undefined;
+  return deps.marketSalaryEstimates?.estimate(
+    card,
+    (key) => deps.titleParseStore.getByKey(key) ?? undefined,
+  );
 }
 
 function sourceHost(url: string): string {
