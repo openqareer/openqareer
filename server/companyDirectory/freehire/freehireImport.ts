@@ -335,20 +335,21 @@ export function boardFromJobUrl(rawUrl: string, source?: string, companySlug?: s
 export function boardsOfCard(card: FreehireCompanyCard): readonly FoundBoard[] {
   const counts = new Map<string, { board: FoundBoard; n: number }>();
   for (const job of card.jobs) {
-    const directUrl = job.resolvedUrl || job.url;
-    if (!directUrl) continue;
-    const parsed = boardFromJobUrl(directUrl, job.source, job.companySlug ?? card.slug);
-    const board = parsed && job.companySlug?.trim().toLowerCase() === card.slug.trim().toLowerCase()
-      ? { ...parsed, companyMatched: true }
-      : parsed;
-    if (!board) continue;
-    const id = `${board.provider}:${board.slug}`;
-    const previous = counts.get(id);
-    const companyMatched = Boolean(board.companyMatched || previous?.board.companyMatched);
-    counts.set(id, {
-      board: companyMatched ? { ...(previous?.board ?? board), companyMatched: true } : previous?.board ?? board,
-      n: (previous?.n ?? 0) + 1,
-    });
+    const links = [...new Set([job.resolvedUrl, job.url].filter((link): link is string => Boolean(link)))];
+    for (const directUrl of links) {
+      const parsed = boardFromJobUrl(directUrl, job.source, job.companySlug ?? card.slug);
+      const board = parsed && job.companySlug?.trim().toLowerCase() === card.slug.trim().toLowerCase()
+        ? { ...parsed, companyMatched: true }
+        : parsed;
+      if (!board) continue;
+      const id = `${board.provider}:${board.slug}`;
+      const previous = counts.get(id);
+      const companyMatched = Boolean(board.companyMatched || previous?.board.companyMatched);
+      counts.set(id, {
+        board: companyMatched ? { ...(previous?.board ?? board), companyMatched: true } : previous?.board ?? board,
+        n: (previous?.n ?? 0) + 1,
+      });
+    }
   }
   return [...counts.values()].sort((a, b) => b.n - a.n).map((c) => c.board);
 }
@@ -538,7 +539,7 @@ export interface ImportOutcome {
   readonly board: FoundBoard | null;
 }
 
-/** Boards (of the first three) that belong to the company and are not dead, most frequent first. */
+/** All boards that belong to the company and are live, most frequent first. */
 async function liveBoards(
   card: FreehireCompanyCard,
   website: string | null,
@@ -547,7 +548,7 @@ async function liveBoards(
 ): Promise<readonly { board: FoundBoard; jobs: number }[]> {
   const hints = [card.name, card.slug, hostRoot(website).split('.')[0] ?? ''].filter(Boolean);
   const live: { board: FoundBoard; jobs: number }[] = [];
-  for (const board of boards.slice(0, 3)) {
+  for (const board of boards) {
     if (isAggregator(board.slug)) continue;
     const flat = board.slug.split('/')[0]!.replace(/[^a-z0-9]/g, '');
     if (!boardBelongsToCompany(flat, hints)) continue;
@@ -561,7 +562,7 @@ async function liveBoards(
  * Job aggregators publish many employers' jobs on one board (Jobgether had 4 010
  * on lever on 10.11): not a company's own ATS, so neither the board nor the company is kept.
  */
-const AGGREGATOR = /jobgether|jobsbridge|worksterjobs|workster-jobs|^jobs-?for-|jooble|remoteok|remotive|talent-?com$|jobleads|jobright|lensa|ziprecruiter|careerbuilder|monster|adzuna|simplyhired/i;
+const AGGREGATOR = /jobgether|jobsbridge|worksterjobs|workster-jobs|^jobs-?for-|jooble|remoteok|remotive|talent-?com$|jobleads|jobright|lensa|ziprecruiter|careerbuilder|monster|adzuna|simplyhired|4dayweek|academictransfer/i;
 
 export function isAggregator(nameOrSlug: string): boolean {
   return AGGREGATOR.test(nameOrSlug.toLowerCase().replace(/\s+/g, '-'));
@@ -633,8 +634,7 @@ export function importFreehireCandidate(
   const linkedinUrl = cleanCandidateLinkedinUrl(card.linkedin ?? null);
   const hints = [name, card.slug, hostRoot(website).split('.')[0] ?? ''].filter(Boolean);
   const boards = boardsOfCard(card)
-    .filter((board) => board.companyMatched || boardBelongsToCompany(board.slug, hints))
-    .slice(0, 3);
+    .filter((board) => board.companyMatched || boardBelongsToCompany(board.slug, hints));
 
   if (!website && !careerPage && !linkedinUrl && boards.length === 0) return null;
 
@@ -853,8 +853,7 @@ export function importUnverifiedFreehireCandidate(
   const linkedinUrl = cleanCandidateLinkedinUrl(card.linkedin ?? null);
   const hints = [name, card.slug, hostRoot(website).split('.')[0] ?? ''].filter(Boolean);
   const boards = boardsOfCard(card)
-    .filter((board) => board.companyMatched || boardBelongsToCompany(board.slug, hints))
-    .slice(0, 3);
+    .filter((board) => board.companyMatched || boardBelongsToCompany(board.slug, hints));
   if (website || careerPage || linkedinUrl || boards.length > 0) return 'not_eligible';
 
   const candidateNameKey = nameKey(name);

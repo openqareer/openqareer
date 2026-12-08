@@ -58,6 +58,22 @@ await build({
   entryPoints: ['server/companyDirectory/freehire/freehirePagesRun.ts'],
   outfile: 'dist/freehire-pages-run.mjs',
 });
+// B645: isolated, restartable shards for owner-approved multi-host source enrichment.
+await build({
+  ...shared,
+  entryPoints: ['server/companyDirectory/freehire/freehirePagesShardRun.ts'],
+  outfile: 'dist/freehire-pages-shard-run.mjs',
+});
+await build({
+  ...shared,
+  entryPoints: ['server/companyDirectory/freehire/freehirePagesShardImport.ts'],
+  outfile: 'dist/freehire-pages-shard-import.mjs',
+});
+await build({
+  ...shared,
+  entryPoints: ['server/companyDirectory/freehire/freehirePagesWorklistExport.ts'],
+  outfile: 'dist/freehire-pages-worklist-export.mjs',
+});
 // B649-3: heavy maintenance reads (landing, salary snapshots, sitemaps) in their own thread.
 await build({
   ...shared,

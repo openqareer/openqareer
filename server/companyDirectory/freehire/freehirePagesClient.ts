@@ -12,6 +12,7 @@ import {
   type FreehirePageCard,
   withoutFreehireTracking,
 } from './freehirePages';
+import { isPublicHost } from '../../connectors/publicHost';
 
 // 225 ms caps this client near 267 requests/min, leaving headroom under FreeHire's 300/min guest read limit.
 const MIN_GAP_MS = 225;
@@ -19,7 +20,11 @@ const START_GAP_MS = 333;
 const MAX_GAP_MS = 15_000;
 const MAX_ATTEMPTS = 4;
 const LONG_RETRY_AFTER_S = 600;
-const MAX_APPLY_URLS_PER_COMPANY = 3;
+const MAX_FREEHIRE_REDIRECT_HOPS = 5;
+const COMPANY_PAGE_SIZE = 20;
+// FreeHire company pages expose 20 jobs/page and cap the public page window at 2,000 jobs.
+const MAX_COMPANY_JOB_PAGES = 100;
+const FREEHIRE_HOST = new URL(FREEHIRE_SITE).hostname;
 /** A 10 000-row shard is built on a cache miss: 11.11 four 30 s tries failed on prod. */
 const SITEMAP_TIMEOUT_MS = 120_000;
 
@@ -106,53 +111,115 @@ export class FreehirePagesClient {
   /** undefined: page failed after retries; null: no company on the page. */
   async card(slug: string): Promise<FreehirePageCard | null | undefined> {
     try {
-      const body = await this.get(
-        `/companies/${encodeURIComponent(slug)}/__data.json`,
-        'application/json',
+      const first = await this.companyPage(slug, 1);
+      if (!first) return first;
+      if (first.jobListComplete === false) return undefined;
+      let jobCount = Math.max(first.jobCount ?? first.jobs.length, first.jobs.length);
+      let pagesToFetch = Math.min(
+        Math.max(1, Math.ceil(jobCount / COMPANY_PAGE_SIZE)),
+        MAX_COMPANY_JOB_PAGES,
       );
-      const card = body ? cardOfPageData(slug, JSON.parse(body)) : null;
-      return card ? this.resolveApplyLinks(card) : null;
+      const jobs = [...first.jobs];
+      let jobsTruncated = Math.ceil(jobCount / COMPANY_PAGE_SIZE) > MAX_COMPANY_JOB_PAGES;
+      let pagesFetched = 1;
+      for (let page = 2; page <= pagesToFetch; page += 1) {
+        const next = await this.companyPage(slug, page);
+        if (next === undefined) return undefined;
+        if (next?.jobListComplete === false) return undefined;
+        if (!next) {
+          jobsTruncated = true;
+          break;
+        }
+        jobs.push(...next.jobs);
+        pagesFetched += 1;
+        if (next.jobCount !== undefined && next.jobCount > jobCount) {
+          jobCount = next.jobCount;
+          pagesToFetch = Math.min(
+            Math.max(1, Math.ceil(jobCount / COMPANY_PAGE_SIZE)),
+            MAX_COMPANY_JOB_PAGES,
+          );
+          jobsTruncated ||= Math.ceil(jobCount / COMPANY_PAGE_SIZE) > MAX_COMPANY_JOB_PAGES;
+        }
+      }
+      const card = {
+        ...first,
+        jobs,
+        jobCount,
+        jobPagesFetched: pagesFetched,
+        jobsTruncated,
+      };
+      return this.resolveApplyLinks(card);
     } catch (error: unknown) {
       if (error instanceof FreehirePagesLimitError) throw error;
       return undefined;
     }
   }
 
-  /** Resolve a small per-company sample of FreeHire apply redirects to their public destination URLs. */
+  private async companyPage(
+    slug: string,
+    pageNumber: number,
+  ): Promise<FreehirePageCard | null | undefined> {
+    const query = pageNumber > 1 ? `?page=${pageNumber}` : '';
+    const body = await this.get(
+      `/companies/${encodeURIComponent(slug)}/__data.json${query}`,
+      'application/json',
+    );
+    return body ? cardOfPageData(slug, JSON.parse(body)) : null;
+  }
+
+  /** Resolve each distinct apply link once; duplicate job rows share the same destination. */
   private async resolveApplyLinks(card: FreehirePageCard): Promise<FreehirePageCard> {
     if (process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL !== '1') return card;
     const jobs = [...card.jobs];
-    const seenSources = new Set<string>();
-    let attempted = 0;
-    for (let i = 0; i < jobs.length && attempted < MAX_APPLY_URLS_PER_COMPANY; i += 1) {
+    const resolvedByApplyUrl = new Map<string, string | null>();
+    for (let i = 0; i < jobs.length; i += 1) {
       const job = jobs[i]!;
-      if (job.url || !job.applyUrl || job.resolvedUrl) continue;
-      const source = job.source.trim().toLowerCase();
-      if (seenSources.has(source)) continue;
-      seenSources.add(source);
-      attempted += 1;
+      const directUrl = this.publicDirectUrl(job.url);
+      if (directUrl && directUrl !== job.url) jobs[i] = { ...job, url: directUrl };
+      if (!job.applyUrl || job.resolvedUrl) continue;
+      if (resolvedByApplyUrl.has(job.applyUrl)) {
+        const cached = resolvedByApplyUrl.get(job.applyUrl);
+        if (cached) jobs[i] = { ...job, resolvedUrl: cached };
+        continue;
+      }
       const resolvedUrl = await this.resolveApplyUrl(job.applyUrl);
+      resolvedByApplyUrl.set(job.applyUrl, resolvedUrl);
       if (resolvedUrl) jobs[i] = { ...job, resolvedUrl };
     }
     return { ...card, jobs };
   }
 
+  private publicDirectUrl(raw: string): string | null {
+    try {
+      const url = new URL(raw);
+      if (this.isFreehireHost(url.hostname) || !isPublicHost(url)) return null;
+      return withoutFreehireTracking(url.toString());
+    } catch {
+      return null;
+    }
+  }
+
+  private isFreehireHost(hostname: string): boolean {
+    const host = hostname.toLowerCase();
+    return host === FREEHIRE_HOST || host.endsWith(`.${FREEHIRE_HOST}`);
+  }
+
   /** Resolve only FreeHire's own apply redirect; never store the redirect as the employer source URL. */
-  private async resolveApplyUrl(raw: string): Promise<string | null> {
+  private async resolveApplyUrl(raw: string, redirectDepth = 0): Promise<string | null> {
     let applyUrl: URL;
     try {
       applyUrl = new URL(raw);
     } catch {
       return null;
     }
+    if (!isPublicHost(applyUrl)) return null;
+    if (!this.isFreehireHost(applyUrl.hostname))
+      return withoutFreehireTracking(applyUrl.toString());
+    if (redirectDepth >= MAX_FREEHIRE_REDIRECT_HOPS) return null;
     const supportedApplyPath =
       /^\/api\/v1\/go\/[^/]+\/?$/i.test(applyUrl.pathname) ||
       /^\/api\/v1\/jobs\/[^/]+\/apply\/?$/i.test(applyUrl.pathname);
-    if (
-      applyUrl.protocol !== 'https:' ||
-      applyUrl.hostname.toLowerCase() !== new URL(FREEHIRE_SITE).hostname ||
-      !supportedApplyPath
-    ) return null;
+    if (applyUrl.protocol !== 'https:' || !supportedApplyPath) return null;
 
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
       await this.slot();
@@ -170,12 +237,9 @@ export class FreehirePagesClient {
           const location = response.headers.get('location');
           if (!location) return null;
           const destination = new URL(location, applyUrl);
-          if (
-            destination.protocol !== 'https:' ||
-            destination.username || destination.password ||
-            destination.hostname.toLowerCase() === applyUrl.hostname.toLowerCase() ||
-            destination.hostname.toLowerCase().endsWith('.freehire.me')
-          ) return null;
+          if (this.isFreehireHost(destination.hostname))
+            return this.resolveApplyUrl(destination.toString(), redirectDepth + 1);
+          if (destination.protocol !== 'https:' || !isPublicHost(destination)) return null;
           for (const key of [...destination.searchParams.keys()])
             if (/^utm_/i.test(key)) destination.searchParams.delete(key);
           this.gapMs = Math.max(MIN_GAP_MS, Math.round(this.gapMs * 0.98));

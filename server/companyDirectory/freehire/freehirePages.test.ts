@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { COMPANY_DIRECTORY_MIGRATION } from '../../data/companyDirectorySchema';
+import { PLACEMENT_TABLES } from '../placement/placementSchema';
 import {
   cardOfPageData,
   companyLinkedin,
@@ -8,11 +9,18 @@ import {
   withoutFreehireTracking,
 } from './freehirePages';
 import { FreehirePagesClient } from './freehirePagesClient';
+import { boardsOfCard } from './freehireImport';
 import {
   employerJobSite,
   readPagesState,
+  retryFreehirePageFailuresTick,
+  runFreehirePagesLoop,
   runPagesTick,
 } from './freehirePagesSchedule';
+import {
+  initializeFreehirePagesShardState,
+  readFreehirePageFailureCounts,
+} from './freehirePagesShardState';
 
 // Shape of a real `/companies/amazon/__data.json` (11.11), trimmed.
 const AMAZON = {
@@ -42,6 +50,44 @@ const AMAZON = {
     },
   ],
 };
+
+function companyPagePayload(
+  name: string,
+  jobs: Array<{ source: string; url?: string; applyUrl?: string }>,
+  total: number,
+): unknown {
+  const data: unknown[] = [
+    { company: 1, initial: 3 },
+    { name: 2, company_info: 4 },
+    name,
+    { items: 5, total: 6 },
+    {},
+    [],
+    total,
+  ];
+  const itemRefs: number[] = [];
+  for (const job of jobs) {
+    const index = data.length;
+    data.push(null);
+    const entry: Record<string, number> = { source: index + 1, company_slug: index + 2 };
+    data[index + 1] = job.source;
+    data[index + 2] = 'acme';
+    let next = index + 3;
+    if (job.url) {
+      entry.url = next;
+      data[next] = job.url;
+      next += 1;
+    }
+    if (job.applyUrl) {
+      entry.apply_url = next;
+      data[next] = job.applyUrl;
+    }
+    data[index] = entry;
+    itemRefs.push(index);
+  }
+  data[5] = itemRefs;
+  return { nodes: [{ data: [{ user: 1 }, null] }, { data }] };
+}
 
 describe('B645 freehire pages', () => {
   it('reads company slugs from a sitemap shard', () => {
@@ -121,11 +167,14 @@ describe('B645 freehire pages', () => {
     const pass = {};
     readPagesState(db);
     const legacyDone = new Date('2026-11-13T04:49:00Z').toISOString();
-    db.prepare('INSERT INTO freehire_pages_state VALUES (1, ?, ?)')
-      .run(JSON.stringify({ shard: 530_000, done: legacyDone }), legacyDone);
+    db.prepare('INSERT INTO freehire_pages_state VALUES (1, ?, ?)').run(
+      JSON.stringify({ shard: 530_000, done: legacyDone }),
+      legacyDone,
+    );
     const first = await runPagesTick(db, client, pass, () => new Date(legacyDone));
     expect(first.read).toBe(2);
-    const row = db.prepare("SELECT evidence FROM freehire_company_source_candidates WHERE slug = 'amazon'")
+    const row = db
+      .prepare("SELECT evidence FROM freehire_company_source_candidates WHERE slug = 'amazon'")
       .get() as { evidence: string };
     expect(JSON.parse(row.evidence)).toMatchObject({
       website: 'aboutamazon.com',
@@ -134,7 +183,9 @@ describe('B645 freehire pages', () => {
       employerSite: { origin: 'https://www.amazon.jobs/' },
       boards: [{ provider: 'lever', slug: 'amazon-leo' }],
     });
-    expect(db.prepare('SELECT count(*) AS count FROM company_directory').get()).toMatchObject({ count: 0 });
+    expect(db.prepare('SELECT count(*) AS count FROM company_directory').get()).toMatchObject({
+      count: 0,
+    });
     expect(readPagesState(db)).toMatchObject({
       shard: 0,
       index: 2,
@@ -155,4 +206,279 @@ describe('B645 freehire pages', () => {
     expect(refreshed.state.done).toBeUndefined();
   });
 
+  it('keeps worker shard ranges disjoint and restart assignments stable', async () => {
+    const db = new DatabaseSync(':memory:');
+    const start = new Date('2026-12-08T00:00:00Z');
+    const worklist = {
+      planSha256: 'a'.repeat(64),
+      planCount: 4,
+      inputSha256: 'b'.repeat(64),
+      inputCount: 1,
+    };
+    const state = initializeFreehirePagesShardState(db, 1, 4, worklist, start);
+    expect(state).toMatchObject({ shard: 10_000, shardWorkerId: 1, shardWorkerCount: 4 });
+    expect(initializeFreehirePagesShardState(db, 1, 4, worklist, start)).toMatchObject(state);
+    expect(() => initializeFreehirePagesShardState(db, 2, 4, worklist, start)).toThrow(
+      'FreeHire shard DB belongs to a different worker assignment',
+    );
+
+    const responses: Record<string, unknown> = {
+      '/sitemap-companies.xml?offset=10000': '<loc>https://freehire.me/companies/removed</loc>',
+    };
+    const fetchImpl = (async (url: string) => {
+      const request = new URL(url);
+      const body = responses[request.pathname + request.search];
+      return {
+        status: body ? 200 : 404,
+        headers: new Headers(),
+        text: async () => body,
+      } as unknown as Response;
+    }) as typeof fetch;
+    const client = new FreehirePagesClient(
+      fetchImpl,
+      async () => {},
+      () => 0,
+    );
+    const pass = { applyUrlBackfill: true, shardStep: 40_000, batchSize: 10, inFlight: 1 };
+
+    const page = await runPagesTick(db, client, pass, () => start);
+    expect(page.state).toMatchObject({ shard: 10_000, index: 1, shardWorkerId: 1 });
+    const advanced = await runPagesTick(db, client, pass, () => start);
+    expect(advanced.state).toMatchObject({ shard: 50_000, index: 0 });
+  });
+
+  it('records exhausted pages and clears them after a successful retry', async () => {
+    const db = new DatabaseSync(':memory:');
+    let pageAvailable = false;
+    const fetchImpl = (async (url: string) => {
+      const request = new URL(url);
+      if (request.pathname === '/sitemap-companies.xml')
+        return {
+          status: 200,
+          headers: new Headers(),
+          text: async () => '<loc>https://freehire.me/companies/amazon</loc>',
+        } as unknown as Response;
+      return pageAvailable
+        ? ({
+            status: 200,
+            headers: new Headers(),
+            text: async () => JSON.stringify(AMAZON),
+          } as unknown as Response)
+        : ({ status: 503, headers: new Headers(), text: async () => '' } as unknown as Response);
+    }) as typeof fetch;
+    const client = new FreehirePagesClient(
+      fetchImpl,
+      async () => {},
+      () => 0,
+    );
+    const initial = await runPagesTick(
+      db,
+      client,
+      { applyUrlBackfill: true },
+      () => new Date('2026-12-08T00:00:00Z'),
+    );
+    expect(initial.state.failed).toBe(1);
+    expect(readFreehirePageFailureCounts(db)).toEqual({ remaining: 1, retryable: 1 });
+
+    pageAvailable = true;
+    const retry = await retryFreehirePageFailuresTick(
+      db,
+      client,
+      20,
+      () => new Date('2026-12-08T00:01:00Z'),
+    );
+    expect(retry).toMatchObject({ read: 1, failures: { remaining: 0, retryable: 0 } });
+    expect(db.prepare('SELECT slug FROM freehire_company_source_candidates').get()).toMatchObject({
+      slug: 'amazon',
+    });
+  });
+
+  it('paginates company job lists and resolves every distinct FreeHire apply URL', async () => {
+    const pages = new Map<number, unknown>([
+      [
+        1,
+        companyPagePayload(
+          'Acme',
+          [
+            { source: 'lever', applyUrl: 'https://freehire.me/api/v1/go/a' },
+            { source: 'lever', applyUrl: 'https://freehire.me/api/v1/go/b' },
+            {
+              source: 'lever',
+              url: 'https://freehire.me/jobs/placeholder',
+              applyUrl: 'https://freehire.me/api/v1/go/e',
+            },
+            { source: 'workable', applyUrl: 'https://careers.acme.com/openings' },
+            {
+              source: 'lever',
+              url: 'https://careers.acme.com/positions/1',
+              applyUrl: 'https://freehire.me/api/v1/go/f',
+            },
+            { source: 'lever', url: 'https://jobs.lever.co/acme/direct' },
+          ],
+          45,
+        ),
+      ],
+      [
+        2,
+        companyPagePayload(
+          'Acme',
+          [
+            { source: 'lever', applyUrl: 'https://freehire.me/api/v1/go/b' },
+            { source: 'lever', applyUrl: 'https://freehire.me/api/v1/go/c' },
+          ],
+          45,
+        ),
+      ],
+      [
+        3,
+        companyPagePayload(
+          'Acme',
+          [{ source: 'lever', applyUrl: 'https://freehire.me/api/v1/go/d' }],
+          45,
+        ),
+      ],
+    ]);
+    const pageRequests: string[] = [];
+    const applyRequests: string[] = [];
+    const fetchImpl = (async (raw: string) => {
+      const request = new URL(raw);
+      if (request.pathname.startsWith('/companies/')) {
+        pageRequests.push(request.pathname + request.search);
+        return new Response(
+          JSON.stringify(pages.get(Number(request.searchParams.get('page') ?? '1'))),
+          { status: 200 },
+        );
+      }
+      applyRequests.push(request.pathname);
+      const slug = request.pathname.split('/').at(-1);
+      if (request.pathname === '/api/v1/go/e') {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'https://freehire.me/api/v1/jobs/e/apply' },
+        });
+      }
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: `https://jobs.lever.co/acme/${request.pathname.includes('/jobs/e/') ? 'e' : slug}`,
+        },
+      });
+    }) as typeof fetch;
+    const oldFlag = process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL;
+    process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL = '1';
+    try {
+      const client = new FreehirePagesClient(
+        fetchImpl,
+        async () => {},
+        () => 0,
+      );
+      const card = await client.card('acme');
+      expect(card).toMatchObject({ jobCount: 45, jobPagesFetched: 3, jobsTruncated: false });
+      expect(pageRequests).toEqual([
+        '/companies/acme/__data.json',
+        '/companies/acme/__data.json?page=2',
+        '/companies/acme/__data.json?page=3',
+      ]);
+      expect(applyRequests).toHaveLength(7);
+      expect(card?.jobs.filter((job) => job.resolvedUrl)).toHaveLength(8);
+      expect(card?.jobs[1]?.resolvedUrl).toBe('https://jobs.lever.co/acme/b');
+      expect(card?.jobs[2]?.resolvedUrl).toBe('https://jobs.lever.co/acme/e');
+      expect(card?.jobs[3]?.resolvedUrl).toBe('https://careers.acme.com/openings');
+      expect(card?.jobs[4]).toMatchObject({
+        url: 'https://careers.acme.com/positions/1',
+        resolvedUrl: 'https://jobs.lever.co/acme/f',
+      });
+      expect(card?.jobs[6]?.resolvedUrl).toBe('https://jobs.lever.co/acme/b');
+      expect(boardsOfCard(card!)).toEqual([
+        { provider: 'lever', slug: 'acme', companyMatched: true },
+      ]);
+      expect(employerJobSite(card!)).toMatchObject({
+        origin: 'https://careers.acme.com/',
+        careers: 'https://careers.acme.com/',
+      });
+    } finally {
+      if (oldFlag === undefined) delete process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL;
+      else process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL = oldFlag;
+    }
+  });
+
+  it('finishes a supplied worklist without fetching a sitemap', async () => {
+    const db = new DatabaseSync(':memory:');
+    const now = new Date('2026-12-08T00:00:00Z');
+    const worklist = {
+      planSha256: 'c'.repeat(64),
+      planCount: 1,
+      inputSha256: 'd'.repeat(64),
+      inputCount: 1,
+    };
+    initializeFreehirePagesShardState(db, 0, 1, worklist, now);
+    const requests: string[] = [];
+    const fetchImpl = (async (url: string) => {
+      const request = new URL(url);
+      requests.push(request.pathname + request.search);
+      return new Response('', { status: 404 });
+    }) as typeof fetch;
+    const client = new FreehirePagesClient(
+      fetchImpl,
+      async () => {},
+      () => 0,
+    );
+    const pass = {
+      slugs: ['gone-company'],
+      finishAfterSlugs: true,
+      applyUrlBackfill: true,
+      batchSize: 10,
+      inFlight: 1,
+    };
+    const fetched = await runPagesTick(db, client, pass, () => now);
+    const finished = await runPagesTick(db, client, pass, () => now);
+    expect(fetched.state.index).toBe(1);
+    expect(finished.state.done).toBe(now.toISOString());
+    expect(requests).toEqual(['/companies/gone-company/__data.json']);
+  });
+
+  it('runs production reconciliation while company-page fetching is disabled', async () => {
+    const db = new DatabaseSync(':memory:');
+    db.exec(COMPANY_DIRECTORY_MIGRATION);
+    db.exec(PLACEMENT_TABLES);
+    const oldOff = process.env.OPENQAREER_FREEHIRE_PAGES_OFF;
+    const oldApply = process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL;
+    const oldReconcile = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE;
+    const events: string[] = [];
+    process.env.OPENQAREER_FREEHIRE_PAGES_OFF = '1';
+    process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL = '1';
+    process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE = '1';
+    const stop = runFreehirePagesLoop(
+      db,
+      {
+        info: (_details, message) => events.push(message),
+        error: (_details, message) => events.push(message),
+      },
+      0,
+    );
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      expect(events).toContain('freehire-pages-disabled');
+      expect(
+        db
+          .prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='freehire_pages_state'")
+          .get(),
+      ).toBeUndefined();
+      expect(
+        db
+          .prepare(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='freehire_candidate_reconcile_state'",
+          )
+          .get(),
+      ).toBeTruthy();
+    } finally {
+      stop();
+      if (oldOff === undefined) delete process.env.OPENQAREER_FREEHIRE_PAGES_OFF;
+      else process.env.OPENQAREER_FREEHIRE_PAGES_OFF = oldOff;
+      if (oldApply === undefined) delete process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL;
+      else process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL = oldApply;
+      if (oldReconcile === undefined) delete process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE;
+      else process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE = oldReconcile;
+    }
+  });
 });

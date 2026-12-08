@@ -44,6 +44,12 @@ const HOUR_MS = 60 * 60_000;
 export interface PagesState {
   shard: number;
   index: number;
+  shardWorkerId?: number;
+  shardWorkerCount?: number;
+  shardPlanSha256?: string;
+  shardPlanCount?: number;
+  shardInputSha256?: string;
+  shardInputCount?: number;
   done?: string;
   candidatePass?: true;
   applyUrlBackfillVersion?: number;
@@ -56,10 +62,18 @@ export interface PagesState {
   careers: number;
   applyUrlCandidates: number;
   resolvedApplyUrls: number;
+  jobPagesFetched: number;
+  companiesTruncated: number;
   boards: Record<string, number>;
 }
 
 const STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_pages_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, updated_at TEXT NOT NULL)`;
+const PAGE_FAILURE_SQL = `CREATE TABLE IF NOT EXISTS freehire_company_page_failures (
+  slug TEXT PRIMARY KEY,
+  attempts INTEGER NOT NULL CHECK (attempts > 0),
+  last_attempt_at TEXT NOT NULL
+) STRICT`;
+const MAX_PAGE_FAILURE_ATTEMPTS = 4;
 const EMPTY: PagesState = {
   shard: 0,
   index: 0,
@@ -71,6 +85,8 @@ const EMPTY: PagesState = {
   careers: 0,
   applyUrlCandidates: 0,
   resolvedApplyUrls: 0,
+  jobPagesFetched: 0,
+  companiesTruncated: 0,
   boards: {},
 };
 
@@ -93,6 +109,23 @@ function savePagesState(database: DatabaseSync, state: PagesState, now: Date): v
        ON CONFLICT(id) DO UPDATE SET state = excluded.state, updated_at = excluded.updated_at`,
     )
     .run(JSON.stringify(state), now.toISOString());
+}
+
+interface PageFailureCounts {
+  remaining: number;
+  retryable: number;
+}
+
+function readFreehirePageFailureCounts(database: DatabaseSync): PageFailureCounts {
+  database.exec(PAGE_FAILURE_SQL);
+  const row = database
+    .prepare(
+      `SELECT count(*) AS remaining,
+              sum(CASE WHEN attempts < ? THEN 1 ELSE 0 END) AS retryable
+         FROM freehire_company_page_failures`,
+    )
+    .get(MAX_PAGE_FAILURE_ATTEMPTS) as { remaining: number; retryable: number | null };
+  return { remaining: row.remaining, retryable: row.retryable ?? 0 };
 }
 
 const NOT_A_NAME_LABEL =
@@ -128,24 +161,31 @@ export interface EmployerJobSite {
  */
 export function employerJobSite(card: FreehirePageCard): EmployerJobSite | null {
   for (const job of card.jobs) {
-    const directUrl = job.resolvedUrl || job.url;
-    if (!directUrl) continue;
-    if (boardFromJobUrl(directUrl, job.source, job.companySlug ?? card.slug) || isAggregator(directUrl)) continue;
-    try {
-      const url = new URL(directUrl);
-      if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
-      if (!cleanWebsite(url.origin) || !hostIsCompany(url.hostname, card)) continue;
-      const first = url.pathname.split('/').filter(Boolean)[0];
-      const onMainSite =
-        /^(www\.)?[^.]+\.[^.]+$/.test(url.hostname) &&
-        first &&
-        /job|career|vacanc|karriere|stellen|empleo|emploi/i.test(first);
-      return {
-        origin: `${url.origin}/`,
-        careers: onMainSite ? `${url.origin}/${first}` : `${url.origin}/`,
-      };
-    } catch {
-      continue;
+    const links = [
+      ...new Set([job.resolvedUrl, job.url].filter((link): link is string => Boolean(link))),
+    ];
+    for (const directUrl of links) {
+      if (
+        boardFromJobUrl(directUrl, job.source, job.companySlug ?? card.slug) ||
+        isAggregator(directUrl)
+      )
+        continue;
+      try {
+        const url = new URL(directUrl);
+        if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
+        if (!cleanWebsite(url.origin) || !hostIsCompany(url.hostname, card)) continue;
+        const first = url.pathname.split('/').filter(Boolean)[0];
+        const onMainSite =
+          /^(www\.)?[^.]+\.[^.]+$/.test(url.hostname) &&
+          first &&
+          /job|career|vacanc|karriere|stellen|empleo|emploi/i.test(first);
+        return {
+          origin: `${url.origin}/`,
+          careers: onMainSite ? `${url.origin}/${first}` : `${url.origin}/`,
+        };
+      } catch {
+        continue;
+      }
     }
   }
   return null;
@@ -170,9 +210,12 @@ async function fetchCards(
 
 export interface PagesPass {
   slugs?: readonly string[];
+  finishAfterSlugs?: boolean;
   applyUrlBackfill?: boolean;
   batchSize?: number;
   inFlight?: number;
+  /** Skip a fixed number of 10,000-slug sitemap shards between this worker's ranges. */
+  shardStep?: number;
 }
 
 /** One batch; returns read = 0 when the pass is done or paused. */
@@ -183,6 +226,10 @@ export async function runPagesTick(
   pass: PagesPass,
   now: () => Date = () => new Date(),
 ): Promise<{ read: number; state: PagesState }> {
+  const shardStep = pass.shardStep ?? SHARD;
+  if (!Number.isSafeInteger(shardStep) || shardStep < SHARD || shardStep % SHARD !== 0) {
+    throw new RangeError('FreeHire shard step must be a positive multiple of 10,000');
+  }
   let state = readPagesState(database);
   if (pass.applyUrlBackfill && state.applyUrlBackfillVersion !== 1) {
     state = { ...EMPTY, candidatePass: true, applyUrlBackfillVersion: 1 };
@@ -196,7 +243,9 @@ export async function runPagesTick(
     state = {
       ...EMPTY,
       candidatePass: true,
-      ...(state.applyUrlBackfillVersion ? { applyUrlBackfillVersion: state.applyUrlBackfillVersion } : {}),
+      ...(state.applyUrlBackfillVersion
+        ? { applyUrlBackfillVersion: state.applyUrlBackfillVersion }
+        : {}),
     };
     savePagesState(database, state, now());
     pass.slugs = undefined;
@@ -209,7 +258,14 @@ export async function runPagesTick(
     return { read: 0, state };
   }
   if (state.index >= pass.slugs.length) {
-    state = { ...state, shard: state.shard + SHARD, index: 0 };
+    if (pass.finishAfterSlugs) {
+      const completedAt = now();
+      state = { ...state, done: completedAt.toISOString(), candidatePass: true };
+      savePagesState(database, state, completedAt);
+      pass.slugs = undefined;
+      return { read: 0, state };
+    }
+    state = { ...state, shard: state.shard + shardStep, index: 0 };
     savePagesState(database, state, now());
     pass.slugs = undefined;
     return { read: 1, state };
@@ -227,13 +283,55 @@ export async function runPagesTick(
   }
   state = runSqliteTransaction(database, () => {
     const observedAt = now();
-    const next = writeCandidates(database, cards, state, observedAt);
+    const next = writeCandidates(database, slugs, cards, state, observedAt);
     next.index += slugs.length;
     next.pausedUntil = undefined;
     savePagesState(database, next, observedAt);
     return next;
   });
   return { read: slugs.length, state };
+}
+
+/** Retry page fetches that exhausted their built-in request retries. */
+export async function retryFreehirePageFailuresTick(
+  database: DatabaseSync,
+  client: FreehirePagesClient,
+  batchSize = APPLY_URL_BACKFILL_BATCH,
+  now: () => Date = () => new Date(),
+): Promise<{ read: number; failures: PageFailureCounts; state: PagesState }> {
+  database.exec(PAGE_FAILURE_SQL);
+  const failures = database
+    .prepare(
+      `SELECT slug FROM freehire_company_page_failures
+        WHERE attempts < ? ORDER BY attempts, last_attempt_at, slug LIMIT ?`,
+    )
+    .all(MAX_PAGE_FAILURE_ATTEMPTS, batchSize) as unknown as { slug: string }[];
+  const state = readPagesState(database);
+  if (failures.length === 0)
+    return { read: 0, failures: readFreehirePageFailureCounts(database), state };
+
+  const slugs = failures.map(({ slug }) => slug);
+  let cards: (FreehirePageCard | null | undefined)[];
+  try {
+    cards = await fetchCards(client, slugs, APPLY_URL_BACKFILL_IN_FLIGHT);
+  } catch (error: unknown) {
+    if (!(error instanceof FreehirePagesLimitError)) throw error;
+    const paused = { ...state, pausedUntil: new Date(error.untilMs).toISOString() };
+    savePagesState(database, paused, now());
+    return { read: 0, failures: readFreehirePageFailureCounts(database), state: paused };
+  }
+
+  const next = runSqliteTransaction(database, () => {
+    const updated = writeCandidates(database, slugs, cards, state, now());
+    updated.pausedUntil = undefined;
+    savePagesState(database, updated, now());
+    return updated;
+  });
+  return {
+    read: slugs.length,
+    failures: readFreehirePageFailureCounts(database),
+    state: next,
+  };
 }
 
 /**
@@ -307,13 +405,15 @@ function candidateCard(row: CandidateSourceRow): FreehirePageCard | null {
           const applyUrl = typeof job.applyUrl === 'string' ? job.applyUrl : '';
           const resolvedUrl = typeof job.resolvedUrl === 'string' ? job.resolvedUrl : '';
           if (!url && !applyUrl && !resolvedUrl) return [];
-          return [{
-            source: typeof job.source === 'string' ? job.source : '',
-            url,
-            ...(applyUrl ? { applyUrl } : {}),
-            ...(resolvedUrl ? { resolvedUrl } : {}),
-            ...(typeof job.companySlug === 'string' ? { companySlug: job.companySlug } : {}),
-          }];
+          return [
+            {
+              source: typeof job.source === 'string' ? job.source : '',
+              url,
+              ...(applyUrl ? { applyUrl } : {}),
+              ...(resolvedUrl ? { resolvedUrl } : {}),
+              ...(typeof job.companySlug === 'string' ? { companySlug: job.companySlug } : {}),
+            },
+          ];
         })
       : [];
     const rawProfiles =
@@ -321,7 +421,9 @@ function candidateCard(row: CandidateSourceRow): FreehirePageCard | null {
         ? (evidence.profiles as Record<string, unknown>)
         : {};
     const profiles = Object.fromEntries(
-      Object.entries(rawProfiles).filter((entry): entry is [string, string] => typeof entry[1] === 'string'),
+      Object.entries(rawProfiles).filter(
+        (entry): entry is [string, string] => typeof entry[1] === 'string',
+      ),
     );
     return {
       slug: row.slug,
@@ -369,18 +471,36 @@ export function runFreehireCandidateReconcileTick(
 ): CandidateReconcileTick {
   database.exec(CANDIDATE_RECONCILE_STATE_SQL);
   const candidates = database
-    .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'freehire_company_source_candidates'")
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'freehire_company_source_candidates'",
+    )
     .get();
-  if (!candidates) return { read: 0, done: false, totals: { ...EMPTY_RECONCILE_TOTALS }, ...(index ? { index } : {}) };
+  if (!candidates)
+    return {
+      read: 0,
+      done: false,
+      totals: { ...EMPTY_RECONCILE_TOTALS },
+      ...(index ? { index } : {}),
+    };
 
-  database.prepare(
-    `INSERT OR IGNORE INTO freehire_candidate_reconcile_state (id, after_slug, completed_at, totals, updated_at)
+  database
+    .prepare(
+      `INSERT OR IGNORE INTO freehire_candidate_reconcile_state (id, after_slug, completed_at, totals, updated_at)
      VALUES (1, '', NULL, '{}', ?)`,
-  ).run(now.toISOString());
-  const state = database.prepare(
-    'SELECT after_slug, completed_at, totals FROM freehire_candidate_reconcile_state WHERE id = 1',
-  ).get() as { after_slug: string; completed_at: string | null; totals: string } | undefined;
-  if (!state) return { read: 0, done: false, totals: { ...EMPTY_RECONCILE_TOTALS }, ...(index ? { index } : {}) };
+    )
+    .run(now.toISOString());
+  const state = database
+    .prepare(
+      'SELECT after_slug, completed_at, totals FROM freehire_candidate_reconcile_state WHERE id = 1',
+    )
+    .get() as { after_slug: string; completed_at: string | null; totals: string } | undefined;
+  if (!state)
+    return {
+      read: 0,
+      done: false,
+      totals: { ...EMPTY_RECONCILE_TOTALS },
+      ...(index ? { index } : {}),
+    };
 
   let afterSlug = state.after_slug;
   let totals = readCandidateReconcileTotals(state.totals);
@@ -392,15 +512,19 @@ export function runFreehireCandidateReconcileTick(
     totals = { ...EMPTY_RECONCILE_TOTALS };
   }
 
-  const rows = database.prepare(
-    `SELECT slug, evidence, fetched_at FROM freehire_company_source_candidates
+  const rows = database
+    .prepare(
+      `SELECT slug, evidence, fetched_at FROM freehire_company_source_candidates
       WHERE slug > ? ORDER BY slug LIMIT ?`,
-  ).all(afterSlug, limit) as unknown as CandidateSourceRow[];
+    )
+    .all(afterSlug, limit) as unknown as CandidateSourceRow[];
   if (rows.length === 0) {
-    database.prepare(
-      `UPDATE freehire_candidate_reconcile_state SET after_slug = '', completed_at = ?, totals = ?, updated_at = ?
+    database
+      .prepare(
+        `UPDATE freehire_candidate_reconcile_state SET after_slug = '', completed_at = ?, totals = ?, updated_at = ?
         WHERE id = 1`,
-    ).run(now.toISOString(), JSON.stringify(totals), now.toISOString());
+      )
+      .run(now.toISOString(), JSON.stringify(totals), now.toISOString());
     return { read: 0, done: true, totals, ...(index ? { index } : {}) };
   }
 
@@ -422,7 +546,14 @@ export function runFreehireCandidateReconcileTick(
       const evidence = JSON.parse(row.evidence) as Record<string, unknown>;
       const storedCareers = typeof evidence.careers === 'string' ? evidence.careers : null;
       const careers = storedCareers ?? employerJobSite(card)?.careers ?? null;
-      const outcome = importFreehireCandidate(database, directoryIndex, card, careers, row.fetched_at, now);
+      const outcome = importFreehireCandidate(
+        database,
+        directoryIndex,
+        card,
+        careers,
+        row.fetched_at,
+        now,
+      );
       if (!outcome) {
         const unverified = importUnverifiedFreehireCandidate(
           database,
@@ -459,11 +590,13 @@ export function runFreehireCandidateReconcileTick(
     const lastSlug = rows[rows.length - 1]!.slug;
     const completedAt = rows.length < limit ? now.toISOString() : null;
     if (completedAt) totals = next;
-    database.prepare(
-      `UPDATE freehire_candidate_reconcile_state
+    database
+      .prepare(
+        `UPDATE freehire_candidate_reconcile_state
           SET after_slug = ?, completed_at = ?, totals = ?, updated_at = ?
         WHERE id = 1`,
-    ).run(completedAt ? '' : lastSlug, completedAt, JSON.stringify(next), now.toISOString());
+      )
+      .run(completedAt ? '' : lastSlug, completedAt, JSON.stringify(next), now.toISOString());
     return next;
   });
 
@@ -475,8 +608,11 @@ export function runFreehireCandidateReconcileTick(
   };
 }
 
+// Failure tracking and evidence counters must commit with this same page batch.
+// eslint-disable-next-line max-lines-per-function -- These writes share one restart-safe transaction.
 function writeCandidates(
   database: DatabaseSync,
+  slugs: readonly string[],
   cards: readonly (FreehirePageCard | null | undefined)[],
   start: PagesState,
   now: Date,
@@ -484,34 +620,62 @@ function writeCandidates(
   database.exec(`CREATE TABLE IF NOT EXISTS freehire_company_source_candidates (
     slug TEXT PRIMARY KEY, evidence TEXT NOT NULL, fetched_at TEXT NOT NULL
   ) STRICT`);
-  const save = database.prepare(`INSERT INTO freehire_company_source_candidates (slug, evidence, fetched_at)
+  const save =
+    database.prepare(`INSERT INTO freehire_company_source_candidates (slug, evidence, fetched_at)
     VALUES (?, ?, ?) ON CONFLICT(slug) DO UPDATE SET
       evidence = excluded.evidence, fetched_at = excluded.fetched_at`);
+  database.exec(PAGE_FAILURE_SQL);
+  const markFailed =
+    database.prepare(`INSERT INTO freehire_company_page_failures (slug, attempts, last_attempt_at)
+    VALUES (?, 1, ?) ON CONFLICT(slug) DO UPDATE SET
+      attempts = freehire_company_page_failures.attempts + 1,
+      last_attempt_at = excluded.last_attempt_at`);
+  const clearFailure = database.prepare('DELETE FROM freehire_company_page_failures WHERE slug=?');
   const state: PagesState = { ...start, boards: { ...start.boards } };
   const stamp = now.toISOString();
-  for (const card of cards) {
+  for (let index = 0; index < cards.length; index += 1) {
+    const card = cards[index];
+    const slug = slugs[index]!;
     state.read++;
     if (card === undefined) {
       state.failed++;
+      markFailed.run(slug, stamp);
       continue;
     }
+    clearFailure.run(slug);
     if (card === null) {
       state.skipped++;
       continue;
     }
-    const employerSite = employerJobSite(card);
-    const careers = employerSite?.careers ?? null;
-    // These parser-derived IDs are hints. Raw job URLs preserve case and region.
-    const boards = boardsOfCard(card);
-    save.run(card.slug, JSON.stringify({ ...card, employerSite, careers, boards }), stamp);
+    const candidate = candidateEvidence(card);
+    save.run(card.slug, candidate.evidence, stamp);
     if (card.website) state.websites++;
     if (card.linkedin) state.linkedin++;
-    if (careers) state.careers++;
-    for (const { provider } of boards) state.boards[provider] = (state.boards[provider] ?? 0) + 1;
+    if (candidate.careers) state.careers++;
+    for (const { provider } of candidate.boards)
+      state.boards[provider] = (state.boards[provider] ?? 0) + 1;
     state.applyUrlCandidates += card.jobs.filter((job) => Boolean(job.applyUrl)).length;
     state.resolvedApplyUrls += card.jobs.filter((job) => Boolean(job.resolvedUrl)).length;
+    state.jobPagesFetched += card.jobPagesFetched ?? 1;
+    if (card.jobsTruncated) state.companiesTruncated++;
   }
   return state;
+}
+
+function candidateEvidence(card: FreehirePageCard): {
+  evidence: string;
+  careers: string | null;
+  boards: ReturnType<typeof boardsOfCard>;
+} {
+  const employerSite = employerJobSite(card);
+  const careers = employerSite?.careers ?? null;
+  // These parser-derived IDs are hints. Raw job URLs preserve case and region.
+  const boards = boardsOfCard(card);
+  return {
+    evidence: JSON.stringify({ ...card, employerSite, careers, boards }),
+    careers,
+    boards,
+  };
 }
 
 function logTick(
@@ -541,10 +705,12 @@ export function runFreehirePagesLoop(
   firstRunMs = FIRST_RUN_MS,
 ): () => void {
   const client = new FreehirePagesClient();
+  const pagesEnabled = process.env.OPENQAREER_FREEHIRE_PAGES_OFF !== '1';
   // Placement URL repair and FreeHire candidate reconciliation write company data.
   // Both stay opt-in until the full source-adapter reconciliation has a reviewed dry-run manifest.
   const reconcileEnabled = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE === '1';
-  const applyUrlBackfillEnabled = process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1';
+  const applyUrlBackfillEnabled =
+    pagesEnabled && process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1';
   const pass: PagesPass = {
     applyUrlBackfill: applyUrlBackfillEnabled,
     ...(applyUrlBackfillEnabled
@@ -573,7 +739,10 @@ export function runFreehirePagesLoop(
   const reconcile = () => {
     if (stopped) return;
     try {
-      const placementResult = runPlacementPublicUrlReconcileTick(database, PLACEMENT_URL_RECONCILE_BATCH);
+      const placementResult = runPlacementPublicUrlReconcileTick(
+        database,
+        PLACEMENT_URL_RECONCILE_BATCH,
+      );
       if (
         placementResult.read > 0 &&
         (Date.now() - placementReconcileLoggedAt >= HOUR_MS || placementResult.done)
@@ -591,10 +760,7 @@ export function runFreehirePagesLoop(
 
       const result = runFreehireCandidateReconcileTick(database, directoryIndex);
       if (result.index) directoryIndex = result.index;
-      if (
-        result.read > 0 &&
-        (Date.now() - reconcileLoggedAt >= HOUR_MS || result.done)
-      ) {
+      if (result.read > 0 && (Date.now() - reconcileLoggedAt >= HOUR_MS || result.done)) {
         reconcileLoggedAt = Date.now();
         log.info(
           {
@@ -655,7 +821,8 @@ export function runFreehirePagesLoop(
       next(FAILED_MS);
     }
   };
-  next(applyUrlBackfillEnabled ? 0 : firstRunMs);
+  if (pagesEnabled) next(applyUrlBackfillEnabled ? 0 : firstRunMs);
+  else log.info({}, 'freehire-pages-disabled');
   if (reconcileEnabled) nextReconcile(0);
   else log.info({}, 'freehire-candidate-reconcile-disabled');
   return () => {

@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { COMPANY_DIRECTORY_MIGRATION } from '../../data/companyDirectorySchema';
 import { FreehireClient } from './freehireClient';
-import { boardFromJobUrl, cleanWebsite, disableAggregatorBoards, importCompany, loadDirectoryIndex, nameKey } from './freehireImport';
+import { boardFromJobUrl, boardsOfCard, cleanWebsite, disableAggregatorBoards, importCompany, importFreehireCandidate, isAggregator, loadDirectoryIndex, nameKey } from './freehireImport';
 import { readTotals, runFreehireTick } from './freehireSchedule';
 
 function directory(): DatabaseSync {
@@ -33,6 +33,39 @@ describe('B641 freehire import', () => {
     expect(boardFromJobUrl('https://example.com/careers/1')).toBeNull();
   });
 
+  it('keeps every distinct company ATS board instead of sampling three', async () => {
+    const db = directory();
+    const index = loadDirectoryIndex(db);
+    const card = {
+      slug: 'newco',
+      name: 'Newco',
+      website: 'https://newco.com',
+      linkedin: null,
+      profiles: {},
+      jobs: [
+        job('https://jobs.lever.co/newco/1'),
+        job('https://job-boards.greenhouse.io/newco/jobs/2'),
+        job('https://jobs.ashbyhq.com/newco/3'),
+        job('https://jobs.smartrecruiters.com/Newco/4'),
+      ],
+    };
+    expect(boardsOfCard(card)).toHaveLength(4);
+    const outcome = await importFreehireCandidate(
+      db,
+      index,
+      card,
+      'https://newco.com/careers',
+      '2026-12-08T00:00:00Z',
+      now,
+    );
+    expect(outcome).toMatchObject({ boardCount: 4, isNew: true });
+    expect(
+      db.prepare('SELECT provider FROM company_placement WHERE company_key = ? AND type = \'ats\' ORDER BY provider')
+        .all('newco')
+        .map((row) => (row as { provider: string }).provider),
+    ).toEqual(['ashby', 'greenhouse', 'lever', 'smartrecruiters']);
+  });
+
   it('keeps only public company sites', () => {
     expect(cleanWebsite('agoda.com')).toBe('https://agoda.com/');
     expect(cleanWebsite('https://www.linkedin.com/company/x')).toBeNull();
@@ -60,6 +93,8 @@ describe('B641 freehire import', () => {
   it('keeps job aggregators out and puts imported ones to sleep', async () => {
     const db = directory();
     const index = loadDirectoryIndex(db);
+    expect(isAggregator('https://4dayweek.io/job/marketing-manager')).toBe(true);
+    expect(isAggregator('AcademicTransfer')).toBe(true);
     expect(await importCompany(db, index, { slug: 'jobgether', name: 'Jobgether', website: null, jobs: [job('https://jobs.lever.co/jobgether/1')] }, async () => 4010, now)).toBeNull();
     db.prepare(`INSERT INTO company_directory (company_key, company_name, source_type, ats_provider, ats_slug, status, created_at, updated_at, evidence)
       VALUES ('workster-jobs', 'Workster Jobs', 'ats_direct', 'teamtailor', 'worksterjobs', 'active', 'x', 'x', '{"freehire":{"value":"workster-jobs"}}'),

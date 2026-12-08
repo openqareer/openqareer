@@ -12,6 +12,10 @@ export const PAGES_USER_AGENT = 'openqareer-directory/1.0 (+https://openqareer.c
 
 export interface FreehirePageCard extends FreehireCompanyCard {
   readonly linkedin: string | null;
+  readonly jobCount?: number;
+  readonly jobPagesFetched?: number;
+  readonly jobsTruncated?: boolean;
+  readonly jobListComplete?: boolean;
   /** Other public profiles by network: twitter, facebook, instagram, github… */
   readonly profiles: Readonly<Record<string, string>>;
 }
@@ -52,6 +56,29 @@ const PROFILE_KEYS =
 const str = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() ? value.trim() : null;
 
+function jobsFromPage(items: unknown[] | undefined): FreehireCompanyCard['jobs'] {
+  return (items ?? []).flatMap((item) => {
+    const job = item as {
+      source?: unknown;
+      url?: unknown;
+      apply_url?: unknown;
+      company_slug?: unknown;
+    } | null;
+    const url = str(job?.url);
+    const applyUrl = str(job?.apply_url);
+    if (!url && !applyUrl) return [];
+    const companySlug = str(job?.company_slug);
+    return [
+      {
+        source: str(job?.source) ?? '',
+        url: url ? withoutFreehireTracking(url) : '',
+        ...(applyUrl ? { applyUrl: withoutFreehireTracking(applyUrl) } : {}),
+        ...(companySlug ? { companySlug } : {}),
+      },
+    ];
+  });
+}
+
 /** Freehire attribution is dropped from every kept link. */
 export function withoutFreehireTracking(raw: string): string {
   try {
@@ -75,7 +102,7 @@ export function cardOfPageData(slug: string, body: unknown): FreehirePageCard | 
     if (!root || typeof root !== 'object' || !('company' in root)) continue;
     const page = hydrate(data) as {
       company?: Record<string, unknown> | null;
-      initial?: { items?: unknown[] } | null;
+      initial?: { items?: unknown[]; total?: unknown } | null;
     };
     const company = page.company;
     const name = str(company?.name);
@@ -86,19 +113,7 @@ export function cardOfPageData(slug: string, body: unknown): FreehirePageCard | 
       const link = str(value);
       if (link && PROFILE_KEYS.test(key)) profiles[key] = link;
     }
-    const jobs = (page.initial?.items ?? []).flatMap((item) => {
-      const job = item as { source?: unknown; url?: unknown; apply_url?: unknown; company_slug?: unknown } | null;
-      const url = str(job?.url);
-      const applyUrl = str(job?.apply_url);
-      if (!url && !applyUrl) return [];
-      const companySlug = str(job?.company_slug);
-      return [{
-        source: str(job?.source) ?? '',
-        url: url ? withoutFreehireTracking(url) : '',
-        ...(applyUrl ? { applyUrl: withoutFreehireTracking(applyUrl) } : {}),
-        ...(companySlug ? { companySlug } : {}),
-      }];
-    });
+    const jobs = jobsFromPage(page.initial?.items);
     return {
       slug,
       name,
@@ -106,6 +121,10 @@ export function cardOfPageData(slug: string, body: unknown): FreehirePageCard | 
       linkedin: companyLinkedin(str(info.linkedin)),
       profiles,
       jobs,
+      jobListComplete: Array.isArray(page.initial?.items),
+      ...(typeof page.initial?.total === 'number' && Number.isFinite(page.initial.total)
+        ? { jobCount: Math.max(0, page.initial.total) }
+        : {}),
     };
   }
   return null;
