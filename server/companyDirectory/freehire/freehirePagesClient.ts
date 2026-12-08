@@ -13,7 +13,8 @@ import {
   withoutFreehireTracking,
 } from './freehirePages';
 
-const MIN_GAP_MS = 250;
+// 225 ms caps this client near 267 requests/min, leaving headroom under FreeHire's 300/min guest read limit.
+const MIN_GAP_MS = 225;
 const START_GAP_MS = 333;
 const MAX_GAP_MS = 15_000;
 const MAX_ATTEMPTS = 4;
