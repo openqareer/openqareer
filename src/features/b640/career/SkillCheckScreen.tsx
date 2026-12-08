@@ -20,7 +20,7 @@ import { useNarrowScreen } from './useNarrowScreen';
 import { SkillStart } from './SkillStart';
 import { SkillSuggestions } from './SkillSuggestions';
 import { hasNoSuggestions, useSkillCheck, type SkillCheck } from './useSkillCheck';
-import { loadSkillRoles } from './careerApi';
+import { loadSkillRoles, loadSkillRolesOnDemand } from './careerApi';
 import { useLoad } from '../today/useLoad';
 import { RoleTitlesProvider, useRoleLabel } from './roleLabelContext';
 
@@ -303,11 +303,13 @@ function CheckPage({
 /**
  * C04 «Проверка навыков». Без роли в адресе берётся первая роль поиска, проверку которой
  * можно начать: иначе вкладка открывала роль без требований и вела в тупик (B645).
+ * B839: на 390 статусы всех ролей не читаются — открывается первая, другие по нажатию.
  */
 export function SkillCheckScreen({ node }: { readonly node: B640Node }) {
   const { search } = useShell();
   const param = new URLSearchParams(search).get('role') ?? undefined;
-  const roles = useLoad(loadSkillRoles);
+  const narrow = useNarrowScreen();
+  const roles = useLoad(narrow ? loadSkillRolesOnDemand : loadSkillRoles);
   if (roles.state === 'loading')
     return (
       <div className="page" {...pageAttrs(node)}>

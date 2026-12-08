@@ -30,7 +30,9 @@ import {
   addOwnRole,
   loadRoles,
   loadSkillRoles,
+  loadSkillRolesOnDemand,
   loadSkillStrip,
+  loadSkillStripFirst,
   readSkillGap,
   saveSearchRoles,
 } from './careerApi';
@@ -339,5 +341,40 @@ describe('loadSkillRoles (выбор роли на C04)', () => {
     expect(roles.searchTitles).toEqual(['Customer Support Director', 'CTO']);
     expect(roles.checkable).toEqual(['Customer Support Director', 'CTO']);
     expect(roles.ready).toBe('CTO');
+  });
+});
+
+describe('B839: на 390 проверка навыков не спрашивает все роли поиска', () => {
+  const roles = Array.from({ length: 15 }, (_, index) => `Роль ${index + 1}`);
+
+  beforeEach(() => api.getCandidateCampaign.mockResolvedValue(campaign(roles)));
+
+  it('главная: один запрос — по первой роли поиска', async () => {
+    await expect(loadSkillStripFirst()).resolves.toEqual({ questions: 6, role: 'Роль 1' });
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(1);
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledWith('Роль 1');
+  });
+
+  it('главная: первая роль не готова — числа вопросов нет, другие не спрашиваются', async () => {
+    api.getCurrentRoleSkillAssessment.mockResolvedValue({ state: 'insufficient_requirements' });
+    await expect(loadSkillStripFirst()).resolves.toBeNull();
+    expect(api.getCurrentRoleSkillAssessment).toHaveBeenCalledTimes(1);
+  });
+
+  it('экран проверки: роли без статусов, запрос уйдёт только по открытой роли', async () => {
+    const data = await loadSkillRolesOnDemand(new AbortController().signal);
+    expect(data.checkable).toEqual(roles);
+    expect(data.ready).toBeNull();
+    expect(api.getCurrentRoleSkillAssessment).not.toHaveBeenCalled();
+  });
+
+  it('B767: из двух вариантов одной роли остаётся тот, чья проверка пройдена', async () => {
+    api.getCandidateCampaign.mockResolvedValue({
+      ...campaign(['Head of Support', 'Support Director']),
+      titlesRu: { 'Head of Support': 'Поддержка', 'Support Director': 'Поддержка' },
+    });
+    api.getCheckedRoles.mockResolvedValue([{ roleTitle: 'Support Director' }]);
+    const data = await loadSkillRolesOnDemand(new AbortController().signal);
+    expect(data.checkable).toEqual(['Support Director']);
   });
 });

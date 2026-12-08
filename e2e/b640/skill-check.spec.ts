@@ -177,6 +177,7 @@ test.describe('B653: «Карьера» — проверка навыков C04'
   });
 
   test('C4 без роли: берётся первая роль поиска с готовой проверкой (B645)', async ({ page }) => {
+    test.skip(!wide(page), 'B839: на 390 статусы всех ролей не читаются, см. career-390.spec.ts');
     const calls = await openSkillCheck(page, PATH, {
       ready: true,
       searchRoles: ['VP of Engineering', 'Руководитель разработки'],
@@ -194,7 +195,10 @@ test.describe('B653: «Карьера» — проверка навыков C04'
     });
     const screen = node(page, 'c04');
     // B726 (прод 23.11): роль, которую тоже нельзя проверить, в выбор не попадает — второй тупик.
-    await expect(screen.getByRole('link', { name: /^Проверить «/u })).toHaveCount(1);
+    // B839: на 390 роли показаны без статусов — статус читается по нажатию.
+    await expect(screen.getByRole('link', { name: /^Проверить «/u })).toHaveCount(
+      wide(page) ? 1 : 2,
+    );
     await expect(screen.locator('.re-line')).toHaveText(
       'По роли «VP of Engineering» в вакансиях мало требований для проверки.',
     );
@@ -233,7 +237,9 @@ test.describe('B653: «Карьера» — проверка навыков C04'
   test('S9: «Проверить» открывает проверку роли поиска', async ({ page }) => {
     await openCareer(page, '/app/career');
     await expect(
-      page.locator('.sk-strip').getByRole('link', { name: 'Проверить навыки' }),
+      page.locator('.sk-strip').getByRole('link', {
+        name: wide(page) ? 'Проверить навыки' : /вопросов по роли/u,
+      }),
     ).toHaveAttribute('href', `${PATH}?role=${encodeURIComponent('Руководитель разработки')}`);
   });
 

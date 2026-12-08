@@ -1,0 +1,202 @@
+/* B839: главный экран «Карьера» (s09) на 390 по макету B813 career#rol-vybrana. От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]),
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) > .cr-two {
+      gap: var(--career-space-5);
+    }
+
+    /* Hero «Ваши роли» — тонированный блок, роли плитками. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) > .cr-card.cr-next {
+      gap: var(--career-space-4);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-accent-soft);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-kicker {
+      font-size: var(--career-text-md);
+      font-weight: 700;
+      line-height: 1.2;
+      color: var(--career-text);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-l {
+      margin: 0;
+      gap: var(--career-space-2);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-l li,
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-more {
+      border-radius: var(--career-radius-md);
+      background: color-mix(in oklch, var(--career-bg-elevated) 70%, transparent);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-l li {
+      display: grid;
+      gap: var(--career-space-2);
+      padding: var(--career-space-3) var(--career-space-4);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-l b {
+      flex: none;
+      font-size: var(--career-text-md);
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-money {
+      font-size: var(--career-text-sm);
+      color: var(--career-accent);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-money:empty {
+      display: none;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-role-more {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-block-size: var(--career-target-min);
+      margin-block-start: calc(var(--career-space-2) * -1);
+      padding: 0 var(--career-space-4);
+      border: 0;
+      color: var(--career-text);
+      font: inherit;
+      cursor: pointer;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-form-act > .btn.is-quiet {
+      margin-inline-start: 0;
+      padding-inline: 0;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card > .cr-sum {
+      font-size: var(--career-text-md);
+      color: var(--career-text);
+    }
+
+    /* Группы: подпись над белым списком. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) {
+      gap: 0;
+      padding: 0;
+      background: transparent;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) > .cr-sec-h {
+      padding: 0 var(--career-space-4) var(--career-space-2);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) > .cr-sec-h h2 {
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      line-height: 20px;
+      color: var(--career-text-dim);
+    }
+
+    /* «Роли по вашему опыту»: название, вилка, «›». */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-accs {
+      overflow: hidden;
+      border-radius: var(--career-radius-md) var(--career-radius-md) 0 0;
+      background: var(--career-bg-elevated);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-accs :is(summary, dl, .c9-go) {
+      margin-inline: var(--career-space-4);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-acc summary {
+      min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+      padding-block: var(--career-space-2);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-name {
+      font-size: var(--career-text-md);
+      font-weight: 400;
+      line-height: 1.3;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-pay {
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+      white-space: nowrap;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-acc details[open] .c9-chev {
+      transform: rotate(90deg);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-form-act {
+      display: grid;
+      gap: 0;
+      margin: 0;
+      padding-inline: var(--career-space-2);
+      border-radius: 0 0 var(--career-radius-md) var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-form-act > .btn {
+      justify-content: space-between;
+      inline-size: 100%;
+      min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+      margin-inline: 0;
+      padding-inline: var(--career-space-2);
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      font-weight: 400;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-form-act > .btn.cr-own {
+      justify-content: flex-start;
+      gap: var(--career-space-3);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near .cr-own .ico {
+      color: var(--career-accent);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-form-act > .cc-edit {
+      padding: var(--career-space-2);
+    }
+    /* «Как посчитано»: окно по ширине заголовка группы, а не от значка — за край не выходит. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-sec-h {
+      position: relative;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-sec-h .tip {
+      position: static;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-sec-h .tip-bubble {
+      inset-block-start: 100%;
+      inset-inline: var(--career-space-4);
+      inline-size: auto;
+      max-inline-size: none;
+    }
+
+    /* «Условия поиска» и «Проверка навыков»: строки-ссылки целиком. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cells {
+      overflow: hidden;
+      margin: 0;
+      padding: 0;
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+      list-style: none;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cells > li + li {
+      border-block-start: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cell {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: calc(var(--career-target-min) + var(--career-space-2));
+      padding: var(--career-space-2) var(--career-space-4);
+      color: var(--career-text);
+      font-size: var(--career-text-md);
+      line-height: 1.3;
+      text-decoration: none;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cell-t {
+      display: grid;
+      flex: 1;
+      min-inline-size: 0;
+      overflow-wrap: anywhere;
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cell-t small {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cell-i {
+      flex: none;
+      color: var(--career-accent);
+    }
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-cell-go {
+      flex: none;
+      color: var(--career-text-dim);
+    }
+    /* Крестик 44 px не растит подпись группы. */
+    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .sk-strip .sk-x {
+      margin-block: calc((20px - var(--career-target-min)) / 2);
+      margin-inline-end: calc(var(--career-space-3) * -1);
+    }
+  }
+}

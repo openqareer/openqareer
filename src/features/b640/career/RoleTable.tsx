@@ -3,9 +3,12 @@ import { pluralRu } from '../../../../shared/pluralRu';
 import { Icon, InfoTip, Link } from '../kit';
 import { OwnRole } from './OwnRole';
 import { roleVacanciesPath } from './careerPaths';
+import { useNarrowScreen } from './useNarrowScreen';
 import { ORIGIN_LABEL, type RoleRow } from './rolesModel';
 
 const SHOWN = 5;
+/** B839 (390): по макету три строки, остальные за «Ещё N ролей». */
+const SHOWN_NARROW = 3;
 const SOURCE =
   'Вилка — по вакансиям с указанной зарплатой за 30 дней; число вакансий с зарплатой — у каждой роли. Где таких вакансий нет, вилку не показываем.';
 
@@ -37,8 +40,6 @@ function GoLink({ row }: { readonly row: RoleRow }) {
     </Link>
   );
 }
-
-const count = (row: RoleRow): string => (row.vacancies === null ? '—' : String(row.vacancies));
 
 /** v2 (К3): «Роль · Деньги · Вакансии» — вилка с числом вакансий в одной ячейке. */
 function DeskTable({ rows }: { readonly rows: readonly RoleRow[] }) {
@@ -72,8 +73,8 @@ function MobileList({ rows }: { readonly rows: readonly RoleRow[] }) {
           <details>
             <summary>
               <span className="c9-name">{row.label}</span>
-              <span className="num c9-cnt">{count(row)}</span>
-              <Icon name="down" className="c9-chev" />
+              {row.wage ? <span className="num c9-pay">{row.wage}</span> : null}
+              <Icon name="right" className="c9-chev" />
             </summary>
             <dl className="kv">
               <dt>Вилка</dt>
@@ -93,7 +94,7 @@ function MobileList({ rows }: { readonly rows: readonly RoleRow[] }) {
   );
 }
 
-/** v2 (К3): «Роли по вашему опыту · N» — пять строк, «Ещё N роли» и «Назвать свою роль». */
+/** v2 (К3): «Роли по вашему опыту · N» — пять строк (на 390 три), «Ещё N роли» и «Назвать свою роль». */
 export function RoleTable({
   rows,
   onOwnRoleAdded,
@@ -102,7 +103,8 @@ export function RoleTable({
   readonly onOwnRoleAdded: () => void;
 }) {
   const [all, setAll] = useState(false);
-  const shown = all ? rows : rows.slice(0, SHOWN);
+  const narrow = useNarrowScreen();
+  const shown = all ? rows : rows.slice(0, narrow ? SHOWN_NARROW : SHOWN);
   const rest = rows.length - shown.length;
   return (
     <section className="card cr-card c9-near" aria-labelledby="near-title">
@@ -124,6 +126,7 @@ export function RoleTable({
         {rest > 0 ? (
           <button className="btn is-quiet" type="button" onClick={() => setAll(true)}>
             Ещё {pluralRu(rest, ['роль', 'роли', 'ролей'])}
+            {narrow ? <Icon name="right" className="c9-chev" /> : null}
           </button>
         ) : null}
         <OwnRole onAdded={onOwnRoleAdded} />

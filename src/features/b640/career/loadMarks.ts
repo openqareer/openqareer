@@ -5,7 +5,7 @@ import { useEffect } from 'react';
  * перехода. По ним меряется прод: метка ставится при монтировании и не ждёт
  * отрисовки, поэтому замер в фоновой вкладке тоже верен. Каждая — один раз за загрузку.
  */
-export type CareerMark = 'skeleton' | 'role' | 'roles' | 'count';
+export type CareerMark = 'skeleton' | 'role' | 'roles';
 
 const PREFIX = 'b792:career:';
 

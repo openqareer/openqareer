@@ -17,7 +17,6 @@ vi.mock('./careerApi', () => ({
   loadFreshCampaign: vi.fn(),
   saveSearchRoles: vi.fn(),
   loadRoles: vi.fn(),
-  loadSelectionTotal: vi.fn().mockResolvedValue(null),
   loadSkillStrip: vi.fn().mockResolvedValue(null),
 }));
 
@@ -30,7 +29,6 @@ let view: Mounted | null = null;
 beforeEach(() => {
   vi.clearAllMocks();
   shell.search = '';
-  vi.mocked(api.loadSelectionTotal).mockResolvedValue(null);
   vi.mocked(api.loadSkillStrip).mockResolvedValue(null);
 });
 afterEach(() => {
@@ -45,7 +43,7 @@ const render = async () => {
 };
 
 describe('B792: «Карьера» частями', () => {
-  it('роль поиска видна, пока роли ещё считаются; число и навыки ждут таблицу', async () => {
+  it('роль поиска видна, пока роли ещё считаются; навыки ждут таблицу', async () => {
     let done!: (data: api.RolesData) => void;
     vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
     vi.mocked(api.loadRoles).mockReturnValue(new Promise((resolve) => (done = resolve)));
@@ -53,11 +51,10 @@ describe('B792: «Карьера» частями', () => {
     expect(page.textContent).toContain('Архитектор');
     expect(page.querySelector('[aria-busy="true"]')).not.toBeNull();
     expect(api.loadSkillStrip).not.toHaveBeenCalled();
-    expect(api.loadSelectionTotal).not.toHaveBeenCalledWith(['Архитектор'], expect.anything());
     await act(async () => done({ rows: [], searchTitles: ['Архитектор'], campaign }));
     expect(page.querySelector('[aria-busy="true"]')).toBeNull();
     expect(api.loadSkillStrip).toHaveBeenCalled();
-    expect(api.loadSelectionTotal).toHaveBeenLastCalledWith(['Архитектор'], expect.anything());
+    expect(page.textContent).not.toContain('по подборке');
   });
 
   it('сбой ролей — ошибка на месте таблицы, роль поиска остаётся', async () => {

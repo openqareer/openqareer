@@ -3,7 +3,7 @@ import { openCareer } from './careerFixture';
 
 /**
  * B792: «Карьера» не ждёт медленные чтения. Задержки — как на проде 26.11
- * (замер CPO): сессия 1,1 с, роли 5,8 с, число вакансий подборки 15 с.
+ * (замер CPO): сессия 1,1 с, роли 5,8 с.
  */
 const API = '**/api/v1';
 const SEARCH_ROLES = [
@@ -25,7 +25,6 @@ export interface Delays {
   readonly status: number;
   readonly campaign: number;
   readonly roles: number;
-  readonly count: number;
   readonly skills: number;
 }
 
@@ -34,7 +33,6 @@ export const PROD_DELAYS: Delays = {
   status: 170,
   campaign: 200,
   roles: 5_800,
-  count: 15_000,
   skills: 1_300,
 };
 
@@ -44,7 +42,6 @@ const NOW_DELAYS: Delays = {
   status: 120,
   campaign: 175,
   roles: 1_300,
-  count: 5_800,
   skills: 1_300,
 };
 
@@ -66,7 +63,6 @@ export async function openSlowCareer(page: Page, delays: Delays = PROD_DELAYS): 
   await slow(page, `${API}/candidate/status`, delays.status);
   await slow(page, `${API}/candidate/campaign`, delays.campaign);
   await slow(page, (url) => url.pathname.endsWith('/candidate/role-hypotheses'), delays.roles);
-  await slow(page, `${API}/candidate/b640/matched-vacancies*`, delays.count);
   await slow(page, `${API}/candidate/role-skill-assessments/current*`, delays.skills);
 }
 
@@ -83,17 +79,13 @@ test.describe('B792: «Карьера» частями', () => {
     await expect(s09.locator('#role-title')).toHaveText('Руководитель разработки и ещё 10', {
       timeout: 4_000,
     });
-    await expect(s09.getByRole('status', { name: 'Считаем вакансии' })).toBeVisible();
     await expect(s09.getByRole('status', { name: 'Подбираем роли' })).toBeVisible();
     await expect(s09.locator('.cr-rt, .c9-acc')).toHaveCount(0);
-    // Роли пришли — скелетон ролей уходит, число вакансий ещё считается.
+    // Роли пришли — скелетон ролей уходит.
     await expect(s09.getByRole('heading', { name: /Роли по вашему опыту/u })).toBeVisible({
       timeout: 10_000,
     });
     await expect(s09.getByRole('status', { name: 'Подбираем роли' })).toHaveCount(0);
-    await expect(s09.getByRole('status', { name: 'Считаем вакансии' })).toBeVisible();
-    await expect(s09.getByText(/64 вакансии/u)).toBeVisible({ timeout: 20_000 });
-    await expect(s09.getByRole('status', { name: 'Считаем вакансии' })).toHaveCount(0);
   });
 
   test('пока статус и роль поиска не прочитаны — каркас полосы роли и ролей', async ({ page }) => {
@@ -127,13 +119,6 @@ async function watchMarks(page: Page): Promise<void> {
         if (seen[name] === undefined && document.querySelector(selector)?.isConnected)
           seen[name] = Math.round(performance.now());
       }
-      if (
-        seen.count === undefined &&
-        /\d+ ваканси/u.test(
-          document.querySelector('[data-b640-node="s09"] .cr-count')?.textContent ?? '',
-        )
-      )
-        seen.count = Math.round(performance.now());
     };
     new MutationObserver(check).observe(document, {
       subtree: true,
@@ -151,7 +136,7 @@ test('B792 замер: части «Карьеры» под задержками
   const now = process.env.B792_MEASURE === 'now';
   await openSlowCareer(page, now ? NOW_DELAYS : PROD_DELAYS);
   await page.goto('/app/career');
-  await expect(screen(page).getByText(/64 вакансии/u)).toBeVisible({ timeout: 30_000 });
+  await expect(screen(page).locator(MARKS.roles).first()).toBeVisible({ timeout: 30_000 });
   const marks = await page.evaluate(() => {
     const paint = performance.getEntriesByName('first-contentful-paint')[0];
     return {

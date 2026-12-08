@@ -166,24 +166,18 @@ export function buildRoleRows(
 
 export interface SearchStrip {
   readonly title: string;
-  readonly count: string | null;
 }
 
-/** Полоса «Роль поиска»: первая роль, «и ещё N», число вакансий выбора — то же, что в списке. */
+/** Полоса «Роль поиска»: первая роль и «и ещё N». */
 export function searchStrip(
   titles: readonly string[],
-  total: number | null,
   titlesRu: RoleTitlesRu = {},
 ): SearchStrip | null {
   const [key0] = titles;
   if (!key0) return null;
   const first = roleLabel(key0, titlesRu);
   const more = titles.length - 1;
-  return {
-    title: more > 0 ? `${first} и ещё ${more}` : first,
-    count:
-      total !== null && total > 0 ? `${formatVacancyCount(total)} · по подборке за 30 дней` : null,
-  };
+  return { title: more > 0 ? `${first} и ещё ${more}` : first };
 }
 
 export function skillStripText(count: number): string {

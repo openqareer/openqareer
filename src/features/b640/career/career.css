@@ -55,11 +55,6 @@
     color: var(--career-text-soft);
     font-size: var(--career-text-sm);
   }
-  .b640 .cr-count {
-    margin: 0;
-    color: var(--career-text-dim);
-    font-size: var(--career-text-xs);
-  }
   .b640 .cr-role-l {
     display: grid;
     gap: var(--career-space-3);
@@ -329,15 +324,12 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  /* s09: роль поиска и число вакансий, пока читаются (B792). */
+  /* s09: роль поиска, пока читается (B792). */
   .b640 .role-strip-sk {
     flex: 0 1 auto;
     inline-size: calc(var(--career-space-4) * 12);
     min-inline-size: 0;
     animation: b640-ls-fade var(--career-motion-pulse) ease-in-out infinite;
-  }
-  .b640 .role-strip-sk-n {
-    inline-size: calc(var(--career-space-4) * 8);
   }
   @media (prefers-reduced-motion: reduce) {
     .b640 .role-strip-sk {
@@ -408,14 +400,6 @@
   .b640 .c9-table td .c9-n {
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-  @media (max-width: 767px) {
-    /* S9 390: «652 вакансии · по подборке за 30 дней» переносится внутри полосы, а не уходит
-       под «Изменить» (B645). */
-    .b640 .role-strip-n {
-      flex: 0 1 auto;
-      max-inline-size: 100%;
-    }
   }
   /* S9c: подвал окна «Роли поиска» переносит длинную главную кнопку (в макете `pf-df rs-foot`). */
   .b640 .rs-dlg .pf-df {

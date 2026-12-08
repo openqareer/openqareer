@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
-import { Button, ResultLine, RowAction, StatusLine } from '../kit';
+import { Button, Icon, ResultLine, RowAction, StatusLine } from '../kit';
 import { addOwnRole } from './careerApi';
+import { useNarrowScreen } from './useNarrowScreen';
 
 const MIN_LENGTH = 2;
 const MAX_LENGTH = 200;
@@ -34,6 +35,7 @@ function TitleField({
 export function OwnRole({ onAdded }: { readonly onAdded: () => void }) {
   const [state, setState] = useState<State>('closed');
   const [title, setTitle] = useState('');
+  const narrow = useNarrowScreen();
   const trimmed = title.trim();
   const valid = trimmed.length >= MIN_LENGTH && trimmed.length <= MAX_LENGTH;
 
@@ -53,7 +55,8 @@ export function OwnRole({ onAdded }: { readonly onAdded: () => void }) {
     return (
       <>
         {state === 'done' ? <ResultLine text="Роль добавлена в поиск" /> : null}
-        <button className="btn is-quiet" type="button" onClick={() => setState('open')}>
+        <button className="btn is-quiet cr-own" type="button" onClick={() => setState('open')}>
+          {narrow ? <Icon name="plus" /> : null}
           Назвать свою роль
         </button>
       </>
