@@ -110,23 +110,66 @@ function oldWordings(oldName: string): ReadonlySet<string> {
   return new Set([base, `${base} careers`]);
 }
 
-function clusterStep(db: DatabaseSync, job: JobRow): number {
-  const last =
-    (db.prepare('SELECT max(rowid) AS m FROM vacancy_clusters').get() as { m: number | null }).m ??
-    0;
-  const upto = Math.min(job.cluster_cursor + CLUSTER_SCAN, last);
-  const names = oldWordings(job.old_name);
-  // Names only (no JSON): case is folded here because SQLite folds ASCII only.
-  const scanned = db
+/** Unfinished jobs past the pool phase, oldest first. */
+function clusterJobs(db: DatabaseSync): JobRow[] {
+  return db
     .prepare(
-      'SELECT rowid AS rid, id, company FROM vacancy_clusters WHERE rowid > ? AND rowid <= ?',
+      "SELECT * FROM company_rename_job WHERE status IN ('pending','running') AND phase = 'clusters' ORDER BY job_id",
     )
-    .all(job.cluster_cursor, upto) as unknown as { rid: number; id: string; company: string }[];
-  const hits = scanned
-    .filter((row) => names.has(row.company.toLowerCase()))
-    .slice(0, CLUSTER_ROWS_MAX);
-  const capped = hits.length === CLUSTER_ROWS_MAX;
-  const reached = capped ? hits[hits.length - 1].rid : upto;
+    .all() as unknown as JobRow[];
+}
+
+function jobsByWording(jobs: readonly JobRow[]): ReadonlyMap<string, readonly JobRow[]> {
+  const found = new Map<string, JobRow[]>();
+  for (const job of jobs) {
+    for (const wording of oldWordings(job.old_name)) {
+      const known = found.get(wording);
+      if (known) known.push(job);
+      else found.set(wording, [job]);
+    }
+  }
+  return found;
+}
+
+/**
+ * The jobs that change a cluster of this name, in queue order, as if they ran one after another:
+ * a later job also catches the name an earlier one has just written.
+ */
+function jobsFor(company: string, byWording: ReadonlyMap<string, readonly JobRow[]>): JobRow[] {
+  const chain: JobRow[] = [];
+  let name = company.toLowerCase();
+  let after = 0;
+  for (;;) {
+    const job = byWording.get(name)?.find((candidate) => candidate.job_id > after);
+    if (!job) return chain;
+    chain.push(job);
+    after = job.job_id;
+    name = job.new_name.toLowerCase();
+  }
+}
+
+interface ClusterHit {
+  readonly rid: number;
+  readonly id: string;
+  readonly chain: readonly JobRow[];
+}
+
+/**
+ * Applies the chain to one cluster. A row of an unexpected shape stays as it is: the walk is shared,
+ * and one such row must not stop every other rename. The rewrite touches no database.
+ */
+function renamedCluster(json: string, chain: readonly JobRow[]): string | null {
+  try {
+    return chain.reduce(
+      (current, job) => rewriteCluster(current, oldWordings(job.old_name), job.new_name),
+      json,
+    );
+  } catch {
+    return null;
+  }
+}
+
+function writeHits(db: DatabaseSync, hits: readonly ClusterHit[]): ReadonlyMap<number, number> {
   const read = db.prepare('SELECT cluster_json FROM vacancy_clusters WHERE rowid = ?');
   const update = db.prepare(
     'UPDATE vacancy_clusters SET company = ?, cluster_json = ? WHERE rowid = ?',
@@ -134,24 +177,90 @@ function clusterStep(db: DatabaseSync, job: JobRow): number {
   const catalog = tableExists(db, 'catalog_entries')
     ? db.prepare('UPDATE catalog_entries SET company = ? WHERE cluster_id = ?')
     : null;
-  for (const row of hits) {
-    const json = (read.get(row.rid) as { cluster_json: string }).cluster_json;
-    update.run(job.new_name, rewriteCluster(json, names, job.new_name), row.rid);
-    catalog?.run(job.new_name, row.id);
+  const done = new Map<number, number>();
+  for (const hit of hits) {
+    const row = read.get(hit.rid) as { cluster_json: string } | undefined;
+    const json = row && renamedCluster(row.cluster_json, hit.chain);
+    if (!json) continue;
+    const name = hit.chain[hit.chain.length - 1].new_name;
+    update.run(name, json, hit.rid);
+    catalog?.run(name, hit.id);
+    for (const job of hit.chain) done.set(job.job_id, (done.get(job.job_id) ?? 0) + 1);
   }
-  const finished = !capped && reached >= last;
-  db.prepare(
-    "UPDATE company_rename_job SET cluster_cursor = ?, rows_done = rows_done + ?, status = ?, phase = ?, finished_at = ?, updated_at = ? WHERE job_id = ? AND status IN ('pending','running')",
-  ).run(
-    reached,
-    hits.length,
-    finished ? 'done' : 'running',
-    finished ? 'done' : 'clusters',
-    finished ? Date.now() : null,
-    Date.now(),
-    job.job_id,
-  );
+  return done;
+}
+
+/**
+ * B761 (prod 08.12): 6 285 renames waited in the queue and each walked all 2.1 million clusters by
+ * itself, a portion of 0.15–0.55 s per tick under the write lock. One walk now serves every job at
+ * the same position; the walk reads outside the transaction, which only writes.
+ */
+function clusterStep(db: DatabaseSync, jobs: readonly JobRow[]): number {
+  const from = Math.min(...jobs.map((job) => job.cluster_cursor));
+  const walking = jobs.filter((job) => job.cluster_cursor === from);
+  const ahead = jobs.filter((job) => job.cluster_cursor > from).map((job) => job.cluster_cursor);
+  const last =
+    (db.prepare('SELECT max(rowid) AS m FROM vacancy_clusters').get() as { m: number | null }).m ??
+    0;
+  // Stops where a job further along waits, so the two walk on together.
+  const upto = Math.min(from + CLUSTER_SCAN, last, ...ahead);
+  const byWording = jobsByWording(walking);
+  // Names only (no JSON): case is folded here because SQLite folds ASCII only.
+  const scanned = db
+    .prepare(
+      'SELECT rowid AS rid, id, company FROM vacancy_clusters WHERE rowid > ? AND rowid <= ?',
+    )
+    .all(from, upto) as unknown as { rid: number; id: string; company: string }[];
+  const hits: ClusterHit[] = [];
+  for (const row of scanned) {
+    const chain = jobsFor(row.company, byWording);
+    if (chain.length > 0) hits.push({ rid: row.rid, id: row.id, chain });
+    if (hits.length === CLUSTER_ROWS_MAX) break;
+  }
+  const capped = hits.length === CLUSTER_ROWS_MAX;
+  const reached = capped ? hits[hits.length - 1].rid : upto;
+  inTransaction(db, () => {
+    const done = writeHits(db, hits);
+    moveWalk(db, walking, { from, reached, finished: !capped && reached >= last }, done);
+  });
   return hits.length;
+}
+
+/** One statement moves every walking job; only jobs with renamed rows get their own count. */
+function moveWalk(
+  db: DatabaseSync,
+  walking: readonly JobRow[],
+  to: { readonly from: number; readonly reached: number; readonly finished: boolean },
+  done: ReadonlyMap<number, number>,
+): void {
+  const count = db.prepare(
+    'UPDATE company_rename_job SET rows_done = rows_done + ? WHERE job_id = ?',
+  );
+  for (const [jobId, rows] of done) count.run(rows, jobId);
+  const now = Date.now();
+  db.prepare(
+    `UPDATE company_rename_job SET cluster_cursor = ?, status = ?, phase = ?, finished_at = ?, updated_at = ?
+      WHERE status IN ('pending','running') AND phase = 'clusters' AND cluster_cursor = ? AND job_id <= ?`,
+  ).run(
+    to.reached,
+    to.finished ? 'done' : 'running',
+    to.finished ? 'done' : 'clusters',
+    to.finished ? now : null,
+    now,
+    to.from,
+    walking[walking.length - 1].job_id,
+  );
+}
+
+function inTransaction(db: DatabaseSync, write: () => void): void {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    write();
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 function tableExists(db: DatabaseSync, name: string): boolean {
@@ -160,30 +269,35 @@ function tableExists(db: DatabaseSync, name: string): boolean {
   );
 }
 
-/** One portion of the oldest unfinished rename; `done` is true when there is nothing left to do. */
+/**
+ * One portion of the queue: the pool rows of the oldest job still there, otherwise the next stretch
+ * of the shared cluster walk. `done` is true when there is nothing left to do.
+ */
 export function renameStep(
   db: DatabaseSync,
   renameSources?: (sourceIds: readonly string[], name: string) => void,
 ): RenameStep {
   const job = db
     .prepare(
-      "SELECT * FROM company_rename_job WHERE status IN ('pending','running') ORDER BY job_id LIMIT 1",
+      "SELECT * FROM company_rename_job WHERE status IN ('pending','running') AND phase = 'pool' ORDER BY job_id LIMIT 1",
     )
     .get() as unknown as JobRow | undefined;
-  if (!job) return { done: true, processed: 0 };
+  const walking = job ? [] : clusterJobs(db);
+  if (!job && walking.length === 0) return { done: true, processed: 0 };
   const tables = ['vacancy_pool', 'vacancy_clusters', 'vacancy_pool_index'].every((t) =>
     tableExists(db, t),
   );
   if (!tables) return { done: true, processed: 0 };
+  if (!job) return { done: false, processed: clusterStep(db, walking) };
   // The worker's engine keeps source names from its start: tell it, or the next read writes the old name back.
-  if (job.phase === 'pool') renameSources?.(ownSources(db, job.company_key), job.new_name);
-  db.exec('BEGIN IMMEDIATE');
+  renameSources?.(ownSources(db, job.company_key), job.new_name);
+  let processed = 0;
   try {
-    const processed = job.phase === 'pool' ? poolStep(db, job) : clusterStep(db, job);
-    db.exec('COMMIT');
+    inTransaction(db, () => {
+      processed = poolStep(db, job);
+    });
     return { done: false, processed };
   } catch {
-    db.exec('ROLLBACK');
     // A broken row must not block every other job: park this one as failed and let the tick go on.
     db.prepare(
       "UPDATE company_rename_job SET status = 'failed', finished_at = ?1, updated_at = ?1 WHERE job_id = ?2",
