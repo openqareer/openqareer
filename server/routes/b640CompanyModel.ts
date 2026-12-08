@@ -70,3 +70,10 @@ export function citiesOf(rows: readonly B640CompanyItem[]): B640CompanyCity[] {
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, 'ru-RU'));
 }
+
+/** Домен сайта для шапки карточки: без схемы, `www.` и пути; не веб-адрес — `null`. */
+export function siteHost(url: string | null | undefined): string | null {
+  if (!url || !URL.canParse(url)) return null;
+  const { protocol, hostname } = new URL(url);
+  return protocol === 'https:' || protocol === 'http:' ? hostname.replace(/^www\./u, '') : null;
+}

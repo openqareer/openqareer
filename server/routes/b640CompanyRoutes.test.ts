@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { SqliteCompanyDirectoryRepository } from '../data/sqliteCompanyDirectoryRepository';
 import { createB640Harness, poolItem } from '../testHelpers/b640VacancyHarness';
 import { forgetMatchedListsForTests } from './matchedVacancyList';
 
@@ -64,6 +65,33 @@ describe('B677: GET b640/companies/:id', () => {
     expect(data.otherTotal).toBe(0); // пул подборки уже без вакансий вне ролей
     expect(data.applications).toEqual({});
     expect(data.roleNextOffset).toBeNull();
+  });
+  it('сайт компании из справочника — одним доменом; без записи его нет', async () => {
+    const h = await setup();
+    const directory = new SqliteCompanyDirectoryRepository({ databasePath: h.databasePath });
+    directory.upsertCompany({
+      companyKey: 'ромашка',
+      companyName: 'Ромашка',
+      websiteUrl: 'https://www.romashka.example/about?from=x',
+      careersUrl: null,
+      linkedinUrl: null,
+      linkedinOrgId: null,
+      sourceType: 'corporate_portal',
+      atsProvider: null,
+      atsSlug: null,
+      status: 'active',
+      geo: null,
+      industry: null,
+      domainGroup: null,
+      notes: null,
+      createdAt: '2026-12-01T00:00:00.000Z',
+      updatedAt: '2026-12-01T00:00:00.000Z',
+    });
+    directory.close();
+    const card = async (name: string) =>
+      (await h.get(`${BASE}/${encodeURIComponent(name)}`, 'flagged.test')).json().data;
+    expect((await card('ромашка')).site).toBe('romashka.example');
+    expect((await card('лютик')).site).toBeNull();
   });
   it('порции по limit и 404 для компании вне подборки', async () => {
     const h = await setup();

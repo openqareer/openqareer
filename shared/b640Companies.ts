@@ -29,6 +29,8 @@ export interface B640CompanyPage extends Omit<CandidateCompanyPage, 'items' | 'f
 /** Вакансии компании: строки подборки (`MatchedVacancyItem`) — тип даёт клиент. */
 export interface B640CompanyCard<Row> {
   readonly company: B640CompanyItem;
+  /** Домен сайта компании из справочника; нет записи или адреса — `null`. */
+  readonly site: string | null;
   /** Вакансии по ролям кандидата: совпадение, деньги, формат; порция по 20. */
   readonly roleVacancies: readonly Row[];
   readonly roleTotal: number;

@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { B640CompanyCard, B640CompanyPage } from '../../shared/b640Companies';
 import type { ApplicationStage } from '../../shared/applicationStage';
+import { nameKey } from '../companyDirectory/freehire/freehireImport';
 import {
   candidateCompanyKey,
   filterCandidateCompanyRows,
@@ -12,7 +13,13 @@ import { trim } from '../vacancies/matchedVacancyPage';
 import type { MatchedVacancyItem } from '../vacancies/multiSourceVacancyEngine';
 import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
 import { readB640PoolRows } from './b640MatchedVacancyRoutes';
-import { citiesOf, filterByPlace, findCompanyRow, withRelocation } from './b640CompanyModel';
+import {
+  citiesOf,
+  filterByPlace,
+  findCompanyRow,
+  siteHost,
+  withRelocation,
+} from './b640CompanyModel';
 import { companyMissing, registerB640CompanyPeopleRoute } from './b640CompanyPeople';
 import { readB640ListContext, sessionCandidate } from './b640VacancyContext';
 import { requireCabinetB640 } from './cabinetB640Flag';
@@ -36,6 +43,13 @@ const cardSchema = z.object({
 
 const OTHER_LIMIT = 20;
 const findCompany = (name: string) => getCompanyRegistry().findByName(name);
+
+/** Запись справочника по ключу названия или точному названию — оба чтения по индексу. */
+const companySite = (deps: RouteDeps, name: string) => {
+  const directory = deps.companyDirectoryRepo;
+  const record = directory?.getCompany(nameKey(name)) ?? directory?.getCompanyByName(name);
+  return siteHost(record?.websiteUrl);
+};
 
 function badQuery(request: FastifyRequest, reply: FastifyReply): FastifyReply {
   return sendError(
@@ -142,6 +156,7 @@ async function getCompany(backgroundDeps: RouteDeps, request: FastifyRequest, re
   const shownIds = [...roleVacancies, ...otherVacancies].map((item) => item.cluster.id);
   const data: B640CompanyCard<MatchedVacancyItem> = {
     company: withRelocation([row], findCompany)[0]!,
+    site: companySite(deps, row.name),
     roleVacancies,
     roleTotal: byRoles.length,
     roleNextOffset:

@@ -56,7 +56,7 @@ function card(patch: Partial<B640CompanyItem> = {}, roles = [vacancy('cl-1', 'Р
     vacancies: [], recruiters: [], relocation: null, ...patch,
   } as B640CompanyItem;
   return {
-    company, roleVacancies: roles, roleTotal: roles.length, roleNextOffset: null,
+    company, site: null, roleVacancies: roles, roleTotal: roles.length, roleNextOffset: null,
     otherVacancies: [vacancy('cl-9', 'Аналитик данных')], otherTotal: 1, applications: {},
   };
 }
