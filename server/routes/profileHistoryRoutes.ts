@@ -5,6 +5,8 @@ import { ResumeRevisionConflictError } from '../orchestration/careerCommandDispa
 import {
   confirmExperience,
   listProfileHistory,
+  listProfileTimeline,
+  PROFILE_HISTORY_VIEWS,
   PROFILE_HISTORY_SOURCES,
   ProfileChangeAlreadyRevertedError,
   ProfileChangeConflictError,
@@ -25,6 +27,7 @@ type Handler = (deps: RouteDeps, request: FastifyRequest, reply: FastifyReply) =
 const pageQuery = z.object({
   page: z.coerce.number().int().min(0).max(10_000).default(0),
   source: z.enum(PROFILE_HISTORY_SOURCES).optional(),
+  view: z.enum(PROFILE_HISTORY_VIEWS).optional(),
 });
 // Consultant edits accepted before the change log are listed as `revision:<id>`
 // and consultant rewrites accepted in «Опыт» as `rewrite:<id>`.
@@ -47,9 +50,11 @@ function signedInMutation(deps: RouteDeps, request: FastifyRequest, reply: Fasti
 const handleList: Handler = async (deps, request, reply) => {
   const candidate = signedIn(deps, request, reply);
   if (!candidate) return undefined;
-  const { page, source } = pageQuery.parse(request.query);
+  const { page, source, view } = pageQuery.parse(request.query);
   return {
-    data: listProfileHistory(deps.candidateStore, candidate.id, page, source),
+    data: view
+      ? listProfileTimeline(deps.candidateStore, candidate.id, page, view)
+      : listProfileHistory(deps.candidateStore, candidate.id, page, source),
     meta: { requestId: request.id },
   };
 };

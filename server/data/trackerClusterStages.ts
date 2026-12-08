@@ -6,6 +6,7 @@ import {
   type ApplicationTrackerMethods,
 } from './sqliteCandidateStoreApplicationMethods';
 import type { ApplicationTrackerController } from './store/applicationTrackerController';
+import { createProfileActionReader, type ProfileActionReader } from './profileActionReads';
 
 /** Пара «вакансия — этап карточки трекера». */
 export interface TrackerClusterStage {
@@ -37,9 +38,10 @@ export function createTrackerMethods(
   requireCandidate: (candidateId: string) => void,
   database: DatabaseSync,
   sealedText: SealedText,
-): ApplicationTrackerMethods & TrackerClusterStagesReader {
+): ApplicationTrackerMethods & TrackerClusterStagesReader & ProfileActionReader {
   return {
     ...createApplicationTrackerMethods(tracker, requireCandidate, database, sealedText),
+    ...createProfileActionReader(database, requireCandidate),
     listTrackerClusterStages(candidateId) {
       requireCandidate(candidateId);
       return tracker.listClusterStages(candidateId);

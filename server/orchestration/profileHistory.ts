@@ -22,6 +22,7 @@ import { buildResumeStudioProjection } from '../domain/resumeStudio';
 import { LEGACY_REWRITE_PREFIX, legacyRewriteItems } from './profileHistoryRewrites';
 import { experienceFactIds } from './careerCommandDispatcher';
 import { experienceEntryView } from './profileHistoryBullets';
+import { listCandidateActions } from './candidateActions';
 
 export const PROFILE_HISTORY_PAGE_SIZE = 20;
 const CANDIDATE_CONFIRMED = 'candidate-confirmed';
@@ -74,12 +75,12 @@ export interface ProfileHistoryPage {
   readonly sources: Readonly<Record<'all' | ProfileHistorySource, number>>;
 }
 
-export function listProfileHistory(
-  store: CandidateStore,
-  candidateId: string,
-  page: number,
-  source?: ProfileHistorySource,
-): ProfileHistoryPage {
+/** Какие строки показать в «Истории»: всё, только правки профиля или только дела openqareer. */
+export const PROFILE_HISTORY_VIEWS = ['all', 'edits', 'actions'] as const;
+export type ProfileHistoryView = (typeof PROFILE_HISTORY_VIEWS)[number];
+
+/** Все правки профиля от свежих к старым и их счёт по источникам. */
+function allEdits(store: CandidateStore, candidateId: string, source?: ProfileHistorySource) {
   const allLegacy = [
     ...legacyRevisionItems(store, candidateId),
     ...legacyRewriteItems(store, candidateId, store.getSnapshot(candidateId)),
@@ -95,21 +96,57 @@ export function listProfileHistory(
       .filter((item): item is ProfileHistoryItem => item !== null);
   const visible = shown(source);
   const all = source ? shown().length : visible.length;
-  const window = (page + 1) * PROFILE_HISTORY_PAGE_SIZE;
-  const merged = [...visible, ...legacy]
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(page * PROFILE_HISTORY_PAGE_SIZE, window);
   return {
-    entries: merged,
-    total: visible.length + legacy.length,
-    page,
-    pageSize: PROFILE_HISTORY_PAGE_SIZE,
+    entries: [...visible, ...legacy].sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     sources: {
       all: all + allLegacy.length,
       candidate: source === 'candidate' ? visible.length : shown('candidate').length,
       consultant:
         (source === 'consultant' ? visible.length : shown('consultant').length) + allLegacy.length,
     },
+  };
+}
+
+function pageOf<T>(entries: readonly T[], page: number): readonly T[] {
+  return entries.slice(page * PROFILE_HISTORY_PAGE_SIZE, (page + 1) * PROFILE_HISTORY_PAGE_SIZE);
+}
+
+export function listProfileHistory(
+  store: CandidateStore,
+  candidateId: string,
+  page: number,
+  source?: ProfileHistorySource,
+): ProfileHistoryPage {
+  const { entries, sources } = allEdits(store, candidateId, source);
+  return {
+    entries: pageOf(entries, page),
+    total: entries.length,
+    page,
+    pageSize: PROFILE_HISTORY_PAGE_SIZE,
+    sources,
+  };
+}
+
+/** «История» v2: правки вперемешку с делами openqareer, новые первыми. */
+export function listProfileTimeline(
+  store: CandidateStore,
+  candidateId: string,
+  page: number,
+  view: ProfileHistoryView,
+) {
+  const edits = allEdits(store, candidateId);
+  const actions = listCandidateActions(store, candidateId);
+  const entries = [
+    ...(view === 'actions' ? [] : edits.entries),
+    ...(view === 'edits' ? [] : actions),
+  ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return {
+    entries: pageOf(entries, page),
+    total: entries.length,
+    page,
+    pageSize: PROFILE_HISTORY_PAGE_SIZE,
+    sources: edits.sources,
+    counts: { edits: edits.entries.length, actions: actions.length },
   };
 }
 
