@@ -7,14 +7,17 @@ export function directoryCompany(deps: RouteDeps, name: string) {
   return directory?.getCompany(nameKey(name)) ?? directory?.getCompanyByName(name);
 }
 
-/** Отрасль из справочника там, где вакансии её не назвали; только для показанной порции. */
+/** Английские значения справочника и источников в русский интерфейс не выводятся. */
+const russian = (value: string | null | undefined): string | null =>
+  value && /[а-яё]/iu.test(value) ? value.trim() : null;
+
+/** Отрасль из вакансий, а без неё — из справочника; только для показанной порции. */
 export function withDirectoryIndustry<T extends { name: string; industry: string | null }>(
   deps: RouteDeps,
   rows: readonly T[],
 ): T[] {
-  return rows.map((row) =>
-    row.industry
-      ? row
-      : { ...row, industry: directoryCompany(deps, row.name)?.industry?.trim() || null },
-  );
+  return rows.map((row) => ({
+    ...row,
+    industry: russian(row.industry) ?? russian(directoryCompany(deps, row.name)?.industry ?? null),
+  }));
 }
