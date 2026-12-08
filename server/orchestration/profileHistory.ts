@@ -63,6 +63,8 @@ export interface ProfileHistoryItem {
   readonly revertedAt: string | null;
   /** Только у статуса, дохода и фото: можно ли сейчас отменить из «Истории». */
   readonly revertable?: boolean;
+  /** Только у них же: можно ли вернуть отменённую правку. */
+  readonly reappliable?: boolean;
 }
 
 /** Источник правки для отбора на p10: кандидат или консультант. */
@@ -162,7 +164,11 @@ function withRevertable(
 ): ProfileHistoryItem {
   const outside = outsideRevertFor(store, item.section);
   if (!outside) return item;
-  const entry = item.revertedAt ? null : store.profileChangeLog.get(candidateId, item.id);
+  const entry = store.profileChangeLog.get(candidateId, item.id);
+  if (item.revertedAt) {
+    const back = entry !== null && (outside.canReapply?.(candidateId, entry) ?? false);
+    return { ...item, revertable: false, reappliable: back };
+  }
   return { ...item, revertable: entry !== null && outside.canRevert(candidateId, entry) };
 }
 
@@ -340,6 +346,22 @@ function revertOutside(
   return true;
 }
 
+/** Статус возвращает его раздел; `false` — правка самого профиля. */
+function reapplyOutside(
+  store: CandidateStore,
+  candidateId: string,
+  entry: ProfileChangeEntry,
+): boolean {
+  const outside = outsideRevertFor(store, entry.section);
+  if (!outside) return false;
+  if (!outside.reapply || !outside.canReapply?.(candidateId, entry)) {
+    throw new ProfileChangeConflictError();
+  }
+  outside.reapply(candidateId, entry);
+  store.profileChangeLog.markReapplied(candidateId, entry.id);
+  return true;
+}
+
 export class ProfileChangeNotRevertedError extends Error {
   constructor() {
     super('Эта правка сейчас действует: возвращать нечего.');
@@ -362,6 +384,7 @@ export function reapplyProfileChange(
   const entry = store.profileChangeLog.get(candidateId, changeId);
   if (!entry) throw new ProfileChangeNotFoundError();
   if (!entry.revertedAt) throw new ProfileChangeNotRevertedError();
+  if (reapplyOutside(store, candidateId, entry)) return;
   const plainValue =
     entry.kind === 'value' && !entry.commandId && !OUTSIDE_DRAFT_SECTIONS.has(entry.section);
   if (!plainValue) throw new ProfileChangeConflictError();

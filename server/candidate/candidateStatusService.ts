@@ -245,6 +245,45 @@ export function candidateStatusToday(
   };
 }
 
+/** «Вернуть» можно, пока с отмены статус не меняли. */
+function reappliable(
+  repository: SqliteCandidateStatusRepository,
+  candidateId: string,
+  id: string,
+): CandidateStatusChange | null {
+  const change = repository.reverted(candidateId, id);
+  if (!change) return null;
+  const latest = repository.current(candidateId);
+  if (latest && latest.createdAt > change.createdAt) return null;
+  const previous = {
+    status: change.previousStatus,
+    targetProfession: change.previousTargetProfession,
+  };
+  return titleOf(choiceOf(latest)) === titleOf(previous) ? change : null;
+}
+
+/** Пауза автооткликов, которую ставила эта смена, включается вместе с ней. */
+function statusHistoryReapply(
+  deps: Pick<CandidateStatusDeps, 'repository' | 'automationPause'>,
+  now: () => Date,
+): Pick<OutsideRevert, 'canReapply' | 'reapply'> {
+  return {
+    canReapply: (candidateId, entry) =>
+      reappliable(deps.repository, candidateId, entry.id) !== null,
+    reapply: (candidateId, entry) => {
+      const change = reappliable(deps.repository, candidateId, entry.id);
+      if (!change) return;
+      const at = now();
+      const pausedBefore = change.applied.autoApplyPause;
+      const autoApplyPause =
+        pausedBefore && !deps.automationPause.isPaused(candidateId, at)
+          ? deps.automationPause.pause(candidateId, at)
+          : pausedBefore;
+      deps.repository.markReapplied(candidateId, entry.id, { autoApplyPause });
+    },
+  };
+}
+
 /**
  * «Отменить» в «Истории»: только последняя действующая смена статуса. Паузу
  * автооткликов снимаем лишь в тот же день: позже отклики не должны пойти сами.
@@ -254,6 +293,7 @@ export function statusHistoryRevert(
   now: () => Date = () => new Date(),
 ): OutsideRevert {
   return {
+    ...statusHistoryReapply(deps, now),
     canRevert: (candidateId, entry) => deps.repository.current(candidateId)?.id === entry.id,
     revert: (candidateId, entry) => {
       const latest = deps.repository.current(candidateId);

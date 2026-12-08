@@ -150,6 +150,24 @@ describe('«Отменить» в «Истории» вне профиля', () 
     expect((await entries(app, 'status'))[0]!.revertedAt).not.toBeNull();
   });
 
+  it('статус: «Вернуть» снова применяет отменённую смену', async () => {
+    const { app } = await setup();
+    await call(app, 'PUT', '/api/v1/candidate/status', OWNER, { status: 'working' });
+    const [change] = await entries(app, 'status');
+    await revert(app, change!.id);
+    expect((await entries(app, 'status'))[0]).toMatchObject({ reappliable: true });
+    const back = await call(
+      app,
+      'POST',
+      `/api/v1/candidate/profile/history/${change!.id}/reapply`,
+      OWNER,
+    );
+    expect(back.statusCode).toBe(200);
+    const state = (await call(app, 'GET', '/api/v1/candidate/status', OWNER)).json().data;
+    expect(state.current.status).toBe('working');
+    expect((await entries(app, 'status'))[0]!.revertedAt).toBeNull();
+  });
+
   it('статус на следующий день: прежний возвращается, пауза остаётся', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-01T09:00:00.000Z'));

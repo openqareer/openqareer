@@ -177,6 +177,27 @@ export class SqliteCandidateStatusRepository {
     return result.changes === 1;
   }
 
+  /** Отменённая смена; `null` — такой нет или она действует. */
+  reverted(candidateId: string, id: string): CandidateStatusChange | null {
+    const row = this.database
+      .prepare(
+        `SELECT ${COLUMNS} FROM candidate_status_changes
+         WHERE candidate_id = ? AND id = ? AND reverted_at IS NOT NULL`,
+      )
+      .get(candidateId, id) as unknown as ChangeRow | undefined;
+    return row ? this.fromRow(row) : null;
+  }
+
+  /** Отменённая смена снова действует, вместе с настройками, включёнными заново. */
+  markReapplied(candidateId: string, id: string, applied: StatusAppliedSettings): void {
+    this.database
+      .prepare(
+        `UPDATE candidate_status_changes SET reverted_at = NULL, applied_json = ?
+         WHERE candidate_id = ? AND id = ? AND reverted_at IS NOT NULL`,
+      )
+      .run(JSON.stringify(applied), candidateId, id);
+  }
+
   private aad(candidateId: string, id: string, field: string): string {
     return `candidate_status:${candidateId}:${id}:${field}`;
   }

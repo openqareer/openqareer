@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AutomationPausePort } from './automationPausePort';
 import { createAutomationPausePort } from './automationPausePort';
 import {
+  statusHistoryRevert,
   changeCandidateStatus,
   readCandidateStatus,
   revertCandidateStatus,
@@ -79,6 +80,45 @@ describe('revertCandidateStatus (B665)', () => {
       actor: 'candidate',
       createdAt: later.toISOString(),
     });
+  });
+});
+
+describe('«Вернуть» у отменённой смены статуса', () => {
+  const changeLog = { record: vi.fn(), markReverted: vi.fn() };
+  const later = new Date(now.getTime() + 60_000);
+
+  function undone() {
+    const context = setup();
+    const deps = { ...context, changeLog };
+    changeCandidateStatus(deps, input);
+    const entry = { id: context.repository.current('alice')!.id } as never;
+    const history = statusHistoryRevert(deps, () => later);
+    history.revert('alice', entry);
+    return { ...context, deps, entry, history };
+  }
+
+  it('возвращает статус и паузу автооткликов, а потом снова отменяется', () => {
+    const { repository, automationPause, entry, history } = undone();
+    expect(repository.current('alice')).toBeNull();
+    expect(automationPause.isPaused('alice', later)).toBe(false);
+
+    expect(history.canReapply?.('alice', entry)).toBe(true);
+    history.reapply?.('alice', entry);
+
+    expect(repository.current('alice')?.status).toBe('working');
+    expect(automationPause.isPaused('alice', later)).toBe(true);
+    history.revert('alice', entry);
+    expect(automationPause.isPaused('alice', later)).toBe(false);
+  });
+
+  it('после другой смены статуса прежнюю не возвращает', () => {
+    const { deps, entry, history } = undone();
+    changeCandidateStatus(deps, {
+      ...input,
+      to: { status: 'looking' as const, targetProfession: null },
+      now: later,
+    });
+    expect(history.canReapply?.('alice', entry)).toBe(false);
   });
 });
 

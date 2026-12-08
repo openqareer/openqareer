@@ -76,5 +76,6 @@ describe('b640 profile: история изменений', () => {
     expect(canReapply(entry({}))).toBe(false);
     expect(canReapply(entry({ ...reverted, kind: 'confirmation' }))).toBe(false);
     expect(canReapply(entry({ ...reverted, section: 'income' }))).toBe(false);
+    expect(canReapply(entry({ ...reverted, section: 'status', reappliable: true }))).toBe(true);
   });
 });

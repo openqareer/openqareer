@@ -19,11 +19,13 @@ export function canRevert(entry: ProfileHistoryItem): boolean {
   return entry.revertable ?? !OWN_SCREEN_SECTIONS.has(entry.section);
 }
 
-/** «Вернуть» есть у отменённой правки значения профиля: её можно применить снова. */
+/**
+ * «Вернуть» есть у отменённой правки значения профиля: её можно применить снова.
+ * У статуса — только когда это подтверждает сервер.
+ */
 export function canReapply(entry: ProfileHistoryItem): boolean {
-  return (
-    entry.revertedAt !== null && entry.kind === 'value' && !OWN_SCREEN_SECTIONS.has(entry.section)
-  );
+  if (entry.revertedAt === null) return false;
+  return entry.reappliable ?? (entry.kind === 'value' && !OWN_SCREEN_SECTIONS.has(entry.section));
 }
 
 export interface HistoryRow {

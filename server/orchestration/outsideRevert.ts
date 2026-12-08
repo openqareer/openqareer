@@ -8,6 +8,9 @@ import type { ProfileChangeEntry } from '../data/sqliteProfileChangeLogRepositor
 export interface OutsideRevert {
   canRevert(candidateId: string, entry: ProfileChangeEntry): boolean;
   revert(candidateId: string, entry: ProfileChangeEntry): void;
+  /** «Вернуть» отменённую правку; без этих методов раздел её не предлагает. */
+  canReapply?(candidateId: string, entry: ProfileChangeEntry): boolean;
+  reapply?(candidateId: string, entry: ProfileChangeEntry): void;
 }
 
 /** Сколько последних правок смотрим в поисках более свежей. */
