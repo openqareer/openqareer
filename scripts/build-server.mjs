@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { SERVER_MINIFY } from './serverMinify.mjs';
 import { writeFingerprints } from './maintenanceFingerprint.mjs';
+import { assertReleaseFits } from './releaseSize.mjs';
 
 const release = process.env.VITE_OPENQAREER_RELEASE || 'local';
 
@@ -58,22 +59,6 @@ await build({
   entryPoints: ['server/companyDirectory/freehire/freehirePagesRun.ts'],
   outfile: 'dist/freehire-pages-run.mjs',
 });
-// B645: isolated, restartable shards for owner-approved multi-host source enrichment.
-await build({
-  ...shared,
-  entryPoints: ['server/companyDirectory/freehire/freehirePagesShardRun.ts'],
-  outfile: 'dist/freehire-pages-shard-run.mjs',
-});
-await build({
-  ...shared,
-  entryPoints: ['server/companyDirectory/freehire/freehirePagesShardImport.ts'],
-  outfile: 'dist/freehire-pages-shard-import.mjs',
-});
-await build({
-  ...shared,
-  entryPoints: ['server/companyDirectory/freehire/freehirePagesWorklistExport.ts'],
-  outfile: 'dist/freehire-pages-worklist-export.mjs',
-});
 // B649-3: heavy maintenance reads (landing, salary snapshots, sitemaps) in their own thread.
 await build({
   ...shared,
@@ -114,19 +99,27 @@ for (const name of ['employer-boards.ndjson', 'LICENSE', 'CONTRIBUTIONS.md']) {
   await copyFile(`server/companyDirectory/careerOps/data/${name}`, `dist/data/careerOps/${name}`);
 }
 
-// B817: name clean-up run on the host by hand.
+// Tools run on a host by hand: B645 multi-host shards, B817 name clean-up, B803 salary slices.
+// They share one set of chunks: as separate bundles they pushed the release past the
+// host's unpacked limit (08.12). A tool copied to another host needs `chunks/` with it.
 await build({
   ...shared,
-  entryPoints: ['server/companyDirectory/curation/cleanupCli.ts'],
-  outfile: 'dist/company-cleanup.mjs',
-});
-
-// B803: salary slices from stdin into the database, run by hand.
-await build({
-  ...shared,
-  entryPoints: ['server/vacancies/salaryBenchmarks/salaryImportRun.ts'],
-  outfile: 'dist/salary-import.mjs',
+  entryPoints: {
+    'freehire-pages-shard-run': 'server/companyDirectory/freehire/freehirePagesShardRun.ts',
+    'freehire-pages-shard-import': 'server/companyDirectory/freehire/freehirePagesShardImport.ts',
+    'freehire-pages-worklist-export':
+      'server/companyDirectory/freehire/freehirePagesWorklistExport.ts',
+    'company-cleanup': 'server/companyDirectory/curation/cleanupCli.ts',
+    'salary-import': 'server/vacancies/salaryBenchmarks/salaryImportRun.ts',
+  },
+  splitting: true,
+  outdir: 'dist',
+  outExtension: { '.js': '.mjs' },
+  chunkNames: 'chunks/[name]-[hash]',
 });
 
 // B759: deploy restarts maintenance and the mechanics worker only when these change.
 writeFingerprints('dist', release, web.metafile);
+
+// Last step: everything the release archive takes from dist is in place.
+assertReleaseFits('dist');
