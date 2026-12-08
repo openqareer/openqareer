@@ -17,7 +17,8 @@ describe('afterInterview (s03b)', () => {
         'a',
         {
           id: 'a',
-          company: 'Арка Холдинг',
+          employer: 'Арка Холдинг',
+          role: 'Роль',
           action: { kind: 'debrief' },
           yours: true,
           urgency: 2,
@@ -28,15 +29,38 @@ describe('afterInterview (s03b)', () => {
         'b',
         {
           id: 'b',
-          company: 'Вектор Банк',
+          employer: 'Вектор Банк',
+          role: 'Роль',
           action: { kind: 'offer' },
           yours: true,
           urgency: 1,
           next: 'Ответить на оффер до 14 ноября',
         },
       ],
-      ['c', { id: 'c', company: 'Нова', action: null, yours: true, urgency: 5, next: 'Напомнить' }],
-      ['d', { id: 'd', company: 'Тихо', action: null, yours: false, urgency: 9, next: '' }],
+      [
+        'c',
+        {
+          id: 'c',
+          employer: 'Нова',
+          role: 'Роль',
+          action: null,
+          yours: true,
+          urgency: 5,
+          next: 'Напомнить',
+        },
+      ],
+      [
+        'd',
+        {
+          id: 'd',
+          employer: 'Тихо',
+          role: 'Роль',
+          action: null,
+          yours: false,
+          urgency: 9,
+          next: '',
+        },
+      ],
     ]);
     const items = [
       app('a', { interviewScheduledAt: ['2026-11-12T12:00:00Z'] }),
@@ -52,7 +76,8 @@ describe('afterInterview (s03b)', () => {
     );
     expect(result).toEqual({
       responseId: 'a',
-      company: 'Арка Холдинг',
+      employer: 'Арка Холдинг',
+      role: 'Роль',
       when: '12 ноября в 15:00',
       waiting: 2,
       nearest: 'Вектор Банк, ответить на оффер до 14 ноября',

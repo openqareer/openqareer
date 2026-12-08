@@ -14,13 +14,18 @@ function EventCard({ event, first }: { readonly event: ResponseEvent; readonly f
         <p className="re-t">
           <span className={event.failed ? 'tag miss' : 'tag part'}>{event.tag}</span>
           <Link className="re-open" to={event.openPath}>
-            <b>{event.title}</b> · {event.company}
+            <b>{event.title}</b>
+            {event.employer ? ` · ${event.employer}` : null}
           </Link>
         </p>
         <p className="re-why">{event.why}</p>
       </div>
       <div className="actions re-acts">
-        <Link className={first ? 'btn is-primary' : 'btn'} to={event.action.path} onClick={() => pressSend(event.action, event.action.path)}>
+        <Link
+          className={first ? 'btn is-primary' : 'btn'}
+          to={event.action.path}
+          onClick={() => pressSend(event.action, event.action.path)}
+        >
           <Icon name={event.action.icon} />
           {event.action.label}
         </Link>
@@ -34,11 +39,7 @@ function EventCard({ event, first }: { readonly event: ResponseEvent; readonly f
  * Сбой чтения блок тоже прячет: «Отклики» покажут ошибку с «Повторить», а «Сегодня» не держит
  * пустую рамку ради второстепенного блока.
  */
-export function ResponseEventsBlock({
-  events,
-}: {
-  readonly events: readonly ResponseEvent[];
-}) {
+export function ResponseEventsBlock({ events }: { readonly events: readonly ResponseEvent[] }) {
   if (events.length === 0) return null;
   return (
     <section className="re-today" aria-labelledby="re-today-t">

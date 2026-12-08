@@ -28,6 +28,8 @@ export interface ResponseRow {
   readonly id: string;
   readonly role: string;
   readonly company: string;
+  /** Настоящее имя компании; `null` — не названа, в `company` стоит замена для таблицы. */
+  readonly employer: string | null;
   readonly tag: ResponseTag;
   /** «Что дальше»: один шаг простыми словами. */
   readonly next: string;
@@ -428,6 +430,7 @@ export function buildResponseRow(
     id: application.id,
     role: vacancy?.title?.trim() || 'Без названия',
     company: company || (vacancy?.companyHidden ? 'Компания скрыта' : 'Компания не указана'),
+    employer: company || null,
     sent: savedLabel(application) ?? shortDate(sentIso) ?? '',
     sentAt: parse(sentIso)?.getTime() ?? 0,
     failure,

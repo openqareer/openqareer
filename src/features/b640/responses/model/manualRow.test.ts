@@ -51,7 +51,7 @@ describe('строка «отправить вручную»', () => {
   it('на «Сегодня» попадает готовое, а не то, что собирается', () => {
     const events = (over: Partial<ManualApplyItem>) =>
       responseEvents([application], new Date(), new Map([['a1', item(over)]]));
-    expect(events({})).toMatchObject([{ failed: false, company: 'Гринкод' }]);
+    expect(events({})).toMatchObject([{ failed: false, employer: 'Гринкод' }]);
     expect(events({ state: 'preparing' })).toEqual([]);
   });
 });

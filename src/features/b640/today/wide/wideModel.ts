@@ -31,8 +31,10 @@ function companyOf(item: TodayQueueItem): string | null {
   return company && !isPersonName(company) ? company : null;
 }
 
-function responseTitle(company: string | null): string {
-  return company ? `Отклик в «${company}»` : 'Отклик';
+/** Компания не названа — отклик называется по должности. */
+function responseTitle(company: string | null, role: string): string {
+  if (company) return `Отклик в «${company}»`;
+  return role.trim() ? `Отклик на «${role.trim()}»` : 'Отклик';
 }
 
 /** Отклик с письмом: черновик или одобренное; остальные дела называются как в очереди. */
@@ -45,7 +47,7 @@ function letterStep(item: TodayQueueItem): 'draft' | 'approved' | null {
 export function wideLead(item: TodayQueueItem): WideLead {
   const action = queueAction(item);
   const step = letterStep(item);
-  const title = responseTitle(companyOf(item));
+  const title = responseTitle(companyOf(item), item.title);
   if (step === 'draft') {
     return {
       title: `${title} почти готов`,
@@ -78,7 +80,7 @@ export function wideRow(item: TodayQueueItem, index: number): WideRow {
   if (step) {
     return {
       ...base,
-      title: responseTitle(companyOf(item)),
+      title: responseTitle(companyOf(item), item.title),
       sub: step === 'draft' ? 'Письмо и резюме готовы к проверке' : 'Письмо и резюме одобрены',
       label: step === 'draft' ? 'Проверить' : 'Откликнуться',
     };
@@ -93,7 +95,7 @@ export function wideRow(item: TodayQueueItem, index: number): WideRow {
 export function manualRow(event: ResponseEvent): WideRow {
   return {
     key: event.id,
-    title: responseTitle(event.company),
+    title: responseTitle(event.employer, event.role),
     sub: event.why,
     label: event.action.label,
     path: event.action.path,

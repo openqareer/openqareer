@@ -10,10 +10,10 @@ export function AfterInterviewBlock({ data }: { readonly data: AfterInterview })
     <>
       <section className="lead" aria-labelledby="today-debrief">
         <h2 className="lead-title" id="today-debrief">
-          Как прошло интервью с {data.company}?
+          Как прошло интервью {data.employer ? `с ${data.employer}` : `по «${data.role}»`}?
         </h2>
         <p className="lead-sub">
-          {data.company} · интервью {data.when}
+          {data.employer ?? data.role} · интервью {data.when}
         </p>
         <div className="actions">
           <InterviewActions

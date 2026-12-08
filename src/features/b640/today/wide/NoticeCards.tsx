@@ -14,7 +14,9 @@ export function FailedCard({ event }: { readonly event: ResponseEvent }) {
     <section className="td-card">
       <p className="td-err">
         <Icon name="warn" />
-        <span>Отклик в «{event.company}» не дошёл.</span>
+        <span>
+          Отклик {event.employer ? `в «${event.employer}»` : `на «${event.role}»`} не дошёл.
+        </span>
       </p>
       <div className="td-calm-acts td-stack">
         <Go kind="line" to={event.action.path} label={event.action.label} />
@@ -60,7 +62,9 @@ export function DebriefCard({
   const responseId = data.responseId;
   return (
     <section className="td-card td-calm">
-      <b className="td-title">Как прошло интервью с «{data.company}»?</b>
+      <b className="td-title">
+        Как прошло интервью {data.employer ? `с «${data.employer}»` : `по «${data.role}»`}?
+      </b>
       <p className="td-sub">Разберём ответы и подготовим письмо после встречи.</p>
       <div className="td-ways" role="group" aria-label="Как разобрать интервью">
         <Link className="td-way" to={buildNodePath('i04c', { responseId })}>

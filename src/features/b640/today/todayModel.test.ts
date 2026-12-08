@@ -65,8 +65,8 @@ describe('b640 today: действие строки очереди', () => {
     expect(queueMobileSubtitle(item({ material: 'cover_letter' }), false)).toBe(
       'Письмо одобрено, ждёт отправки',
     );
-    expect(queueAction(item({ material: 'cover_letter', company: null })).title).toBe(
-      'Отправить отклик',
+    expect(queueAction(item({ material: 'cover_letter', company: null, title: 'CTO' })).title).toBe(
+      'Отправить отклик на «CTO»',
     );
   });
 

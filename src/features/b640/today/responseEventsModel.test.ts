@@ -25,7 +25,8 @@ describe('B650 s05b: «События откликов» — отклики, к�
     expect(events[1]).toMatchObject({
       tag: 'Не доставлен',
       title: 'Отклик не доставлен',
-      company: 'Компания a',
+      employer: 'Компания a',
+      role: 'Роль a',
       why: 'Роль a · Нужен вход в hh.ru',
       openPath: '/app/responses/a',
     });

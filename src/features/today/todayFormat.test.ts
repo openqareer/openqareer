@@ -206,7 +206,7 @@ describe('queueActionTitle', () => {
   it('never uses a recruiter name as the company', () => {
     expect(
       queueActionTitle({ kind: 'follow_up', company: 'Глушкова Ксения Евгеньевна', title: 'X' }),
-    ).toBe('Напомнить компании про ответ');
+    ).toBe('Напомнить про ответ по «X»');
     expect(queueCompanyLabel('Глушкова Ксения Евгеньевна')).toBe('Компания не указана');
   });
 });

@@ -19,7 +19,9 @@ export interface ResponseEvent {
   /** Отклик не дошёл (красная метка) или ждёт кандидата. */
   readonly failed: boolean;
   readonly title: string;
-  readonly company: string;
+  /** `null` — компания не названа: строки называют должность. */
+  readonly employer: string | null;
+  readonly role: string;
   /** «Руководитель платформы · Нужен вход в hh.ru». */
   readonly why: string;
   readonly openPath: string;
@@ -71,7 +73,8 @@ function manualEvents(
       tag: capitalize(row.tag.label),
       failed: false,
       title: row.action?.step === 'form' ? 'Ответьте на вопросы' : 'Отправьте отклик',
-      company: row.company,
+      employer: row.employer,
+      role: row.role,
       why: `${row.role} · ${row.next}`,
       openPath: actionPath(row),
       action: {
@@ -108,7 +111,8 @@ function failedEvents(
       tag: 'Не доставлен',
       failed: true,
       title: 'Отклик не доставлен',
-      company: row.company,
+      employer: row.employer,
+      role: row.role,
       why: `${row.role} · ${capitalize(row.failure ?? '')}`,
       openPath: buildNodePath('o01c', { responseId: row.id }),
       action: eventAction(application, row),

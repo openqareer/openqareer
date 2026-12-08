@@ -5,7 +5,9 @@ import type { ResponseRow } from '../responses/model/responseRow';
 /** s03b: последнее прошедшее интервью без разбора и сколько ещё откликов ждут кандидата. */
 export interface AfterInterview {
   readonly responseId: string;
-  readonly company: string;
+  /** `null` — компания не названа: спрашиваем про должность. */
+  readonly employer: string | null;
+  readonly role: string;
   /** «12 ноября в 15:00» или «12 ноября», если время не выбрано. */
   readonly when: string;
   /** Остальные отклики, где ход за кандидатом. */
@@ -16,7 +18,7 @@ export interface AfterInterview {
 
 type RowOf = (
   application: ApplicationView,
-) => Pick<ResponseRow, 'id' | 'company' | 'action' | 'yours' | 'urgency' | 'next'>;
+) => Pick<ResponseRow, 'id' | 'employer' | 'role' | 'action' | 'yours' | 'urgency' | 'next'>;
 
 function lastPast(application: ApplicationView, now: Date): string | null {
   const past = (application.interviewScheduledAt ?? [])
@@ -62,9 +64,10 @@ export function afterInterview(
   const first = others[0]?.row;
   return {
     responseId: head.row.id,
-    company: head.row.company,
+    employer: head.row.employer,
+    role: head.row.role,
     when: interviewWhenLong(head.at!, timeZone),
     waiting: others.length,
-    nearest: first ? `${first.company}, ${lowerFirst(first.next)}` : null,
+    nearest: first ? `${first.employer ?? `«${first.role}»`}, ${lowerFirst(first.next)}` : null,
   };
 }

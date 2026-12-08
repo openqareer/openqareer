@@ -251,6 +251,7 @@ export function queueActionTitle(item: {
   const company = item.company?.trim();
   const named = company && !isPersonName(company) ? company : null;
   if (item.kind === 'follow_up') return followUpTitle(item, named);
+  // Компания не названа: дело называется по должности, без замены вместо имени.
   if (item.kind === 'interview') return 'Подготовиться к интервью';
   if (item.kind === 'linkedin_post')
     return /^(о|об|про)\s/u.test(item.title)
@@ -258,29 +259,43 @@ export function queueActionTitle(item: {
       : `Одобрить пост «${item.title}»`;
   // Письмо в очереди уже одобрено (B717): следующий шаг — отправить отклик.
   if (item.kind === 'candidate_turn' && item.material === 'cover_letter')
-    return named ? `Отправить отклик в «${named}»` : 'Отправить отклик';
+    return named ? `Отправить отклик в «${named}»` : byRole('Отправить отклик на', item.title);
   if (item.material === 'letter_draft') return item.title;
   if (item.kind === 'candidate_turn') return `Ваш ход: ${item.title}`;
   if (item.kind === 'shortlist') return `Из подборки: ${item.title}`;
   return `Новая вакансия: ${item.title}`;
 }
 
+/** «Отклик на «Должность»»; без должности — только начало фразы. */
+function byRole(lead: string, title: string): string {
+  const role = title.trim();
+  return role ? `${lead} «${role}»` : lead.replace(/ (на|по)$/u, '');
+}
+
 function followUpTitle(
-  item: { readonly contactName?: string; readonly afterInterview?: boolean },
+  item: {
+    readonly title: string;
+    readonly contactName?: string;
+    readonly afterInterview?: boolean;
+  },
   company: string | null,
 ): string {
   const contact = item.contactName?.trim();
   if (contact) {
     return `Напомнить ${dativeNameRu(contact)} ${item.afterInterview ? 'про итог интервью' : 'про ответ'}`;
   }
-  return companyReminderStep(company);
+  return company ? companyReminderStep(company) : byRole('Напомнить про ответ по', item.title);
 }
 
 /** Заголовок строки 390 по макету: напоминание называет только человека, компания — в подписи, без повтора. */
 export function queueMobileTitle(item: Parameters<typeof queueActionTitle>[0]): string {
   if (item.kind !== 'follow_up') return queueActionTitle(item);
   const contact = item.contactName?.trim();
-  return contact ? `Напомнить ${dativeNameRu(contact)}` : 'Напомнить про ответ';
+  if (contact) return `Напомнить ${dativeNameRu(contact)}`;
+  const company = item.company?.trim();
+  return company && !isPersonName(company)
+    ? 'Напомнить про ответ'
+    : byRole('Напомнить про ответ по', item.title);
 }
 
 export function queueDiscussionContext(item: TodayQueueItem): string {
