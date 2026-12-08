@@ -7,7 +7,7 @@ import {
   nextInterviewBasis,
   queueDiscussionContext,
   queueActionTitle,
-  queueCompanyLabel,
+  queueDesktopSubtitle,
   queueMobileSubtitle,
   queueMobileTitle,
   dativeNameRu,
@@ -150,23 +150,24 @@ describe('todayFormat (B255 returning user digest)', () => {
       expect(formatQueueTitle('Acme Corp', 'Head of Product')).toBe('Acme Corp — Head of Product');
     });
 
-    it('подставляет «Компания не указана — Должность», если компании нет', () => {
+    it('называет строку по должности, если компании нет или вместо неё замена', () => {
       expect(formatQueueTitle(null, 'Head of Product')).toBe(
-        'Компания не указана — Head of Product',
+        'Head of Product',
       );
-      expect(formatQueueTitle('', 'Head of Product')).toBe('Компания не указана — Head of Product');
+      expect(formatQueueTitle('Компания не указана', 'CTO')).toBe('CTO');
+      expect(formatQueueTitle('', 'Head of Product')).toBe('Head of Product');
       expect(formatQueueTitle('   ', 'Head of Product')).toBe(
-        'Компания не указана — Head of Product',
+        'Head of Product',
       );
     });
 
     it('не пропускает ФИО человека в заголовок, подставляя «Компания не указана»', () => {
       expect(formatQueueTitle('Глушкова Ксения Евгеньевна', 'Head of Engineering')).toBe(
-        'Компания не указана — Head of Engineering',
+        'Head of Engineering',
       );
-      expect(formatQueueTitle('Иванов Иван Иванович', 'CTO')).toBe('Компания не указана — CTO');
+      expect(formatQueueTitle('Иванов Иван Иванович', 'CTO')).toBe('CTO');
       expect(formatQueueTitle('Петрова Анна', 'VP of Engineering')).toBe(
-        'Компания не указана — VP of Engineering',
+        'VP of Engineering',
       );
     });
 
@@ -207,7 +208,17 @@ describe('queueActionTitle', () => {
     expect(
       queueActionTitle({ kind: 'follow_up', company: 'Глушкова Ксения Евгеньевна', title: 'X' }),
     ).toBe('Напомнить про ответ по «X»');
-    expect(queueCompanyLabel('Глушкова Ксения Евгеньевна')).toBe('Компания не указана');
+    expect(
+      queueDesktopSubtitle({
+        kind: 'follow_up',
+        company: 'Глушкова Ксения Евгеньевна',
+        eyebrow: 'ответа нет 6 дней',
+        dueAt: null,
+        title: 'X',
+        applicationId: 'app-1',
+        fit: null,
+      }),
+    ).toBe('ответа нет 6 дней');
   });
 });
 

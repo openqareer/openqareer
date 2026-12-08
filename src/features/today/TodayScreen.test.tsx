@@ -223,7 +223,8 @@ describe('TodayScreen (ACC-A-1)', () => {
       }),
     );
 
-    expect(html).toContain('Компания не указана — Business Information Architect');
+    expect(html).toContain('Открыть: Business Information Architect');
+    expect(html).not.toContain('Компания не указана');
     expect(html).not.toContain('Глушкова');
   });
 

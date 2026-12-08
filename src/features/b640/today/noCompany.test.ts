@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { TodayQueueItem } from '../../../../server/domain/todayDigest';
 import type { ApplicationView } from '../../applications/applicationsApi';
-import { queueActionTitle, queueMobileTitle } from '../../today/todayFormat';
+import {
+  queueActionTitle,
+  queueDesktopSubtitle,
+  queueMobileSubtitle,
+  queueMobileTitle,
+} from '../../today/todayFormat';
 import { responseEvents } from './responseEventsModel';
 import { manualRow, wideLead, wideRow } from './wide/wideModel';
 
@@ -26,6 +31,13 @@ describe('«Сегодня»: отклик без компании назван 
     expect(queueActionTitle(item({ material: 'cover_letter' }))).toBe(
       `Отправить отклик на «${ROLE}»`,
     );
+  });
+
+  it('подпись строки не пишет замену вместо компании', () => {
+    const reminder = item({ kind: 'follow_up', eyebrow: 'ответа нет 14 дней' });
+    expect(queueDesktopSubtitle(reminder)).toBe('ответа нет 14 дней');
+    expect(queueMobileSubtitle(reminder, false)).toBe('ответа нет 14 дней');
+    expect(queueMobileSubtitle(item({}), false)).toBe('ждёт вашего ответа');
   });
 
   it('напоминание об ответе на 1440 и 390', () => {
