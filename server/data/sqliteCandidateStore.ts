@@ -110,6 +110,8 @@ import {
   createSqliteCandidateStoreConsultantMethods,
   type ConsultantStoreMethods,
 } from './sqliteCandidateStoreConsultantMethods';
+import type { NativeSourceConnectionStore } from './nativeSourceConnectionStore';
+import { createNativeSourceMethods } from './sqliteCandidateStoreNativeSourceMethods';
 import { SourceConnectionController } from './store/sourceConnectionController';
 import {
   commitNewResumeImport as commitResumeImportWithDedupe,
@@ -270,8 +272,10 @@ export class SqliteCandidateStore implements CandidateStore {
     this.wireApplicationTrackerMethods();
     this.wireDocumentMethods();
     this.conversations = new ConversationController({ database: this.database, sealedText: this.sealedText, documentRepository: this.documentRepository });
-    this.sourceConnections = new SourceConnectionController({ database: this.database, sealedText: this.sealedText });
     this.configureDatabase();
+    // After the migrations: the controller adds its late column to the existing table.
+    this.sourceConnections = new SourceConnectionController({ database: this.database, sealedText: this.sealedText });
+    Object.assign(this, createNativeSourceMethods(this.sourceConnections, (id) => this.requireCandidate(id)));
     Object.assign(
       this,
     );
@@ -768,27 +772,10 @@ export class SqliteCandidateStore implements CandidateStore {
     return { database, conversations, sourceConnections, resumeRepository, candidateMediaRepository, profileChangeLog };
   }
 
-  listNativeSourceConnections(candidateId: string): StoredNativeSourceConnection[] {
-    this.requireCandidate(candidateId);
-    return this.sourceConnections.list(candidateId);
-  }
-
-  findNativeSourceConnectionByDigest(
-    candidateId: string,
-    platform: NativeSourceReceiptInput['platform'],
-    importDigest: string,
-  ): StoredNativeSourceConnection | null {
-    this.requireCandidate(candidateId);
-    return this.sourceConnections.findByDigest(candidateId, platform, importDigest);
-  }
-
-  deleteNativeSourceConnection(
-    candidateId: string,
-    platform: StoredNativeSourceConnection['platform'],
-  ): boolean {
-    this.requireCandidate(candidateId);
-    return this.sourceConnections.delete(candidateId, platform);
-  }
+  declare listNativeSourceConnections: NativeSourceConnectionStore['listNativeSourceConnections'];
+  declare findNativeSourceConnectionByDigest: NativeSourceConnectionStore['findNativeSourceConnectionByDigest'];
+  declare deleteNativeSourceConnection: NativeSourceConnectionStore['deleteNativeSourceConnection'];
+  declare setNativeSourceImportProfile: NativeSourceConnectionStore['setNativeSourceImportProfile'];
 
   changeMemory(candidateId: string, memoryId: string, change: MemoryChange): StoredMemory | null {
     return this.conversations.changeMemory(candidateId, memoryId, change);

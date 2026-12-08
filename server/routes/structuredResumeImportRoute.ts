@@ -1,5 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { connectNativeOnly, resolveNativeImportMode, type NativeImportMode } from './nativeImportMode';
+import {
+  connectNativeOnly,
+  isProfileImportOff,
+  resolveNativeImportMode,
+  type NativeImportMode,
+} from './nativeImportMode';
 import { z } from 'zod';
 import { carriesProfileSubstance, newImportMemoryIdPrefix } from '../domain/resumeImport';
 import {
@@ -125,7 +130,11 @@ function structuredImportShortcut(
   importDigest: string,
   mode: NativeImportMode,
 ) {
-  const replay = candidateStore.findNativeSourceConnectionByDigest(candidateId, 'linkedin', importDigest);
+  // B843: a switched-off platform never answers «imported N facts» from an earlier read.
+  const off = mode === 'connect_only' && isProfileImportOff(candidateStore, candidateId, 'linkedin');
+  const replay = off
+    ? null
+    : candidateStore.findNativeSourceConnectionByDigest(candidateId, 'linkedin', importDigest);
   if (replay && !(mode === 'replace_profile' && replay.receipt.factCount === 0)) {
     // The replay carries the connection like a first import: without it a
     // reimport of an unchanged profile read as a failed save (30.10).

@@ -152,6 +152,15 @@ describe('n03, строка hh.ru: «Обновить сейчас» и «Сме
     expect(root.querySelector('.set-v.is-warn')).toBeNull();
   });
 
+  it('B843: импорт выключен — строка не говорит, что профиль обновлён', async () => {
+    api.refreshHhProfile.mockResolvedValue('hh.ru подключён. Профиль не изменился.');
+    const root = await open();
+    click(menuItem(root, 'Обновить сейчас') ?? null);
+    await settle();
+    expect(result(root)).toContain('Профиль не изменился.');
+    expect(result(root)).not.toContain('Профиль обновлён');
+  });
+
   it('B704: вход снят, даже если сам профиль не обновился', async () => {
     api.getHhSessionState.mockResolvedValueOnce({ expired: true });
     api.refreshHhProfile.mockRejectedValue(new Error('сеть'));

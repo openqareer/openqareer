@@ -1,6 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { forgetMemberNetwork } from './networkIndexFeed';
-import { connectNativeOnly, resolveNativeImportMode, type NativeImportMode } from './nativeImportMode';
+import {
+  connectNativeOnly,
+  isProfileImportOff,
+  resolveNativeImportMode,
+  type NativeImportMode,
+} from './nativeImportMode';
 import { materializeManualResumeEvidence } from './manualResumeEvidence';
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -521,7 +526,11 @@ function nativeImportShortcut(
   body: z.infer<typeof resumeImportSchema>,
   mode: NativeImportMode,
 ) {
-  const replay = nativeResumeImportReplay(candidateStore, candidateId, body);
+  // B843: a switched-off platform never answers «imported N facts» from an earlier read.
+  const platform = body.sourceReceipt?.platform;
+  const off =
+    mode === 'connect_only' && !!platform && isProfileImportOff(candidateStore, candidateId, platform);
+  const replay = off ? undefined : nativeResumeImportReplay(candidateStore, candidateId, body);
   if (replay && !(mode === 'replace_profile' && replay.factCount === 0)) {
     // A repeated connect-only answer keeps saying so, or the client reads «0 facts imported».
     const connectOnly = mode === 'connect_only' && replay.factCount === 0;

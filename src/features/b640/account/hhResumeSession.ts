@@ -40,26 +40,29 @@ export async function chooseHhResume(
   await saveHhResumes(resumes.map(summaryOf), content);
 }
 
-/** Профиль из резюме hh.ru заново: выбранное резюме, а без выбора — первое в списке. */
+/**
+ * Профиль из резюме hh.ru заново: выбранное резюме, а без выбора — первое в списке.
+ * Возвращает, что сказать, если профиль не менялся (B843), иначе `null`.
+ */
 export async function refreshHhProfile(
   resumes: readonly HhResumeItem[],
   selectedId: string | null,
-): Promise<void> {
+): Promise<string | null> {
   const item = resumes.find((resume) => resume.id === selectedId) ?? resumes[0];
   if (!item) throw new Error('hh_resume_not_read');
-  const [{ readHhResumeFromSession }, { readSessionPage }, { persistHhSessionImport }] =
-    await Promise.all([
-      import('../../connections/hhSessionPoll'),
-      import('../../connections/connectorSession'),
-      import('../../connections/AccountConnections'),
-    ]);
+  const [{ readHhResumeFromSession }, { readSessionPage }, connections] = await Promise.all([
+    import('../../connections/hhSessionPoll'),
+    import('../../connections/connectorSession'),
+    import('../../connections/AccountConnections'),
+  ]);
   const parsed = await readHhResumeFromSession(item.url, (url) => readSessionPage('hh', url));
   if (!parsed) throw new Error('hh_resume_not_read');
-  await persistHhSessionImport({
+  const persisted = await connections.persistHhSessionImport({
     parsed,
     sourceUrl: item.url,
     capturedAt: new Date().toISOString(),
   });
+  return persisted?.connectOnly ? connections.nativeImportNotice('hh', persisted) : null;
 }
 
 /** a11b → n03: резюме, прочитанное окном подключения, сохраняется с профилем или только подключением. */

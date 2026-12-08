@@ -675,3 +675,24 @@ Contoso Freight Head of Platform Engineering January 2021 - Present
     expect(draft).not.toContain('Contoso Freight');
   });
 });
+
+describe('B843: «Импортировать данные из профиля» выключено', () => {
+  it('структурный импорт не меняет профиль и отвечает connectOnly', async () => {
+    const { app, store, candidateId, authorization } = await createApp();
+    const send = (profile: object = structuredBody().profile) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/candidate/resume/import/structured',
+        headers: { authorization },
+        payload: structuredBody({ profile }),
+      });
+    expect((await send()).statusCode).toBe(200);
+    const before = store.getSnapshot(candidateId).memory.length;
+    store.setNativeSourceImportProfile(candidateId, 'linkedin', false);
+    const changed = { ...structuredBody().profile, skills: ['Kubernetes'] };
+    for (const response of [await send(changed), await send()]) {
+      expect(response.json().data).toMatchObject({ connectOnly: true, factCount: 0 });
+    }
+    expect(store.getSnapshot(candidateId).memory.length).toBe(before);
+  });
+});

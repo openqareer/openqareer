@@ -1,3 +1,4 @@
+import type { NativeSourceConnectionStore } from './nativeSourceConnectionStore';
 import type { FactCorrectionMethods } from './factCorrectionMethods';
 import type { FactProvenance, ImportPlatform, ImportWalk } from '../domain/factProvenance';
 import type { ConsultantHistoryMethods } from './consultantHistoryContract';
@@ -424,6 +425,8 @@ export interface StoredNativeSourceConnection {
   readonly accessMode: NativeSourceReceiptInput['accessMode'];
   readonly connectedAt: string;
   readonly lastImportedAt: string;
+  /** B843: «Импортировать данные из резюме / профиля»; выключено — импорт только подключает. */
+  readonly importProfile: boolean;
   readonly receipt: {
     readonly sourceUrl: string;
     readonly capturedAt: string;
@@ -462,7 +465,7 @@ export interface CommittedResumeImport {
   readonly idempotentReplay: boolean;
 }
 
-export interface CandidateStore extends ConsultantHistoryMethods {
+export interface CandidateStore extends ConsultantHistoryMethods, NativeSourceConnectionStore {
   /** Candidate inbox and preferences share the candidate SQLite database. */
   readonly notificationRepository?: SqliteNotificationRepository;
   /** Candidate-scoped, encrypted profile revision journal on the same SQLite connection. */
@@ -603,16 +606,6 @@ export interface CandidateStore extends ConsultantHistoryMethods {
     receipt: NativeSourceReceiptInput,
     sourceLabel: string,
   ): StoredNativeSourceConnection;
-  listNativeSourceConnections(candidateId: string): StoredNativeSourceConnection[];
-  findNativeSourceConnectionByDigest(
-    candidateId: string,
-    platform: NativeSourceReceiptInput['platform'],
-    importDigest: string,
-  ): StoredNativeSourceConnection | null;
-  deleteNativeSourceConnection(
-    candidateId: string,
-    platform: NativeSourceReceiptInput['platform'],
-  ): boolean;
   saveDocument(
     candidateId: string,
     input: CandidateDocumentInput,

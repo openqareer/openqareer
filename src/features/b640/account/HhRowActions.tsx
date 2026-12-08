@@ -85,8 +85,8 @@ async function runHh(
     } else if (flow === 'change') {
       setState({ kind: 'choose', resumes: list.resumes, selectedId: list.selectedId });
     } else {
-      await refreshHhProfile(list.resumes, list.selectedId);
-      setState({ kind: 'done', text: 'Профиль обновлён из hh.ru' });
+      const unchanged = await refreshHhProfile(list.resumes, list.selectedId);
+      setState({ kind: 'done', text: unchanged ?? 'Профиль обновлён из hh.ru' });
     }
   } catch (reason: unknown) {
     setState(failedState(flow, reason, retry));

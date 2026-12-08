@@ -18,6 +18,7 @@ import { useToast } from '../kit/Toast';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useShell } from '../shell/ShellContext';
+import { ConnectionImportToggle } from './ConnectionImportToggle';
 import { ConnectionsIndex, PhoneActions } from './ConnectionsPhone';
 import { HhConnectAction, hhImportMode } from './HhConnectAction';
 import { HhRowResult, useHhRowActions } from './HhRowActions';
@@ -351,6 +352,12 @@ function PlatformRow({ connection, onDisconnected, expired, onRefreshed, onConne
     <li className="set-row cn-row">
       <div className="set-l">
         <PlatformText connection={connection} expired={expired} choosing={choosing} />
+        {connection.status === 'connected' && !choosing ? (
+          <ConnectionImportToggle
+            platform={connection.platform}
+            enabled={connection.importProfile}
+          />
+        ) : null}
         {hh ? <HhRowResult actions={hhActions} /> : null}
         {hhEmpty ? <StatusLine state="err" text="На hh.ru у вас нет резюме" /> : null}
       </div>

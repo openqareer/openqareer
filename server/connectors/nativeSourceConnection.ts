@@ -13,6 +13,7 @@ export interface NativeSourceConnectionView {
   connectedAt: string;
   lastImportedAt: string;
   factCount: number;
+  importProfile: boolean;
   /** n03: чей это аккаунт — «linkedin.com/in/…» или имя из резюме hh.ru; `null` — не знаем. */
   account?: string | null;
 }
@@ -109,6 +110,7 @@ export function nativeSourceConnectionView(
     connectedAt: stored.connectedAt,
     lastImportedAt: stored.lastImportedAt,
     factCount: stored.receipt.factCount,
+    importProfile: stored.importProfile,
   };
 }
 

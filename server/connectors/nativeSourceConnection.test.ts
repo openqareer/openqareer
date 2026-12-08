@@ -144,6 +144,7 @@ describe('connectionAccount (n03, B774)', () => {
       accessMode: 'native_session_snapshot',
       connectedAt: '2026-10-01T00:00:00.000Z',
       lastImportedAt: '2026-10-01T00:00:00.000Z',
+      importProfile: true,
       receipt: { sourceUrl, capturedAt: '', sourceMessageId: 'm', memoryIds: [], factCount: 0 },
     }) as const;
 

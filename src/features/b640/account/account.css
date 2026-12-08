@@ -1,6 +1,15 @@
 /* B830 (К8): «Аккаунт» на 1440 по макету v2 (account.html): слева карточка разделов 300 px,
    справа карточки содержимого. Правки от 768 px; на 390 раскладка прежняя (её ведёт B821). */
 @layer b640.sections {
+  .b640 .cn-imp {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    font-size: var(--career-text-xs);
+    cursor: pointer;
+  }
+
   .b640 .acc-side {
     display: none;
   }

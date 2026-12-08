@@ -74,6 +74,38 @@ async function handleSaveImportWalk(deps: RouteDeps, request: FastifyRequest, re
   return { data: walk, meta: { requestId: request.id } };
 }
 
+const importProfileSchema = z.object({ enabled: z.boolean() }).strict();
+
+/** B843: «Импортировать данные из резюме / профиля» своего подключения. */
+async function handleSaveImportProfile(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+) {
+  if (!hasSafeMutationOrigin(request, deps.config)) return csrfError(request, reply);
+  const candidate = authenticateCandidate(
+    request,
+    reply,
+    deps.candidateStore,
+    deps.authService,
+    deps.config,
+  );
+  if (!candidate) return;
+  const platform = walkPlatformSchema.safeParse((request.params as { platform: string }).platform);
+  const body = importProfileSchema.safeParse(request.body);
+  if (!platform.success || !body.success) {
+    return sendError(reply, request, 400, 'invalid_import_setting', 'Неверная настройка.', false);
+  }
+  const { enabled } = body.data;
+  if (!deps.candidateStore.setNativeSourceImportProfile(candidate.id, platform.data, enabled)) {
+    return sendError(reply, request, 404, 'connection_not_found', 'Площадка не подключена.', false);
+  }
+  return {
+    data: { platform: platform.data, importProfile: enabled },
+    meta: { requestId: request.id },
+  };
+}
+
 async function handleListConnections(
   deps: RouteDeps,
   request: FastifyRequest,
@@ -180,6 +212,10 @@ export async function registerConnectorRoutes(
     '/api/v1/candidate/connections/:platform/walk',
     { config: { rateLimit: { max: 120, timeWindow: '15 minutes' } } },
     withDeps(deps, handleSaveImportWalk),
+  );
+  app.put<{ Params: { platform: string } }>(
+    '/api/v1/candidate/connections/:platform/import-profile',
+    withDeps(deps, handleSaveImportProfile),
   );
   app.get(
     '/api/v1/candidate/desktop-tunnel',

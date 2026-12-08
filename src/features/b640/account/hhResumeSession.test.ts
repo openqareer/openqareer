@@ -9,6 +9,7 @@ const hh = vi.hoisted(() => ({
   readHhResumeFromSession: vi.fn(),
   readSessionPage: vi.fn(),
   persistHhSessionImport: vi.fn(),
+  nativeImportNotice: vi.fn(() => 'hh.ru подключён. Профиль не изменился.'),
 }));
 vi.mock('../apply/hh/hhDesktop', () => ({
   readHhResumes: hh.readHhResumes,
@@ -25,6 +26,7 @@ vi.mock('../../connections/hhSessionPoll', () => ({
 vi.mock('../../connections/connectorSession', () => ({ readSessionPage: hh.readSessionPage }));
 vi.mock('../../connections/AccountConnections', () => ({
   persistHhSessionImport: hh.persistHhSessionImport,
+  nativeImportNotice: hh.nativeImportNotice,
 }));
 
 import { chooseHhResume, readHhResumeList, refreshHhProfile } from './hhResumeSession';
@@ -85,5 +87,14 @@ describe('hhResumeSession', () => {
       ],
       { id: 'r1', title: 'Руководитель разработки', text: 'т' },
     );
+  });
+});
+
+describe('B843: профиль не менялся', () => {
+  it('refreshHhProfile возвращает сообщение вместо «обновлён», когда импорт только подключил', async () => {
+    hh.persistHhSessionImport.mockResolvedValueOnce({ connectOnly: true });
+    expect(await refreshHhProfile(resumes, 'r1')).toBe('hh.ru подключён. Профиль не изменился.');
+    hh.persistHhSessionImport.mockResolvedValueOnce({ connectOnly: false });
+    expect(await refreshHhProfile(resumes, 'r1')).toBeNull();
   });
 });
