@@ -40,9 +40,9 @@ async function scanChats(targets: readonly HhChatTarget[]): Promise<Scanned> {
   for (const item of forms) await saveChatForm(item.applicationId, item.form);
   const moved: ApplicationView[] = [];
   for (const state of states) {
-    // «Отклик» — исходное состояние, слать нечего.
-    if (!state.lastState || state.lastState === 'RESPONSE') continue;
-    const next = await saveHhState(state.applicationId, state.lastState);
+    // «Отклик», который ещё не смотрели, — исходное состояние, слать нечего.
+    if (state.lastState === 'RESPONSE' && !state.viewedByEmployer) continue;
+    const next = await saveHhState(state);
     if (next) moved.push(next);
   }
   return { found: forms.length > 0, moved };

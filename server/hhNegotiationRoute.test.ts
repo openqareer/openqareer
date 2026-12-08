@@ -26,12 +26,12 @@ async function setup(url = 'https://hh.ru/vacancy/120000001') {
     serveStatic: false,
   });
   apps.push(app);
-  const put = (lastState: string, token = owner.accessToken) =>
+  const put = (lastState: string, token = owner.accessToken, viewedByEmployer?: boolean) =>
     app.inject({
       method: 'PUT',
       url: `/api/v1/candidate/applications/${application.id}/hh-state`,
       headers: { authorization: `Bearer ${token}`, ...ORIGIN },
-      payload: { lastState },
+      payload: { lastState, ...(viewedByEmployer === undefined ? {} : { viewedByEmployer }) },
     });
   return { store, owner, other, application, put };
 }
@@ -57,6 +57,24 @@ describe('PUT /applications/:id/hh-state (B795)', () => {
       data: { stage: 'applied' },
       meta: { changed: false },
     });
+  });
+
+  it('records «employer read» from hh.ru once and keeps the first time', async () => {
+    const { store, owner, application, put } = await setup();
+    await put('RESPONSE', owner.accessToken, false);
+    expect(store.getEmployerRead(owner.id, application.id)).toBeNull();
+    await put('RESPONSE', owner.accessToken, true);
+    const first = store.getEmployerRead(owner.id, application.id);
+    expect(first).toMatchObject({ source: 'hh' });
+    await put('RESPONSE', owner.accessToken, true);
+    expect(store.getEmployerRead(owner.id, application.id)).toEqual(first);
+    expect(store.clearEmployerRead(owner.id, application.id)).toBe(false);
+  });
+
+  it('does not record «employer read» for a response outside hh.ru', async () => {
+    const { store, owner, application, put } = await setup('https://example.test/v');
+    await put('RESPONSE', owner.accessToken, true);
+    expect(store.getEmployerRead(owner.id, application.id)).toBeNull();
   });
 
   it('ignores a response that is not on hh.ru and rejects a foreign candidate', async () => {

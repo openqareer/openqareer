@@ -29,6 +29,7 @@ export interface HhChatFound {
 export interface HhResponseState {
   readonly applicationId: string;
   readonly lastState: string;
+  readonly viewedByEmployer: boolean;
 }
 
 export interface HhChatsRead {
@@ -60,7 +61,8 @@ function responseStates(
     const applicationId = byVacancy.get(chat.vacancyId);
     if (!applicationId || seen.has(applicationId)) return [];
     seen.add(applicationId);
-    return [{ applicationId, lastState: chat.lastState }];
+    const { lastState, viewedByEmployer } = chat;
+    return [{ applicationId, lastState, viewedByEmployer }];
   });
 }
 

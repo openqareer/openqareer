@@ -48,6 +48,7 @@ describe('B807 negotiationChats', () => {
         archived: false,
         messages: 2,
         unread: false,
+        viewedByEmployer: false,
       },
       {
         vacancyId: '120000002',
@@ -56,6 +57,7 @@ describe('B807 negotiationChats', () => {
         archived: true,
         messages: 3,
         unread: false,
+        viewedByEmployer: false,
       },
     ]);
   });
@@ -71,7 +73,15 @@ describe('B807 negotiationChats', () => {
       },
     });
     expect(negotiationChats(body)).toEqual([
-      { vacancyId: '7', chatId: '8', lastState: '', archived: false, messages: 0, unread: true },
+      {
+        vacancyId: '7',
+        chatId: '8',
+        lastState: '',
+        archived: false,
+        messages: 0,
+        unread: true,
+        viewedByEmployer: false,
+      },
     ]);
   });
 
@@ -82,6 +92,13 @@ describe('B807 negotiationChats', () => {
       },
     });
     expect(negotiationChats(body)[0]!.archived).toBe(true);
+  });
+
+  it('reads «viewed by the employer» only when hh says so', () => {
+    const body = JSON.stringify({
+      applicantNegotiations: { topicList: [{ vacancyId: 1, chatId: 2, viewedByOpponent: true }] },
+    });
+    expect(negotiationChats(body)[0]!.viewedByEmployer).toBe(true);
   });
 
   it('returns nothing for a page without the list', () => {
@@ -178,8 +195,8 @@ describe('B807 findChatForms', () => {
       read,
     );
     expect(states).toEqual([
-      { applicationId: 'a-1', lastState: 'RESPONSE' },
-      { applicationId: 'a-2', lastState: 'DISCARD' },
+      { applicationId: 'a-1', lastState: 'RESPONSE', viewedByEmployer: false },
+      { applicationId: 'a-2', lastState: 'DISCARD', viewedByEmployer: false },
     ]);
     expect(found.map((item) => item.applicationId)).toEqual(['a-1']);
     expect(found[0]!.form.questions).toHaveLength(4);

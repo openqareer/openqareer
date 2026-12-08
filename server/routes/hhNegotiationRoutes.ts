@@ -1,8 +1,9 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { HH_STATE_MAX_LENGTH, hhNextStage } from '../../shared/hhNegotiationStage';
 import type { RouteDeps } from './deps';
+import { manualReadIdempotencyKey } from './employerReadRoutes';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin } from './helpers';
 import { recordNotificationFromSource } from './notificationRepositoryAccess';
 import { ApplicationNotFoundError } from '../data/store/errors';
@@ -12,7 +13,37 @@ import { ApplicationNotFoundError } from '../data/store/errors';
  * отклика. Чаты для этого не открываются.
  */
 const params = z.object({ id: z.string().min(1).max(200) });
-const input = z.object({ lastState: z.string().max(HH_STATE_MAX_LENGTH) }).strict();
+const input = z
+  .object({
+    lastState: z.string().max(HH_STATE_MAX_LENGTH),
+    viewedByEmployer: z.boolean().optional(),
+  })
+  .strict();
+
+/**
+ * hh.ru говорит только «просмотрено», без времени: хранится момент, когда приложение это увидело.
+ * Ключ уведомления общий с ручной отметкой, второго «прочитал отклик» не будет.
+ */
+function recordHhRead(
+  deps: RouteDeps,
+  request: FastifyRequest,
+  candidateId: string,
+  applicationId: string,
+): void {
+  const { candidateStore } = deps;
+  if (candidateStore.getEmployerRead?.(candidateId, applicationId)?.source === 'hh') return;
+  if (!candidateStore.markEmployerRead) return;
+  candidateStore.markEmployerRead(candidateId, applicationId, {
+    readAt: new Date().toISOString(),
+    source: 'hh',
+  });
+  recordNotificationFromSource(deps, request, candidateId, {
+    kind: 'employer_opened_letter',
+    sourceType: 'application',
+    sourceId: applicationId,
+    idempotencyKey: manualReadIdempotencyKey(applicationId),
+  });
+}
 
 export function registerHhNegotiationRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const limited = { config: { rateLimit: { max: 600, timeWindow: '1 hour' } } };
@@ -22,12 +53,14 @@ export function registerHhNegotiationRoutes(app: FastifyInstance, deps: RouteDep
     const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
     if (!candidate) return undefined;
     const { id } = params.parse(request.params);
-    const { lastState } = input.parse(request.body);
+    const { lastState, viewedByEmployer } = input.parse(request.body);
     const current = candidateStore.getApplication(candidate.id, id);
     if (!current) throw new ApplicationNotFoundError(id);
-    const next = hhVacancyIdFromUrl(current.vacancy?.url)
-      ? hhNextStage(current.stage, lastState)
-      : null;
+    const onHh = Boolean(hhVacancyIdFromUrl(current.vacancy?.url));
+    if (onHh && viewedByEmployer && current.stage !== 'saved') {
+      recordHhRead(deps, request, candidate.id, id);
+    }
+    const next = onHh ? hhNextStage(current.stage, lastState) : null;
     // Этап, откуда кандидат отклик уже увёл, hh.ru не возвращает.
     if (!next || candidateStore.hasReachedStage?.(candidate.id, id, next) !== false) {
       return { data: current, meta: { requestId: request.id, changed: false } };

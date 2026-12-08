@@ -19,6 +19,8 @@ export interface HhNegotiationChat {
   readonly messages: number;
   /** Есть новые сообщения, или hh не сказал, что их нет: такой чат не запрашиваем. */
   readonly unread: boolean;
+  /** Работодатель просмотрел отклик (`viewedByOpponent` списка). */
+  readonly viewedByEmployer: boolean;
 }
 
 const QUESTIONS_MIN = 2;
@@ -93,6 +95,7 @@ function topicChat(item: unknown): HhNegotiationChat | null {
     messages:
       typeof topic.conversationMessagesCount === 'number' ? topic.conversationMessagesCount : 0,
     unread: topic.hasNewMessages !== false,
+    viewedByEmployer: topic.viewedByOpponent === true,
   };
 }
 
