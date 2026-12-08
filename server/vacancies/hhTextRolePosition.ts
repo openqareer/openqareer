@@ -6,8 +6,10 @@ import type { DatabaseSync } from 'node:sqlite';
  * кандидатов ждали его конца: из 1 061 короткой строки подборки владельца за 25 минут текст
  * получила одна. Теперь у ролей своя позиция, и воркер берёт её первой на каждом такте.
  *
- * Запрос идёт по коду функции через индекс `vacancy_semantic_match`: общий запрос с OR по целям
- * сортировал весь срез hh и занимал 3,7–4,6 с на странице (прод), на такте раз в 3 с так нельзя.
+ * B761 (08.12): запрос идёт по строкам hh, а роль проверяется у каждой по ключу. Прежний обход
+ * шёл по коду функции через строки всех источников, на каждом такте заново по каждому коду, и
+ * держал поток до 14 с (прод, десять кодов). Теперь такт читает не больше одной порции строк hh
+ * (прод: 1000 строк за 50–105 мс при первом чтении), даже если нужных среди них нет.
  */
 
 export interface HhTextRoleTarget {
@@ -20,10 +22,8 @@ export interface HhRoleTextPage {
   readonly position: string;
 }
 
-/** Строк просматривается за такт: половина из них уже с текстом, порция тика набирается. */
-const HH_TEXT_ROLE_SCAN_PER_TICK = 400;
-/** Порция одной функции: слияние по дате добирает только опустевшую, а не все сразу. */
-const HH_TEXT_ROLE_PAGE = 25;
+/** Строк hh просматривается за такт, нужных и нет: это и есть предел работы такта. */
+export const HH_TEXT_ROLE_SCAN_PER_TICK = 1_000;
 /** После полного прохода позиция отдыхает: такт идёт в общий обход, а не по готовым строкам. */
 export const HH_TEXT_ROLE_REST_MS = 10 * 60 * 1_000;
 
@@ -33,6 +33,11 @@ const NEWEST = { ms: Number.MAX_SAFE_INTEGER, id: '' };
 interface RoleRow {
   readonly id: string;
   readonly ms: number;
+}
+
+interface ScannedRow extends RoleRow {
+  /** 1 — у строки есть функция из целей не ниже её границы уровня. */
+  readonly wanted: number;
 }
 
 /** Один код: самая мягкая граница уровня среди целей с этим кодом; `null` — без границы. */
@@ -58,75 +63,41 @@ function parsePosition(position: string | undefined): RoleRow {
     : { ms: NEWEST.ms, id: NEWEST.id };
 }
 
-function functionPage(
-  database: DatabaseSync,
-  sourceId: string,
-  code: string,
-  floor: number | null,
-  at: RoleRow,
-): RoleRow[] {
-  const level = floor === null ? '' : 'AND (s.level_rank >= ? OR s.level_rank IS NULL)';
-  // CROSS JOIN keeps the planner on the semantic index: its order needs no sort. The plain
-  // `published_ms <= ?` makes the index seek to the position; the OR alone reread every newer row.
-  return database
-    .prepare(
-      `SELECT s.id AS id, s.published_ms AS ms
-         FROM vacancy_semantic s INDEXED BY vacancy_semantic_match
-         CROSS JOIN vacancy_pool_index i ON i.id = s.id
-        WHERE s.function_code = ? ${level}
-          AND s.published_ms <= ?
-          AND (s.published_ms < ? OR s.id > ?)
-          AND i.source_id = ? AND i.expired = 0
-        ORDER BY s.published_ms DESC, s.id ASC
-        LIMIT ?`,
-    )
-    .all(
-      code,
-      ...(floor === null ? [] : [floor]),
-      at.ms,
-      at.ms,
-      at.id,
-      sourceId,
-      HH_TEXT_ROLE_PAGE,
-    ) as unknown as RoleRow[];
-}
-
-function newestFirst(a: RoleRow, b: RoleRow): number {
-  return b.ms - a.ms || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
-}
-
-/** Строки всех функций одним порядком; функция читается дальше, только когда её порция кончилась. */
-function* mergedRows(
+function hhPage(
   database: DatabaseSync,
   sourceId: string,
   floors: ReadonlyMap<string, number | null>,
-  start: RoleRow,
-): Generator<RoleRow> {
-  const read = (code: string, floor: number | null, at: RoleRow) => {
-    const rows = functionPage(database, sourceId, code, floor, at);
-    return { code, floor, rows, next: 0 };
-  };
-  let streams = [...floors].map(([code, floor]) => read(code, floor, start));
-  for (;;) {
-    streams = streams
-      .map((stream) =>
-        stream.next === HH_TEXT_ROLE_PAGE
-          ? read(stream.code, stream.floor, stream.rows[stream.next - 1])
-          : stream,
-      )
-      .filter((stream) => stream.next < stream.rows.length);
-    if (streams.length === 0) return;
-    const head = streams
-      .map((stream) => stream.rows[stream.next])
-      .reduce((best, row) => (newestFirst(row, best) < 0 ? row : best));
-    // The same id may stand under two functions: every copy moves on, the row comes once.
-    streams = streams.map((stream) =>
-      newestFirst(stream.rows[stream.next], head) === 0
-        ? { ...stream, next: stream.next + 1 }
-        : stream,
-    );
-    yield head;
-  }
+  at: RoleRow,
+): ScannedRow[] {
+  const entries = [...floors];
+  const wanted = entries
+    .map(([, floor]) =>
+      floor === null
+        ? 's.function_code = ?'
+        : '(s.function_code = ? AND (s.level_rank >= ? OR s.level_rank IS NULL))',
+    )
+    .join(' OR ');
+  // The plain `published_ms <= ?` makes the index seek to the position; the OR alone reread
+  // every newer row.
+  return database
+    .prepare(
+      `SELECT i.id AS id, i.published_ms AS ms,
+              EXISTS (SELECT 1 FROM vacancy_semantic s WHERE s.id = i.id AND (${wanted})) AS wanted
+         FROM vacancy_pool_index i INDEXED BY vacancy_pool_index_source_fresh
+        WHERE i.source_id = ? AND i.expired = 0
+          AND i.published_ms <= ?
+          AND (i.published_ms < ? OR i.id > ?)
+        ORDER BY i.published_ms DESC, i.id ASC
+        LIMIT ?`,
+    )
+    .all(
+      ...entries.flatMap(([code, floor]) => (floor === null ? [code] : [code, floor])),
+      sourceId,
+      at.ms,
+      at.ms,
+      at.id,
+      HH_TEXT_ROLE_SCAN_PER_TICK,
+    ) as unknown as ScannedRow[];
 }
 
 /** Следующие строки ролей без текста и позиция после них; строки не читаются дальше порции. */
@@ -144,16 +115,17 @@ export function loadRoleTextPage(input: {
   if (resting && Number(position!.slice(REST_PREFIX.length)) > nowMs)
     return { ids: [], position: position! };
   const floors = floorsByFunction(input.targets);
-  let at = resting ? { ms: NEWEST.ms, id: NEWEST.id } : parsePosition(position);
+  if (floors.size === 0) return { ids: [], position: position ?? '' };
+  const start = resting ? { ms: NEWEST.ms, id: NEWEST.id } : parsePosition(position);
+  const rows = hhPage(input.database, input.sourceId, floors, start);
   const ids: string[] = [];
-  let scanned = 0;
-  for (const row of mergedRows(input.database, input.sourceId, floors, at)) {
-    scanned += 1;
-    at = row;
-    if (input.needsText(row.id)) ids.push(row.id);
-    if (ids.length >= input.limit || scanned >= HH_TEXT_ROLE_SCAN_PER_TICK) {
-      return { ids, position: `${at.ms}|${at.id}` };
-    }
+  for (const row of rows) {
+    if (row.wanted && input.needsText(row.id)) ids.push(row.id);
+    if (ids.length >= input.limit) return { ids, position: `${row.ms}|${row.id}` };
+  }
+  const last = rows.at(-1);
+  if (last && rows.length === HH_TEXT_ROLE_SCAN_PER_TICK) {
+    return { ids, position: `${last.ms}|${last.id}` };
   }
   // The walk is over: the rest starts now, a page with ids comes with it.
   return { ids, position: `${REST_PREFIX}${nowMs + HH_TEXT_ROLE_REST_MS}` };

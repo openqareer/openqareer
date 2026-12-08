@@ -5,7 +5,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { UnifiedVacancy, VacancyCluster } from '../domain/unifiedVacancy';
 import { HhCatalogTextBackfill, type HhCatalogTextEngine } from './hhCatalogText';
-import { HH_TEXT_ROLE_REST_MS, loadRoleTextPage } from './hhTextRolePosition';
+import {
+  HH_TEXT_ROLE_REST_MS,
+  HH_TEXT_ROLE_SCAN_PER_TICK,
+  loadRoleTextPage,
+} from './hhTextRolePosition';
 import { SqliteVacancyPoolStore } from './sqliteVacancyPoolStore';
 
 const HH = 'src-hh-search';
@@ -121,9 +125,9 @@ describe('hh role text position (04.11)', () => {
     expect(seen).toEqual([cto.id, qa.id, cio.id]);
   });
 
-  it('seeks to the position and rereads only the exhausted function (B761)', () => {
+  it('reads one page of hh rows per tick, from the position (B761)', () => {
     const { store, path } = open();
-    // Equal dates across pages and one row under two functions: nothing lost, nothing twice.
+    // Equal dates and one row under two functions: nothing lost, nothing twice.
     const eng = Array.from({ length: 60 }, (_, n) => hh(1_000 + n, 1));
     const day = eng[0].publishedAt;
     const rows = eng.map((row) => ({ ...row, publishedAt: day }));
@@ -153,14 +157,30 @@ describe('hh role text position (04.11)', () => {
         needsText: () => true,
       });
       expect(page.ids).toEqual([...rows.map((row) => row.id).sort(), qa.id]);
-      expect(queries).toHaveLength(4);
+      // One query whatever the number of functions: prod 08.12 read each of ten codes through
+      // the rows of every source and held the loop for up to 14 s.
+      expect(queries).toHaveLength(1);
       const plan = raw
         .prepare(`EXPLAIN QUERY PLAN ${queries[0]}`)
-        .all('eng', 1, 1, '', HH, 1) as Array<{ detail: string }>;
+        .all('eng', 'qa', HH, 1, 1, '', 1) as Array<{ detail: string }>;
+      expect(plan[0].detail).toContain('vacancy_pool_index_source_fresh');
       expect(plan[0].detail).toContain('published_ms<');
     } finally {
       raw.close();
     }
+  });
+
+  it('a page without wanted rows moves the position on instead of reading further (B761)', () => {
+    const { store, path } = open();
+    const others = Array.from({ length: HH_TEXT_ROLE_SCAN_PER_TICK }, (_, n) => hh(10_000 + n, 1));
+    const wanted = hh(1, 5);
+    store.mergeSourceSlice(HH, [...others, wanted]);
+    classify(path, [[wanted, 'eng', 3]]);
+    store.recordHhTextRoleTarget('a', ['eng'], null);
+    const first = store.loadHhRoleTextCandidates(undefined, 5);
+    expect(first.ids).toEqual([]);
+    expect(first.position).not.toContain('rest');
+    expect(store.loadHhRoleTextCandidates(first.position, 5).ids).toEqual([wanted.id]);
   });
 
   it('rests after a whole pass, then starts from the newest rows again', () => {
