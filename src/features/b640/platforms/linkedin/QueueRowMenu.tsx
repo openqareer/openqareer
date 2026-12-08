@@ -1,11 +1,7 @@
 import { useId, useState } from 'react';
-import type { LinkedinQueueItem, LinkedinRhythm } from '../../../../../shared/b640LinkedinQueue';
-import { Button, DateInput, Dialog, Icon, Link, StatusLine } from '../../kit';
-import { buildNodePath } from '../../routes';
-import { countWord } from './linkedinModel';
+import type { LinkedinQueueItem } from '../../../../../shared/b640LinkedinQueue';
+import { Button, DateInput, Dialog, Icon, StatusLine } from '../../kit';
 import { removeQueueItem, rescheduleQueueItem } from './linkedinQueueApi';
-import { nextText, queueWhen } from './rhythmModel';
-import { RhythmPopover } from './RhythmPopover';
 
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/u;
 
@@ -76,7 +72,7 @@ export function RowMenu({ item, timezone, onChanged }: RowProps) {
   return (
     <div className="lk-menu">
       <button
-        className="icon-btn"
+        className="ib"
         type="button"
         aria-label={`Ещё действия: комментарий ${item.text.slice(0, 40)}`}
         aria-haspopup="menu"
@@ -106,61 +102,5 @@ export function RowMenu({ item, timezone, onChanged }: RowProps) {
         onChanged={onChanged}
       />
     </div>
-  );
-}
-
-export interface CommentQueueProps {
-  readonly rhythm: LinkedinRhythm;
-  /** Комментарии очереди (`queued` и `due`), по времени. */
-  readonly items: readonly LinkedinQueueItem[];
-  readonly onChanged: () => void;
-  readonly onRhythm: (rhythm: LinkedinRhythm) => void;
-  /** a05b: «Настроить ритм» — главная кнопка, когда наверху ленты нет черновика. */
-  readonly primary?: boolean;
-}
-
-/** a05b: комментарии в очереди с точным временем; «Настроить ритм» (a05e) — у ближайшего. */
-export function CommentQueue({
-  rhythm,
-  items,
-  onChanged,
-  onRhythm,
-  primary = false,
-}: CommentQueueProps) {
-  const now = Date.now();
-  const tz = rhythm.timezone;
-  const count = `${items.length} ${countWord(items.length, 'комментарий', 'комментария', 'комментариев')} в очереди`;
-  const [first] = items;
-  return (
-    <>
-      <div className="list-head">
-        <h2 id="cq-title">{count}</h2>
-      </div>
-      <div className="lk-next">
-        {first ? (
-          <p className="lk-next-t">
-            Следующий — <span className="num">{nextText(first.scheduledAt, tz, now)}</span>
-          </p>
-        ) : null}
-        <RhythmPopover rhythm={rhythm} onSaved={onRhythm} primary={primary} />
-      </div>
-      <ul className="rows exp-rows" aria-labelledby="cq-title">
-        {items.map((item) => (
-          <li key={item.id} className="row lk-q">
-            <div className="lk-q-l">
-              <span className="num">{queueWhen(item.scheduledAt, tz, now)}</span> ·{' '}
-              <span className="lk-q-t">{item.text}</span>
-            </div>
-            <RowMenu item={item} timezone={tz} onChanged={onChanged} />
-          </li>
-        ))}
-      </ul>
-      <div className="actions">
-        <Link className="btn" to={buildNodePath('a05c')}>
-          <Icon name="list" />
-          Открыть журнал
-        </Link>
-      </div>
-    </>
   );
 }

@@ -1,6 +1,4 @@
 import { useState, type FormEvent } from 'react';
-import { Button, StatusLine } from '../../kit';
-import { LiError } from './LiError';
 import { createFeedPost } from './linkedinQueueApi';
 import { draftErrorText } from './useLinkedinDrafts';
 
@@ -64,45 +62,4 @@ export function useBringPost(onCreated: () => void) {
     }
   }
   return { text, url, setText, setUrl, phase, submit };
-}
-
-/**
- * Пост приносит кандидат: текст обязателен (по ссылке одной мы пост не читаем), ссылка нужна
- * только для «Открыть в LinkedIn». Автора и причину выбора платформа не придумывает.
- */
-export function BringPost({
-  onCreated,
-  primary = true,
-}: {
-  readonly onCreated: () => void;
-  /** На a05h главная кнопка — «Изменить темы»: здесь обычная, вторую главную макет не допускает. */
-  readonly primary?: boolean;
-}) {
-  const { text, url, setText, setUrl, phase, submit } = useBringPost(onCreated);
-
-  return (
-    <section className="mod" aria-labelledby="fp-title">
-      <h3 className="mod-title" id="fp-title">
-        Добавить пост
-      </h3>
-      <form className="col" onSubmit={(event) => void submit(event)}>
-        <Fields text={text} url={url} setText={setText} setUrl={setUrl} />
-        {phase.kind === 'error' ? (
-          <LiError text={phase.text} onRetry={() => void submit()} />
-        ) : null}
-        {phase.kind === 'busy' ? <StatusLine state="wait" text="Готовим комментарий…" /> : null}
-        <div className="actions">
-          <Button
-            variant={primary ? 'primary' : 'default'}
-            icon="plus"
-            type="submit"
-            disabled={!text.trim()}
-            busy={phase.kind === 'busy'}
-          >
-            Подготовить комментарий
-          </Button>
-        </div>
-      </form>
-    </section>
-  );
 }

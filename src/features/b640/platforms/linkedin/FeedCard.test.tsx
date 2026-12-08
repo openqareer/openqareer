@@ -3,12 +3,12 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FeedPostItem } from '../../../../../shared/b640FeedComments';
 import { click, mount, type Mounted } from '../../kit/testDom';
-import { FeedCard } from './FeedCard';
+import { PostCard } from './desk/FeedPosts';
 import type { PostVariant } from './postVariantsApi';
 
 vi.mock('./postVariantsApi', () => ({ listPostVariants: vi.fn(), createPostVariant: vi.fn() }));
 vi.mock('../../../today/linkedinDraftApi', () => ({ updateDraft: vi.fn() }));
-vi.mock('./linkedinQueueApi', () => ({ skipFeedPost: vi.fn() }));
+vi.mock('./linkedinQueueApi', () => ({ skipFeedPost: vi.fn(), createFeedPost: vi.fn() }));
 
 // jsdom без matchMedia: широкий экран (useIsMobile читает медиа-запрос).
 window.matchMedia = ((query: string) => ({
@@ -50,7 +50,7 @@ const flush = () =>
   });
 const button = (text: string) =>
   [...view!.container.querySelectorAll('button')].find((item) => item.textContent?.includes(text));
-const field = () => view!.container.querySelector<HTMLTextAreaElement>('textarea.lk-draft')!;
+const field = () => view!.container.querySelector<HTMLTextAreaElement>('textarea')!;
 
 async function render(
   item = post(),
@@ -65,7 +65,7 @@ async function render(
       : { variants: [], remaining: 3 },
   );
   await act(async () => {
-    view = mount(<FeedCard post={item} first approve={approve} onChanged={onChanged} />);
+    view = mount(<PostCard post={item} approve={approve} onChanged={onChanged} />);
   });
   await flush();
   return { approve, onChanged };
@@ -78,13 +78,13 @@ function type(value: string) {
 }
 
 describe('B694 a05: карточка комментария по макету', () => {
-  it('черновик правится; «Переписать с ИИ · 3» и «Пропустить» — row-act; «Скопировать» нет', async () => {
+  it('черновик правится; «Переписать с ИИ · 3» и «Пропустить» тише «Одобрить»; «Скопировать» нет', async () => {
     await render();
     expect(field().readOnly).toBe(false);
     expect(button('Скопировать')).toBeUndefined();
-    expect(button('Переписать с ИИ')?.className).toBe('row-act');
+    expect(button('Переписать с ИИ')?.className).toBe('btn is-line');
     expect(button('Переписать с ИИ')?.textContent).toBe('Переписать с ИИ · 3');
-    expect(button('Пропустить')?.className).toBe('row-act');
+    expect(button('Пропустить')?.className).toBe('btn is-quiet');
     expect(variantsApi.listPostVariants).toHaveBeenCalledWith('comment', 'f1', expect.anything());
   });
 

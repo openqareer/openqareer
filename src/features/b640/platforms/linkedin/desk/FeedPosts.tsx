@@ -3,22 +3,38 @@ import type { FeedPostItem } from '../../../../../../shared/b640FeedComments';
 import { Icon } from '../../../kit';
 import { VariantButton, VariantSwitch } from '../../../apply/VariantControls';
 import { Fields, useBringPost } from '../BringPost';
-import { useFeedDraft, type Approve } from '../FeedCard';
+import { useFeedDraft, type Approve } from '../feedDraft';
 import { usePostVariants } from '../usePostVariants';
 import { DeskError, DeskWait } from './DeskPage';
-
-const TITLE_MAX = 80;
-
-export const postTitle = (post: FeedPostItem): string => {
-  const excerpt = post.postExcerpt.trim();
-  if (!excerpt) return 'Пост из ленты';
-  return excerpt.length > TITLE_MAX ? `${excerpt.slice(0, TITLE_MAX)}…` : excerpt;
-};
+import { splitExcerpt } from './postText';
 
 interface CardProps {
   readonly post: FeedPostItem;
   readonly approve: Approve;
   readonly onChanged: () => void;
+}
+
+/** Варианты комментария есть только у черновика: у остальных их и не запрашиваем. */
+function Variants({
+  post,
+  text,
+  setText,
+}: {
+  readonly post: FeedPostItem;
+  readonly text: string;
+  readonly setText: (text: string) => void;
+}) {
+  const variants = usePostVariants('comment', post.draftId, {
+    draftText: post.comment,
+    text,
+    setText,
+  });
+  return (
+    <>
+      <VariantButton variants={variants} className="btn is-line" />
+      <VariantSwitch variants={variants} label="Варианты комментария" />
+    </>
+  );
 }
 
 /** Раскрытый пост ленты: начало поста, черновик комментария и три действия. */
@@ -27,15 +43,11 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
   const id = `dr-${post.draftId}`;
   const draft = post.state === 'draft';
   const actions = useFeedDraft({ post, approve, onChanged, text });
-  const variants = usePostVariants('comment', post.draftId, {
-    draftText: post.comment,
-    text,
-    setText,
-  });
+  const { title, body } = splitExcerpt(post.postExcerpt);
   return (
     <section className="li2-card b6-feed" aria-label="Комментарий к посту">
-      <h3>{postTitle(post)}</h3>
-      {post.postExcerpt.length > TITLE_MAX ? <p className="b6-now">{post.postExcerpt}</p> : null}
+      <h3>{title}</h3>
+      {body ? <p className="b6-now">{body}</p> : null}
       {post.postUrl ? (
         <a className="btn is-quiet" href={post.postUrl} target="_blank" rel="noopener noreferrer">
           Открыть в LinkedIn
@@ -55,11 +67,12 @@ export function PostCard({ post, approve, onChanged }: CardProps) {
       <div className="b6-acts">
         {draft ? (
           <>
-            <button className="btn is-primary" type="button" onClick={actions.onApprove}>
-              Одобрить
-            </button>
-            <VariantButton variants={variants} className="btn is-line" />
-            <VariantSwitch variants={variants} label="Варианты комментария" />
+            <div className="li2-pin">
+              <button className="btn is-primary" type="button" onClick={actions.onApprove}>
+                Одобрить
+              </button>
+            </div>
+            <Variants post={post} text={text} setText={setText} />
           </>
         ) : null}
         {draft || (post.state === 'approved' && !post.scheduledAt) ? (

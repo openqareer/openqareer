@@ -3,7 +3,8 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { LinkedinQueueItem, LinkedinRhythm } from '../../../../../shared/b640LinkedinQueue';
 import { click, mount } from '../../kit/testDom';
-import { CommentQueue } from './CommentQueue';
+import { StageBlock } from './desk/CommentsDesk';
+import { QueueStage } from './desk/QueueStage';
 
 vi.mock('../../shell/ShellContext', () => ({ useShell: () => ({ navigate: () => undefined }) }));
 vi.mock('./linkedinQueueApi', () => ({
@@ -32,6 +33,17 @@ const item = (id: string, scheduledAt: string): LinkedinQueueItem => ({
   openUrl: null,
 });
 const ITEMS = [item('q1', '2030-01-07T11:20:00Z'), item('q2', '2030-01-08T07:00:00Z')];
+const queueView = (onChanged: () => void, onRhythm: () => void) => (
+  <QueueStage
+    plan={{ rhythm: RHYTHM, items: ITEMS, waiting: ITEMS }}
+    state="ready"
+    summary="Следующий: сегодня в 14:20"
+    open
+    Block={StageBlock}
+    reload={onChanged}
+    reloadPlan={onRhythm}
+  />
+);
 const flush = () =>
   act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
@@ -42,18 +54,14 @@ const button = (root: HTMLElement, text: string) =>
 afterEach(() => vi.clearAllMocks());
 
 describe('a05b/a05e: очередь комментариев и ритм', () => {
-  it('заголовок по числу, «Следующий —», строки с «Снять с очереди» и журнал', async () => {
+  it('заголовок с числом, строки со временем и «Снять с очереди»', async () => {
     vi.mocked(api.removeQueueItem).mockResolvedValue(undefined as never);
     const onChanged = vi.fn();
-    const view = mount(
-      <CommentQueue rhythm={RHYTHM} items={ITEMS} onChanged={onChanged} onRhythm={vi.fn()} />,
-    );
-    expect(view.container.querySelector('h2')!.textContent).toBe('2 комментария в очереди');
-    expect(view.container.querySelector('.lk-next-t')!.textContent).toMatch(/^Следующий — /u);
-    expect(view.container.querySelectorAll('li.lk-q')).toHaveLength(2);
-    expect(view.container.querySelector('li.lk-q .lk-q-t')!.textContent).toBe('Комментарий q1');
-    expect(view.container.querySelector('a.btn')!.textContent).toContain('Открыть журнал');
-    click(view.container.querySelector('li.lk-q .lk-menu button')!);
+    const view = mount(queueView(onChanged, vi.fn()));
+    expect(view.container.querySelector('h2')!.textContent).toBe('В очереди · 2');
+    expect(view.container.querySelectorAll('li.b6-row')).toHaveLength(2);
+    expect(view.container.querySelector('li.b6-row .s')!.textContent).toBe('Комментарий q1');
+    click(view.container.querySelector('li.b6-row .lk-menu button')!);
     click(button(view.container, 'Снять с очереди'));
     await flush();
     expect(api.removeQueueItem).toHaveBeenCalledWith('q1');
@@ -73,10 +81,8 @@ describe('a05b/a05e: очередь комментариев и ритм', () =>
     };
     vi.mocked(api.saveRhythm).mockResolvedValue(saved as never);
     const onRhythm = vi.fn();
-    const view = mount(
-      <CommentQueue rhythm={RHYTHM} items={ITEMS} onChanged={vi.fn()} onRhythm={onRhythm} />,
-    );
-    click(button(view.container, 'Настроить ритм'));
+    const view = mount(queueView(vi.fn(), onRhythm));
+    click(button(view.container, 'Настроить'));
     const pop = view.container.querySelector<HTMLElement>('.va-pop[role="dialog"]')!;
     expect(pop.querySelector('.va-pop-t')!.textContent).toBe('Ритм публикации');
     expect(button(pop, '2').getAttribute('aria-pressed')).toBe('true');
@@ -99,7 +105,7 @@ describe('a05b/a05e: очередь комментариев и ритм', () =>
     click(button(pop, 'Сохранить'));
     await flush();
     expect(api.saveRhythm).toHaveBeenCalledWith({ ...RHYTHM, comments: saved.comments });
-    expect(onRhythm).toHaveBeenCalledWith(saved);
+    expect(onRhythm).toHaveBeenCalled();
     expect(view.container.querySelector('.va-pop')).toBeNull();
     view.unmount();
   });

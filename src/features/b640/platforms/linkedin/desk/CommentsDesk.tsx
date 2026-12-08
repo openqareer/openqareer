@@ -4,15 +4,16 @@ import { Icon, Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
 import { useShell } from '../../../shell/ShellContext';
 import { useLoad } from '../../../today/useLoad';
-import type { Approve } from '../FeedCard';
-import { TOPICS_PATH } from '../FeedHead';
-import { useApprove } from '../FeedScreen';
+import type { Approve } from '../feedDraft';
+import { TOPICS_PATH } from '../topics';
+import { useApprove } from '../useApprove';
 import { listFeedPosts } from '../linkedinQueueApi';
 import { commentsToday, nextText } from '../rhythmModel';
 import { useCommentPlan, type CommentPlan } from '../useCommentPlan';
 import { useJournal, type Journal } from '../../journal/useJournal';
 import { DeskError, DeskWait } from './DeskPage';
-import { Bring, PostCard, postTitle } from './FeedPosts';
+import { Bring, PostCard } from './FeedPosts';
+import { splitExcerpt } from './postText';
 import { QueueStage } from './QueueStage';
 import { SentStage, sentSummary } from './SentStage';
 
@@ -26,7 +27,7 @@ const STAGE_PATH: Readonly<Record<Stage, string>> = {
 };
 
 /** Свёрнутая стадия — строка-ссылка, открытая — заголовок и содержимое. */
-function StageBlock({
+export function StageBlock({
   id,
   title,
   count,
@@ -133,9 +134,11 @@ function NewPosts({
     return (
       <section className="li2-card b6-nc">
         <h3>Новых постов нет</h3>
-        <Link className="btn is-primary" to={TOPICS_PATH}>
-          Изменить темы
-        </Link>
+        <div className="li2-pin">
+          <Link className="btn is-primary" to={TOPICS_PATH}>
+            Изменить темы
+          </Link>
+        </div>
       </section>
     );
   return (
@@ -146,7 +149,7 @@ function NewPosts({
           {rest.slice(0, shown).map((post) => (
             <li className="b6-row" key={post.draftId}>
               <div className="b6-rt">
-                <b>{postTitle(post)}</b>
+                <b>{splitExcerpt(post.postExcerpt).title}</b>
               </div>
               <button className="btn is-line" type="button" onClick={() => setPicked(post.draftId)}>
                 Подготовить комментарий

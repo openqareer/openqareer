@@ -212,7 +212,10 @@ test.describe('B664: LinkedIn нового кабинета', () => {
   test('лента: пустое состояние «Новых постов нет»', async ({ page }) => {
     await mock(page);
     await page.goto(FEED, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.vl-empty-t')).toHaveText('Новых постов нет', { timeout: 15_000 });
+    await expect(page.getByRole('heading', { name: 'Новых постов нет' })).toBeAttached({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole('link', { name: 'Изменить темы' })).toBeVisible();
     await expectGates(page);
   });
 
@@ -229,19 +232,17 @@ test.describe('B664: LinkedIn нового кабинета', () => {
       return route.fulfill({ json: { data: { draftId: 'f1', skipped: true } } });
     });
     await page.goto(FEED, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.lk-card')).toHaveCount(1, { timeout: 15_000 });
+    await expect(page.locator('.b6-feed')).toHaveCount(1, { timeout: 15_000 });
     await expect(page.getByRole('button', { name: 'Одобрить', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Переписать с ИИ · 3' })).toBeVisible();
     await expect(page.getByRole('button', { name: /Скопировать/ })).toHaveCount(0);
-    await expect(page.locator('textarea.lk-draft')).toBeEditable();
+    await expect(page.locator('.b6-feed textarea')).toBeEditable();
     await expectGates(page);
     await page.getByRole('button', { name: 'Пропустить' }).click();
     await expect.poll(() => skipped).toBe('POST');
   });
 
-  test('лента a05b: без нового черновика главная — «Настроить ритм», на 390 лист', async ({
-    page,
-  }, testInfo) => {
+  test('лента: очередь — «Настроить» открывает ритм, на 390 лист', async ({ page }, testInfo) => {
     const at = '2026-12-01T10:00:00.000Z';
     await mock(page, {
       feed: [{ ...feedPost(1), state: 'queued', scheduledAt: at }],
@@ -273,29 +274,24 @@ test.describe('B664: LinkedIn нового кабинета', () => {
         },
       }),
     );
-    await page.goto(FEED, { waitUntil: 'domcontentloaded' });
-    const rhythm = page.getByRole('button', { name: 'Настроить ритм' });
+    await page.goto(`${FEED}?stage=queue`, { waitUntil: 'domcontentloaded' });
+    const rhythm = page.getByRole('button', { name: 'Настроить', exact: true });
     await expect(rhythm).toBeVisible({ timeout: 15_000 });
-    await expect(rhythm).toHaveClass(/is-primary/);
-    await expect(page.locator('main .is-primary')).toHaveCount(1);
     await expectGates(page);
-    if (testInfo.project.name !== 'mobile-390') return;
-    // Макет a05b (data-mtight): шаг колонки на 390 — 16, а не 24.
-    const gap = await page
-      .locator('.page.two > .col')
-      .first()
-      .evaluate((el) => getComputedStyle(el).rowGap);
-    expect(gap).toBe('16px');
-    // На 390 главная кнопка стоит в полосе над навигацией, всплывашка — лист снизу.
-    const button = await rhythm.boundingBox();
-    expect(button && button.y + button.height).toBeGreaterThan(700);
     await rhythm.click();
-    const sheet = await page.locator('#va-pop-rh').boundingBox();
-    expect(sheet?.x).toBe(0);
-    expect(sheet?.width).toBe(390);
-    expect(sheet && sheet.y + sheet.height).toBeCloseTo(844, 0);
-    const chip = await page.locator('#va-pop-rh .va-pop-chips .chip').first().boundingBox();
-    expect(chip?.height).toBeGreaterThanOrEqual(44);
+    const sheet = page.locator('#va-pop-rh');
+    await expect(sheet).toBeVisible();
+    if (testInfo.project.name === 'mobile-390') {
+      // Макет «Ритм»: лист снизу, внутри карточка с отступом 16.
+      const box = await sheet.boundingBox();
+      expect(box?.x).toBe(16);
+      expect(box?.width).toBe(358);
+      expect(box && box.y + box.height).toBeCloseTo(820, 0);
+      const chip = await sheet.locator('.va-pop-chips .chip').first().boundingBox();
+      expect(chip?.height).toBeGreaterThanOrEqual(44);
+    }
+    await sheet.getByRole('button', { name: 'Отмена' }).click();
+    await expect(sheet).toHaveCount(0);
   });
 
   test('снимки для сверки с макетом', async ({ page }, testInfo) => {

@@ -1,4 +1,4 @@
-import { RowMenu } from '../CommentQueue';
+import { RowMenu } from '../QueueRowMenu';
 import { RhythmPopover } from '../RhythmPopover';
 import { queueWhen } from '../rhythmModel';
 import type { CommentPlan } from '../useCommentPlan';
