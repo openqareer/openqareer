@@ -1,5 +1,6 @@
 import type { CareerDiaryEntry } from '../../../../shared/careerDiaryEntries';
 import { Icon } from '../kit/Icon';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
 import type { GoalOption } from './EntryEditor';
@@ -25,6 +26,16 @@ function WeekSummary({
   readonly current: boolean;
   readonly link: string;
 }) {
+  const mobile = useIsMobile();
+  if (group.summary && mobile) {
+    return (
+      <Link className="dn-sum-m" to={link}>
+        <Icon name="check" />
+        <b>{summaryHeadline(group.summary, group.entries)}</b>
+        <span>{summaryBody(group.summary, group.entries)}</span>
+      </Link>
+    );
+  }
   if (group.summary) {
     return (
       <details className="dn-sum">
@@ -60,6 +71,7 @@ export function WeekSection({
   onSaved,
   onDelete,
 }: WeekSectionProps) {
+  const mobile = useIsMobile();
   const headingId = `dw-${group.weekStart}`;
   const link = `${buildNodePath('d00d')}?week=${group.weekStart}`;
   return (
@@ -78,7 +90,7 @@ export function WeekSection({
               key={entry.id}
               entry={entry}
               goals={goals}
-              open={current && index === 0}
+              open={!mobile && current && index === 0}
               onSaved={onSaved}
               onDelete={onDelete}
             />

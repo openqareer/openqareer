@@ -1,5 +1,6 @@
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
 import { Icon } from '../kit/Icon';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
 import type { DiaryContext } from './useDiaryContext';
@@ -30,7 +31,8 @@ export function DiaryStart({
   readonly workplace: CareerDiaryWorkplace | null;
   readonly day: string;
 }) {
-  const firstDay = workplace !== null && workDay(workplace.startDate, day) === 1;
+  const mobile = useIsMobile();
+  const firstDay = !mobile && workplace !== null && workDay(workplace.startDate, day) === 1;
   return (
     <section className="lead" aria-labelledby="dn-a">
       <h2 className="lead-title is-long" id="dn-a">

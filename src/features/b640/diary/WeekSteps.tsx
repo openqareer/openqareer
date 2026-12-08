@@ -80,7 +80,12 @@ export function PlanStep({
             />
             <label htmlFor={`pl-${row.key}`}>
               {row.text}
-              {row.goalTitle ? <span className="when">{` · ${row.goalTitle}`}</span> : null}
+              {row.goalTitle ? (
+                <span className="when">
+                  <span className="only-desk"> · </span>
+                  {row.goalTitle}
+                </span>
+              ) : null}
             </label>
           </li>
         ))}

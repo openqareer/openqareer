@@ -60,7 +60,7 @@ function useWeekData(weekStart: string): readonly [Loaded, () => void] {
 /** Экран d00d «Итог недели»: замеры, что получилось, что мешает, план на неделю. */
 export function WeekScreen({ node }: { readonly node: B640Node }) {
   const { search } = useShell();
-  // Как у макета d00d (`data-mtight`): на 390 поле «Что мешает» 68 px, отступы плотнее.
+  // `data-mtight`: плотные отступы; высота «Что мешает» на 390 — 98 px по макету B821.
   useScreenChrome({ rootData: { mtight: '1' } });
   const day = today();
   const weekStart = weekFromSearch(search, diaryWeekStart(day) ?? day);
@@ -133,12 +133,7 @@ function WeekFormView({ data }: { readonly data: WeekData }) {
     <>
       <ol className="dn-flow">
         <MetersStep form={form} change={change} meters={meterFields(cards, draft.weekStart)} />
-        <WeekAchieved
-          entries={draft.entries}
-          form={form}
-          onChange={change}
-          dateOf={(date) => ` · ${shortDate(date)}`}
-        />
+        <WeekAchieved entries={draft.entries} form={form} onChange={change} dateOf={shortDate} />
         <BlockersStep form={form} change={change} />
         <PlanStep form={form} change={change} draft={draft} />
       </ol>

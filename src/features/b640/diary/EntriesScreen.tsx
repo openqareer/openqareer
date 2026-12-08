@@ -12,7 +12,7 @@ import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
 import { useShell } from '../shell/ShellContext';
 import { createEntry, deleteEntry } from './diaryApi';
-import { KINDS, groupByWeek, nearestDue, today, weekNumber, weekdayDate } from './model';
+import { KINDS, groupByWeek, longDate, nearestDue, today, weekNumber, weekdayDate } from './model';
 import { RetryButton } from './parts';
 import { DiarySideStart, DiaryStart, WRITE_PARAM } from './EntriesStart';
 import { QUICK_ENTRY_INPUT_ID, QuickEntry } from './QuickEntry';
@@ -77,12 +77,18 @@ interface NextGoal {
 
 const nextText = (goal: NextGoal) => `${weekdayDate(goal.dueDate)} · срок цели «${goal.title}»`;
 
+const longWeekday = (date: string) => `${weekdayDate(date).split(',')[0]}, ${longDate(date)}`;
+
 function NextMobile({ goal }: { readonly goal: NextGoal | null }) {
   if (!goal) return null;
   return (
     <Link className="dn-next-m only-mob" to={buildNodePath('d02a', { goalId: goal.id })}>
+      <Icon name="calendar" />
       <span className="dn-next-l">Ближайшее</span>
-      <span className="dn-next-t">{nextText(goal)}</span>
+      {/* Макет 390: месяц полностью — «Пт, 27 февраля». */}
+      <span className="dn-next-t">
+        {nextText(goal).replace(weekdayDate(goal.dueDate), longWeekday(goal.dueDate))}
+      </span>
       <Icon name="right" />
     </Link>
   );
@@ -168,7 +174,11 @@ function BlankDiary(props: {
   readonly day: string;
 }) {
   return (
-    <div className="page" data-b640-node={props.node.code} data-b640-section={props.node.section}>
+    <div
+      className="page dn-start"
+      data-b640-node={props.node.code}
+      data-b640-section={props.node.section}
+    >
       <div className="col">
         <DiaryStart workplace={props.context.workplace} day={props.day} />
       </div>

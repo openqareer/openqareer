@@ -6,6 +6,7 @@ export interface WeekAchievedProps {
   readonly entries: readonly CareerDiaryEntry[];
   readonly form: WeekForm;
   readonly onChange: (patch: Partial<WeekForm>) => void;
+  /** Подпись даты без разделителя: «·» ставит строка, на 390 её нет. */
   readonly dateOf: (date: string) => string;
 }
 
@@ -76,7 +77,10 @@ export function WeekAchieved({ entries, form, onChange, dateOf }: WeekAchievedPr
             />
             <label htmlFor={`wk-${entry.id}`}>
               {entry.text}
-              <span className="when">{dateOf(entry.date)}</span>
+              <span className="when">
+                <span className="only-desk"> · </span>
+                {dateOf(entry.date)}
+              </span>
             </label>
             <RemoveButton onClick={() => onChange({ hiddenIds: [...form.hiddenIds, entry.id] })} />
           </li>
