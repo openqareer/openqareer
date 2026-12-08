@@ -18,6 +18,7 @@ import {
   type StatusChangeOptions,
   type StatusChoice,
 } from '../domain/candidateStatus';
+import type { OutsideRevert } from '../orchestration/outsideRevert';
 import type { AutomationPausePort } from './automationPausePort';
 import type {
   CandidateStatusChange,
@@ -241,5 +242,26 @@ export function candidateStatusToday(
     since: latest?.createdAt ?? null,
     modules: todayModulesFor(choice.status),
     revert: revertOf(latest, now),
+  };
+}
+
+/**
+ * «Отменить» в «Истории»: только последняя действующая смена статуса. Паузу
+ * автооткликов снимаем лишь в тот же день: позже отклики не должны пойти сами.
+ */
+export function statusHistoryRevert(
+  deps: Pick<CandidateStatusDeps, 'repository' | 'automationPause'>,
+  now: () => Date = () => new Date(),
+): OutsideRevert {
+  return {
+    canRevert: (candidateId, entry) => deps.repository.current(candidateId)?.id === entry.id,
+    revert: (candidateId, entry) => {
+      const latest = deps.repository.current(candidateId);
+      const at = now();
+      deps.repository.markReverted(candidateId, entry.id, at.toISOString());
+      if (latest?.applied.autoApplyPause && revertOf(latest, at)) {
+        deps.automationPause.restore(candidateId, latest.applied.autoApplyPause);
+      }
+    },
   };
 }

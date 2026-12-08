@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { SqliteProfileChangeLogRepository } from '../data/sqliteProfileChangeLogRepository';
+import type { CandidateStore } from '../data/candidateStore';
+import { isLatestChange, type OutsideRevert } from '../orchestration/outsideRevert';
 import type {
   CandidateIncome,
   SqliteCandidateIncomeRepository,
@@ -53,4 +55,32 @@ export function saveProfileIncome(
     });
   }
   return stored;
+}
+
+type IncomeField = keyof typeof LABELS;
+
+const isIncomeField = (value: string | null): value is IncomeField =>
+  value === 'current' || value === 'expected';
+
+/** «Отменить» в «Истории»: пока в поле стоит то значение, что записала эта правка. */
+export function incomeHistoryRevert(
+  deps: Pick<ProfileIncomeDeps, 'income'>,
+  log: CandidateStore['profileChangeLog'],
+): OutsideRevert {
+  const canRevert: OutsideRevert['canRevert'] = (candidateId, entry) =>
+    isIncomeField(entry.itemId) &&
+    incomeText(deps.income.get(candidateId)[entry.itemId]) === entry.applied &&
+    isLatestChange(log, candidateId, entry, (other) => other.itemId === entry.itemId);
+  return {
+    canRevert,
+    revert: (candidateId, entry) => {
+      if (!isIncomeField(entry.itemId)) return;
+      const digits = entry.previous.replace(/\D/gu, '');
+      deps.income.put(
+        candidateId,
+        { ...deps.income.get(candidateId), [entry.itemId]: digits ? Number(digits) : null },
+        new Date().toISOString(),
+      );
+    },
+  };
 }

@@ -313,19 +313,33 @@ describe('доход и ожидания', () => {
     }
   });
 
-  it('прежняя «отмена» из истории на записях дохода и фото отвечает отказом, а не сбоем', async () => {
+  it('«отмена» из истории: отказ, а не сбой, для устаревшей правки дохода и заменённого фото', async () => {
     const { app } = await setup();
     await call(app, 'PUT', `${PROFILE}/income`, flagged, { current: 440_000, expected: null });
     await call(app, 'PUT', `${PROFILE}/photo`, flagged, { contentBase64: jpegBase64() });
-    const entries = (await call(app, 'GET', `${PROFILE}/history`, flagged)).json().data.entries;
-    expect(entries).toHaveLength(2);
-    for (const entry of entries) {
+    await call(app, 'PUT', `${PROFILE}/income`, flagged, { current: 500_000, expected: null });
+    await call(app, 'PUT', `${PROFILE}/photo`, flagged, { contentBase64: jpegBase64() });
+    const entries: { id: string; section: string }[] = (
+      await call(app, 'GET', `${PROFILE}/history`, flagged)
+    ).json().data.entries;
+    expect(entries).toHaveLength(4);
+    // Новые сверху: замена фото, свежий доход, первое фото, первый доход.
+    const [replaced, latestIncome, firstPhoto, staleIncome] = entries;
+    for (const entry of [replaced!, firstPhoto!, staleIncome!]) {
       const response = await call(app, 'POST', `${PROFILE}/history/${entry.id}/revert`, flagged);
       expect(response.statusCode, entry.section).toBe(409);
     }
-    expect((await call(app, 'GET', `${PROFILE}/income`, flagged)).json().data.current).toBe(
-      440_000,
+    const income = async () =>
+      (await call(app, 'GET', `${PROFILE}/income`, flagged)).json().data.current;
+    expect(await income()).toBe(500_000);
+    const undone = await call(
+      app,
+      'POST',
+      `${PROFILE}/history/${latestIncome!.id}/revert`,
+      flagged,
     );
+    expect(undone.statusCode).toBe(200);
+    expect(await income()).toBe(440_000);
   });
 
   it('отклоняет не-числа, отрицательные, дробные, огромные суммы и лишние поля', async () => {

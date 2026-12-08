@@ -5,6 +5,8 @@ import {
   INCOME_MAX_RUBLES,
   readProfileIncome,
   saveProfileIncome,
+  INCOME_HISTORY_SECTION,
+  incomeHistoryRevert,
   type ProfileIncomeDeps,
 } from '../candidate/profileIncomeService';
 import {
@@ -14,7 +16,10 @@ import {
   setProfilePhoto,
   takeLinkedinPhoto,
   type ProfilePhotoDeps,
+  PHOTO_HISTORY_SECTION,
+  photoHistoryRevert,
 } from '../candidate/profilePhotoService';
+import { registerOutsideRevert } from '../orchestration/outsideRevert';
 import { SqliteResumePhotoRepository } from '../candidate/sqliteResumePhotoRepository';
 import { SqliteCandidateIncomeRepository } from '../candidate/sqliteCandidateIncomeRepository';
 import { SealedText } from '../data/sealedText';
@@ -263,6 +268,9 @@ export function registerProfileB640Routes(app: FastifyInstance, deps: RouteDeps)
     income: { income, changeLog: deps.candidateStore.profileChangeLog },
     resumePhoto: new SqliteResumePhotoRepository(database),
   };
+  const { candidateStore } = deps;
+  registerOutsideRevert(candidateStore, INCOME_HISTORY_SECTION, incomeHistoryRevert(bound.income, candidateStore.profileChangeLog));
+  registerOutsideRevert(candidateStore, PHOTO_HISTORY_SECTION, photoHistoryRevert(bound.photo));
   const write = { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } };
   const upload = {
     bodyLimit: PHOTO_BODY_LIMIT,

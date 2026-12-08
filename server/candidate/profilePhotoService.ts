@@ -3,6 +3,7 @@ import type { CandidateStore } from '../data/candidateStore';
 import type { SqliteCandidateMediaRepository } from '../data/sqliteCandidateMediaRepository';
 import { normalizeProfilePhoto } from '../domain/profilePhoto';
 import type { ResumeDraft } from '../domain/resumeDraft';
+import { isLatestChange, type OutsideRevert } from '../orchestration/outsideRevert';
 import { buildResumeStudioProjection } from '../domain/resumeStudio';
 
 /**
@@ -58,13 +59,15 @@ function logChange(
   previous: string,
   applied: string,
   now: Date,
+  mediaId: string | null,
 ): void {
   deps.store.profileChangeLog.record({
     id: randomUUID(),
     candidateId,
     actor: 'candidate',
     section: PHOTO_HISTORY_SECTION,
-    itemId: null,
+    // Какой файл поставила правка: по нему «Отменить» узнаёт, что фото не сменилось.
+    itemId: mediaId,
     label: PHOTO_HISTORY_LABEL,
     previous,
     applied,
@@ -92,7 +95,7 @@ export function setProfilePhoto(
     ...draft,
     candidate: { ...draft.candidate, photoMediaId: mediaId },
   });
-  logChange(deps, candidateId, hadPhoto ? 'прежнее фото' : '', 'новое фото', now);
+  logChange(deps, candidateId, hadPhoto ? 'прежнее фото' : '', 'новое фото', now, mediaId);
   return { photoMediaId: mediaId };
 }
 
@@ -106,7 +109,7 @@ export function removeProfilePhoto(
   if (!draft?.candidate.photoMediaId) return { photoMediaId: null };
   const { photoMediaId: _removed, ...candidate } = draft.candidate;
   saveDraft(deps, candidateId, { ...draft, candidate });
-  logChange(deps, candidateId, 'фото', 'без фото', now);
+  logChange(deps, candidateId, 'фото', 'без фото', now, null);
   return { photoMediaId: null };
 }
 
@@ -125,6 +128,34 @@ export function takeLinkedinPhoto(
     ...draft,
     candidate: { ...draft.candidate, photoMediaId: linkedinPhoto },
   });
-  logChange(deps, candidateId, hadPhoto ? 'прежнее фото' : '', 'фото из LinkedIn', now);
+  logChange(
+    deps,
+    candidateId,
+    hadPhoto ? 'прежнее фото' : '',
+    'фото из LinkedIn',
+    now,
+    linkedinPhoto,
+  );
   return { photoMediaId: linkedinPhoto };
+}
+
+/**
+ * «Отменить» в «Истории»: только добавление фото туда, где его не было, и пока в
+ * профиле стоит тот самый файл. Заменённый и убранный файл профиль уже удалил.
+ */
+export function photoHistoryRevert(deps: ProfilePhotoDeps): OutsideRevert {
+  const draftOf = (candidateId: string) => deps.store.getSnapshot(candidateId).resume?.draft;
+  return {
+    canRevert: (candidateId, entry) =>
+      entry.previous === '' &&
+      entry.itemId !== null &&
+      draftOf(candidateId)?.candidate.photoMediaId === entry.itemId &&
+      isLatestChange(deps.store.profileChangeLog, candidateId, entry, () => true),
+    revert: (candidateId) => {
+      const draft = draftOf(candidateId);
+      if (!draft) return;
+      const { photoMediaId: _added, ...candidate } = draft.candidate;
+      saveDraft(deps, candidateId, { ...draft, candidate });
+    },
+  };
 }

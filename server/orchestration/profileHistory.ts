@@ -23,6 +23,7 @@ import { LEGACY_REWRITE_PREFIX, legacyRewriteItems } from './profileHistoryRewri
 import { experienceFactIds } from './careerCommandDispatcher';
 import { experienceEntryView } from './profileHistoryBullets';
 import { listCandidateActions } from './candidateActions';
+import { outsideRevertFor } from './outsideRevert';
 
 export const PROFILE_HISTORY_PAGE_SIZE = 20;
 const CANDIDATE_CONFIRMED = 'candidate-confirmed';
@@ -60,6 +61,8 @@ export interface ProfileHistoryItem {
   readonly details?: readonly string[];
   readonly createdAt: string;
   readonly revertedAt: string | null;
+  /** Только у статуса, дохода и фото: можно ли сейчас отменить из «Истории». */
+  readonly revertable?: boolean;
 }
 
 /** Источник правки для отбора на p10: кандидат или консультант. */
@@ -119,7 +122,7 @@ export function listProfileHistory(
 ): ProfileHistoryPage {
   const { entries, sources } = allEdits(store, candidateId, source);
   return {
-    entries: pageOf(entries, page),
+    entries: pageOf(entries, page).map((item) => withRevertable(store, candidateId, item)),
     total: entries.length,
     page,
     pageSize: PROFILE_HISTORY_PAGE_SIZE,
@@ -141,13 +144,26 @@ export function listProfileTimeline(
     ...(view === 'edits' ? [] : actions),
   ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return {
-    entries: pageOf(entries, page),
+    entries: pageOf(entries, page).map((item) =>
+      'section' in item ? withRevertable(store, candidateId, item) : item,
+    ),
     total: entries.length,
     page,
     pageSize: PROFILE_HISTORY_PAGE_SIZE,
     sources: edits.sources,
     counts: { edits: edits.entries.length, actions: actions.length },
   };
+}
+
+function withRevertable(
+  store: CandidateStore,
+  candidateId: string,
+  item: ProfileHistoryItem,
+): ProfileHistoryItem {
+  const outside = outsideRevertFor(store, item.section);
+  if (!outside) return item;
+  const entry = item.revertedAt ? null : store.profileChangeLog.get(candidateId, item.id);
+  return { ...item, revertable: entry !== null && outside.canRevert(candidateId, entry) };
 }
 
 function describeEntry(entry: ProfileChangeEntry) {
@@ -297,6 +313,7 @@ export async function revertProfileChange(
     await revertCommand(entry.commandId);
     return;
   }
+  if (revertOutside(store, candidateId, entry)) return;
   store.transaction(() => {
     const revertedAt = new Date().toISOString();
     if (entry.kind === 'confirmation') {
@@ -306,6 +323,21 @@ export async function revertProfileChange(
     }
     store.profileChangeLog.markReverted(candidateId, entry.id, revertedAt);
   });
+}
+
+/** Статус, доход и фото отменяет их раздел; `false` — правка самого профиля. */
+function revertOutside(
+  store: CandidateStore,
+  candidateId: string,
+  entry: ProfileChangeEntry,
+): boolean {
+  const outside = outsideRevertFor(store, entry.section);
+  if (!outside) return false;
+  // Без общей транзакции: значение пишет репозиторий раздела своим соединением.
+  if (!outside.canRevert(candidateId, entry)) throw new ProfileChangeConflictError();
+  outside.revert(candidateId, entry);
+  store.profileChangeLog.markReverted(candidateId, entry.id, new Date().toISOString());
+  return true;
 }
 
 export class ProfileChangeNotRevertedError extends Error {

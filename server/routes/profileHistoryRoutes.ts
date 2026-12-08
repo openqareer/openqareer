@@ -13,6 +13,8 @@ import {
   ProfileChangeNotFoundError,
   revertProfileChange,
 } from '../orchestration/profileHistory';
+import { outsideRevertFor } from '../orchestration/outsideRevert';
+import { requireCabinetB640 } from './cabinetB640Flag';
 import type { RouteDeps } from './deps';
 import {
   authenticateCandidate,
@@ -63,6 +65,11 @@ const handleRevert: Handler = async (deps, request, reply) => {
   const candidate = signedInMutation(deps, request, reply);
   if (!candidate) return undefined;
   const { changeId } = changeParams.parse(request.params);
+  // Статус, доход и фото меняются только в новом кабинете: отмена — под теми же воротами.
+  const entry = deps.candidateStore.profileChangeLog.get(candidate.id, changeId);
+  if (entry && outsideRevertFor(deps.candidateStore, entry.section)) {
+    if (!requireCabinetB640(request, reply, deps)) return reply;
+  }
   const dispatcher = deps.careerCommandDispatcher;
   try {
     await revertProfileChange(deps.candidateStore, candidate.id, changeId, async (commandId) => {

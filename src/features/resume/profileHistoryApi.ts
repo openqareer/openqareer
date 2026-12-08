@@ -14,6 +14,8 @@ export interface ProfileHistoryItem {
   readonly details?: readonly string[];
   readonly createdAt: string;
   readonly revertedAt: string | null;
+  /** Только у статуса, дохода и фото: сервер говорит, можно ли отменить из «Истории». */
+  readonly revertable?: boolean;
 }
 
 /** Отбор по источнику правки (p10). */
