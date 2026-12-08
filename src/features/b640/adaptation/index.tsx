@@ -8,6 +8,8 @@ import { ResultsScreen } from './ResultsScreen';
 import { StepScreen, STEP_OF_NODE } from './StepScreen';
 import { useB640Title } from '../kit/useB640Title';
 import { useDiaryTitleTip } from '../diary/diaryTitleTip';
+import '../diary/diaryShell-390.css';
+import './adaptation-390.css';
 
 /**
  * Вход раздела «Адаптация» (B663): экран узла выбирается по `node.code`.

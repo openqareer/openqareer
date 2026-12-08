@@ -35,17 +35,40 @@ export function useAchievedCards(items: readonly CareerDiaryResultItem[]) {
 export interface TransferBarProps {
   readonly cards: readonly CareerDiaryGoalCard[];
   readonly onDone: (card: CareerDiaryGoalCard) => void;
+  /** 390: отметки стоят у строк итогов; здесь снятые и общая галочка. */
+  readonly rows?: RowPick;
+}
+
+export interface RowPick {
+  readonly skipped: ReadonlySet<string>;
+  readonly setAll: (all: boolean) => void;
+}
+
+/** Снятые отметки строк итогов. */
+export function useRowPick(cards: readonly CareerDiaryGoalCard[]) {
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
+  const toggle = (id: string, checked: boolean) =>
+    setSkipped((current) => {
+      const next = new Set(current);
+      if (checked) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  const setAll = (all: boolean) => setSkipped(new Set(all ? [] : cards.map((card) => card.id)));
+  return { skipped, toggle, setAll };
 }
 
 /**
  * «Добавить в профиль»: кнопка и общая галочка над строками итогов. Нет достигнутых целей —
  * нет и кнопки. Все перенесены — кнопка остаётся, но не нажимается, а галочки нет.
  */
-export function TransferBar({ cards, onDone }: TransferBarProps) {
-  const [all, setAll] = useState(true);
+export function TransferBar({ cards, onDone, rows }: TransferBarProps) {
+  const [wide, setWide] = useState(true);
   const [open, setOpen] = useState(false);
   if (cards.length === 0) return null;
   const pending = cards.filter((card) => !card.details.transfer);
+  const chosen = rows ? pending.filter((card) => !rows.skipped.has(card.id)) : pending;
+  const all = rows ? chosen.length === pending.length : wide;
   return (
     <>
       <ActionDock
@@ -54,7 +77,7 @@ export function TransferBar({ cards, onDone }: TransferBarProps) {
           <Button
             variant="primary"
             icon="profile"
-            disabled={pending.length === 0}
+            disabled={chosen.length === 0}
             onClick={() => setOpen(true)}
           >
             Добавить в профиль
@@ -67,16 +90,16 @@ export function TransferBar({ cards, onDone }: TransferBarProps) {
             type="checkbox"
             id="rs-all"
             checked={all}
-            onChange={(event) => setAll(event.target.checked)}
+            onChange={(event) => (rows?.setAll ?? setWide)(event.target.checked)}
           />
           <label htmlFor="rs-all">Добавить в профиль все подтверждённые</label>
           <InfoTip label="Проверка записей" text={CHECK_TIP} />
         </div>
       ) : null}
-      {open && pending.length > 0 ? (
+      {open && chosen.length > 0 ? (
         <GoalTransferDialog
-          cards={pending}
-          preselected={all}
+          cards={chosen}
+          preselected={rows ? true : wide}
           onClose={() => setOpen(false)}
           onDone={onDone}
         />

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useIsMobile } from '../kit/useMediaQuery';
 import type { CareerDiaryDay30Check } from '../../../../shared/careerDiaryCheckpoints';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
@@ -23,7 +24,7 @@ function SentLine({ check, ask, onMark, onUnmark }: {
   if (check.sentOn) {
     return <StatusLine state="ok" text={`Письмо отправлено ${dayLabel(check.sentOn)}`} action={<button className="row-act" type="button" onClick={onUnmark}>Отменить</button>} />;
   }
-  if (ask === 'copy_failed') return <StatusLine state="err" text="Не скопировалось — выделите текст письма вручную" />;
+  if (ask === 'copy_failed') return <StatusLine state="err" text="Не скопировалось. Выделите текст письма вручную" />;
   if (ask === 'copied') {
     return <StatusLine state="ok" text="Письмо скопировано" action={<button className="row-act" type="button" onClick={onMark}>Отметить, что отправили</button>} />;
   }
@@ -55,12 +56,17 @@ function Day30Lead({ check, onChange }: { readonly check: CareerDiaryDay30Check;
       setAsk('save_failed');
     }
   }
+  const mobile = useIsMobile();
   return (
     <section className="lead" aria-labelledby="d30-title">
       <h2 className="lead-title is-long" id="d30-title">
-        {check.signal ? 'Проверка на 30‑й день: один сигнал' : 'Проверка на 30‑й день: всё по плану'}
+        {mobile
+          ? 'Проверка на 30‑й день'
+          : check.signal
+            ? 'Проверка на 30‑й день: один сигнал'
+            : 'Проверка на 30‑й день: всё по плану'}
       </h2>
-      <p className="lead-sub">{`Проверка ИИ-консультанта · ${dayLabel(check.dueOn)}`}</p>
+      <p className="lead-sub">{`${mobile ? 'Первый месяц' : 'Проверка ИИ-консультанта'} · ${dayLabel(check.dueOn)}`}</p>
       <Day30Facts check={check} />
       <div className="actions">
         <Button variant="primary" icon="calendar" onClick={() => void copyText(check.letter).then((ok) => setAsk(ok ? 'copied' : 'copy_failed'))}>

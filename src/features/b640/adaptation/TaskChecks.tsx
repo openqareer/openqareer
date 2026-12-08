@@ -40,7 +40,10 @@ export function TaskChecks({ tasks, onToggle, readOnly = false }: Props) {
             />
             <label htmlFor={`at-${task.id}`}>
               {task.title}
-              <span className="when">{` · до ${dayLabel(task.dueDate)}`}</span>
+              <span className="when">
+                <span className="only-desk"> · </span>
+                {`до ${dayLabel(task.dueDate)}`}
+              </span>
             </label>
           </li>
         ))}

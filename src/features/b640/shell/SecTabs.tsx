@@ -31,10 +31,19 @@ export function SecTabs({ label, tabs, className }: SecTabsProps) {
     const row = rowRef.current;
     if (!row) return undefined;
     const current = row.querySelector<HTMLElement>('[aria-current="page"]');
-    if (current) {
-      const right = current.offsetLeft - row.offsetLeft + current.offsetWidth;
-      if (right > row.clientWidth - FADE_ROOM) row.scrollLeft = right - row.clientWidth + FADE_ROOM;
-    }
+    // По видимым краям: у строки есть рамка и поля. Повтор следующим кадром — после стилей раздела.
+    const reveal = () => {
+      if (!current) return;
+      row.scrollLeft = 0;
+      const past = current.getBoundingClientRect().right - row.getBoundingClientRect().right;
+      if (past > -FADE_ROOM) row.scrollLeft = past + FADE_ROOM;
+    };
+    reveal();
+    const frame = requestAnimationFrame(reveal);
+    // Стили раздела и шрифт приходят позже: ширина вкладок меняется после первого кадра.
+    const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reveal);
+    sized?.observe(row);
+    if (current) sized?.observe(current);
     const mark = () => {
       const max = row.scrollWidth - row.clientWidth;
       row.classList.toggle('r6-fade-l', max > 1 && row.scrollLeft > 1);
@@ -44,6 +53,8 @@ export function SecTabs({ label, tabs, className }: SecTabsProps) {
     row.addEventListener('scroll', mark, { passive: true });
     window.addEventListener('resize', mark);
     return () => {
+      cancelAnimationFrame(frame);
+      sized?.disconnect();
       row.removeEventListener('scroll', mark);
       window.removeEventListener('resize', mark);
     };

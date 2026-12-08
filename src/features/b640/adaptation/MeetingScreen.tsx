@@ -10,6 +10,7 @@ import { useScreenChrome } from '../shell/ShellContext';
 import { dayLabel } from './adaptationModel';
 import { AdaptationGate, type AdaptationActions } from './AdaptationGate';
 import { Field } from './StartPlan';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { NextMeetings } from './NextMeetings';
 import { TaskChecks } from './TaskChecks';
 import type { AdaptationData } from './useAdaptation';
@@ -99,6 +100,7 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
   useScreenChrome({ rootData: { mtight: '1' } });
   const meeting = data.view.firstMeeting;
   const [editing, setEditing] = useState(meeting === null);
+  const mobile = useIsMobile();
   const step = data.view.steps.find((item) => item.id === 'first_meeting');
   const tasks = step?.groups.flatMap((group) => group.tasks) ?? [];
   async function save(next: CareerDiaryFirstMeeting) {
@@ -129,10 +131,20 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
         ) : (
           <Facts meeting={meeting!} onEdit={() => setEditing(true)} />
         )}
-        <NextMeetings meetings={data.view.meetings ?? []} onSave={(meetings) => actions.patchDetails({ meetings })} />
+        {/* 390: пустой блок встреч открывается вместе с «Изменить итоги», как в макете. */}
+        {!mobile || editing || (data.view.meetings?.length ?? 0) > 0 ? (
+          <NextMeetings meetings={data.view.meetings ?? []} onSave={(meetings) => actions.patchDetails({ meetings })} />
+        ) : null}
       </section>
+      {/* 390: «Руководитель» — низ той же карточки, а не вторая колонка. */}
+      {mobile ? <Boss data={data} /> : null}
     </>
   );
+}
+
+function Boss({ data }: { readonly data: AdaptationData }) {
+  const manager = data.view.firstMeeting?.manager;
+  return manager ? <ManagerCard manager={manager} /> : null;
 }
 
 function ManagerCard({ manager }: { readonly manager: string }) {
@@ -152,11 +164,9 @@ function ManagerCard({ manager }: { readonly manager: string }) {
 
 /** Экран d01c: подготовка к первой встрече с руководителем и её итоги. */
 export function MeetingScreen({ node }: { readonly node: B640Node }) {
+  const mobile = useIsMobile();
   return (
-    <AdaptationGate
-      node={node}
-      aside={(data) => (data.view.firstMeeting?.manager ? <ManagerCard manager={data.view.firstMeeting.manager} /> : null)}
-    >
+    <AdaptationGate node={node} aside={mobile ? undefined : (data) => <Boss data={data} />}>
       {(data, actions) => <MeetingBody data={data} actions={actions} />}
     </AdaptationGate>
   );

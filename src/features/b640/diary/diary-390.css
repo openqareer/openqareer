@@ -3,33 +3,6 @@
    От 768 px не действует. */
 @layer b640.sections {
   @media (max-width: 767px) {
-    /* Вкладки раздела — сегменты в одной капсуле, ряд прокручивается. */
-    .b640 .app:has(.page[data-b640-section='diary']) .sec-tabs {
-      padding: var(--career-space-2) var(--career-space-4) 0;
-    }
-    .b640 .app:has(.page[data-b640-section='diary']) .sec-tabs .sec-tabs-in {
-      gap: 2px;
-      padding: 2px;
-      border: var(--career-border-width) solid var(--career-m-rim);
-      border-radius: calc(var(--career-radius-ctl) + 2px);
-      background: var(--career-surface);
-    }
-    .b640 .app:has(.page[data-b640-section='diary']) .sec-tabs a {
-      flex: 1 0 auto;
-      justify-content: center;
-      margin: 0;
-      padding-inline: var(--career-space-3);
-      border: 0;
-      border-radius: var(--career-radius-ctl);
-      color: var(--career-text-dim);
-      font-size: var(--career-text-xs);
-    }
-    .b640 .app:has(.page[data-b640-section='diary']) .sec-tabs a[aria-current='page'] {
-      background: var(--career-bg-elevated);
-      color: var(--career-text);
-      box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
-    }
-
     /* d00: колонка блоков с шагом 20 px. */
     .b640 .page.dn-page,
     .b640 .page.dn-page > .col:first-child {
@@ -102,11 +75,6 @@
       box-shadow:
         inset 0 1px 0 oklch(100% 0 0 / 0.28),
         0 8px 24px oklch(20% 0.05 172 / 0.28);
-    }
-
-    /* ⓘ у заголовка на 390 в макете не показывается. */
-    .b640 .app:has(.page[data-b640-section='diary']) .topbar .top-tip {
-      display: none;
     }
 
     /* «Ближайшее»: строка-карточка со значком. */

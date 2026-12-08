@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react';
+import { useIsMobile } from '../kit/useMediaQuery';
 import type { CareerDiaryWorkplace } from '../../../../shared/careerDiary';
 import { createCareerDiaryAdaptationPlan, createCareerDiaryAdaptationPlanFromSteps } from '../../diary/careerDiaryPlanning';
 import { ActionDock } from '../kit/ActionDock';
@@ -117,10 +118,11 @@ function useStartForm(onDone: () => void) {
 /** d01g: места работы нет — компания, должность, день выхода и что от вас ждут. */
 export function StartWorkplace({ onDone }: { readonly onDone: () => void }) {
   const { draft, errors, busy, failed, set, pick, submit } = useStartForm(onDone);
+  const mobile = useIsMobile();
   return (
     <>
       <section className="lead" aria-labelledby="ap-start">
-        <h2 className="lead-title is-long" id="ap-start">Чтобы собрать план, укажите, куда вы выходите</h2>
+        <h2 className="lead-title is-long" id="ap-start">{mobile ? 'Куда вы выходите?' : 'Чтобы собрать план, укажите, куда вы выходите'}</h2>
       </section>
       <form className="gb-form" onSubmit={(event) => void submit(event)} aria-labelledby="ap-start">
         <CompanyField value={draft.company} error={errors.company} onChange={set('company')} onPick={pick} />

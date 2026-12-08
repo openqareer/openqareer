@@ -1,0 +1,50 @@
+/* B821: общие части «Дневника» и «Адаптации» на 390: вкладки раздела и шапка. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Вкладки раздела — сегменты в одной капсуле, ряд прокручивается. */
+    .b640
+      .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))
+      .sec-tabs {
+      padding: var(--career-space-2) var(--career-space-4) 0;
+    }
+    .b640
+      .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))
+      .sec-tabs
+      .sec-tabs-in {
+      gap: 2px;
+      padding: 2px;
+      border: var(--career-border-width) solid var(--career-m-rim);
+      border-radius: calc(var(--career-radius-ctl) + 2px);
+      background: var(--career-surface);
+    }
+    .b640
+      .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))
+      .sec-tabs
+      a {
+      flex: 1 0 auto;
+      justify-content: center;
+      margin: 0;
+      padding-inline: var(--career-space-3);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640
+      .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))
+      .sec-tabs
+      a[aria-current='page'] {
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
+    }
+
+    /* ⓘ у заголовка на 390 в макете не показывается. */
+    .b640
+      .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))
+      .topbar
+      .top-tip {
+      display: none;
+    }
+  }
+}
