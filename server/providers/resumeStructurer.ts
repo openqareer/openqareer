@@ -71,11 +71,14 @@ export interface ResumeStructurer {
   /** Returns `null` when the provider could not produce a valid answer. */
   structure(sourceText: string): Promise<ParsedResume | null>;
   /** Optional for test and third-party adapters; production structurers always provide it. */
-  readonly provenance?: Readonly<{ model: string; promptRevision: string }>;
+  readonly provenance?: ResumeStageProvenance;
 }
+
+export type ResumeStageProvenance = Readonly<{ provider?: ProviderId; model: string; promptRevision: string }>;
 
 export interface LlmResumeStructurerOptions {
   apiKey: string;
+  provider?: ProviderId;
   model: string;
   baseUrl?: string;
   timeoutMs?: number;
@@ -96,11 +99,15 @@ export class LlmResumeStructurer implements ResumeStructurer {
   private readonly model: string;
   private readonly structuredOutput: boolean;
   private readonly instructions: string;
-  readonly provenance: Readonly<{ model: string; promptRevision: string }>;
+  readonly provenance: ResumeStageProvenance;
 
   constructor(options: LlmResumeStructurerOptions) {
     this.model = options.model;
-    this.provenance = { model: options.model, promptRevision: RESUME_STRUCTURING_PROMPT_REVISION };
+    this.provenance = {
+      ...(options.provider ? { provider: options.provider } : {}),
+      model: options.model,
+      promptRevision: RESUME_STRUCTURING_PROMPT_REVISION,
+    };
     this.structuredOutput = options.structuredOutput ?? true;
     this.instructions = options.extraInstructions
       ? `${RESUME_STRUCTURING_INSTRUCTIONS}\n${options.extraInstructions}`
@@ -196,6 +203,21 @@ export interface ResumeStructurerConfig {
  */
 export const RESUME_STAGE_TIMEOUT_MS = 25_000;
 
+type ReaderJournal = (line: string) => void;
+
+const toServerJournal: ReaderJournal = (line) => console.warn(line);
+
+/** B814: кто прочитал резюме. Только маршрут модели — ни текста, ни полей резюме. */
+function journalReader(
+  log: ReaderJournal,
+  read: 'whole' | 'fragment',
+  stages: readonly ResumeStructurer[],
+  answered: ResumeStructurer,
+): void {
+  const { provider, model } = answered.provenance ?? {};
+  log(JSON.stringify({ event: 'resume-reader', read, provider, model, stage: stages.indexOf(answered) + 1 }));
+}
+
 /**
  * Ступени цепочки по порядку: молчание или сбой одной ведёт к следующей.
  * Провенанс называет ступень, которая ответила последней.
@@ -203,7 +225,10 @@ export const RESUME_STAGE_TIMEOUT_MS = 25_000;
 export class QueuedResumeStructurer implements ResumeStructurer {
   private answered: ResumeStructurer | undefined;
 
-  constructor(readonly stages: readonly ResumeStructurer[]) {}
+  constructor(
+    readonly stages: readonly ResumeStructurer[],
+    private readonly log: ReaderJournal = toServerJournal,
+  ) {}
 
   get provenance(): ResumeStructurer['provenance'] {
     return (this.answered ?? this.stages[0])?.provenance;
@@ -216,12 +241,14 @@ export class QueuedResumeStructurer implements ResumeStructurer {
       if (parsed === null) continue;
       if (hasPlaces(parsed)) {
         this.answered = stage;
+        journalReader(this.log, 'whole', this.stages, stage);
         return parsed;
       }
       if (!partial && hasContent(parsed)) partial = { stage, parsed };
     }
     // A resume with no places in any answer (a student's) keeps what was read.
     this.answered = partial?.stage;
+    if (partial) journalReader(this.log, 'whole', this.stages, partial.stage);
     return partial?.parsed ?? null;
   }
 }
@@ -282,7 +309,10 @@ export class FragmentedResumeStructurer implements ResumeStructurer {
 export class FragmentChainStructurer implements ResumeStructurer {
   private answered: ResumeStructurer | undefined;
 
-  constructor(readonly stages: readonly ResumeStructurer[]) {}
+  constructor(
+    readonly stages: readonly ResumeStructurer[],
+    private readonly log: ReaderJournal = toServerJournal,
+  ) {}
 
   get provenance(): ResumeStructurer['provenance'] {
     return (this.answered ?? this.stages[0])?.provenance;
@@ -293,6 +323,7 @@ export class FragmentChainStructurer implements ResumeStructurer {
       const parsed = await stage.structure(sourceText).catch(() => null);
       if (parsed !== null && carriesAnyFact(parsed)) {
         this.answered = stage;
+        journalReader(this.log, 'fragment', this.stages, stage);
         return parsed;
       }
     }
@@ -321,6 +352,7 @@ export function buildResumeStructurer(
       (route) =>
         new LlmResumeStructurer({
           apiKey: route.apiKey,
+          provider: route.provider,
           model: route.model,
           baseUrl: route.provider === 'openai' ? undefined : modelRegistry[route.provider].baseUrl,
           timeoutMs: RESUME_STAGE_TIMEOUT_MS,
