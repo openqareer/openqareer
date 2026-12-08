@@ -4,6 +4,7 @@ import { useShell } from '../shell/ShellContext';
 import type { SectionProps } from '../sections';
 import './career.css';
 import './career-390.css';
+import './conditions-390.css';
 import { CareerRoot } from './CareerRoot';
 import { loadCampaign, loadRoles, loadStatusId } from './careerApi';
 import { isConditionsView } from './careerPaths';

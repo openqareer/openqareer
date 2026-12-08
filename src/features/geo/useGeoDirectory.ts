@@ -21,16 +21,28 @@ export function useGeoDirectory(): GeoDirectoryStatus {
   );
   useEffect(() => {
     if (ready) return;
-    // Сбой загрузки виден в интерфейсе: поле показывает «Справочник мест не загрузился».
-    loadGeoDirectory().catch(() => {
-      loadFailed = true;
-      for (const listener of failureListeners) listener();
-    });
+    load();
   }, [ready]);
   return { ready, failed };
 }
 
 let loadFailed = false;
+
+function setFailed(failed: boolean): void {
+  loadFailed = failed;
+  for (const listener of failureListeners) listener();
+}
+
+/** Сбой загрузки виден в интерфейсе: поле показывает, что справочник мест не загрузился. */
+function load(): void {
+  loadGeoDirectory().catch(() => setFailed(true));
+}
+
+/** «Повторить» у сообщения о справочнике мест. */
+export function retryGeoDirectory(): void {
+  setFailed(false);
+  load();
+}
 const failureListeners = new Set<() => void>();
 
 function subscribeFailure(listener: () => void): () => void {

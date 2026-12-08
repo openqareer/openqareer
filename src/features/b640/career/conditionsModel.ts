@@ -52,6 +52,13 @@ export function parseSalary(text: string): SalaryParse {
   return value > MAX_SALARY ? { ok: false, error: 'Слишком большая сумма' } : { ok: true, value };
 }
 
+/** Подсказки под суммой на 390 (макет career-conditions#sostoyaniya). */
+export function salaryHint(error: string): string {
+  return error === 'Слишком большая сумма'
+    ? 'Слишком большая сумма. Проверьте число нулей'
+    : 'Введите сумму цифрами, например 250\u00A0000';
+}
+
 export function formatSalaryInput(value: number | null): string {
   return value === null ? '' : value.toLocaleString('ru-RU').replace(/\u00A0/gu, ' ');
 }

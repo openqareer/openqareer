@@ -14,6 +14,7 @@ import { ATS_BOARD_SOURCES } from './atsBoardSources';
 import { DEFAULT_VACANCY_SOURCES } from './defaultVacancySources';
 import { vacancySourceRegistryView } from './vacancySourceRegistry';
 import { regionOfVacancy } from './vacancyGeography';
+import { parseRemoteScope, remoteScopeAllows } from '../../shared/remoteScope';
 import { filterInSteps, mapInSteps, runSteps, type Steps } from './yieldingSteps';
 
 export function matchedVacancyRegion(item: MatchedVacancyItem) {
@@ -88,6 +89,15 @@ function* placeFacetSteps(items: readonly MatchedVacancyItem[]): Steps<MatchedVa
   };
   yield* mapInSteps(items, addPlace);
   return [...places.values()];
+}
+
+/** Те же правила, что у фильтра «откуда работаете»: область не посчитана — Россия не исключена. */
+function remoteFromFacet(remote: readonly MatchedVacancyItem[]) {
+  const scopes = remote.map((item) => parseRemoteScope(item.cluster.remoteScope));
+  return {
+    ru: scopes.filter((scope) => remoteScopeAllows(scope, ['ru'])).length,
+    any: scopes.filter((scope) => scope?.kind === 'global').length,
+  };
 }
 
 /** Сводка строится по полному совпавшему списку до пользовательских фильтров. */
@@ -212,13 +222,15 @@ export function* matchedVacancyFacetSteps(
   const sourceGroups = sourceGroupsFor(items, registry);
   yield;
   const places = yield* placeFacetSteps(items);
+  const remote = items.filter((item) => item.cluster.isRemote);
   return {
     total: items.length,
     regions: counted(regions.flatMap((region) => region ?? [])).map(({ value: id, count }) => ({
       id,
       count,
     })),
-    remote: items.filter((item) => item.cluster.isRemote).length,
+    remote: remote.length,
+    remoteFrom: remoteFromFacet(remote),
     levels: counted(levels).map(({ value: level, count }) => ({ level, count })),
     roles,
     sources,

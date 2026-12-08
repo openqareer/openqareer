@@ -61,6 +61,7 @@ describe('сводка всей подборки', () => {
       item('VP of Engineering', 'Dubai')];
     expect(buildMatchedVacancyFacets(items, ['Engineering', 'Marketing'])).toEqual({
       total: 3, regions: [{ id: 'eu', count: 2 }, { id: 'mena', count: 1 }], remote: 1,
+      remoteFrom: { ru: 1, any: 0 },
       levels: [{ level: 'head', count: 1 }, { level: 'unknown', count: 1 }, { level: 'vp', count: 1 }],
       roles: [{ role: 'Engineering', count: 3 }],
       sources: [{ sourceId: 'jobs', name: 'Работа', count: 3 }],
@@ -117,6 +118,18 @@ describe('сводка всей подборки', () => {
   });
 });
 
+
+describe('B839: «откуда работаете» по всей выдаче', () => {
+  it('«из России» берёт область без исключения РФ, «из любой страны» — только global', () => {
+    const remote = (title: string, remoteScope?: string) => {
+      const base = item(title, 'Remote', true);
+      return { ...base, cluster: { ...base.cluster, remoteScope } };
+    };
+    const items = [remote('a', 'global'), remote('b', 'RU'), remote('c', 'US'), remote('d'),
+      item('e', 'Москва')];
+    expect(buildMatchedVacancyFacets(items).remoteFrom).toEqual({ ru: 3, any: 1 });
+  });
+});
 
 describe('каталог источников на выборке SQLite', () => {
   it('считает только совпадения кандидата, не записи всего пула', async () => {

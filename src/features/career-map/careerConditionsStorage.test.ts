@@ -49,6 +49,14 @@ describe('условия поиска из профиля ограничений
     expect(profile).not.toHaveProperty('salaryFloor');
   });
 
+  it('снятая «удалённо» снимает и удалёнку из другой страны, включённая — сохраняет', () => {
+    const existing = { citizenship: [], languages: [], workFormats: ['remote_abroad' as const] };
+    const on = decisionProfileToSearchConditions(existing);
+    const off = { ...on, format: { ...on.format, remote: false } };
+    expect(searchConditionsToDecisionProfile(on, existing).workFormats).toEqual(['remote_abroad']);
+    expect(searchConditionsToDecisionProfile(off, existing).workFormats).toEqual([]);
+  });
+
   it('склоняет число компаний', () => {
     expect(formatCompaniesCount(1)).toBe('1 компания');
     expect(formatCompaniesCount(2)).toBe('2 компании');

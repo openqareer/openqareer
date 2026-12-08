@@ -376,67 +376,11 @@
       border: 0;
       padding-block: var(--career-space-2);
     }
-    /* c10: форма условий одной карточкой. */
-    .b640 .cc-form {
-      gap: var(--career-space-4);
-    }
-    .b640 .cc-form fieldset.field {
-      min-inline-size: 0;
-      margin: 0;
-      padding: 0;
-      border: 0;
-      display: grid;
-      gap: var(--career-space-2);
-    }
-    .b640 .cc-form legend {
-      padding: 0;
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-      color: var(--career-text-soft);
-    }
-    .b640 .cc-form .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--career-space-2);
-    }
-    .b640 .cc-form .chip.is-add {
-      border-style: dashed;
-    }
-    .b640 .cc-sw {
-      display: flex;
-      align-items: center;
-      gap: var(--career-space-3);
-      min-block-size: var(--career-target-min);
-      margin-block-start: var(--career-space-2);
-      font-size: var(--career-text-sm);
-    }
-    .b640 .cc-form .chip[aria-pressed='true'] {
-      border-color: var(--career-accent);
-      background: var(--career-bg-elevated);
-      color: var(--career-text);
-      font-weight: 600;
-    }
-    .b640 .cc-form .field > label {
-      font-size: var(--career-text-xs);
-      font-weight: 600;
-      color: var(--career-text-soft);
-    }
-    .b640 .cc-form.cc-form {
-      padding: var(--career-space-4);
-      border: 0;
-      border-radius: var(--career-radius-md);
-    }
-    .b640 .cc-m > .re-line,
     .b640 [data-b640-node='c04'] .re-line.is-err {
       padding: var(--career-space-4);
       border: 0;
       border-radius: var(--career-radius-md);
       background: var(--career-bg-elevated);
-    }
-    .b640 .cc-m > .re-line {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--career-space-3);
     }
     /* c04: «Ответить» и «Подтвердить навык» — таблетка над таб-баром, «Пропустить» и «Ещё раз» ссылками в потоке. */
     .b640 [data-b640-node='c04'] .col .lead > .actions {

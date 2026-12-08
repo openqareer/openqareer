@@ -1,86 +1,19 @@
-import { useId, useState } from 'react';
-import { searchGeoPlaces } from '../../../../shared/geo/geoDirectory';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
-import { useGeoDirectory } from '../../geo/useGeoDirectory';
-import { Icon, Link, StatusLine } from '../kit';
+import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
-import { formatSalaryInput, parseSalary } from './conditionsModel';
-import { useToggleList, type ToggleList } from './ToggleChecks';
+import { useConditionFacets } from './conditionFacets';
+import { formatSalaryInput, parseSalary, salaryHint } from './conditionsModel';
+import { createWhere, isRemoteOn } from './conditionsPlaces';
+import { ConditionsError, ConditionsToast } from './ConditionsStates';
+import { ConditionsStop } from './ConditionsStop';
+import { ConditionsWhere } from './ConditionsWhere';
+import { useToggleList } from './ToggleChecks';
 
 const FORMATS = [
   ['office', 'В офисе'],
   ['hybrid', 'Гибрид'],
-  ['remote', 'Удалённо'],
 ] as const;
-const SHOWN = 6;
-
-function Chips({ list, label }: { readonly list: ToggleList; readonly label: string }) {
-  return (
-    <div className="chips" role="group" aria-label={label}>
-      {list.items.map((item) => (
-        <button
-          className="chip"
-          type="button"
-          key={item}
-          aria-pressed={list.isOn(item)}
-          onClick={() => list.toggle(item)}
-        >
-          {list.isOn(item) ? <Icon name="check" /> : null}
-          {item}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-function AddField(props: {
-  readonly label: string;
-  readonly placeholder: string;
-  readonly options?: readonly string[];
-  readonly onQuery?: (value: string) => void;
-  readonly onAdd: (value: string) => void;
-}) {
-  const id = useId();
-  const [text, setText] = useState('');
-  const add = (value: string) => {
-    if (!value.trim()) return;
-    props.onAdd(value.trim());
-    setText('');
-    props.onQuery?.('');
-  };
-  return (
-    <div className="field">
-      <label htmlFor={id}>{props.label}</label>
-      <input
-        id={id}
-        type="text"
-        value={text}
-        placeholder={props.placeholder}
-        autoComplete="off"
-        onChange={(event) => {
-          setText(event.target.value);
-          props.onQuery?.(event.target.value);
-        }}
-        onKeyDown={(event) => {
-          if (event.key === 'Enter') {
-            event.preventDefault();
-            add(text);
-          }
-        }}
-      />
-      {props.options && props.options.length > 0 ? (
-        <div className="chips" role="group" aria-label="Найденные места">
-          {props.options.map((place) => (
-            <button className="chip is-add" type="button" key={place} onClick={() => add(place)}>
-              <Icon name="plus" />
-              {place}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
-  );
-}
 
 function SalaryField(props: {
   readonly salary: string;
@@ -89,24 +22,26 @@ function SalaryField(props: {
   readonly onSalary: (value: string) => void;
   readonly onWithout: (value: boolean) => void;
 }) {
-  const salaryId = useId();
+  const id = useId();
   return (
-    <div className="field">
-      <label htmlFor={salaryId}>Деньги от, ₽ в месяц на руки</label>
+    <div className="cc-money">
+      <label htmlFor={id}>Деньги от, ₽ в месяц на руки</label>
       <input
-        id={salaryId}
+        id={id}
+        className="cc-input"
         type="text"
         inputMode="numeric"
         value={props.salary}
         placeholder="Не указано"
         aria-invalid={props.error ? true : undefined}
+        aria-describedby={props.error ? `${id}-err` : undefined}
         onChange={(event) => props.onSalary(event.target.value)}
       />
       {props.error ? (
-        <small className="is-err">
+        <p className="cc-ferr" id={`${id}-err`} role="alert">
           <Icon name="warn" />
           {props.error}
-        </small>
+        </p>
       ) : null}
       <label className="cc-sw">
         <input
@@ -129,9 +64,9 @@ function FormatField(props: {
 }) {
   const { format } = props;
   return (
-    <fieldset className="field">
+    <fieldset className="cc-format">
       <legend>Формат</legend>
-      <div className="chips" role="group" aria-label="Формат">
+      <div className="chips">
         {FORMATS.map(([kind, label]) => (
           <button
             className="chip"
@@ -149,53 +84,22 @@ function FormatField(props: {
   );
 }
 
-function PlacesField({ places }: { readonly places: ToggleList }) {
-  const directory = useGeoDirectory();
-  const [query, setQuery] = useState('');
-  const options =
-    query.trim() && directory.ready
-      ? searchGeoPlaces(query.trim(), SHOWN)
-          .map((place) => place.value)
-          .filter((place) => !places.items.includes(place))
-      : [];
-  return (
-    <fieldset className="field">
-      <legend>Где работать</legend>
-      <Chips list={places} label="Места" />
-      {directory.failed ? (
-        <StatusLine state="err" text="Справочник мест не загрузился. Обновите страницу." />
-      ) : null}
-      <AddField
-        label="Город, страна или удалённо"
-        placeholder="Например, Казань"
-        options={options}
-        onQuery={setQuery}
-        onAdd={places.add}
-      />
-    </fieldset>
-  );
-}
-
-function StopField({ stop }: { readonly stop: ToggleList }) {
-  return (
-    <fieldset className="field">
-      <legend>Стоп-лист</legend>
-      <Chips list={stop} label="Компании" />
-      <AddField label="Компания" placeholder="Например, Ладога Банк" onAdd={stop.add} />
-    </fieldset>
-  );
-}
-
 interface FormProps {
   readonly value: SearchConditionsDraft;
   readonly busy: boolean;
   readonly failed: boolean;
+  readonly saved: boolean;
+  /** «Вернуть прежнее» не записалось: «Повторить» повторяет отмену. */
+  readonly undoFailed?: boolean;
   readonly onSave: (next: SearchConditionsDraft) => void;
+  readonly onUndo: () => void;
 }
 
 /** Черновик формы: места, деньги, формат, стоп-лист; `submit` проверяет сумму и отдаёт итог. */
 function useConditionsDraft({ value, onSave }: FormProps) {
-  const places = useToggleList(value.geography.selected);
+  const [where, setWhere] = useState(() =>
+    createWhere(value.geography.selected, value.format.remote),
+  );
   const stop = useToggleList(value.stopList.map((company) => company.name));
   const [salary, setSalary] = useState(formatSalaryInput(value.salaryFrom.amountRubles));
   const [withoutSalary, setWithoutSalary] = useState(value.salaryFrom.showWithoutSalary);
@@ -204,22 +108,23 @@ function useConditionsDraft({ value, onSave }: FormProps) {
   const submit = () => {
     const parsed = parseSalary(salary);
     if (!parsed.ok) {
-      setError(parsed.error);
+      setError(salaryHint(parsed.error));
       return;
     }
     setError(null);
     const kept = new Map(value.stopList.map((company) => [company.name, company]));
     onSave({
-      geography: { ...value.geography, selected: places.checked },
+      geography: { ...value.geography, selected: where.locations },
       salaryFrom: { amountRubles: parsed.value, showWithoutSalary: withoutSalary },
-      format,
+      format: { ...format, remote: isRemoteOn(where) },
       stopList: stop.checked.map(
         (name) => kept.get(name) ?? { id: name, name, origin: 'manual' as const },
       ),
     });
   };
   return {
-    places,
+    where,
+    setWhere,
     stop,
     salary,
     setSalary,
@@ -232,53 +137,79 @@ function useConditionsDraft({ value, onSave }: FormProps) {
   };
 }
 
+/** Подборка читалась по условиям, с которыми открыли форму. */
+function useReadConditions(value: SearchConditionsDraft) {
+  const [read] = useState(() => ({
+    locations: value.geography.selected,
+    remote: value.format.remote,
+  }));
+  return read;
+}
+
+function SaveError({ onRetry }: { readonly onRetry: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  // Кнопка сохранения закреплена: сбой не должен остаться за краем экрана.
+  useEffect(() => box.current?.scrollIntoView?.({ block: 'center' }), []);
+  return (
+    <div ref={box}>
+      <ConditionsError text="Не сохранилось." onRetry={onRetry} />
+    </div>
+  );
+}
+
+function Failure(props: FormProps & { readonly onResubmit: () => void }) {
+  if (!props.failed && !props.undoFailed) return null;
+  return <SaveError onRetry={props.undoFailed ? props.onUndo : props.onResubmit} />;
+}
+
 /** c10 на 390 (макет career-conditions#usloviya): все условия одной формой и «Сохранить условия» над таб-баром. */
 export function ConditionsForm(props: FormProps) {
   const draft = useConditionsDraft(props);
+  const facets = useConditionFacets();
+  const read = useReadConditions(props.value);
   return (
-    <div className="cr-mob cr-m-view cc-m">
+    <div className="cr-mob cc-m">
       <form
-        className="card cr-card cc-form"
         aria-labelledby="ccf-title"
         onSubmit={(event) => {
           event.preventDefault();
           draft.submit();
         }}
       >
-        <div className="cr-sec-h">
-          <h2 id="ccf-title">Условия поиска</h2>
+        <div className="cc-form">
+          <h2 className="cc-title" id="ccf-title">
+            Условия поиска
+          </h2>
+          <ConditionsWhere
+            where={draft.where}
+            facets={facets}
+            saved={read}
+            onChange={draft.setWhere}
+          />
+          <SalaryField
+            salary={draft.salary}
+            error={draft.error}
+            withoutSalary={draft.withoutSalary}
+            onSalary={draft.setSalary}
+            onWithout={draft.setWithoutSalary}
+          />
+          <FormatField format={draft.format} onChange={draft.setFormat} />
+          <Link className="btn is-quiet cc-cancel" to={buildNodePath('s09')}>
+            Отменить
+          </Link>
         </div>
-        <p className="cr-s">
-          Увидите только вакансии, которые подходят вам по деньгам, городу и формату.
-        </p>
-        <PlacesField places={draft.places} />
-        <SalaryField
-          salary={draft.salary}
-          error={draft.error}
-          withoutSalary={draft.withoutSalary}
-          onSalary={draft.setSalary}
-          onWithout={draft.setWithoutSalary}
-        />
-        <FormatField format={draft.format} onChange={draft.setFormat} />
-        <StopField stop={draft.stop} />
+        <ConditionsStop stop={draft.stop} />
+        <Failure {...props} onResubmit={draft.submit} />
         <button
-          className="btn is-primary is-lg cr-pin"
+          className="btn is-primary cc-save"
           type="submit"
           disabled={props.busy}
           aria-busy={props.busy || undefined}
         >
           Сохранить условия
         </button>
-        <Link className="btn is-quiet cr-m-link" to={buildNodePath('s09')}>
-          Отменить
-        </Link>
       </form>
-      {props.failed ? (
-        <StatusLine
-          state="err"
-          text="Не сохранилось. Значение осталось в поле — попробуйте ещё раз."
-        />
-      ) : null}
+      {props.saved ? <ConditionsToast onUndo={props.onUndo} /> : null}
     </div>
   );
 }

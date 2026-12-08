@@ -22,7 +22,7 @@ describe('unconfirmedCandidateMatchResponse', () => {
         nextOffset: null,
         pageOffsets: [0],
         facets: {
-          total: 0, regions: [], remote: 0, levels: [], roles: [], sources: [],
+          total: 0, regions: [], remote: 0, remoteFrom: { ru: 0, any: 0 }, levels: [], roles: [], sources: [],
           sourceGroups: [
             { id: 'platforms', name: 'Площадки', count: 0 },
             { id: 'ats', name: 'ATS компаний', count: 0 },

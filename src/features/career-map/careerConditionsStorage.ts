@@ -49,7 +49,10 @@ export function searchConditionsToDecisionProfile(
   conditions: SearchConditionsDraft,
   existing?: Partial<CandidateDecisionProfile> | null,
 ): CandidateDecisionProfile {
-  const kept = (existing?.workFormats ?? []).filter((id) => id === 'remote_abroad');
+  // Снятая «удалённо» снимает и удалёнку из другой страны.
+  const kept = (existing?.workFormats ?? []).filter(
+    (id) => id === 'remote_abroad' && conditions.format.remote,
+  );
   const formats: DecisionWorkFormatId[] = [...kept];
   if (conditions.format.remote && !kept.includes('remote_abroad')) formats.push('remote_home');
   if (conditions.format.hybrid) formats.push('home_market');

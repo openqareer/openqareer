@@ -8,6 +8,7 @@ import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
 import { ConditionEditor } from './ConditionEditors';
 import { ConditionsForm } from './ConditionsForm';
+import { ConditionsError, ConditionsLoading } from './ConditionsStates';
 import { useNarrowScreen } from './useNarrowScreen';
 import { loadConditions, saveConditions, type ConditionsData } from './conditionsApi';
 import { conditionRows, SAVED_TEXT, type ConditionField } from './conditionsModel';
@@ -15,6 +16,11 @@ import { conditionRows, SAVED_TEXT, type ConditionField } from './conditionsMode
 const STATE = 'c10';
 /** Макет c10 — страница настроек 640 по центру (`data-template="settings"`), а не шаблон объекта «Ролей». */
 const SETTINGS_PAGE = { rootData: { template: 'settings' } } as const;
+/** На 390 шапка называет сам экран, а не раздел. */
+const MOBILE_PAGE = {
+  title: 'Условия поиска',
+  rootData: { ...SETTINGS_PAGE.rootData, mtight: '1' },
+} as const;
 const TIP =
   'Условия фильтруют подборку по всем ролям. Пустое условие поиск не ограничивает. Каждое значение правится отдельно.';
 
@@ -35,6 +41,7 @@ function useConditionsEdit(initial: ConditionsData) {
   const save = async (next: SearchConditionsDraft, field: ConditionField | null = editing) => {
     if (!field) return;
     setState('busy');
+    setUndo('idle');
     try {
       const before = data.conditions;
       setData(await saveConditions(data, next));
@@ -52,12 +59,15 @@ function useConditionsEdit(initial: ConditionsData) {
     try {
       setData(await saveConditions(data, saved.before));
       setSaved(null);
+      setReverted((count) => count + 1);
       setUndo('idle');
     } catch {
       setUndo('error');
     }
   };
 
+  /** Число отмен: форма 390 перечитывает вернувшиеся значения. */
+  const [reverted, setReverted] = useState(0);
   const open = (field: ConditionField | null) => {
     setEditing(field);
     setState('idle');
@@ -65,7 +75,7 @@ function useConditionsEdit(initial: ConditionsData) {
     setUndo('idle');
   };
 
-  return { data, editing, state, saved, undo, save, revert, open };
+  return { data, editing, state, saved, undo, reverted, save, revert, open };
 }
 
 type Edit = ReturnType<typeof useConditionsEdit>;
@@ -111,10 +121,14 @@ function ConditionsList({ initial }: { readonly initial: ConditionsData }) {
     <>
       {narrow ? (
         <ConditionsForm
+          key={edit.reverted}
           value={edit.data.conditions}
-          busy={edit.state === 'busy'}
+          busy={edit.state === 'busy' || edit.undo === 'busy'}
           failed={edit.state === 'error'}
+          undoFailed={edit.undo === 'error'}
+          saved={Boolean(edit.saved) && edit.undo === 'idle' && edit.state === 'idle'}
           onSave={(next) => void edit.save(next, 'geo')}
+          onUndo={() => void edit.revert()}
         />
       ) : null}
       <section className="lead cc cr-desk" aria-labelledby="cc-title">
@@ -140,12 +154,17 @@ function ConditionsList({ initial }: { readonly initial: ConditionsData }) {
 
 /** C10 «Условия поиска»: состояние страницы «Карьера», каждое условие правится на месте. */
 export function ConditionsScreen({ node }: { readonly node: B640Node }) {
-  useScreenChrome(SETTINGS_PAGE);
+  const narrow = useNarrowScreen();
+  useScreenChrome(narrow ? MOBILE_PAGE : SETTINGS_PAGE);
   const load = useLoad(loadConditions);
   return (
     <div className="page two" {...pageAttrs(node, STATE)}>
       <div className="col">
-        {load.state === 'loading' ? (
+        {load.state === 'loading' && narrow ? (
+          <ConditionsLoading />
+        ) : load.state === 'error' && narrow ? (
+          <ConditionsError text="Не удалось загрузить условия поиска." onRetry={load.retry} />
+        ) : load.state === 'loading' ? (
           <BlockSkeleton label="Загружаем условия" rows={4} />
         ) : load.state === 'error' ? (
           <BlockError text="Не удалось загрузить условия поиска." onRetry={load.retry} />

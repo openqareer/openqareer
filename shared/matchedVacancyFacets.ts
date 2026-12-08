@@ -49,6 +49,8 @@ export interface MatchedVacancyFacets {
   readonly catalogSummary?: MatchedVacancyCatalogSummary;
   readonly regions: readonly { readonly id: CandidateRegion; readonly count: number }[];
   readonly remote: number;
+  /** B839: удалённые вакансии по области — «Из России» и «Из любой страны» в условиях поиска. */
+  readonly remoteFrom?: { readonly ru: number; readonly any: number };
   readonly levels: readonly { readonly level: MatchedVacancyFacetLevel; readonly count: number }[];
   readonly roles: readonly { readonly role: string; readonly count: number }[];
   readonly sources: readonly {

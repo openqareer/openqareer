@@ -57,11 +57,4 @@ test.describe('B839: «Карьера» на 390', () => {
     });
     expect(covered).toBe(false);
   });
-
-  test('s12: условия — одна форма с сохранением', async ({ page }) => {
-    test.skip(!mobile(page), 'только 390');
-    await openCareer(page, '/app/career?view=conditions');
-    await expect(page.locator('.cc-form')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Сохранить условия' })).toBeVisible();
-  });
 });
