@@ -47,17 +47,18 @@ await build({
   entryPoints: ['server/vacancies/hhFetchWorker.ts'],
   outfile: 'dist/hh-fetch-worker.mjs',
 });
-// B645: freehire pages pass in its own thread of the maintenance process.
+// B645: freehire pages pass, as a thread of the maintenance process and as its own unit
+// (deploy/bootstrap-freehire-pages.sh). Their shared chunks are part of the fingerprint.
 await build({
   ...shared,
-  entryPoints: ['server/companyDirectory/freehire/freehirePagesWorker.ts'],
-  outfile: 'dist/freehire-pages-worker.mjs',
-});
-// B645: the same pass as its own unit (deploy/bootstrap-freehire-pages.sh).
-await build({
-  ...shared,
-  entryPoints: ['server/companyDirectory/freehire/freehirePagesRun.ts'],
-  outfile: 'dist/freehire-pages-run.mjs',
+  entryPoints: {
+    'freehire-pages-worker': 'server/companyDirectory/freehire/freehirePagesWorker.ts',
+    'freehire-pages-run': 'server/companyDirectory/freehire/freehirePagesRun.ts',
+  },
+  splitting: true,
+  outdir: 'dist',
+  outExtension: { '.js': '.mjs' },
+  chunkNames: 'chunks/freehire-pages/[name]-[hash]',
 });
 // B649-3: heavy maintenance reads (landing, salary snapshots, sitemaps) in their own thread.
 await build({

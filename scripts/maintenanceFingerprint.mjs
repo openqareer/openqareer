@@ -22,6 +22,9 @@ export const MAINTENANCE_FILES = [
   'freehire-pages-run.mjs',
   'heavy-read-worker.mjs',
   'data',
+  // Shared code of the two freehire pages bundles. Not all of `chunks/`: the other
+  // chunks belong to tools run by hand and must not restart maintenance.
+  'chunks/freehire-pages',
 ];
 
 export const MECHANICS_FILES = ['vacancy-mechanics-worker.mjs'];
@@ -104,6 +107,15 @@ export function fingerprintOf(distDir, entries, release, schemaSources) {
   return hash.digest('hex');
 }
 
+/** Код всех бандлов процесса, включая общие куски в каталогах. */
+export function bundleTextOf(distDir, entries) {
+  return entries
+    .flatMap((entry) => filesUnder(distDir, entry))
+    .filter((file) => file.endsWith('.mjs'))
+    .map((file) => readFileSync(join(distDir, file), 'utf8'))
+    .join('\n');
+}
+
 /** Пишет `maintenance.fingerprint` и `vacancy-mechanics.fingerprint` в dist. */
 export function writeFingerprints(distDir, release, serverMetafile) {
   const schema = schemaSourcesOf(serverMetafile);
@@ -112,11 +124,7 @@ export function writeFingerprints(distDir, release, serverMetafile) {
     ['vacancy-mechanics.fingerprint', MECHANICS_FILES],
   ];
   for (const [name, entries] of outputs) {
-    const bundleText = entries
-      .filter((entry) => entry.endsWith('.mjs'))
-      .map((entry) => readFileSync(join(distDir, entry), 'utf8'))
-      .join('\n');
-    const used = schemaSourcesUsedBy(bundleText, schema);
+    const used = schemaSourcesUsedBy(bundleTextOf(distDir, entries), schema);
     writeFileSync(join(distDir, name), `${fingerprintOf(distDir, entries, release, used)}\n`);
   }
 }

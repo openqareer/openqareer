@@ -2,7 +2,13 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MAINTENANCE_FILES, fingerprintOf, schemaSourcesOf, schemaSourcesUsedBy } from './maintenanceFingerprint.mjs';
+import {
+  MAINTENANCE_FILES,
+  bundleTextOf,
+  fingerprintOf,
+  schemaSourcesOf,
+  schemaSourcesUsedBy,
+} from './maintenanceFingerprint.mjs';
 
 const SHA_A = 'a'.repeat(40);
 const SHA_B = 'b'.repeat(40);
@@ -27,6 +33,8 @@ function maintenanceDist(release, body = 'run()') {
     'freehire-pages-run.mjs': 'pages-run()',
     'heavy-read-worker.mjs': 'reads()',
     'data/freehire/boards.tsv.gz': 'boards',
+    'chunks/freehire-pages/chunk-A.mjs': 'shared()',
+    'chunks/chunk-HAND.mjs': 'hand()',
   });
 }
 
@@ -51,6 +59,29 @@ describe('отпечаток обслуживания (B759)', () => {
     const a = fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA);
     writeFileSync(join(base, 'data/freehire/boards.tsv.gz'), 'boards-2');
     expect(fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA)).not.toBe(a);
+  });
+
+  it('смена общего куска обхода страниц меняет отпечаток', () => {
+    const base = maintenanceDist(SHA_A);
+    const a = fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA);
+    writeFileSync(join(base, 'chunks/freehire-pages/chunk-A.mjs'), 'shared2()');
+    expect(fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA)).not.toBe(a);
+  });
+
+  it('куски утилит, запускаемых руками, отпечаток не меняют', () => {
+    const base = maintenanceDist(SHA_A);
+    const a = fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA);
+    writeFileSync(join(base, 'chunks/chunk-HAND.mjs'), 'hand2()');
+    expect(fingerprintOf(base, MAINTENANCE_FILES, SHA_A, SCHEMA)).toBe(a);
+  });
+
+  it('имя таблицы из общего куска учитывается при отборе схемы', () => {
+    const base = maintenanceDist(SHA_A);
+    writeFileSync(join(base, 'chunks/freehire-pages/chunk-A.mjs'), 'read("page_failures")');
+    const text = bundleTextOf(base, MAINTENANCE_FILES);
+    expect(text).toContain('page_failures');
+    expect(text).not.toContain('boards');
+    expect(text).not.toContain('hand()');
   });
 
   it('смена миграций веб-процесса меняет отпечаток, даже если бандл обслуживания тот же', () => {
@@ -154,12 +185,15 @@ describe('таблицы только веб-процесса (B759, выкат 
   const source = (text) => ({ path: 'server/data/x.ts', text });
 
   it('новая таблица, которой нет в бандле, в отпечаток не входит', () => {
-    const own = source('CREATE TABLE IF NOT EXISTS manual_apply (id TEXT)\nCREATE INDEX IF NOT EXISTS ma_i ON manual_apply(id)');
+    const own = source(
+      'CREATE TABLE IF NOT EXISTS manual_apply (id TEXT)\nCREATE INDEX IF NOT EXISTS ma_i ON manual_apply(id)',
+    );
     expect(schemaSourcesUsedBy(bundle, [own])).toEqual([]);
   });
 
   it('таблица, индекс и ALTER из бандла остаются, чужие из того же файла — нет', () => {
-    const kept = 'CREATE UNIQUE INDEX i ON vacancy_pool(id)\nALTER TABLE "vacancy_pool" ADD COLUMN b TEXT\nCREATE TABLE vacancy_pool (id)';
+    const kept =
+      'CREATE UNIQUE INDEX i ON vacancy_pool(id)\nALTER TABLE "vacancy_pool" ADD COLUMN b TEXT\nCREATE TABLE vacancy_pool (id)';
     const [used] = schemaSourcesUsedBy(bundle, [source(`${kept}\nCREATE TABLE manual_apply (id)`)]);
     expect(used.text).toBe(kept);
   });
