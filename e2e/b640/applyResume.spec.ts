@@ -154,6 +154,18 @@ test.describe('B785: шаг «Резюме» по макету o03', () => {
     expect(sent[0]?.resume).toMatchObject({ about: FULL.about, languages: 'Английский (C1)' });
   });
 
+  test('одна страница отклика: превью листа и «Открыть» окном', async ({ page }) => {
+    await open(page, FULL);
+    await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
+    const preview = page.locator('.ap-peek .cv-stage');
+    await expect(preview).toBeVisible({ timeout: 15_000 });
+    expect((await preview.boundingBox())?.height).toBeLessThanOrEqual(480);
+    await page.getByRole('button', { name: 'Открыть', exact: true }).click();
+    const dialog = page.getByRole('dialog', { name: 'Резюме' });
+    await expect(dialog.getByRole('article', { name: 'Резюме' })).toBeVisible();
+    await expect(dialog).toContainText('Английский');
+  });
+
   test('меню закрывается по Esc, ошибка файла видна', async ({ page }) => {
     await open(page, FULL);
     await page.route('**/api/v1/candidate/resume-builder/export', (route) =>

@@ -1,15 +1,15 @@
-import { useContext, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Button, Dialog } from '../../kit';
-import { WideApplyView } from '../inlineApply';
+import { useOnePage } from '../inlineApply';
 
 /**
- * v2: резюме в колонке стоит листом в пропорции A4, «Открыть» показывает его целиком.
- * Уже 768 px лист и кнопки остаются прежними.
+ * v2: на странице отклика резюме стоит превью листа, «Открыть» показывает его целиком.
+ * На отдельном шаге и в листе резюме видно полностью.
  */
 export function useResumePeek(sheet: ReactNode) {
-  const wide = useContext(WideApplyView) !== null;
+  const onePage = useOnePage();
   const [open, setOpen] = useState(false);
-  if (!wide || !sheet) return { sheet, button: null, dialog: null };
+  if (!onePage || !sheet) return { sheet, button: null, dialog: null };
   return {
     sheet: <div className="ap-peek">{sheet}</div>,
     button: (

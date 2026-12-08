@@ -568,3 +568,48 @@
     }
   }
 }
+
+/* Резюме на странице отклика: «Шаблон», «Скачать» слева и превью листа с «Открыть». */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .ap-inline .cv-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+    }
+    .b640 .ap-inline .cv-tpl {
+      display: inline-flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-inline .cv-tpl select {
+      inline-size: auto;
+      padding-inline: var(--career-space-1) var(--career-space-6);
+      border: 0;
+      background-color: transparent;
+      color: var(--career-accent);
+      font-weight: 600;
+    }
+    .b640 .ap-inline .cv-bar .cv-dl {
+      order: 2;
+      inline-size: 100%;
+      margin-inline: 0;
+    }
+    .b640 .ap-inline .cv-bar .cv-dl .btn {
+      flex: 0 0 auto;
+    }
+    .b640 .page[data-b640-section='apply'] .ap-inline .cv-dl > .btn.is-quiet,
+    .b640 .page[data-b640-section='apply'] .ap-inline .actions > .btn.is-quiet {
+      color: var(--career-accent);
+    }
+    .b640 .ap-inline .ap-peek,
+    .b640 .ap-inline .ap-peek .cv-stage {
+      max-block-size: 480px;
+      overflow: hidden;
+    }
+  }
+}

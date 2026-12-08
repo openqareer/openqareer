@@ -8,7 +8,7 @@ import {
 import type { ResumeLang } from '../../../../shared/resumeVacancyEdits';
 import { downloadResumeFile } from '../../site/resumeBuilder/resumeBuilderApi';
 import type { ExportFormat } from '../../site/resumeBuilder/resumeBuilderStorage';
-import { InlineApply, WideApplyView } from './inlineApply';
+import { InlineApply, useOnePage } from './inlineApply';
 import { Icon, useToast } from '../kit';
 
 const FORMATS: readonly { readonly id: ExportFormat; readonly label: string }[] = [
@@ -147,7 +147,7 @@ export function DownloadMenu({ resume, template }: Omit<Props, 'onTemplate' | 'l
 export function ResumeBar({ resume, template, onTemplate, lang }: Props) {
   const id = useId();
   // v2: «Шаблон» подписан рядом с выбором.
-  const wide = useContext(WideApplyView) !== null;
+  const wide = useOnePage();
   return (
     <div className="cv-bar" role="group" aria-label="Параметры файла">
       <div className="cv-tpl">
