@@ -177,6 +177,13 @@
     gap: var(--career-space-3);
     justify-items: start;
   }
+  /* Флажок макета — строка без разделителя, а не пункт чек-листа. */
+  .b640 .li2 .b6-nc .check {
+    display: flex;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    border: 0;
+  }
 
   /* Строки постов, очереди и журнала. */
   .b640 .li2 .rw-bar {

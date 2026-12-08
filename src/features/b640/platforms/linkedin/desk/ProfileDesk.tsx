@@ -18,6 +18,7 @@ import {
 } from '../SectionOffer';
 import { changeTitle, pendingKeys, SECTION_TITLES, sectionOffers } from '../profileSectionModel';
 import { DeskError } from './DeskPage';
+import { ImportChoice } from './ImportChoice';
 
 /** Листание вариантов, «Скопировать» и «Переписать с ИИ» рядом с «Выполнено». */
 function OfferTools({
@@ -250,6 +251,7 @@ export function NotConnectedDesk() {
         LinkedIn не подключён
       </h2>
       <p className="b6-now">Подключите профиль, и мы предложим, что изменить в каждом разделе.</p>
+      <ImportChoice />
       <div className="li2-pin">
         <Link className="btn is-primary" to={buildNodePath('n03')} aria-label="Подключить LinkedIn">
           Подключить

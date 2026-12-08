@@ -90,7 +90,9 @@ export function findResumeImportReplay(
     input.sourceReceipt.platform,
     input.sourceReceipt.importDigest,
   );
-  if (!replay) return null;
+  // A connect-only record committed no facts and never stands in for an import.
+  const connectOnly = replay?.receipt.factCount === 0 && input.evidence.entries.length > 0;
+  if (!replay || connectOnly) return null;
   const resume = dependencies.resumeRepository.get(candidateId);
   if (!resume) throw new CandidateStoreConflictError();
   return {

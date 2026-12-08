@@ -33,6 +33,10 @@ vi.mock('../linkedinProfileApi', () => ({
   markOffersDone: vi.fn(),
   requestOfferVariant: vi.fn(),
 }));
+vi.mock('../../../account/appPreferencesApi', () => ({
+  getAppPreferences: vi.fn().mockResolvedValue({ linkedinImportProfile: true }),
+  saveAppPreferences: vi.fn(),
+}));
 vi.mock('../../journal/journalApi', () => ({ getLinkedinJournal: vi.fn() }));
 vi.mock('../linkedinQueueApi', () => ({
   getRhythm: vi.fn().mockResolvedValue({
@@ -53,6 +57,7 @@ const queue = await import('../linkedinQueueApi');
 const drafts = await import('../../../../today/linkedinDraftApi');
 const profile = await import('../linkedinProfileApi');
 const journal = await import('../../journal/journalApi');
+const prefs = await import('../../../account/appPreferencesApi');
 
 const flush = () =>
   act(async () => {
@@ -164,6 +169,34 @@ describe('LinkedIn на 1440 (linkedin.html)', () => {
     const view = await open('a03');
     expect(view.container.querySelector('.b6-nc h2')?.textContent).toBe('LinkedIn не подключён');
     expect(view.container.querySelector('.b6-seg')).toBeNull();
+  });
+
+  it('не подключён: флажок импорта читается и сохраняется', async () => {
+    vi.mocked(profile.getLinkedinProfile).mockResolvedValue({ kind: 'no_import' });
+    vi.mocked(prefs.getAppPreferences).mockResolvedValue({ linkedinImportProfile: false } as never);
+    vi.mocked(prefs.saveAppPreferences).mockResolvedValue({} as never);
+    const view = await open('a03');
+    const box = view.container.querySelector<HTMLInputElement>('#off-imp-li');
+    expect(box?.checked).toBe(false);
+    expect(view.container.querySelector('label[for="off-imp-li"]')?.textContent).toBe(
+      'Импортировать данные из профиля',
+    );
+    click(box as Element);
+    await flush();
+    expect(prefs.saveAppPreferences).toHaveBeenCalledWith({ linkedinImportProfile: true });
+    expect(box?.checked).toBe(true);
+  });
+
+  it('не подключён: выбор не сохранился — флажок возвращается и есть «Повторить»', async () => {
+    vi.mocked(profile.getLinkedinProfile).mockResolvedValue({ kind: 'no_import' });
+    vi.mocked(prefs.getAppPreferences).mockResolvedValue({ linkedinImportProfile: true } as never);
+    vi.mocked(prefs.saveAppPreferences).mockRejectedValue(new Error('offline'));
+    const view = await open('a03');
+    const box = view.container.querySelector<HTMLInputElement>('#off-imp-li');
+    click(box as Element);
+    await flush();
+    expect(box?.checked).toBe(true);
+    expect(view.container.querySelector('.b6-nc')?.textContent).toContain('Не сохранилось');
   });
 
   it('черновики кончились по тарифу: темы остаются, «Перейти на Max» вместо «Повторить»', async () => {

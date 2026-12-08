@@ -30,9 +30,7 @@ export function isProfileImportOff(
   candidateId: string,
   platform: NativePlatform,
 ): boolean {
-  return candidateStore
-    .listNativeSourceConnections(candidateId)
-    .some((connection) => connection.platform === platform && !connection.importProfile);
+  return !candidateStore.nativeSourceImportProfile(candidateId, platform);
 }
 
 export function nativeConnectionLabel(platform: NativePlatform): string {

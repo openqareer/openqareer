@@ -11,6 +11,8 @@ export interface NativeSourceConnectionStore {
     importDigest: string,
   ): StoredNativeSourceConnection | null;
   deleteNativeSourceConnection(candidateId: string, platform: NativePlatform): boolean;
+  /** Импортировать ли профиль: переключатель подключения или выбор до подключения. */
+  nativeSourceImportProfile(candidateId: string, platform: NativePlatform): boolean;
   /** B843: `false` — такого подключения нет. */
   setNativeSourceImportProfile(
     candidateId: string,

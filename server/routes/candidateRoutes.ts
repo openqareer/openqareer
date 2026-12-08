@@ -518,7 +518,7 @@ async function importResumeIntoDossier(
 /**
  * Answers a native import without reading the document: an exact retry, or a
  * platform that only connects (one import source per profile, 23.10.2026).
- * A connect-only retry never stands in for an explicit «replace».
+ * A connect-only record never stands in for an import.
  */
 function nativeImportShortcut(
   candidateStore: CandidateStore,
@@ -531,7 +531,7 @@ function nativeImportShortcut(
   const off =
     mode === 'connect_only' && !!platform && isProfileImportOff(candidateStore, candidateId, platform);
   const replay = off ? undefined : nativeResumeImportReplay(candidateStore, candidateId, body);
-  if (replay && !(mode === 'replace_profile' && replay.factCount === 0)) {
+  if (replay && !(mode !== 'connect_only' && replay.factCount === 0)) {
     // A repeated connect-only answer keeps saying so, or the client reads «0 facts imported».
     const connectOnly = mode === 'connect_only' && replay.factCount === 0;
     return {

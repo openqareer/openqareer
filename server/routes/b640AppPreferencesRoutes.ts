@@ -8,9 +8,13 @@ import type { RouteDeps } from './deps';
 import { sendError, withDeps } from './helpers';
 
 const patchSchema = z
-  .object({ theme: z.enum(APP_THEMES).optional(), moneyCurrency: z.enum(MONEY_CURRENCIES).optional() })
+  .object({
+    theme: z.enum(APP_THEMES).optional(),
+    moneyCurrency: z.enum(MONEY_CURRENCIES).optional(),
+    linkedinImportProfile: z.boolean().optional(),
+  })
   .strict()
-  .refine((value) => value.theme !== undefined || value.moneyCurrency !== undefined);
+  .refine((value) => Object.values(value).some((field) => field !== undefined));
 
 /** B593: тема и валюта показа сумм кандидата — n06 «Приложение»; всё за флагом B640. */
 export function registerB640AppPreferencesRoutes(app: FastifyInstance, deps: RouteDeps): void {

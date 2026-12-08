@@ -9,4 +9,6 @@ export interface B640AppPreferences {
   /** `null` — кандидат ещё не выбирал. */
   readonly theme: AppTheme | null;
   readonly moneyCurrency: AppMoneyCurrency | null;
+  /** Флажок «Импортировать данные из профиля» до подключения LinkedIn; по умолчанию стоит. */
+  readonly linkedinImportProfile: boolean;
 }

@@ -135,7 +135,8 @@ function structuredImportShortcut(
   const replay = off
     ? null
     : candidateStore.findNativeSourceConnectionByDigest(candidateId, 'linkedin', importDigest);
-  if (replay && !(mode === 'replace_profile' && replay.receipt.factCount === 0)) {
+  // A connect-only record (no facts) never stands in for an import.
+  if (replay && !(mode !== 'connect_only' && replay.receipt.factCount === 0)) {
     // The replay carries the connection like a first import: without it a
     // reimport of an unchanged profile read as a failed save (30.10).
     const data = {

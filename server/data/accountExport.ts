@@ -122,7 +122,7 @@ function readSettings(database: DatabaseSync, candidateId: string) {
     appPreferences: one(
       database,
       'candidate_app_preferences',
-      'SELECT theme, money_currency AS moneyCurrency, updated_at AS updatedAt FROM candidate_app_preferences WHERE candidate_id = ?',
+      'SELECT theme, money_currency AS moneyCurrency, linkedin_import_profile AS linkedinImportProfile, updated_at AS updatedAt FROM candidate_app_preferences WHERE candidate_id = ?',
       candidateId,
     ),
     weeklySelection: one(

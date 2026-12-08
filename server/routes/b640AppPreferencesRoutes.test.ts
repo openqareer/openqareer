@@ -32,15 +32,15 @@ describe('B593: настройки приложения кабинета', () =>
 
   it('is empty until chosen', async () => {
     const { get } = await setup();
-    expect((await get(URL, 'flagged.test')).json().data).toEqual({ theme: null, moneyCurrency: null });
+    expect((await get(URL, 'flagged.test')).json().data).toEqual({ theme: null, moneyCurrency: null, linkedinImportProfile: true });
   });
 
   it('saves theme and money currency separately, scoped to the session candidate', async () => {
     const { get, put } = await setup();
-    expect((await put({ theme: 'dark' }, 'flagged.test')).json().data).toEqual({ theme: 'dark', moneyCurrency: null });
-    expect((await put({ moneyCurrency: 'USD' }, 'flagged.test')).json().data).toEqual({ theme: 'dark', moneyCurrency: 'USD' });
-    expect((await get(URL, 'flagged.test')).json().data).toEqual({ theme: 'dark', moneyCurrency: 'USD' });
-    expect((await get(URL, 'other.test')).json().data).toEqual({ theme: null, moneyCurrency: null });
+    expect((await put({ theme: 'dark' }, 'flagged.test')).json().data).toEqual({ theme: 'dark', moneyCurrency: null, linkedinImportProfile: true });
+    expect((await put({ moneyCurrency: 'USD' }, 'flagged.test')).json().data).toEqual({ theme: 'dark', moneyCurrency: 'USD', linkedinImportProfile: true });
+    expect((await get(URL, 'flagged.test')).json().data).toEqual({ theme: 'dark', moneyCurrency: 'USD', linkedinImportProfile: true });
+    expect((await get(URL, 'other.test')).json().data).toEqual({ theme: null, moneyCurrency: null, linkedinImportProfile: true });
   });
 
   it('erasing the candidate removes the row', async () => {

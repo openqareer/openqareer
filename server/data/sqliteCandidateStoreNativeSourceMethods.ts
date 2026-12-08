@@ -18,6 +18,10 @@ export function createNativeSourceMethods(
       requireCandidate(candidateId);
       return sourceConnections.delete(candidateId, platform);
     },
+    nativeSourceImportProfile(candidateId, platform) {
+      requireCandidate(candidateId);
+      return sourceConnections.importProfile(candidateId, platform);
+    },
     setNativeSourceImportProfile(candidateId, platform, enabled) {
       requireCandidate(candidateId);
       return sourceConnections.setImportProfile(candidateId, platform, enabled);

@@ -1,3 +1,7 @@
+import {
+  ensureAppPreferencesSchema,
+  readLinkedInImportPreference,
+} from '../../candidate/sqliteAppPreferencesStore';
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import type {
@@ -43,6 +47,14 @@ export class SourceConnectionController {
     addLateColumns(this.database, 'candidate_source_connections', [
       ['import_profile', 'INTEGER NOT NULL DEFAULT 1'],
     ]);
+    ensureAppPreferencesSchema(this.database);
+  }
+
+  /** Переключатель подключения; до первого подключения LinkedIn — выбор кандидата. */
+  importProfile(candidateId: string, platform: NativeSourceReceiptInput['platform']): boolean {
+    const existing = this.list(candidateId).find((connection) => connection.platform === platform);
+    if (existing) return existing.importProfile;
+    return platform !== 'linkedin' || readLinkedInImportPreference(this.database, candidateId);
   }
 
   setImportProfile(
@@ -112,6 +124,7 @@ export class SourceConnectionController {
     const now = new Date().toISOString();
     const id = existing?.id ?? randomUUID();
     const connectedAt = existing?.connectedAt ?? now;
+    const importProfile = this.importProfile(candidateId, input.platform);
     const receipt: StoredReceipt = {
       sourceUrl: input.sourceUrl,
       capturedAt: input.capturedAt,
@@ -127,6 +140,7 @@ export class SourceConnectionController {
       receipt,
       connectedAt,
       now,
+      importProfile,
     });
     return {
       id,
@@ -135,7 +149,7 @@ export class SourceConnectionController {
       accessMode: input.accessMode,
       connectedAt,
       lastImportedAt: now,
-      importProfile: existing?.importProfile ?? true,
+      importProfile,
       receipt,
     };
   }
@@ -177,13 +191,15 @@ export class SourceConnectionController {
     receipt: StoredReceipt;
     connectedAt: string;
     now: string;
+    importProfile: boolean;
   }): void {
     this.database
       .prepare(
         `INSERT INTO candidate_source_connections
           (id, candidate_id, platform, access_mode, source_message_id,
-           receipt_cipher, import_digest, connected_at, last_imported_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           receipt_cipher, import_digest, connected_at, last_imported_at, updated_at,
+           import_profile)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(candidate_id, platform) DO UPDATE SET
            id = excluded.id,
            access_mode = excluded.access_mode,
@@ -207,6 +223,7 @@ export class SourceConnectionController {
         context.connectedAt,
         context.now,
         context.now,
+        context.importProfile ? 1 : 0,
       );
   }
 

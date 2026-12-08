@@ -776,6 +776,7 @@ export class SqliteCandidateStore implements CandidateStore {
   declare findNativeSourceConnectionByDigest: NativeSourceConnectionStore['findNativeSourceConnectionByDigest'];
   declare deleteNativeSourceConnection: NativeSourceConnectionStore['deleteNativeSourceConnection'];
   declare setNativeSourceImportProfile: NativeSourceConnectionStore['setNativeSourceImportProfile'];
+  declare nativeSourceImportProfile: NativeSourceConnectionStore['nativeSourceImportProfile'];
 
   changeMemory(candidateId: string, memoryId: string, change: MemoryChange): StoredMemory | null {
     return this.conversations.changeMemory(candidateId, memoryId, change);
