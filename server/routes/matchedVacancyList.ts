@@ -91,7 +91,7 @@ export function finishMatchedRows(
   return maskPrivateEmployers(applyVacancyDecisions(withinProfile, limits.decisions));
 }
 
-function listRegions(campaign: CampaignResolution): CandidateRegion[] {
+export function listRegions(campaign: CampaignResolution): CandidateRegion[] {
   return [
     ...(campaign.regions.value as CandidateRegion[]),
     ...((campaign.suggestedRegions ?? []) as CandidateRegion[]),

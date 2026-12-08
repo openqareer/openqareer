@@ -48,6 +48,7 @@ import { addStoredVacancyLevels } from '../vacancies/storedVacancyLevels';
 import { runStepsYielding } from '../vacancies/yieldingSteps';
 import type { RouteDeps } from './deps';
 import { campaignMeta, readCampaign } from './campaignContext';
+import { registerConditionPlaceCountsRoutes } from './conditionPlaceCountsRoutes';
 import {
   requestFitForShownPage,
   requestFitForVacancyIds,
@@ -615,6 +616,7 @@ const handleMatchedVacancies: Handler = async (backgroundDeps, request, reply) =
 export function registerMatchedVacancyRoutes(app: FastifyInstance, deps: RouteDeps): void {
   // B766: роль «Технический директор» читает требования вакансии; runtime ставится после маршрутов.
   setRequirementsReader((clusterIds) => deps.vacancyMechanics?.latestRequirementTextsMany(clusterIds));
+  registerConditionPlaceCountsRoutes(app, deps);
   app.get(
     '/api/v1/candidate/matched-vacancies',
     withDeps(deps, async (routeDeps, request, reply) => {

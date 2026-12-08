@@ -243,3 +243,23 @@ export function readMatchedSnapshot(
       : options,
   );
 }
+
+/** B839: профиль чтения тот же, что у `readMatchedSnapshot`, но без географии. */
+export function placeRowsProfile(
+  engine: RouteDeps['multiSourceEngine'],
+  candidateId: string,
+  confirmedSkills: string[],
+  targetRoles: string[],
+  targetLevel: ReturnType<typeof deriveCandidateTargetLevel>,
+) {
+  const gradeRange = gradeRangeOf(engine, candidateId, targetRoles);
+  return {
+    candidateId,
+    targetRoles,
+    confirmedSkills,
+    confirmedFacts: confirmedSkills,
+    preferredRemote: true,
+    ...(targetLevel ? { targetLevel } : {}),
+    ...(gradeRange ? { gradeRange } : {}),
+  };
+}

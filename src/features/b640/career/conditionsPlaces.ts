@@ -2,7 +2,7 @@ import { HOME_COUNTRY } from '../../../../shared/locationGazetteer';
 import { parseVacancyLocation } from '../../../../shared/locationTree';
 import { isMoscowAreaSelection } from '../../../../shared/geo/moscowArea';
 import type {
-  MatchedVacancyFacets,
+  ConditionPlaceCounts,
   MatchedVacancyPlaceFacet,
 } from '../../../../shared/matchedVacancyFacets';
 
@@ -152,14 +152,9 @@ export const otherRemotePlaces = (draft: WhereDraft): readonly string[] =>
   );
 
 /*
- * Числа берутся из подборки по сохранённым условиям. Мест вне условий она не
- * читает, поэтому у них числа нет, а не «0».
+ * Числа считаются без фильтра географии, поэтому есть у любого города и страны, а «0» —
+ * настоящий ноль. Пока подсчёта нет, нет и числа.
  */
-function shownCount(count: number, covered: boolean, anywhere: boolean): number | undefined {
-  if (anywhere) return count > 0 ? count : undefined;
-  return covered ? count : undefined;
-}
-
 const sideOfFacet = (place: MatchedVacancyPlaceFacet): Side | undefined =>
   parse(place.location ?? '', place.country).side ?? (place.region === 'ru' ? 'ru' : undefined);
 
@@ -167,37 +162,20 @@ const total = (places: readonly MatchedVacancyPlaceFacet[]): number =>
   places.reduce((sum, place) => sum + place.count, 0);
 
 export function sideCount(
-  facets: MatchedVacancyFacets | undefined,
-  saved: readonly string[],
+  facets: ConditionPlaceCounts | undefined,
   side: Side,
 ): number | undefined {
   if (!facets?.places) return undefined;
-  const count = total(facets.places.filter((place) => sideOfFacet(place) === side));
-  const covered = saved.some((label) => sideOfLabel(label) === side);
-  return shownCount(count, covered, saved.length === 0);
+  return total(facets.places.filter((place) => sideOfFacet(place) === side));
 }
 
-export function remoteCount(
-  facets: MatchedVacancyFacets | undefined,
-  saved: readonly string[],
-  savedRemote: boolean,
-): number | undefined {
-  if (!facets) return undefined;
-  const covered = savedRemote || saved.some(isRemotePlace);
-  return shownCount(facets.remote, covered, saved.length === 0);
-}
+export const remoteCount = (facets: ConditionPlaceCounts | undefined): number | undefined =>
+  facets?.remote;
 
-export function remoteFromCount(
-  facets: MatchedVacancyFacets | undefined,
-  saved: readonly string[],
-  savedRemote: boolean,
+export const remoteFromCount = (
+  facets: ConditionPlaceCounts | undefined,
   from: RemoteFrom,
-): number | undefined {
-  const count = facets?.remoteFrom?.[from];
-  if (count === undefined) return undefined;
-  const covered = savedRemote || saved.some(isRemotePlace);
-  return shownCount(count, covered, saved.length === 0);
-}
+): number | undefined => facets?.remoteFrom?.[from];
 
 /** Одно место под разными написаниями («СПб» и «Санкт-Петербург») — один чип. */
 function keyOf(label: string): string {
@@ -215,7 +193,7 @@ interface Total {
 
 /** Места подборки одной стороны, сложенные по ключу чипа, крупные первыми. */
 function facetTotals(
-  facets: MatchedVacancyFacets | undefined,
+  facets: ConditionPlaceCounts | undefined,
   nameOf: (parsed: Parsed) => string | undefined,
 ): ReadonlyMap<string, Total> {
   const totals = new Map<string, Total>();
@@ -234,23 +212,19 @@ function facetTotals(
 function chipsOf(
   totals: ReadonlyMap<string, Total>,
   own: readonly string[],
-  saved: readonly string[],
   limit: number,
   read: boolean,
-  /** Число есть только у того, что подборка складывает: у региона или своего текста его нет. */
+  /** Число есть только у того, что подсчёт складывает: у региона или своего текста его нет. */
   countable: (parsed: Parsed) => boolean,
 ): readonly PlaceChip[] {
   const top = [...totals]
     .slice(0, limit)
     .map(([key, entry]) => own.find((label) => keyOf(label) === key) ?? entry.name);
-  const savedKeys = new Set(saved.map(keyOf));
   return unique([...top, ...own]).map((value) => {
     const parsed = parse(value);
-    const { country } = parsed;
-    const covered = savedKeys.has(keyOf(value)) || saved.includes(country ?? '');
     const count =
-      read && countable(parsed)
-        ? shownCount(totals.get(keyOf(value))?.count ?? 0, covered, saved.length === 0)
+      read && parsed.country && countable(parsed)
+        ? (totals.get(keyOf(value))?.count ?? 0)
         : undefined;
     const short = value.split(',')[0]!.trim();
     const label = FULL_NAMES[short] ?? short;
@@ -260,8 +234,7 @@ function chipsOf(
 
 export function cityChips(
   draft: WhereDraft,
-  facets: MatchedVacancyFacets | undefined,
-  saved: readonly string[],
+  facets: ConditionPlaceCounts | undefined,
 ): readonly PlaceChip[] {
   const totals = facetTotals(facets, (place) => (place.side === 'ru' ? place.city : undefined));
   // Регион и нераспознанное место тоже видны: иначе их нельзя снять. «Россию» держит плитка.
@@ -269,13 +242,12 @@ export function cityChips(
     (label) => !isRemotePlace(label) && label !== HOME_COUNTRY && sideOfLabel(label) !== 'abroad',
   );
   const isCity = ({ city }: Parsed) => Boolean(city) && !isMoscowAreaSelection(city!);
-  return chipsOf(totals, own, saved, CITY_CHIPS, Boolean(facets?.places), isCity);
+  return chipsOf(totals, own, CITY_CHIPS, Boolean(facets?.places), isCity);
 }
 
 export function countryChips(
   draft: WhereDraft,
-  facets: MatchedVacancyFacets | undefined,
-  saved: readonly string[],
+  facets: ConditionPlaceCounts | undefined,
 ): readonly PlaceChip[] {
   const totals = facetTotals(facets, (place) =>
     place.side === 'abroad' ? place.country : undefined,
@@ -283,7 +255,7 @@ export function countryChips(
   const own = draft.known.filter((label) => sideOfLabel(label) === 'abroad');
   const isCountry = (parsed: Parsed) => !parsed.city && !parsed.region;
   const read = Boolean(facets?.places);
-  return chipsOf(totals, own, saved, COUNTRY_CHIPS, read, isCountry).map((chip) => {
+  return chipsOf(totals, own, COUNTRY_CHIPS, read, isCountry).map((chip) => {
     const code = FLAG_CODES[parse(chip.value).country ?? ''];
     return code ? { ...chip, code } : chip;
   });

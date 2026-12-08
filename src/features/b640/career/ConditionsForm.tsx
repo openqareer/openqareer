@@ -137,15 +137,6 @@ function useConditionsDraft({ value, onSave }: FormProps) {
   };
 }
 
-/** Подборка читалась по условиям, с которыми открыли форму. */
-function useReadConditions(value: SearchConditionsDraft) {
-  const [read] = useState(() => ({
-    locations: value.geography.selected,
-    remote: value.format.remote,
-  }));
-  return read;
-}
-
 function SaveError({ onRetry }: { readonly onRetry: () => void }) {
   const box = useRef<HTMLDivElement>(null);
   // Кнопка сохранения закреплена: сбой не должен остаться за краем экрана.
@@ -166,7 +157,6 @@ function Failure(props: FormProps & { readonly onResubmit: () => void }) {
 export function ConditionsForm(props: FormProps) {
   const draft = useConditionsDraft(props);
   const facets = useConditionFacets();
-  const read = useReadConditions(props.value);
   return (
     <div className="cr-mob cc-m">
       <form
@@ -180,12 +170,7 @@ export function ConditionsForm(props: FormProps) {
           <h2 className="cc-title" id="ccf-title">
             Условия поиска
           </h2>
-          <ConditionsWhere
-            where={draft.where}
-            facets={facets}
-            saved={read}
-            onChange={draft.setWhere}
-          />
+          <ConditionsWhere where={draft.where} facets={facets} onChange={draft.setWhere} />
           <SalaryField
             salary={draft.salary}
             error={draft.error}

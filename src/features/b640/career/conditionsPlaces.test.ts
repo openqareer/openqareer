@@ -88,52 +88,49 @@ describe('«Где работать»: плитки из сохранённых 
   });
 });
 
-describe('«Где работать»: числа только из прочитанной подборки', () => {
-  it('для мест вне сохранённых условий числа нет', () => {
+describe('«Где работать»: числа из подсчёта без фильтра географии', () => {
+  it('числа есть и у мест вне сохранённых условий', () => {
     const saved = ['Москва'];
-    expect(sideCount(FACETS, saved, 'ru')).toBe(239);
-    expect(sideCount(FACETS, saved, 'abroad')).toBeUndefined();
-    expect(remoteCount(FACETS, saved, false)).toBeUndefined();
-    const cities = cityChips(createWhere(saved, false), FACETS, saved);
+    expect(sideCount(FACETS, 'ru')).toBe(239);
+    expect(sideCount(FACETS, 'abroad')).toBe(16);
+    expect(remoteCount(FACETS)).toBe(64);
+    const cities = cityChips(createWhere(saved, false), FACETS);
     expect(cities.map((chip) => [chip.value, chip.count])).toEqual([
       ['Москва', 208],
-      ['Санкт-Петербург', undefined],
-      ['Казань', undefined],
+      ['Санкт-Петербург', 22],
+      ['Казань', 9],
     ]);
   });
 
-  it('без сохранённых мест видны все ненулевые числа', () => {
-    expect(sideCount(FACETS, [], 'abroad')).toBe(16);
-    expect(remoteCount(FACETS, [], false)).toBe(64);
-    const countries = countryChips(createWhere([], false), FACETS, []);
+  it('посчитанное место без вакансий — «0»', () => {
+    const countries = countryChips(createWhere(['Германия'], false), FACETS);
     expect(countries.map((chip) => [chip.value, chip.count])).toEqual([
       ['Сербия', 9],
       ['ОАЭ', 7],
+      ['Германия', 0],
     ]);
   });
 
-  it('сохранённое «СПб» и место подборки — один чип с полным названием', () => {
-    const where = createWhere(['СПб'], false);
-    const chips = cityChips(where, FACETS, ['СПб']);
+  it('сохранённое «СПб» и место подсчёта — один чип с полным названием', () => {
+    const chips = cityChips(createWhere(['СПб'], false), FACETS);
     expect(chips.filter((chip) => chip.label === 'Санкт-Петербург')).toEqual([
       { value: 'СПб', label: 'Санкт-Петербург', count: 22 },
     ]);
   });
 
-  it('числа удалённой работы — из фасета сервера', () => {
-    expect(remoteFromCount(FACETS, SAVED, true, 'ru')).toBe(52);
-    expect(remoteFromCount(FACETS, SAVED, true, 'any')).toBe(12);
-    expect(
-      remoteFromCount({ ...FACETS, remoteFrom: undefined }, SAVED, true, 'ru'),
-    ).toBeUndefined();
+  it('числа удалённой работы — из ответа сервера', () => {
+    expect(remoteFromCount(FACETS, 'ru')).toBe(52);
+    expect(remoteFromCount(FACETS, 'any')).toBe(12);
+    expect(remoteFromCount({ ...FACETS, remoteFrom: undefined }, 'ru')).toBeUndefined();
   });
 
-  it('без фасетов нет ни одного числа, а выбранные места остаются', () => {
-    expect(sideCount(undefined, SAVED, 'ru')).toBeUndefined();
-    expect(cityChips(createWhere(SAVED, true), undefined, SAVED)).toEqual([
+  it('пока подсчёта нет, нет ни одного числа, а выбранные места остаются', () => {
+    expect(sideCount(undefined, 'ru')).toBeUndefined();
+    expect(remoteCount(undefined)).toBeUndefined();
+    expect(cityChips(createWhere(SAVED, true), undefined)).toEqual([
       { value: 'Москва', label: 'Москва' },
     ]);
-    expect(countryChips(createWhere(SAVED, true), undefined, SAVED)).toEqual([
+    expect(countryChips(createWhere(SAVED, true), undefined)).toEqual([
       { value: 'Сербия', label: 'Сербия', code: 'rs' },
     ]);
   });
@@ -145,12 +142,12 @@ describe('«Где работать»: прежние значения своб�
   it('каждое видно чипом, и без выдуманного «0»', () => {
     const where = createWhere(saved, true);
     expect(otherRemotePlaces(where)).toEqual(['Удалённо из Казахстана']);
-    const cities = cityChips(where, FACETS, saved);
+    const cities = cityChips(where, FACETS);
     expect(cities.filter((chip) => saved.includes(chip.value))).toEqual([
       { value: 'Россия › Татарстан', label: 'Россия › Татарстан' },
       { value: 'Где угодно', label: 'Где угодно' },
     ]);
-    const countries = countryChips(where, FACETS, saved);
+    const countries = countryChips(where, FACETS);
     expect(countries.find((chip) => chip.value === 'Белград, Сербия')?.count).toBeUndefined();
   });
 

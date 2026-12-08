@@ -1,4 +1,5 @@
 import { withTextSalary } from './textSalary';
+import { parsePlaceRow, type PlaceCountRow } from './conditionPlaceCounts';
 import { freshnessAnchorMs, VACANCY_POOL_INDEX_FIRST_SEEN_COLUMN } from './poolLiveness';
 /* eslint-disable max-lines -- pool persistence and its bounded public projection
    share one SQLite transaction boundary. */
@@ -878,6 +879,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     window: FreshnessWindow,
     preferRemote: boolean,
     limit: number,
+    projection?: 'places',
   ): { sql: string; params: SQLInputValue[] } {
     const levelFloorRank = campaignLevelFloor(candidate.targetRoles, candidate.targetLevel);
     this.noteHhTextRoleTarget(candidate.candidateId, functionCodes, levelFloorRank ?? null);
@@ -895,6 +897,7 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
       limit,
       coverIndex: this.isSemanticCoverIndexReady(),
       facts: this.isMatchFactsReady(),
+      ...(projection ? { projection } : {}),
     });
   }
 
@@ -952,6 +955,48 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
     }
 
     return results;
+  }
+
+  /**
+   * B839: строки для чисел мест — условия подборки без географии и без окна выдачи. `null`:
+   * целиком не прочитать (подбор не смысловой или строк больше предела), числа не показываются.
+   */
+  async queryPlaceRowsAsync(
+    candidate: CandidateMatchProfile,
+    limit: number,
+  ): Promise<PlaceCountRow[] | null> {
+    const functions = candidate.semanticRoleFunctions?.length
+      ? candidate.semanticRoleFunctions
+      : this.resolveSemanticFunctions(candidate);
+    if (functions.length === 0) return null;
+    const { matchGeography: _ignored, ...anywhere } = candidate;
+    const query = this.semanticQuery(
+      anywhere,
+      functions,
+      freshnessWindow(),
+      false,
+      limit,
+      'places',
+    );
+    const rows =
+      this.databasePath === ':memory:'
+        ? (this.database.prepare(query.sql).all(...query.params) as { payload: string }[])
+        : await this.readInOwnProcess(query);
+    if (rows.length >= limit) return null;
+    return mapYielding(rows, (row) => parsePlaceRow(row.payload));
+  }
+
+  /** Свой процесс на одно чтение: в очереди читателя подборки «Вакансии» ждали бы этот обход. */
+  private async readInOwnProcess(query: {
+    sql: string;
+    params: SQLInputValue[];
+  }): Promise<{ payload: string }[]> {
+    const reader = new VacancyMatchReader(this.databasePath, SNAPSHOT_READ_TIMEOUT_MS);
+    try {
+      return await reader.read(query.sql, query.params);
+    } finally {
+      reader.close();
+    }
   }
 
   async queryMatchCandidatesAsync(

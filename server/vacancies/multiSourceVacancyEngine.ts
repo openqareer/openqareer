@@ -1,4 +1,5 @@
 import { runStorePassSteps, type StorePassOptions } from './storePassSteps';
+import { PLACE_ROW_LIMIT, type PlaceCountRow } from './conditionPlaceCounts';
 import { atsRolloutAdmits } from './freehire/freehireFeeds';
 import { failureMessage } from './requestTimeout';
 import type { HhTextRateController } from './hhTextRate';
@@ -2771,6 +2772,15 @@ export class MultiSourceVacancyEngine {
     }
 
     return matched.sort(compareMatchedVacancies);
+  }
+
+  /** B839: узкие строки подбора без географии для чисел мест; `null` — чисел нет. */
+  public async getPlaceRowsAsync(
+    candidate: CandidateMatchProfile,
+  ): Promise<PlaceCountRow[] | null> {
+    if (!this.pool.queryPlaceRowsAsync) return null;
+    const effective = this.withResolvedSemanticFunctions(candidate);
+    return this.pool.queryPlaceRowsAsync(effective, PLACE_ROW_LIMIT);
   }
 
   public async getMatchedVacanciesAsync(

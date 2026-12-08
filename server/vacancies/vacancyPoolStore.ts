@@ -1,4 +1,5 @@
 import type { UnclusteredPoolPage } from './unclusteredPoolPage';
+import type { PlaceCountRow } from './conditionPlaceCounts';
 import type { CatalogChip, ChipCounts } from './catalogChips';
 import type { PruneControl } from './poolPruneBatches';
 import type { UnifiedVacancy, VacancyCluster, VacancySourceConfig } from '../domain/unifiedVacancy';
@@ -126,6 +127,11 @@ export interface VacancyPoolStore {
     candidate: CandidateMatchProfile,
     options?: MatchCandidateQueryOptions,
   ): Promise<UnifiedVacancy[]>;
+  /** B839: узкие строки без географии для чисел мест; `null` — целиком не прочитать. */
+  queryPlaceRowsAsync?(
+    candidate: CandidateMatchProfile,
+    limit: number,
+  ): Promise<PlaceCountRow[] | null>;
   /**
    * Режим подбора для этого кандидата (B267 S3): пусто — legacy. Вызывающая
    * сторона (движок) использует тот же результат и для запроса, и для

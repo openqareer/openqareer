@@ -355,6 +355,16 @@ function selectionRole(
     : evaluateSemanticRole(functions, candidate.targetLevel, title, candidate.targetRoles);
 }
 
+/** Родство названия, по которому подборка отбирает строку, без разбора навыков. */
+export function selectionRoleMatch(
+  candidate: CandidateMatchProfile,
+  title: string,
+): VacancyRoleMatch {
+  return candidate.semanticRoleFunctions?.length
+    ? selectionRole(candidate, candidate.semanticRoleFunctions, title).roleMatch
+    : evaluateRole(candidate.targetRoles, title).roleMatch;
+}
+
 export function matchCandidateWithVacancy(
   candidate: CandidateMatchProfile,
   vacancy: VacancyCluster,

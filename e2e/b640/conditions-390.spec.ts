@@ -6,14 +6,9 @@ import { runGates } from './gates';
 const PATH = '/app/career?view=conditions';
 const profileUrl = (url: URL) => url.pathname.endsWith('/candidate/decision-profile');
 
-const FACETS = {
-  total: 334,
-  regions: [],
+const PLACE_COUNTS = {
   remote: 64,
   remoteFrom: { ru: 52, any: 12 },
-  levels: [],
-  roles: [],
-  sources: [],
   places: [
     { location: 'Москва', region: 'ru', count: 208 },
     { location: 'Санкт-Петербург', region: 'ru', count: 22 },
@@ -39,8 +34,8 @@ const PROFILE = {
 async function open(page: Page, options: CareerOptions = {}): Promise<CareerCalls> {
   const calls = await openCareer(page, PATH, options);
   await page.route(
-    (url) => url.pathname.endsWith('/candidate/matched-vacancies'),
-    (route) => route.fulfill({ json: { data: [], meta: { total: 334, facets: FACETS } } }),
+    (url) => url.pathname.endsWith('/candidate/condition-place-counts'),
+    (route) => route.fulfill({ json: { data: PLACE_COUNTS } }),
   );
   let profile: Record<string, unknown> = PROFILE;
   await page.route(profileUrl, (route) => {
@@ -78,6 +73,9 @@ test.describe('B839: условия поиска на 390', () => {
     await expect(page.getByRole('button', { name: 'Удалённо 64 вакансии' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'За рубежом 31 вакансия' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Из России 52' })).toBeVisible();
+    // B839: числа есть и у невыбранных городов и стран.
+    await expect(page.getByRole('button', { name: 'Казань 9' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Германия 5' })).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('usloviya.png'), fullPage: true });
 
     const [formX, , formWidth] = await box(page, '.cc-form');

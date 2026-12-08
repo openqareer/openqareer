@@ -33,9 +33,16 @@ export interface SemanticMatchQueryInput {
   readonly coverIndex?: boolean;
   /** B702: узкая таблица фактов перенесена целиком (`matchFactsTable`). */
   readonly facts?: boolean;
+  /** B839: `places` — только поля, нужные числам мест, а не вся запись. */
+  readonly projection?: 'places';
 }
 
 const ALIVE = 'i.expired = 0';
+
+const PLACE_ROW_FIELDS = ['title', 'company', 'location', 'isRemote', 'remoteScope', 'salary'];
+const PLACE_ROW_COLUMN = `json_object('id', sel.id, ${PLACE_ROW_FIELDS.map(
+  (field) => `'${field}', json_extract(c.cluster_json, '$.${field}')`,
+).join(', ')})`;
 
 /**
  * Свежесть — по дате пула: дата смыслового индекса могла остаться от первой
@@ -267,7 +274,7 @@ export function buildSemanticMatchQuery(input: SemanticMatchQueryInput): {
       GROUP BY id
       ORDER BY t DESC, place ASC, p DESC
       LIMIT ?
-    ) SELECT c.cluster_json AS payload FROM selected sel
+    ) SELECT ${input.projection === 'places' ? PLACE_ROW_COLUMN : 'c.cluster_json'} AS payload FROM selected sel
       JOIN vacancy_cluster_input c ON c.id = sel.id
       ORDER BY sel.t DESC, ${input.preferRemote ? 'sel.r DESC, ' : ''}sel.p DESC, sel.id ASC`;
   const params: SQLInputValue[] = [];
