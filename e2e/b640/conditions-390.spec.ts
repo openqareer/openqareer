@@ -7,6 +7,7 @@ const PATH = '/app/career?view=conditions';
 const profileUrl = (url: URL) => url.pathname.endsWith('/candidate/decision-profile');
 
 const PLACE_COUNTS = {
+  relocationHelp: 16,
   remote: 64,
   remoteFrom: { ru: 52, any: 12 },
   places: [
@@ -76,6 +77,8 @@ test.describe('B839: условия поиска на 390', () => {
     // B839: числа есть и у невыбранных городов и стран.
     await expect(page.getByRole('button', { name: 'Казань 9' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Германия 5' })).toBeVisible();
+    const relocation = page.getByRole('button', { name: 'Только где помогают с переездом 16' });
+    await expect(relocation).toHaveAttribute('aria-pressed', 'false');
     await page.screenshot({ path: test.info().outputPath('usloviya.png'), fullPage: true });
 
     const [formX, , formWidth] = await box(page, '.cc-form');
@@ -85,12 +88,13 @@ test.describe('B839: условия поиска на 390', () => {
       expect([x, width, height]).toEqual([32, 326, 56]);
     }
     expect((await box(page, '.cc-title')).slice(2)).toEqual([1, 1]);
-    // Верх элементов макета; ниже «Стран» он на 52 px выше: чипа про переезд нет.
+    // Верх элементов макета.
     const tops: Record<string, number> = {};
     for (const [name, selector, nth] of [
       ['tile', '.cc-wt', 0],
       ['city', '[aria-label="Города"] .chip', 0],
       ['remote', '[aria-label="Удалённо, откуда работаете"] .chip', 0],
+      ['relocation', '.chip.is-prop', 0],
       ['country', '[aria-label="Страны"] .chip', 0],
       ['money', '.cc-money .cc-input', 0],
       ['format', '.cc-format .chip', 0],
@@ -98,16 +102,15 @@ test.describe('B839: условия поиска на 390', () => {
     ] as const) {
       tops[name] = (await box(page, selector, nth))[1]!;
     }
-    // Чипа «Только где помогают с переездом» ещё нет: блоки с «Стран» выше макета на его строку.
-    const noRelocationChip = 52;
     const mockup = {
       tile: 96,
       city: 335,
       remote: 483,
-      country: 630 - noRelocationChip,
-      money: 822 - noRelocationChip,
-      format: 957 - noRelocationChip,
-      cancel: 1021 - noRelocationChip,
+      relocation: 578,
+      country: 630,
+      money: 822,
+      format: 957,
+      cancel: 1021,
     };
     const off = Object.entries(mockup).filter(([name, y]) => Math.abs(tops[name]! - y) > 3);
     expect(off.map(([name, y]) => `${name}: ${tops[name]} вместо ${y}`)).toEqual([]);
@@ -135,6 +138,7 @@ test.describe('B839: условия поиска на 390', () => {
     await page.getByRole('button', { name: /^За рубежом/u }).click();
     await page.getByRole('button', { name: 'Из любой страны' }).click();
     await page.getByRole('button', { name: 'В офисе' }).click();
+    await page.getByRole('button', { name: /^Только где помогают с переездом/u }).click();
     await page.getByLabel('Деньги от, ₽ в месяц на руки').fill('300 000');
     await page.getByRole('switch', { name: 'Показывать вакансии без зарплаты' }).click();
     await page.getByRole('button', { name: 'Сохранить условия' }).click();
@@ -145,10 +149,14 @@ test.describe('B839: условия поиска на 390', () => {
       workFormats: ['remote_home', 'home_market', 'office'],
       salaryFloor: 300_000,
       showWithoutSalary: false,
+      relocationHelpOnly: true,
     });
     await page.getByRole('button', { name: 'Вернуть прежнее' }).click();
     await expect(page.getByLabel('Деньги от, ₽ в месяц на руки')).toHaveValue('250 000');
-    expect(calls.profiles[1]).toMatchObject({ searchLocations: PROFILE.searchLocations });
+    expect(calls.profiles[1]).toMatchObject({
+      searchLocations: PROFILE.searchLocations,
+      relocationHelpOnly: false,
+    });
   });
 
   test('usloviya: город из справочника через «+ Город»', async ({ page }) => {

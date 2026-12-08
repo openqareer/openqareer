@@ -128,7 +128,7 @@ export function GapStrip({ kind }: { kind: 'profile' | 'role' }) {
   );
 }
 
-export function EmptyByFilters({ blockers, onRemove, onReset }: { blockers: ReadonlyArray<{ readonly kind: string; readonly label: string }>; onRemove: (kind: string) => void; onReset: () => void }) {
+export function EmptyByFilters({ blockers, onRemove, onReset, onDropCondition }: { blockers: ReadonlyArray<{ readonly kind: string; readonly label: string }>; onRemove: (kind: string) => void; onReset: () => void; onDropCondition?: (() => void) | undefined }) {
   const wide = useWideList();
   return (
     <div className="vl-empty" role="status">
@@ -140,6 +140,12 @@ export function EmptyByFilters({ blockers, onRemove, onReset }: { blockers: Read
             Снять: {blocker.label}
           </button>
         ))}
+        {onDropCondition ? (
+          <button className="btn" type="button" onClick={onDropCondition}>
+            {wide ? null : <Icon name="close" />}
+            Снять условие
+          </button>
+        ) : null}
         <button className={wide ? 'btn is-quiet' : 'btn is-primary'} type="button" onClick={onReset}>
           {wide ? null : <Icon name="close" />}
           Снять все фильтры

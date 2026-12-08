@@ -5,7 +5,7 @@ import { normalizeCityLabel } from '../../shared/cityLabel';
 import { northAmericanCountryOf } from '../../shared/postalPlace';
 import { detectVacancyWorkFormat } from '../../shared/vacancyWorkFormat';
 import { isKnownCountry } from '../domain/geoCoordinates';
-import { getCompanyRegistry } from '../domain/companyRegistry';
+import { companyHasAttribute, findVacancyCompany } from './vacancyCompany';
 import { lookupLocationCoordinates } from '../domain/geoCoordinates';
 import type { Company } from '../domain/company';
 import { runSteps, type Steps } from './yieldingSteps';
@@ -112,10 +112,7 @@ function extractLocationCoordinates(
 }
 
 function resolveCompanyFeatures(cluster: VacancyCluster): VacancyCompanyFeatures | undefined {
-  const registry = getCompanyRegistry();
-  const company =
-    registry.findByName(cluster.canonicalCompany) ??
-    (cluster.primaryUrl ? registry.findByDomain(cluster.primaryUrl) : undefined);
+  const company = findVacancyCompany(cluster);
 
   const loc = extractLocationCoordinates(cluster.canonicalLocation, company);
 
@@ -125,8 +122,7 @@ function resolveCompanyFeatures(cluster: VacancyCluster): VacancyCompanyFeatures
     return undefined;
   }
 
-  const hasAttr = (k: string) =>
-    Boolean(company?.attributes.some((a) => a.key === k && Boolean(a.value)));
+  const hasAttr = (k: string) => companyHasAttribute(company, k);
 
   return {
     relocation: hasAttr('relocation') || undefined,

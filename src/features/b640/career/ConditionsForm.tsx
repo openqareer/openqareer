@@ -98,7 +98,7 @@ interface FormProps {
 /** Черновик формы: места, деньги, формат, стоп-лист; `submit` проверяет сумму и отдаёт итог. */
 function useConditionsDraft({ value, onSave }: FormProps) {
   const [where, setWhere] = useState(() =>
-    createWhere(value.geography.selected, value.format.remote),
+    createWhere(value.geography.selected, value.format.remote, value.geography.relocationHelpOnly),
   );
   const stop = useToggleList(value.stopList.map((company) => company.name));
   const [salary, setSalary] = useState(formatSalaryInput(value.salaryFrom.amountRubles));
@@ -114,7 +114,11 @@ function useConditionsDraft({ value, onSave }: FormProps) {
     setError(null);
     const kept = new Map(value.stopList.map((company) => [company.name, company]));
     onSave({
-      geography: { ...value.geography, selected: where.locations },
+      geography: {
+        ...value.geography,
+        selected: where.locations,
+        relocationHelpOnly: where.relocationHelpOnly,
+      },
       salaryFrom: { amountRubles: parsed.value, showWithoutSalary: withoutSalary },
       format: { ...format, remote: isRemoteOn(where) },
       stopList: stop.checked.map(

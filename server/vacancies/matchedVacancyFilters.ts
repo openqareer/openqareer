@@ -29,6 +29,8 @@ export const matchedVacanciesQuerySchema = z.object({
   /** B446-r: ключи дерева «Локаций» — фильтр на сервере, чтобы число выдачи было одно. */
   place: repeated(z.string().min(1).max(200)),
   placeRemote: z.literal('1').optional(),
+  /** B839: экран с чипом «помогают с переездом» просит применить это условие профиля. */
+  relocationHelp: z.literal('1').optional(),
   /** Owner 29.10: «Деньги» or «Совпадение» headers; an old client's «freshness» falls back to the saved sort. */
   sort: z.preprocess(
     (value) => (value === 'freshness' ? undefined : value),

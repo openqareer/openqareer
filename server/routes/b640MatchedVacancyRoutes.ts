@@ -80,9 +80,14 @@ function savedOrder(deps: RouteDeps, candidateId: string): VacancySort {
 }
 
 /** Только фильтры подборки: страница и сортировка запроса не входят в ключ списка. */
-function listFilters(query: Query, order: VacancySort): MatchedVacancyFilters {
+function listFilters(deps: RouteDeps, candidateId: string, query: Query, order: VacancySort): MatchedVacancyFilters {
   const { region, level, source, role, remote, place, placeRemote } = query;
-  return { offset: 0, region, level, source, role, remote, place, placeRemote, sort: order.by, dir: order.dir };
+  // Выключенное условие в выбор не входит: ключи готовых списков остаются прежними.
+  const relocationHelp =
+    query.relocationHelp && deps.candidateStore.decisionProfileRepo.get(candidateId)?.relocationHelpOnly
+      ? { relocationHelp: query.relocationHelp }
+      : {};
+  return { offset: 0, region, level, source, role, remote, place, placeRemote, ...relocationHelp, sort: order.by, dir: order.dir };
 }
 
 /**
@@ -92,8 +97,8 @@ function listFilters(query: Query, order: VacancySort): MatchedVacancyFilters {
  * фильтров вытеснял бы общий список. Ключ строки — тот же выбор, что у чтения (`readB640Sealed`).
  */
 function sealsMainView(filters: MatchedVacancyFilters): boolean {
-  const { region, level, source, place, remote, placeRemote } = filters;
-  return !remote && !placeRemote && [region, level, source, place].every((values) => !values?.length);
+  const { region, level, source, place, remote, placeRemote, relocationHelp } = filters;
+  return !remote && !placeRemote && !relocationHelp && [region, level, source, place].every((values) => !values?.length);
 }
 
 function emptyResponse(request: FastifyRequest, query: Query, context: B640ListContext) {
@@ -122,7 +127,7 @@ async function readList(
 ) {
   const startedAt = performance.now();
   const order = savedOrder(deps, candidateId);
-  const filters = listFilters(query, order);
+  const filters = listFilters(deps, candidateId, query, order);
   const read = await prepareMatchedRead(deps, candidateId, context.targetRoles, order, request.log);
   const snapshotAt = performance.now();
   const snapshot = await readMatchedSnapshot(
@@ -291,7 +296,7 @@ async function sealedAnswer(
   const slice = readB640Sealed(deps, backgroundDeps, request, {
     candidateId,
     context,
-    filters: listFilters(query, saved),
+    filters: listFilters(deps, candidateId, query, saved),
     saved,
     sort: query.sort,
     direction: query.direction,

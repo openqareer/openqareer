@@ -54,6 +54,7 @@ describe('semantic match query · places projection', () => {
         isRemote: 1,
         remoteScope: null,
         salary: { from: 100, currency: 'RUB' },
+        url: null,
       },
       {
         id: 'b',
@@ -63,6 +64,7 @@ describe('semantic match query · places projection', () => {
         isRemote: null,
         remoteScope: null,
         salary: null,
+        url: null,
       },
     ]);
   });

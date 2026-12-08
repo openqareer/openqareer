@@ -13,6 +13,7 @@ import type { MatchedVacancyItem } from './multiSourceVacancyEngine';
 import type { SeniorityLevel } from './levelMatcher';
 import { dropOutsideLevelGate } from './storedVacancyLevels';
 import { campaignLevelWindow } from './titleParse/candidateRoleFunctions';
+import { isRelocationOffer } from './vacancyCompany';
 import { dropForeignRemote, markGeography, regionOfVacancy } from './vacancyGeography';
 import { filterInSteps, mapInSteps, type Steps } from './yieldingSteps';
 
@@ -27,6 +28,7 @@ export interface PlaceCountRow {
   readonly isRemote: boolean;
   readonly remoteScope?: string;
   readonly salary?: UnifiedVacancy['salary'];
+  readonly url?: string;
 }
 
 export function parsePlaceRow(payload: string): PlaceCountRow {
@@ -40,6 +42,7 @@ export function parsePlaceRow(payload: string): PlaceCountRow {
     isRemote: Boolean(raw.isRemote),
     ...(typeof raw.remoteScope === 'string' ? { remoteScope: raw.remoteScope } : {}),
     ...(raw.salary ? { salary: raw.salary as UnifiedVacancy['salary'] } : {}),
+    ...(typeof raw.url === 'string' ? { url: raw.url } : {}),
   };
 }
 
@@ -84,6 +87,8 @@ const asItem = (row: PlaceCountRow): MatchedVacancyItem =>
     cluster: {
       id: `cluster-${row.id}`,
       canonicalTitle: row.title,
+      canonicalCompany: row.company,
+      primaryUrl: row.url,
       canonicalLocation: row.location,
       isRemote: row.isRemote,
       remoteScope: row.remoteScope,
@@ -130,7 +135,9 @@ export function* conditionPlaceCountSteps(
 ): Steps<ConditionPlaceCounts> {
   const items = yield* matchedItemSteps(yield* openRowSteps(rows, rules), rules);
   const places = new Map<string, MatchedVacancyPlaceFacet>();
+  let relocationHelp = 0;
   yield* mapInSteps(items, ({ cluster }) => {
+    if (isRelocationOffer(cluster)) relocationHelp += 1;
     const location = cluster.canonicalLocation?.trim() ?? '';
     const key = JSON.stringify([location, cluster.isRemote]);
     const known = places.get(key);
@@ -147,6 +154,7 @@ export function* conditionPlaceCountSteps(
   const fromRussia = remote.filter((_, index) => remoteScopeAllows(scopes[index], ['ru']));
   return {
     places: [...places.values()],
+    relocationHelp,
     remote: yield* reachableRemoteSteps(remote, rules.regions),
     remoteFrom: {
       ru: yield* reachableRemoteSteps(fromRussia, [

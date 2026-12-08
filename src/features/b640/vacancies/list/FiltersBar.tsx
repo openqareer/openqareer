@@ -6,9 +6,11 @@ import { FilterPane, type PaneProps } from './FilterPanes';
 import { HiddenChip, type HiddenChipProps } from './HiddenChip';
 import { CHIP_LIMIT, FILTER_KINDS, activeCount, chipsOf, hasChosen, labelOf, withoutChip, type FilterKind } from './filterModel';
 import { useWideList } from './useWideList';
+import { RelocationHelpItem } from './relocationCondition';
 import { WideFiltersBar } from './WideFiltersBar';
 
 export interface FiltersBarProps extends PaneProps, HiddenChipProps {
+  readonly onDropRelocationHelp?: (() => void) | undefined;
   readonly openKind: FilterKind | null;
   readonly linked?: boolean;
   /** Боковой лист фильтров открыт (широкий экран). */
@@ -64,7 +66,8 @@ function Chips({
   onChange,
   onReset,
   onMore,
-}: Pick<FiltersBarProps, 'filters' | 'roleTitlesRu' | 'currency' | 'onChange' | 'onReset'> & {
+  onDropRelocationHelp,
+}: Pick<FiltersBarProps, 'filters' | 'roleTitlesRu' | 'currency' | 'onChange' | 'onReset' | 'onDropRelocationHelp'> & {
   onMore: () => void;
 }) {
   const chips = chipsOf(filters, currency, roleTitlesRu);
@@ -75,6 +78,7 @@ function Chips({
       <li className="only-mob">
         <RelocChip filters={filters} onChange={onChange} />
       </li>
+      {onDropRelocationHelp ? <RelocationHelpItem onDrop={onDropRelocationHelp} /> : null}
       {shown.map((chip) => (
         <li key={`${chip.kind}:${chip.id}`}>
           <span className="vt-chip">
@@ -158,7 +162,7 @@ function DropBar({ props, root, more }: BarParts) {
         <Icon name="funnel" />
         Фильтры · {activeCount(filters)}
       </button>
-      <Chips filters={filters} roleTitlesRu={props.roleTitlesRu} currency={currency} onChange={props.onChange} onReset={props.onReset} onMore={more} />
+      <Chips filters={filters} roleTitlesRu={props.roleTitlesRu} currency={currency} onChange={props.onChange} onReset={props.onReset} onMore={more} onDropRelocationHelp={props.onDropRelocationHelp} />
     </div>
   );
 }

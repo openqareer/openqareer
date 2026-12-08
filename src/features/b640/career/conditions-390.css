@@ -160,6 +160,11 @@
     .b640 .cc-m .chip[aria-pressed='true'] svg {
       color: var(--career-accent);
     }
+    .b640 .cc-m .chip.is-prop .cc-prop-ico {
+      inline-size: 18px;
+      block-size: 18px;
+      color: var(--career-text);
+    }
     .b640 .cc-m .chip.is-add {
       border-style: dashed;
       color: var(--career-text-soft);

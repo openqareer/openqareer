@@ -6,6 +6,7 @@ import { hiddenNote } from './hiddenModel';
 import { PAGE_SIZE } from './sortModel';
 import type { HiddenVacancies } from './useHiddenVacancies';
 import type { RowEnv } from './VacancyRow';
+import { RelocationHelpChip } from './relocationCondition';
 
 /** «Показано 10 из 260 и ваша вакансия» и «Показать ещё 20». */
 export function WideFoot(props: { total: number | null; shown: number; own: number; onMore: () => void }) {
@@ -90,7 +91,7 @@ export function WideHidden(props: { hidden: HiddenVacancies; env: RowEnv; onUnhi
 }
 
 /** e03: опыта нет — «Все вакансии», приглашение добавить опыт и четыре фильтра. */
-export function NoExperienceCard(props: { count: number | null; onFilter: () => void }) {
+export function NoExperienceCard(props: { count: number | null; onFilter: () => void; onDropRelocationHelp?: (() => void) | undefined }) {
   return (
     <section className="vw-card vw-noexp" aria-labelledby="list-title">
       <div className="vw-noexp-h">
@@ -112,6 +113,7 @@ export function NoExperienceCard(props: { count: number | null; onFilter: () => 
             {label}
           </button>
         ))}
+        {props.onDropRelocationHelp ? <RelocationHelpChip onDrop={props.onDropRelocationHelp} /> : null}
       </div>
     </section>
   );

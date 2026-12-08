@@ -106,8 +106,11 @@ export async function getSortedMatchedPage(
   signal?: AbortSignal,
   days: number | null = null,
   money: ServerMoney | null = null,
+  /** B839: список «Вакансий» просит применить условия профиля, чьи чипы он показывает. */
+  shownConditions = false,
 ): Promise<PageResult<MatchedVacancyItem>> {
-  const url = `${BASE}/matched-vacancies?${matchedPageQuery(sort, roles, offset, days, money)}`;
+  const asked = shownConditions ? '&relocationHelp=1' : '';
+  const url = `${BASE}/matched-vacancies?${matchedPageQuery(sort, roles, offset, days, money)}${asked}`;
   return readPage<MatchedVacancyItem>(await untilListBuilt(() => apiFetch(url, { signal }), signal));
 }
 
@@ -121,6 +124,7 @@ export async function getFirstListPage(
 ): Promise<MatchedVacancyPage> {
   const query = new URLSearchParams(matchedPageQuery(DEFAULT_LIST_SORT, filters?.roles ?? [], 0));
   query.set('tz', candidateTimeZone());
+  query.set('relocationHelp', '1');
   if (!filters) query.set('roles', 'campaign');
   const url = `${BASE}/matched-vacancies?${query}`;
   const page = await readMatchedPage(await untilListBuilt(() => apiFetch(url, { signal }), signal));

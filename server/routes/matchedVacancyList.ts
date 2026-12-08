@@ -30,6 +30,7 @@ import type { SeniorityLevel } from '../vacancies/levelMatcher';
 import { dropOutsideLevelGate } from '../vacancies/storedVacancyLevels';
 import { campaignLevelWindow } from '../vacancies/titleParse/candidateRoleFunctions';
 import { normalizeTitleKey } from '../vacancies/titleParse/normalizeTitleKey';
+import { withinRelocationHelp } from '../vacancies/vacancyCompany';
 import { dropForeignRemote, markGeography } from '../vacancies/vacancyGeography';
 import { matchedRoleCountSteps } from '../vacancies/vacancyRoleCounts';
 import { runStepsYielding, type Steps } from '../vacancies/yieldingSteps';
@@ -54,6 +55,8 @@ const FINISH_ROWS_PER_STEP = 25;
 
 export interface MatchedRowLimits {
   readonly profile: DecisionProfile;
+  /** B839: «помогают с переездом» режет только список экрана, где это условие видно. */
+  readonly relocationHelp?: boolean;
   readonly decisions: ReturnType<CandidateStore['listVacancyDecisions']>;
   /** Курс ЦБ для порога зарплаты: без него иностранная сумма подборку не режет. */
   readonly rates?: CurrencyRates;
@@ -84,7 +87,7 @@ export function finishMatchedRows(
   const roleFiltered = career ? dropForeignRemote(marked) : marked;
   // B384: жёсткие ограничения профиля — теми же функциями, что на клиенте; O(размер подборки).
   const withinProfile = filterVacanciesByDecisionProfile(
-    roleFiltered,
+    withinRelocationHelp(roleFiltered, { relocationHelpOnly: limits.relocationHelp }),
     limits.profile,
     limits.rates,
   );
@@ -254,9 +257,15 @@ function roleLevelCount(rows: readonly MatchedVacancyItem[], roles: readonly str
   return rows.filter((item) => item.explanation.roleMatch !== 'none').length;
 }
 
-function readRowLimits(candidateStore: CandidateStore, candidateId: string): MatchedRowLimits {
+function readRowLimits(
+  candidateStore: CandidateStore,
+  candidateId: string,
+  filters: MatchedVacancyFilters,
+): MatchedRowLimits {
+  const profile = candidateStore.decisionProfileRepo.get(candidateId);
   return {
-    profile: candidateStore.decisionProfileRepo.get(candidateId),
+    profile,
+    relocationHelp: filters.relocationHelp === '1' && profile?.relocationHelpOnly === true,
     decisions: candidateStore.listVacancyDecisions(candidateId),
     rates: getCurrencyRates(),
   };
@@ -315,7 +324,7 @@ export function* matchedListSteps(read: MatchedListStepsInput, phase: PhaseTimer
   );
   const input = open === read.snapshot ? read : { ...read, snapshot: open };
   const { campaign, candidateStore, candidateId, targetRoles, snapshot } = input;
-  const limits = phase.run('limits', () => readRowLimits(candidateStore, candidateId));
+  const limits = phase.run('limits', () => readRowLimits(candidateStore, candidateId, input.filters));
   yield;
   const finished = yield* phase.steps(
     'finish',

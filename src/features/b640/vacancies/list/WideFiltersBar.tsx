@@ -2,6 +2,7 @@ import type { RoleTitlesRu } from '../../career/roleLabel';
 import { Icon } from '../../kit';
 import type { MoneyCurrency } from '../format';
 import { currencySymbol, dateLabel, formatLabel, hasChosen, type ListFilters } from './filterModel';
+import { RelocationHelpChip } from './relocationCondition';
 import { inline } from './wideModel';
 
 export interface WideBarProps {
@@ -14,6 +15,8 @@ export interface WideBarProps {
   readonly onChange: (filters: ListFilters) => void;
   readonly onOpenSheet: () => void;
   readonly onReset: () => void;
+  /** Включено условие профиля о переезде (B839): чип с крестиком, и на g05 тоже. */
+  readonly onDropRelocationHelp?: (() => void) | undefined;
 }
 
 const WHERE_WORDS = { ru: 'в России', remote: 'удалённо', abroad: 'за рубежом' } as const;
@@ -105,6 +108,7 @@ export function WideFiltersBar(props: WideBarProps) {
           )}
         </span>
       ))}
+      {props.onDropRelocationHelp ? <RelocationHelpChip onDrop={props.onDropRelocationHelp} /> : null}
       <button className="vw-chip" type="button" aria-pressed={week} onClick={() => onChange({ ...filters, date: week ? 'any' : WEEK })}>
         За неделю
       </button>

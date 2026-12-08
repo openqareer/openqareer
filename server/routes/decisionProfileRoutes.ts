@@ -33,6 +33,7 @@ export const putDecisionProfileSchema = z
     salaryFloor: z.number().finite().min(0).max(1_000_000_000).optional(),
     salaryCurrency: z.string().max(8).optional(),
     showWithoutSalary: z.boolean().optional(),
+    relocationHelpOnly: z.boolean().optional(),
     cushionMonths: z.number().finite().min(0).max(240).optional(),
     hasFamily: z.boolean().optional(),
   })
@@ -63,16 +64,21 @@ const handlePut: Handler = async (deps, request, reply) => {
     });
   }
   // Экраны условий о праве на работу не знают: без поля прежние факты остаются (B788).
-  // Так же с «Показывать вакансии без зарплаты»: её правит только «Зарплата от» (c10).
+  // Так же с «Показывать вакансии без зарплаты»: её правит только «Зарплата от» (c10),
+  // и с «Только где помогают с переездом»: его правят только «Условия поиска» (B839).
   const stored = candidateStore.decisionProfileRepo.get(candidate.id);
   const workRights = parsed.data.workRights ?? stored?.workRights;
   const showWithoutSalary = parsed.data.showWithoutSalary ?? stored?.showWithoutSalary;
+  const { relocationHelpOnly: sent, ...body } = parsed.data;
+  // Выключенное условие не хранится: старая вкладка не прочла бы профиль с новым полем.
+  const relocationHelpOnly = sent ?? stored?.relocationHelpOnly;
   const data = candidateStore.decisionProfileRepo.put(
     candidate.id,
     {
-      ...parsed.data,
+      ...body,
       ...(workRights ? { workRights } : {}),
       ...(showWithoutSalary === undefined ? {} : { showWithoutSalary }),
+      ...(relocationHelpOnly ? { relocationHelpOnly } : {}),
     } as CandidateDecisionProfile,
     new Date().toISOString(),
   );

@@ -18,6 +18,8 @@ export const REMOTE_FROM_PLACE: Readonly<Record<RemoteFrom, string>> = {
 export interface WhereDraft {
   readonly locations: readonly string[];
   readonly remote: boolean;
+  /** «Только где помогают с переездом»: числа стран не сужает. */
+  readonly relocationHelpOnly: boolean;
   /** Всё, что было выбрано за время правки: снятый чип не исчезает из списка. */
   readonly known: readonly string[];
   /** Места, снятые выключенной плиткой: повторное включение их возвращает. */
@@ -74,8 +76,12 @@ function withLocations(draft: WhereDraft, locations: readonly string[]): WhereDr
   return { ...draft, locations: next, known: unique([...draft.known, ...next]) };
 }
 
-export function createWhere(locations: readonly string[], remote: boolean): WhereDraft {
-  return { locations, remote, known: locations, stash: {} };
+export function createWhere(
+  locations: readonly string[],
+  remote: boolean,
+  relocationHelpOnly = false,
+): WhereDraft {
+  return { locations, remote, relocationHelpOnly, known: locations, stash: {} };
 }
 
 export const isSideOn = (draft: WhereDraft, side: Side): boolean =>

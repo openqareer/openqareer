@@ -27,16 +27,16 @@ const VALUE = {
   stopList: [],
 };
 
-async function show(response: Response) {
+async function show(response: Response, onSave = vi.fn(), value: typeof VALUE = VALUE) {
   apiFetch.mockResolvedValue(response);
   view = mount(
     <ConditionsForm
-      value={VALUE}
+      value={value}
       busy={false}
       failed={false}
       saved={false}
       undoFailed={false}
-      onSave={vi.fn()}
+      onSave={onSave}
       onUndo={vi.fn()}
     />,
   );
@@ -82,5 +82,49 @@ describe('Условия поиска: числа мест', () => {
     const root = await show(Response.json({ data: null }));
 
     expect(chips(root, 'Города')).toEqual(['Москва']);
+  });
+});
+
+const relocationChip = (root: HTMLElement) =>
+  root.querySelector<HTMLButtonElement>('.chip.is-prop')!;
+
+describe('Условия поиска: чип про переезд', () => {
+  it('стоит под «Странами» перед странами, с числом из того же запроса', async () => {
+    const root = await show(
+      Response.json({
+        data: { relocationHelp: 16, places: [{ location: 'Белград, Сербия', count: 5 }] },
+      }),
+    );
+    const chip = relocationChip(root);
+
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(chip.textContent).toBe('Только где помогают с переездом16');
+    expect(chip.getAttribute('aria-pressed')).toBe('false');
+    const row = chip.parentElement!;
+    expect(row.previousElementSibling?.textContent).toBe('Страны');
+    expect(row.nextElementSibling?.getAttribute('aria-label')).toBe('Страны');
+    expect(chips(root, 'Страны')).toEqual(['Сербия5']);
+  });
+
+  it('без подсчёта нет и числа', async () => {
+    const root = await show(Response.json({ data: null }));
+
+    expect(relocationChip(root).textContent).toBe('Только где помогают с переездом');
+  });
+
+  it('выбор уходит в сохранение и снимается', async () => {
+    const onSave = vi.fn();
+    const root = await show(Response.json({ data: null }), onSave);
+    const submit = () => act(async () => root.querySelector<HTMLButtonElement>('.cc-save')!.click());
+
+    await act(async () => relocationChip(root).click());
+    await submit();
+    await act(async () => relocationChip(root).click());
+    await submit();
+
+    expect(onSave.mock.calls.map(([next]) => next.geography.relocationHelpOnly)).toEqual([
+      true,
+      false,
+    ]);
   });
 });

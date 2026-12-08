@@ -443,6 +443,8 @@ export interface CandidateDecisionProfile {
   readonly salaryCurrency?: string;
   /** `false` — вакансии без зарплаты не показывать; без поля они показаны. */
   readonly showWithoutSalary?: boolean;
+  /** B839: за рубежом без удалёнки — только компании из реестра, помогающие с переездом. */
+  readonly relocationHelpOnly?: boolean;
   readonly cushionMonths?: number;
   readonly hasFamily?: boolean;
   readonly updatedAt?: string;
@@ -485,6 +487,7 @@ const storedDecisionProfileSchema = z
     salaryFloor: z.number().finite().min(0).max(1_000_000_000).optional(),
     salaryCurrency: z.string().max(8).optional(),
     showWithoutSalary: z.boolean().optional(),
+    relocationHelpOnly: z.boolean().optional(),
     cushionMonths: z.number().finite().min(0).max(240).optional(),
     hasFamily: z.boolean().optional(),
     updatedAt: z.string().optional(),

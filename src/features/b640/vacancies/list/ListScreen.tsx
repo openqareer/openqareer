@@ -13,6 +13,7 @@ import { FiltersBar } from './FiltersBar';
 import { withoutKind, type BlockerKind } from './filterModel';
 import { withRoleLabels } from './filterOptions';
 import { CountTitle, EmptyByFilters, GapStrip, LoadErrors, LoadingLine, MoreFoot, SortError } from './ListParts';
+import { EmptyByCondition, useRelocationCondition } from './relocationCondition';
 import { RoleLimitLine } from './RoleLimitLine';
 import { SkillLine } from './SkillLine';
 import { TableBlock } from './TableBlock';
@@ -57,8 +58,12 @@ function filterProps(list: VacancyList, section: HiddenSection) {
   };
 }
 
-function EmptyList({ list }: { list: VacancyList }) {
+function EmptyList({ list, onDropCondition }: { list: VacancyList; onDropCondition: (() => void) | undefined }) {
   const wide = useWideList();
+  // Роли подставляет сам список: без других фильтров причину называет условие профиля.
+  if (onDropCondition && list.blockers.every((blocker) => blocker.kind === 'roles')) {
+    return <EmptyByCondition wide={wide} onDrop={onDropCondition} />;
+  }
   if (list.blockers.length === 0 && wide) {
     return (
       <div className="vw-card vw-state" role="status">
@@ -74,7 +79,7 @@ function EmptyList({ list }: { list: VacancyList }) {
       </p>
     );
   }
-  return <EmptyByFilters blockers={list.blockers} onRemove={(kind) => list.setFilters(withoutKind(list.filters, kind as BlockerKind))} onReset={list.resetFilters} />;
+  return <EmptyByFilters blockers={list.blockers} onRemove={(kind) => list.setFilters(withoutKind(list.filters, kind as BlockerKind))} onReset={list.resetFilters} onDropCondition={onDropCondition} />;
 }
 
 /** Флажок и причина строки, которую режим «Помочь выбрать» предлагает скрыть. */
@@ -232,10 +237,10 @@ function ListSheet({ list, section, shown, hiddenMuted, onMuteHidden }: ListShee
   );
 }
 
-type ListControlsProps = { list: VacancyList; section: HiddenSection; shown: number | null; hideCount: boolean; triage: Triage; own: OwnSection; linked: boolean };
+type ListControlsProps = { list: VacancyList; section: HiddenSection; shown: number | null; hideCount: boolean; triage: Triage; own: OwnSection; linked: boolean; onDropRelocationHelp: (() => void) | undefined };
 
 /** Счётчик с действиями и строка фильтров. */
-function ListControls({ list, section, shown, hideCount, triage, own, linked }: ListControlsProps) {
+function ListControls({ list, section, shown, hideCount, triage, own, linked, onDropRelocationHelp }: ListControlsProps) {
   const wide = useWideList();
   const count = linked ? null : <CountBar list={list} hideCount={hideCount} triage={triage} own={own} />;
   return (
@@ -243,6 +248,7 @@ function ListControls({ list, section, shown, hideCount, triage, own, linked }: 
       {wide ? null : count}
       <FiltersBar
         linked={linked}
+        onDropRelocationHelp={onDropRelocationHelp}
         {...filterProps(list, section)}
         openKind={list.openKind}
         sheetOpen={list.sheetOpen}
@@ -273,6 +279,10 @@ export function ListScreen() {
   const unread = empty && (pool.loading || retrying || pool.failed);
   const strip = list.noRole ? 'role' : profileIsEmpty(list) ? 'profile' : null;
   const own = useOwnSection();
+  const dropCondition = useRelocationCondition(() => {
+    pool.refresh?.();
+    list.server.restart?.();
+  });
   const wide = useWideList();
   const { search } = useShell();
   const [hiddenMuted, setHiddenMuted] = useState(false);
@@ -284,16 +294,16 @@ export function ListScreen() {
   return (
     <div className="page" data-b640-node="s07" data-b640-section="vacancies">
       {linked ? <RolesHead title={joinRoles(list.filters.roles.map((id) => roleLabel(id, titlesRu ?? {})))} /> : null}
-      {noExperience ? <NoExperienceCard count={shownCount} onFilter={() => list.setSheetOpen(true)} /> : null}
+      {noExperience ? <NoExperienceCard count={shownCount} onFilter={() => list.setSheetOpen(true)} onDropRelocationHelp={dropCondition} /> : null}
       {strip && !noExperience ? <GapStrip kind={strip} /> : null}
       <section className={`col vl vt-wrap${strip || triage.active ? ' is-v6' : ''}${triage.active ? ' is-triage' : ''}`} aria-labelledby="list-title">
-        {noExperience ? null : <ListControls list={list} section={section} shown={shownCount} hideCount={unread} triage={triage} own={own} linked={linked} />}
+        {noExperience ? null : <ListControls list={list} section={section} shown={shownCount} hideCount={unread} triage={triage} own={own} linked={linked} onDropRelocationHelp={dropCondition} />}
         <RoleLimitLine />
         <SkillLine roles={pool.campaign?.roles.value ?? []} ready={!pool.loading} />
         <TriagePanel triage={triage} />
         <LoadErrors pool={pool} links={links} poolFailed={pool.failed && !retrying} />
         {empty && (pool.loading || retrying) ? <LoadingLine /> : null}
-        {!unread && list.all.length === 0 && !searching ? <EmptyList list={list} /> : null}
+        {!unread && list.all.length === 0 && !searching ? <EmptyList list={list} onDropCondition={dropCondition} /> : null}
         <ListTable list={list} rows={rows} section={section} env={env} links={links} triage={triage} own={own} />
         {linked && !unread ? <ToAll list={list} /> : null}
         {wide && !linked && !noExperience && !hiddenMuted ? <WideHidden hidden={section.hidden} env={env} onUnhide={section.unhide} /> : null}

@@ -61,6 +61,7 @@ function cacheKey(candidateId: string, inputs: Inputs): string {
   const {
     searchLocations: _places,
     workFormats: _formats,
+    relocationHelpOnly: _relocation,
     updatedAt: _at,
     ...limits
   } = (profile ?? {}) as Record<string, unknown>;

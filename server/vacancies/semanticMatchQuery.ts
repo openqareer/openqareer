@@ -39,7 +39,15 @@ export interface SemanticMatchQueryInput {
 
 const ALIVE = 'i.expired = 0';
 
-const PLACE_ROW_FIELDS = ['title', 'company', 'location', 'isRemote', 'remoteScope', 'salary'];
+const PLACE_ROW_FIELDS = [
+  'title',
+  'company',
+  'location',
+  'isRemote',
+  'remoteScope',
+  'salary',
+  'url',
+];
 const PLACE_ROW_COLUMN = `json_object('id', sel.id, ${PLACE_ROW_FIELDS.map(
   (field) => `'${field}', json_extract(c.cluster_json, '$.${field}')`,
 ).join(', ')})`;

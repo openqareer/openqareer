@@ -72,7 +72,7 @@ describe('серверная сортировка неполной подбор�
     expect(read.mock.calls[0]?.[2]).toBe(2);
     click(view.container.querySelector('#sort'));
     await flush();
-    expect(read).toHaveBeenLastCalledWith(OTHER, ['CTO'], 0, expect.anything(), null, null);
+    expect(read).toHaveBeenLastCalledWith(OTHER, ['CTO'], 0, expect.anything(), null, null, true);
     view.unmount();
   });
 
@@ -131,7 +131,7 @@ describe('серверная сортировка неполной подбор�
       0,
       expect.anything(),
       null,
-      null,
+      null, true,
     );
     expect(out(view.container).textContent).toBe('a,b');
     expect(out(view.container).dataset.more).toBe('true');
@@ -143,7 +143,7 @@ describe('серверная сортировка неполной подбор�
       2,
       expect.anything(),
       null,
-      null,
+      null, true,
     );
     expect(out(view.container).textContent).toBe('a,b,c');
     expect(out(view.container).dataset.more).toBe('false');
@@ -166,7 +166,7 @@ describe('серверная сортировка неполной подбор�
       0,
       expect.anything(),
       null,
-      null,
+      null, true,
     );
     expect(out(next.container).textContent).toBe('z');
     next.unmount();
@@ -186,7 +186,7 @@ describe('серверная сортировка неполной подбор�
       0,
       expect.anything(),
       null,
-      null,
+      null, true,
     );
     expect(out(view.container).dataset.status).toBe('ready');
     view.unmount();
@@ -206,7 +206,7 @@ describe('серверная сортировка неполной подбор�
       1,
       expect.anything(),
       null,
-      null,
+      null, true,
     );
     view.unmount();
   });
@@ -227,7 +227,7 @@ describe('серверная сортировка неполной подбор�
       0,
       expect.anything(),
       null,
-      null,
+      null, true,
     );
     expect(out(view.container).dataset.total).toBe('5');
     view.unmount();
@@ -264,7 +264,7 @@ describe('серверная сортировка неполной подбор�
       0,
       expect.anything(),
       30,
-      null,
+      null, true,
     );
     expect(out(view.container).textContent).toBe('c');
     expect(out(view.container).dataset.total).toBe('1');
@@ -283,7 +283,7 @@ describe('серверная сортировка неполной подбор�
       0,
       expect.anything(),
       null,
-      { from: 350_000, currency: 'RUB' },
+      { from: 350_000, currency: 'RUB' }, true,
     );
     expect(out(view.container).textContent).toBe('c');
     expect(out(view.container).dataset.total).toBe('1');

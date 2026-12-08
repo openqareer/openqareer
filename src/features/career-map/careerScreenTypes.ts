@@ -68,6 +68,8 @@ export interface SearchConditionsDraft {
   readonly geography: {
     readonly selected: readonly string[];
     readonly isRelocationEnabled: boolean;
+    /** B839: «Только где помогают с переездом». */
+    readonly relocationHelpOnly?: boolean;
   };
   readonly salaryFrom: {
     readonly amountRubles: number | null;

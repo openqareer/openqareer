@@ -218,4 +218,34 @@ describe('condition place counts', () => {
     expect(answered.every((response) => response.json().data !== null)).toBe(true);
     expect(reads).toHaveLength(4);
   });
+
+  it('counts on-site foreign rows of companies that help with relocation', async () => {
+    const rows = [
+      row('helps', 'Амстердам, Нидерланды', { company: 'ASML' }),
+      row('home', 'Москва', { company: 'ASML' }),
+      row('remote-helps', 'Берлин, Германия', { company: 'ASML', isRemote: true }),
+      row('silent', 'Белград, Сербия'),
+    ];
+    const { app, authorization, get } = await createApp(async () => rows);
+    const put = (payload: Record<string, unknown>) =>
+      app.inject({
+        method: 'PUT',
+        url: '/api/v1/candidate/decision-profile',
+        headers: { authorization, origin: 'http://localhost:3000' },
+        payload: { citizenship: [], languages: [], workFormats: [], ...payload },
+      });
+
+    expect((await put({ relocationHelpOnly: true })).json().data.relocationHelpOnly).toBe(true);
+    // Экран, не знающий о поле, его не стирает.
+    expect((await put({})).json().data.relocationHelpOnly).toBe(true);
+    const { data } = (await get()).json();
+
+    expect(data.relocationHelp).toBe(1);
+    // Числа стран чип не сужает.
+    expect(countsByLocation(data.places)['Белград, Сербия']).toBe(1);
+    // Выключенное не хранится: старая открытая вкладка читает профиль строгой схемой.
+    expect((await put({ relocationHelpOnly: false })).json().data).not.toHaveProperty(
+      'relocationHelpOnly',
+    );
+  });
 });

@@ -21,6 +21,8 @@ export interface ServerSortedList {
   readonly hasMore: boolean;
   readonly loadMore: () => void;
   readonly retry: () => void;
+  /** B839: сменилось условие профиля — прежние порции больше не годятся. */
+  readonly restart: () => void;
 }
 
 /** Порция по умолчанию, прочитанная вместе с пулом; `null` — пул ещё читается. */
@@ -87,7 +89,7 @@ function readPortion({
   const id = ++seq.current;
   const controller = new AbortController();
   setState({ ...base, key, status: 'loading', pending: offset });
-  getSortedMatchedPage(sort, roles, offset, controller.signal, days, money)
+  getSortedMatchedPage(sort, roles, offset, controller.signal, days, money, true)
     .then((page) => {
       if (seq.current !== id) return;
       // Порядок мог сдвинуться между порциями: строка не показывается дважды.
@@ -198,6 +200,7 @@ export function useServerSortedList(
     retry: () => {
       if (fresh && fresh.status === 'failed') fetchFrom(fresh.pending, fresh);
     },
+    restart: () => setReload((value) => value + 1),
   };
 }
 

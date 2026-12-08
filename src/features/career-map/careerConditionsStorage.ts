@@ -31,6 +31,7 @@ export function decisionProfileToSearchConditions(
     geography: {
       selected: profile?.searchLocations ?? [],
       isRelocationEnabled: formats.includes('relocation'),
+      relocationHelpOnly: profile?.relocationHelpOnly === true,
     },
     salaryFrom: {
       amountRubles: profile?.salaryFloor ?? null,
@@ -62,6 +63,9 @@ export function searchConditionsToDecisionProfile(
   return {
     citizenship: existing?.citizenship ?? [],
     searchLocations: conditions.geography.selected,
+    ...(conditions.geography.relocationHelpOnly === undefined
+      ? {}
+      : { relocationHelpOnly: conditions.geography.relocationHelpOnly }),
     taxStatus: existing?.taxStatus ?? '',
     languages: existing?.languages ?? [],
     workFormats: formats,

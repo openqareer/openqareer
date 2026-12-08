@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { searchGeoPlaces, type GeoPlace } from '../../../../shared/geo/geoDirectory';
 import type { ConditionPlaceCounts } from '../../../../shared/matchedVacancyFacets';
 import { retryGeoDirectory, useGeoDirectory } from '../../geo/useGeoDirectory';
@@ -59,6 +59,8 @@ interface PlaceGroupProps {
   readonly chips: readonly PlaceChip[];
   readonly where: WhereDraft;
   readonly onChange: (next: WhereDraft) => void;
+  /** Своя строка между подписью и чипами мест. */
+  readonly lead?: ReactNode;
 }
 
 /** Поиск по справочнику мест: раскрывается кнопкой «+ Город» или «+ Страна». */
@@ -115,6 +117,7 @@ function PlaceGroup(props: PlaceGroupProps) {
   return (
     <>
       <span className="cc-wp-l">{props.title}</span>
+      {props.lead}
       <div className="chips" role="group" aria-label={props.title}>
         {props.chips.map((chip) => (
           <Chip
@@ -191,6 +194,26 @@ function RemoteFromChips({ where, facets, onChange }: WhereProps) {
   );
 }
 
+function RelocationHelpChip({ where, facets, onChange }: WhereProps) {
+  const pressed = where.relocationHelpOnly;
+  const count = facets?.relocationHelp;
+  return (
+    <div className="chips">
+      <button
+        className="chip is-prop"
+        type="button"
+        aria-pressed={pressed}
+        onClick={() => onChange({ ...where, relocationHelpOnly: !pressed })}
+      >
+        {pressed ? <Icon name="check" /> : null}
+        <Icon name="handshake" className="cc-prop-ico" />
+        Только где помогают с переездом
+        {count === undefined ? null : <span className="cc-cn">{count}</span>}
+      </button>
+    </div>
+  );
+}
+
 /** «Где работать»: три плитки, города, откуда удалённо и страны (макет career-conditions#usloviya). */
 export function ConditionsWhere(props: WhereProps) {
   const directory = useGeoDirectory();
@@ -220,6 +243,7 @@ export function ConditionsWhere(props: WhereProps) {
         chips={places.countryChips(where, facets)}
         where={where}
         onChange={onChange}
+        lead={<RelocationHelpChip {...props} />}
       />
     </fieldset>
   );

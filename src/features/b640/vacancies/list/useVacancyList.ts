@@ -54,6 +54,7 @@ export interface VacancyList {
     readonly active: boolean;
     readonly status: ServerListStatus;
     readonly retry: () => void;
+    readonly restart: () => void;
   };
   readonly noRole: boolean;
   /** Список выбрал роли — или выбирать их нечего (ролей нет, чтение сорвалось). */
@@ -368,7 +369,7 @@ export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>)
       if (serverMode && !rowsNarrowed) return server.loadMore();
       setShown((value) => (serverMode ? derived.all.length : value) + PAGE_SIZE);
     },
-    server: { active: serverMode, status: server.status, retry: server.retry },
+    server: { active: serverMode, status: server.status, retry: server.retry, restart: server.restart },
     rolesReady,
     noRole: pool.campaign?.roles.value.length === 0,
   };
