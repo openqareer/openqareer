@@ -76,11 +76,6 @@
   .b640 .panel-col > .cmp-line {
     padding-inline: var(--career-space-3);
   }
-  @media (max-width: 767px) {
-    .b640 .panel-col > .cmp-line {
-      padding-inline: var(--career-space-4);
-    }
-  }
 }
 
 /* B840 (К5c, К7): записи на проверку и прошлый разговор на 1440 — название стоит второй строкой шапки, как в макете. */
