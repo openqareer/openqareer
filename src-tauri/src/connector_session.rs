@@ -1577,6 +1577,17 @@ if(/^\\/resume\\/[A-Za-z0-9_-]+$/u.test(parsed.pathname)){node.setAttribute('hre
 }catch(e){}}"
             .to_string()
     };
+    // hh.ru keeps the page state (the list of responses and their chat ids) in
+    // a `<template>` under `<body>`, outside `<main>`; cloning `main` alone
+    // dropped it and the in-app chat reading found nothing (B795).
+    let hh_state = if platform == "hh" {
+        "if(location.hostname==='hh.ru'&&location.pathname.indexOf('/applicant/negotiations')===0){\
+const state=document.getElementById('HH-Lux-InitialState');\
+if(state){root.appendChild(state.cloneNode(true));}}\
+"
+    } else {
+        ""
+    };
     format!(
         "(function(){{try{{\
 const visibleText=function(node){{return (typeof node.innerText==='string'?node.innerText:node.textContent||'').trim().length;}};\
@@ -1585,6 +1596,7 @@ const overlay=onOverlay?Array.from(document.querySelectorAll('[role=dialog],dial
 const source=onOverlay?(overlay&&visibleText(overlay)>0?overlay:null):(document.querySelector('main')||document.body||document.documentElement);\
 if(!source){{return '';}}\
 const root=source.cloneNode(true);\
+{hh_state}\
 root.querySelectorAll('script,style,noscript,iframe,object,embed,input,textarea,select,meta,link').forEach(function(node){{node.remove();}});\
 root.querySelectorAll('*').forEach(function(node){{\
 const qa=node.getAttribute('data-qa');\
@@ -3153,6 +3165,14 @@ https://media.licdn.com/dms/image/c 800w";
         assert!(!script.contains("dispatchEvent"));
         assert!(!script.contains("componentkey"));
         assert!(script.contains("resume"));
+    }
+
+    #[test]
+    fn hh_sanitizer_keeps_the_negotiations_state_template() {
+        let script = page_sanitize_script("hh");
+        assert!(script.contains("HH-Lux-InitialState"));
+        assert!(script.contains("/applicant/negotiations"));
+        assert!(!page_sanitize_script("linkedin").contains("HH-Lux-InitialState"));
     }
 
     #[test]
