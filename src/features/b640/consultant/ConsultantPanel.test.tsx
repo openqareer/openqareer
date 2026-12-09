@@ -181,7 +181,8 @@ describe('панель консультанта: действия, ссылки 
     const refs = [...bot.querySelectorAll('.ref')];
     expect(refs).toHaveLength(1);
     expect(refs[0]?.querySelector('b')?.textContent).toBe('Руководитель группы бэкенда — Сфера Платежи');
-    expect(refs[0]?.querySelector('.from')?.textContent).toMatch(/^из hh\.ru/u);
+    // Источник записи кандидату не показываем.
+    expect(refs[0]?.querySelector('.from')).toBeNull();
     const acts = [...bot.querySelectorAll('.msg-acts a.btn')];
     expect(acts.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
       ['Открыть в профиле', '/app/profile'],

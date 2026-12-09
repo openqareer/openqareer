@@ -1,6 +1,10 @@
 import { useId, useState, type FormEvent } from 'react';
 import type { CandidateMemory } from '../../coach/coachApi';
+import { Icon } from '../kit/Icon';
 import { ResultLine } from '../kit/ResultLine';
+import { useIsMobile } from '../kit/useMediaQuery';
+import { buildNodePath } from '../routes';
+import { Link } from '../shell/Link';
 import { ErrorRow } from './parts';
 import type { FactDecision } from './useDialog';
 
@@ -84,6 +88,21 @@ function Edit({ statement, busy, onDecide, onStep }: StepProps) {
   );
 }
 
+/** Решённая запись: на 390 с самой записью и переходом в профиль. */
+function Saved({ statement }: { readonly statement: string }) {
+  const mobile = useIsMobile();
+  if (!mobile) return <ResultLine text="Записано в профиль" />;
+  return (
+    <p className="res-row fc-saved" role="status">
+      <Icon name="checkc" />
+      <span className="res-t">Записано в профиль: {statement}</span>
+      <Link className="res-act" to={buildNodePath('s01')}>
+        Открыть в профиле
+      </Link>
+    </p>
+  );
+}
+
 /**
  * Запись из разговора (макеты K1 и K7): в профиль попадает только после «Верно».
  * Ожидание, ошибка и результат — на месте карточки.
@@ -91,17 +110,18 @@ function Edit({ statement, busy, onDecide, onStep }: StepProps) {
 export function FactCard({ fact, onDecide }: FactCardProps) {
   const [step, setStep] = useState<'ask' | 'edit'>('ask');
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<FactDecision | null>(null);
+  const mobile = useIsMobile();
 
-  if (fact.status !== 'proposed') return <ResultLine text="Записано в профиль" />;
+  if (fact.status !== 'proposed') return <Saved statement={fact.statement} />;
 
   async function decide(decision: FactDecision) {
     setBusy(true);
-    setFailed(false);
+    setFailed(null);
     try {
       await onDecide(fact.id, decision);
     } catch {
-      setFailed(true);
+      setFailed(decision);
     } finally {
       setBusy(false);
     }
@@ -114,9 +134,18 @@ export function FactCard({ fact, onDecide }: FactCardProps) {
         statement={fact.statement}
         busy={busy}
         onDecide={(decision) => void decide(decision)}
-        onStep={setStep}
+        onStep={(next) => {
+          setFailed(null);
+          setStep(next);
+        }}
       />
-      {failed ? <ErrorRow text="Не сохранилось" /> : null}
+      {failed ? (
+        <ErrorRow
+          text="Не сохранилось"
+          // Поправку повторяет «Сохранить»: повтор отсюда записал бы прежний текст.
+          onRetry={mobile && failed.action !== 'correct' ? () => void decide(failed) : undefined}
+        />
+      ) : null}
     </section>
   );
 }

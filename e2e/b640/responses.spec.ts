@@ -360,6 +360,10 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     expect(mock.calls).toContain('PUT feedback true');
   });
 
+  /** «Новый вариант» правки: на 390 по макету B821 кнопка называется «Переписать с ИИ». */
+  const variantName = (project: string) =>
+    project === 'mobile-390' ? 'Переписать с ИИ' : 'Другой вариант';
+
   test('«Поправить резюме»: готовая правка у консультанта, пишет её кандидат (o07 → k06)', async ({
     page,
   }, info) => {
@@ -382,7 +386,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     }
     expect(mock.calls).toEqual([]);
     // Макет k06: «Другой вариант» без окна «Что поменять» — новый вариант сразу в «Станет».
-    await card.getByRole('button', { name: 'Другой вариант' }).click();
+    await card.getByRole('button', { name: variantName(info.project.name) }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     await expect(page.getByRole('dialog', { name: 'Что поменять' })).toHaveCount(0);
     await expect(card.locator('.var-sw')).toHaveText('2 из 2');
@@ -424,7 +428,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
       mkdirSync(SHOTS, { recursive: true });
       await page.screenshot({ path: `${SHOTS}/k06-ask-${info.project.name}.png` });
     }
-    await card.getByRole('button', { name: 'Другой вариант' }).click();
+    await card.getByRole('button', { name: variantName(info.project.name) }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/k06-ask-variant-${info.project.name}.png` });
     expect(mock.calls).toEqual(['variant']);
@@ -455,14 +459,8 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     const card = panel.locator('.ec');
     await expect(card.locator('.ec-title')).toContainText('Сфера Платежи · первая строка');
     await expect(card.locator('.now dd')).toHaveText(RESUME_BULLET);
-    if (mobile) {
-      await expect(card.locator('.ec-diff .was')).toBeHidden();
-      await card.getByText('Показать, что было').click();
-      await expect(card.locator('.ec-was p')).toHaveText(RESUME_BEFORE);
-    } else {
-      await expect(card.locator('.ec-diff .was dd')).toHaveText(RESUME_BEFORE);
-      await expect(card.locator('.ec-was')).toBeHidden();
-    }
+    await expect(card.locator('.ec-diff .was dd')).toBeVisible();
+    await expect(card.locator('.ec-diff .was dd')).toHaveText(RESUME_BEFORE);
     await card.scrollIntoViewIfNeeded();
     if (SHOTS) {
       mkdirSync(SHOTS, { recursive: true });
@@ -470,7 +468,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     }
     // Как в макете k06: своей реплики у карточки нет, говорит ответ консультанта.
     await expect(panel.getByText('Новая формулировка первой строки')).toHaveCount(0);
-    await card.getByRole('button', { name: 'Другой вариант' }).click();
+    await card.getByRole('button', { name: variantName(info.project.name) }).click();
     await expect(card.locator('.now dd')).toHaveText(RESUME_VARIANT);
     await expect(card.locator('.var-sw')).toHaveText('2 из 2');
     if (SHOTS)

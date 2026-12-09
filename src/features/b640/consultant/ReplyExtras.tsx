@@ -1,5 +1,4 @@
 import type { CandidateMemory } from '../../coach/coachApi';
-import { provenanceLabel } from '../../resume/profileProvenance';
 import { Icon } from '../kit/Icon';
 import { Link } from '../shell/Link';
 import { actionLink, linkedRecords, type ConsultantReplyExtras } from './replyModel';
@@ -10,7 +9,7 @@ export interface ReplyExtrasProps {
 }
 
 /**
- * K1: под ответом консультанта — записи профиля, на которые он опирается, с источником,
+ * K1: под ответом консультанта — записи профиля, на которые он опирается,
  * и шаги в разделы кабинета. Первое действие обычное, остальные тихие.
  */
 export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
@@ -21,10 +20,6 @@ export function ReplyExtras({ extras, memory }: ReplyExtrasProps) {
       {records.map((record) => (
         <div className="ref" key={record.id}>
           <b>{record.statement}</b>
-          <span className="from">
-            <Icon name="file" />
-            {provenanceLabel(record.provenance)}
-          </span>
         </div>
       ))}
       {extras.actions.length > 0 ? (

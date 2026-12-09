@@ -158,7 +158,10 @@ describe('o07 → k06: правка резюме у консультанта', (
     const scrollIntoView = vi.fn(function (this: Element) {
       scrolled.push(this);
     });
-    Object.defineProperty(Element.prototype, 'scrollIntoView', { value: scrollIntoView, configurable: true });
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      value: scrollIntoView,
+      configurable: true,
+    });
     vi.stubGlobal('requestAnimationFrame', (step: FrameRequestCallback) => {
       step(0);
       return 0;
@@ -222,7 +225,6 @@ describe('o07 → k06: правка резюме у консультанта', (
     expect(root.querySelector('.ec-title')?.textContent).toContain('Сфера Платежи · первая строка');
     expect(root.querySelector('.ec-diff .was dd')?.textContent).toBe(before);
     expect(root.querySelector('.ec-diff .now dd')?.textContent).toBe(NOW);
-    expect(root.querySelector('.ec-was p')?.textContent).toBe(before);
     await press(root, 'Отклонить');
     expect(api.saveResumeStudioDraft).not.toHaveBeenCalled();
     expect(root.querySelector('.ec')).toBeNull();
@@ -236,7 +238,14 @@ describe('o07 → k06: правка резюме у консультанта', (
           {
             id: 'rw1',
             appliedAt: '2026-11-26T20:15:00Z',
-            bullets: [{ memoryId: 'new-1', experienceId: 'e1', sourceFactIds: [], replacedMemoryId: 'line' }],
+            bullets: [
+              {
+                memoryId: 'new-1',
+                experienceId: 'e1',
+                sourceFactIds: [],
+                replacedMemoryId: 'line',
+              },
+            ],
             declinedFactIds: [],
           },
         ],
@@ -252,7 +261,12 @@ describe('o07 → k06: правка резюме у консультанта', (
   it('B786: у новой формулировки строки своей реплики нет — как в макете k06, говорит ответ консультанта', async () => {
     const reword = {
       id: 'r1',
-      places: [{ experienceId: 'e1', bullets: [{ text: NOW, sourceFactIds: ['line'], replacesMemoryId: 'line' }] }],
+      places: [
+        {
+          experienceId: 'e1',
+          bullets: [{ text: NOW, sourceFactIds: ['line'], replacesMemoryId: 'line' }],
+        },
+      ],
       leftOutFactIds: [],
       sourceFactIds: ['line'],
     };
@@ -289,9 +303,14 @@ describe('o07 → k06: правка резюме у консультанта', (
     );
     const root = await open();
     await press(root, 'Другой вариант');
-    expect(api.createFactRewriteVariant).toHaveBeenCalledWith('p1', 'e1#1', { chips: [], text: '' });
+    expect(api.createFactRewriteVariant).toHaveBeenCalledWith('p1', 'e1#1', {
+      chips: [],
+      text: '',
+    });
     expect(root.querySelector('[role=dialog]')).toBeNull();
-    expect(root.querySelector('.ec [role=status]')?.textContent).toContain('Готовлю другой вариант');
+    expect(root.querySelector('.ec [role=status]')?.textContent).toContain(
+      'Готовлю другой вариант',
+    );
     expect(button(root, 'Другой вариант').getAttribute('aria-busy')).toBe('true');
     expect((button(root, 'Применить') as HTMLButtonElement).disabled).toBe(true);
     await act(async () => made({ variants: [variant(1)], remaining: 2 }));
@@ -321,14 +340,21 @@ describe('o07 → k06: правка резюме у консультанта', (
     const line = (id: string, text: string) => ({
       proposal: {
         id,
-        places: [{ experienceId: 'e1', bullets: [{ text, sourceFactIds: ['line'], replacesMemoryId: 'line' }] }],
+        places: [
+          {
+            experienceId: 'e1',
+            bullets: [{ text, sourceFactIds: ['line'], replacesMemoryId: 'line' }],
+          },
+        ],
         leftOutFactIds: [],
         sourceFactIds: ['line'],
       },
       before: 'Вела бэкенд платёжного шлюза.',
     });
     api.requestFactReword.mockResolvedValueOnce(line('old', NOW));
-    api.requestFactReword.mockResolvedValueOnce(line('fresh', 'Отвечала за бэкенд платёжного шлюза.'));
+    api.requestFactReword.mockResolvedValueOnce(
+      line('fresh', 'Отвечала за бэкенд платёжного шлюза.'),
+    );
     api.createFactRewriteVariant.mockRejectedValueOnce(
       new CoachApiError('Факты или места работы изменились.', 'rewrite_stale', true),
     );
@@ -346,7 +372,9 @@ describe('o07 → k06: правка резюме у консультанта', (
     api.createFactRewriteVariant.mockResolvedValueOnce({ variants: [variant(1)], remaining: 2 });
     const root = await open();
     await press(root, 'Другой вариант');
-    expect(root.querySelector('.ec [role=alert]')?.textContent).toContain('Другой вариант не собрался');
+    expect(root.querySelector('.ec [role=alert]')?.textContent).toContain(
+      'Другой вариант не собрался',
+    );
     expect(shown(root)).toBe(NOW);
     await press(root, 'Повторить');
     expect(api.createFactRewriteVariant).toHaveBeenCalledTimes(2);

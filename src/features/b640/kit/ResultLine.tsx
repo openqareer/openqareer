@@ -12,7 +12,7 @@ export interface ResultLineProps {
 export function ResultLine({ text, onUndo, undoLabel = 'Отменить' }: ResultLineProps) {
   return (
     <p className="res-row" role="status">
-      <Icon name="check" />
+      <Icon name="checkc" />
       <span className="res-t">{text}</span>
       {onUndo ? (
         <button className="res-act" type="button" onClick={onUndo}>

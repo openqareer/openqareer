@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Icon } from '../kit/Icon';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { Link } from '../shell/Link';
 import {
   fetchConversation,
@@ -28,6 +29,7 @@ interface RowsProps {
 }
 
 function Rows({ items, pathOf, onOpen }: RowsProps) {
+  const mobile = useIsMobile();
   return (
     <ul className="hist hist2" aria-label="Разговоры, последние сверху">
       {items.map((item) => (
@@ -43,7 +45,7 @@ function Rows({ items, pathOf, onOpen }: RowsProps) {
             <span className="hist-tt">{conversationTitle(item)}</span>
             <span className="hist-open" aria-hidden="true">
               <span className="hist-open-l">Открыть</span>
-              <Icon name="arrow" />
+              <Icon name={mobile ? 'right' : 'arrow'} />
             </span>
           </Link>
         </li>
@@ -104,10 +106,13 @@ export interface ConversationViewProps {
   readonly id: string;
   /** Разговор снова открыт: панель переходит к нему. */
   readonly onContinued: () => void;
+  /** Разговор прочитан: на 390 его тема стоит в шапке. */
+  readonly onTitle?: (title: string) => void;
 }
 
 /** «Продолжить разговор»: ожидание и ошибка на месте кнопки. */
-function Continue({ id, onContinued }: ConversationViewProps) {
+function Continue({ id, onContinued }: Pick<ConversationViewProps, 'id' | 'onContinued'>) {
+  const mobile = useIsMobile();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   async function start() {
@@ -123,9 +128,14 @@ function Continue({ id, onContinued }: ConversationViewProps) {
   }
   return (
     <div className="vl-foot conv-foot">
-      {failed ? <ErrorRow text="Разговор не продолжился" /> : null}
+      {failed ? (
+        <ErrorRow
+          text="Разговор не продолжился"
+          onRetry={mobile ? () => void start() : undefined}
+        />
+      ) : null}
       <button
-        className="btn"
+        className={mobile ? 'btn is-write' : 'btn'}
         type="button"
         disabled={busy}
         aria-busy={busy || undefined}
@@ -138,7 +148,7 @@ function Continue({ id, onContinued }: ConversationViewProps) {
 }
 
 /** Прошлый разговор из списка: лента с датой и «Продолжить разговор». */
-export function ConversationView({ id, onContinued }: ConversationViewProps) {
+export function ConversationView({ id, onContinued, onTitle }: ConversationViewProps) {
   const [state, setState] = useState<ConversationState>({ status: 'loading' });
   const [attempt, setAttempt] = useState(0);
 
@@ -158,13 +168,21 @@ export function ConversationView({ id, onContinued }: ConversationViewProps) {
   }
 
   const detail = state.status === 'ready' ? state.detail : null;
+  const title = detail ? conversationTitle(detail) : null;
+  useEffect(() => {
+    if (title) onTitle?.(title);
+  }, [title, onTitle]);
   const day = detail ? dayLabel(detail.lastMessageAt) : null;
   return (
     <>
       <div className="chat" aria-live="polite" aria-busy={state.status === 'loading'}>
-        {state.status === 'failed' ? <ErrorRow text="Разговор не загрузился" onRetry={retry} /> : null}
+        {state.status === 'failed' ? (
+          <ErrorRow text="Разговор не загрузился" onRetry={retry} />
+        ) : null}
         {day ? <span className="day">{day}</span> : null}
-        {detail?.messages.map((message) => <Message key={message.id} message={message} />)}
+        {detail?.messages.map((message) => (
+          <Message key={message.id} message={message} />
+        ))}
       </div>
       {detail ? <Continue id={id} onContinued={onContinued} /> : null}
     </>

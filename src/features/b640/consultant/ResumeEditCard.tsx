@@ -12,6 +12,7 @@ import { forgetSharedRead } from '../../resume/sharedRead';
 import { useTextVariants } from '../apply/useTextVariants';
 import { VariantSwitch, type VariantControlsState } from '../apply/VariantControls';
 import { Icon } from '../kit/Icon';
+import { useIsMobile } from '../kit/useMediaQuery';
 import { InfoTip } from '../kit/InfoTip';
 import { ResultLine } from '../kit/ResultLine';
 import { buildNodePath } from '../routes';
@@ -20,12 +21,7 @@ import { useScreenChrome } from '../shell/ShellContext';
 import type { ChatMessage } from './model';
 import { ErrorRow, Message, Reply } from './parts';
 import { ResumeEditVariantButton, ResumeEditVariantStatus } from './ResumeEditVariant';
-import {
-  declineResumeEdit,
-  loadResumeEdit,
-  loadResumeReword,
-  type ResumeEdit,
-} from './resumeEdit';
+import { declineResumeEdit, loadResumeEdit, loadResumeReword, type ResumeEdit } from './resumeEdit';
 
 type Loaded =
   | { readonly kind: 'loading' }
@@ -181,10 +177,12 @@ function ShowAbove() {
 }
 
 const HALF_SHEET = { rootData: { half: '1' } } as const;
+const FULL_SHEET = {} as const;
 
-/** K6: ширина панели 400, на 390 — половина экрана без поля ввода; карточка в видимой части. */
+/** Карточка правки в видимой части чата; на 1440 панель 400, на 390 лист обычный, с полем ввода. */
 function HalfSheet() {
-  useScreenChrome(HALF_SHEET);
+  const mobile = useIsMobile();
+  useScreenChrome(mobile ? FULL_SHEET : HALF_SHEET);
   const end = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const chat = end.current?.closest('.chat');
@@ -217,7 +215,7 @@ function useEditVariants(edit: ResumeEdit, onStale: () => void) {
   return { text, variants: useTextVariants(source, { draftText: edit.text, text, setText }) };
 }
 
-/** «Было → Станет»: на 1440 «Было» блоком, на 390 — свёрнутым «Показать, что было» (k06). */
+/** «Было → Станет»: два блока на обеих ширинах. */
 function EditDiff({ edit, text, reason }: { edit: ResumeEdit; text: string; reason?: string }) {
   return (
     <>
@@ -237,15 +235,6 @@ function EditDiff({ edit, text, reason }: { edit: ResumeEdit; text: string; reas
           <dd aria-live="polite">{text}</dd>
         </div>
       </dl>
-      {edit.before ? (
-        <details className="ec-was">
-          <summary>
-            <Icon name="down" />
-            Показать, что было
-          </summary>
-          <p>{edit.before}</p>
-        </details>
-      ) : null}
     </>
   );
 }
@@ -304,7 +293,7 @@ function EditSection({ edit, reason, busy, error, onApply, onDecline, onStale }:
   const { text, variants } = useEditVariants(edit, onStale);
   return (
     <section
-      className="ec"
+      className="ec ec-resume"
       aria-label={`Правка резюме: ${edit.place}`}
       aria-busy={busy || variants.busy}
     >
