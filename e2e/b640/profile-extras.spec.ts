@@ -345,22 +345,17 @@ async function incomeBlock(page: Page) {
 
 test.describe('B673: доход и ожидания на «Профиле» (s01)', () => {
   test('строки видны только кандидату, правка в окне, ошибка у поля; гейты', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'на 390 — поле формы места');
     const calls = await openCabinet(page, '/app/profile');
-    const mobile = (page.viewportSize()?.width ?? 0) < 768;
     const job = await incomeBlock(page);
     await expect(job.getByText('видно только вам')).toBeVisible();
     await expect(job.getByText('Доход сейчас')).toBeVisible();
-    if (!mobile) {
-      await expect(
-        node(page, 's01').locator('.tl > li, .pf-m-tl').nth(1).getByText('Доход сейчас'),
-      ).toHaveCount(0);
-    }
+    await expect(
+      node(page, 's01').locator('.tl > li, .pf-m-tl').nth(1).getByText('Доход сейчас'),
+    ).toHaveCount(0);
 
     await job.getByRole('button', { name: 'Изменить' }).click();
-    // На 390 правка в окне, на 1440 — на месте (макет g08).
-    const editor = mobile
-      ? page.getByRole('dialog', { name: 'Доход сейчас' })
-      : job.locator('form.mx-edit');
+    const editor = job.locator('form.mx-edit');
     const field = editor.getByLabel(/^Доход сейчас, ₽ в месяц/u);
     // Ожидания живут в «Условиях поиска», в карточке работы и правке их нет (B645 s01).
     await expect(job.getByText('Ожидания')).toHaveCount(0);
@@ -377,6 +372,28 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
     expect(calls.incomePuts).toEqual([{ current: 440000, expected: null }]);
   });
 
+  test('390: доход — поле формы нынешнего места, без пояснений; гейты', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) >= 768, 'телефон');
+    const calls = await openCabinet(page, '/app/profile');
+    const job = await incomeBlock(page);
+    const form = job.getByRole('form', { name: 'Правка места работы' });
+    const field = form.getByLabel(/^Доход сейчас, ₽ в месяц/u);
+    await expect(field).toBeVisible();
+    await expect(job.getByText('видно только вам')).toHaveCount(0);
+    await expect(job.getByText('Ожидания')).toHaveCount(0);
+    await expectGates(page);
+
+    const save = form.getByRole('button', { name: 'Сохранить место работы' });
+    await field.fill('много');
+    await save.click();
+    await expect(form.getByText('Только число')).toBeVisible();
+    expect(calls.incomePuts).toHaveLength(0);
+
+    await field.fill('440 000');
+    await save.click();
+    await expect.poll(() => calls.incomePuts).toEqual([{ current: 440000, expected: null }]);
+  });
+
   test('сохранённый доход показан при открытии', async ({ page }) => {
     await openCabinet(page, '/app/profile', { income: { current: 440000, expected: null } });
     // Не указана команда; строки «Ожидания» в карточке нет.
@@ -384,7 +401,11 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
       node(page, 's01').locator('.tl > li, .pf-m-tl').first().getByText('Не указан размер команды'),
     ).toBeVisible();
     const job = await incomeBlock(page);
-    await expect(job.getByText(/440\s000\s₽\s(на руки|в месяц)/u)).toBeVisible();
+    if ((page.viewportSize()?.width ?? 0) < 768) {
+      await expect(job.getByLabel(/^Доход сейчас/u)).toHaveValue(/^440\s000$/u);
+    } else {
+      await expect(job.getByText(/440\s000\s₽\s(на руки|в месяц)/u)).toBeVisible();
+    }
     await expect(job.getByText('Ожидания')).toHaveCount(0);
   });
 });

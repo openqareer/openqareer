@@ -24,7 +24,7 @@ import {
   type FieldsProps,
 } from './ExperienceFields';
 import { ExperienceDelete } from './ExperienceDelete';
-import { CurrentIncome } from './CurrentIncome';
+import { IncomeField, useCurrentIncome } from './CurrentIncome';
 import {
   applyForm,
   formOf,
@@ -228,14 +228,24 @@ export function useEditor(props: EditorProps, savedText = 'Сохранено') 
   return { form, errors, change, submit, busy, error, pending };
 }
 
-function Editor(props: EditorProps) {
+function Editor({ current, ...props }: EditorProps & { readonly current: boolean }) {
   const { entry } = props;
   const { form, errors, change, submit, busy, error, pending } = useEditor(props);
   const mobile = useIsMobile();
+  const income = useCurrentIncome(mobile && current);
   if (pending.length > 0) return <Similar proposals={pending} />;
   const fields = { form, errors, onChange: change };
+  async function submitAll(event: FormEvent) {
+    event.preventDefault();
+    if (!income.busy && (await income.commit())) submit(event);
+  }
   return (
-    <form className="pf-form" aria-label="Правка места работы" noValidate onSubmit={submit}>
+    <form
+      className="pf-form"
+      aria-label="Правка места работы"
+      noValidate
+      onSubmit={(event) => void submitAll(event)}
+    >
       <NameFields {...fields} />
       <PeriodFields {...fields} />
       <div className="pf-three">
@@ -246,8 +256,10 @@ function Editor(props: EditorProps) {
       <DescriptionField {...fields} />
       <ResultsField form={form} onChange={change} />
       <SkillsField form={form} onChange={change} />
+      <IncomeField income={income} />
+      {income.error ? <StatusLine state="err" text={income.error} /> : null}
       {error ? <StatusLine state="err" text={error} /> : null}
-      <FormActions mobileLabel="Сохранить место работы" busy={busy} />
+      <FormActions mobileLabel="Сохранить место работы" busy={busy || income.busy} />
       {mobile ? <ExperienceDelete entry={entry} /> : null}
     </form>
   );
@@ -307,12 +319,14 @@ export function ExperienceEditScreen({ node, entryId }: ExperienceEditProps) {
             <BlockError text="Не удалось загрузить запись." onRetry={draft.retry} />
           ) : null}
           {draft.state === 'ready' && entry ? (
-            <Editor entry={entry} initial={formOf(entry, draft.data.statements)} key={entry.id} />
+            <Editor
+              entry={entry}
+              initial={formOf(entry, draft.data.statements)}
+              current={draft.data.draft?.experience[0] === entry}
+              key={entry.id}
+            />
           ) : null}
           {draft.state === 'ready' && !entry ? <Missing /> : null}
-          {draft.state === 'ready' && entry && draft.data.draft?.experience[0] === entry ? (
-            <CurrentIncome />
-          ) : null}
         </section>
       </div>
     </div>
