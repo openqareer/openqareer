@@ -23,10 +23,6 @@
     .b640 .td-page .td-acts > .btn.is-quiet {
       justify-self: start;
     }
-    /* Макет w1, w3, w4 на 390: подпись под вопросом с полем убрана (g2-m: .m-cut). */
-    .b640 .td-page .td-next:has(.td-field) > p {
-      display: none;
-    }
 
     .b640 .td-page .td-sec-h {
       flex-wrap: nowrap;
