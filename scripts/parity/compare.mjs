@@ -11,6 +11,19 @@ const GEOMETRY_TOLERANCE = 1;
 const MIN_COVERAGE = 0.7;
 const MAX_SHOWN = 4;
 
+const ROUND_MIN_PX = 999;
+
+/** Круг и таблетка: 50 % и радиус от 999 px рисуются одинаково. */
+function radius(value) {
+  const px = parseFloat(value);
+  return value === '50%' || px >= ROUND_MIN_PX ? 'круг' : value;
+}
+
+/** Флажки и переключатели в замере имеют подпись «on»: сравнивать их по подписи нельзя. */
+function comparable(item) {
+  return !(item.r === 'field' && item.t === 'on');
+}
+
 function takeMatch(item, pool) {
   const index = pool.findIndex(
     (candidate) =>
@@ -20,9 +33,9 @@ function takeMatch(item, pool) {
 }
 
 function diffPair(mock, built) {
-  const found = STYLE_KEYS.filter((key) => mock[key] !== built[key]).map(
-    (key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`,
-  );
+  const found = STYLE_KEYS.filter((key) =>
+    key === 'br' ? radius(mock[key]) !== radius(built[key]) : mock[key] !== built[key],
+  ).map((key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
   for (const key of GEOMETRY_KEYS) {
     if (Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE) {
       found.push(`${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
@@ -33,13 +46,15 @@ function diffPair(mock, built) {
 
 /** Итог одного состояния: покрытие подписей макета и расхождения у совпавших элементов. */
 export function compareState(mockItems, builtItems) {
-  const pool = [...builtItems];
+  const pool = builtItems.filter(comparable);
   const matched = [];
-  for (const mock of mockItems) {
+  for (const mock of mockItems.filter(comparable)) {
     const built = takeMatch(mock, pool);
     if (built) matched.push([mock, built]);
   }
-  const labelled = mockItems.filter((item) => TEXT_ROLES.has(item.r) && item.t !== '');
+  const labelled = mockItems
+    .filter(comparable)
+    .filter((item) => TEXT_ROLES.has(item.r) && item.t !== '');
   const labelledFound = matched.filter(([mock]) => TEXT_ROLES.has(mock.r) && mock.t !== '').length;
   const coverage = labelled.length === 0 ? 1 : labelledFound / labelled.length;
   const diffs = matched.flatMap(([mock, built]) => diffPair(mock, built));

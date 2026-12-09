@@ -43,4 +43,17 @@ describe('compareState', () => {
     );
     expect(result.diffs[0]).toContain('y: 13 вместо 10');
   });
+
+  it('считает 50 % и 9999px одним кругом', () => {
+    const result = compareState(
+      [item('btn', 'ok', { br: '50%' })],
+      [item('btn', 'ok', { br: '9999px' })],
+    );
+    expect(result.verdict).toBe('совпадает');
+  });
+
+  it('не сверяет флажки по подписи on', () => {
+    const result = compareState([item('field', 'on', { w: 40 })], [item('field', 'on', { w: 51 })]);
+    expect(result.verdict).toBe('совпадает');
+  });
 });
