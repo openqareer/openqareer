@@ -14,7 +14,7 @@ interface Props {
   readonly terms: Load<ProfileTerms>;
 }
 
-/** s01 на 390 (макет G8): обзор — личность, карточки и группы ячеек. */
+/** s01 на 390 (макет G8): обзор — личность, карточки и группы ячеек. Просьба о результатах стоит при любом опыте, пока её не отложили. */
 export function ProfileMobile({ view, status, terms }: Props) {
   const draft = view.draft;
   const noExperience = !draft || draft.experience.length === 0;
@@ -22,18 +22,13 @@ export function ProfileMobile({ view, status, terms }: Props) {
   if (!draft || (noExperience && !draft.education?.length && !draft.skills?.length)) {
     return <ProfileMobileEmpty />;
   }
-  const noResults = draft.experience.some((entry) => entry.bulletMemoryIds.length === 0);
   return (
     <div className="pf-m">
       <Identity draft={draft} status={status} />
       <ProfileTabsInline />
       <SearchRoles terms={terms} />
-      {noResults ? <ResultsNudge /> : null}
-      {noExperience ? (
-        <ProfileMobileEmpty />
-      ) : (
-        <MobileExperience view={view} draft={draft} />
-      )}
+      {noExperience ? null : <ResultsNudge />}
+      {noExperience ? <ProfileMobileEmpty /> : <MobileExperience view={view} draft={draft} />}
       <MobileSkills draft={draft} />
       <MobileResumes view={view} draft={draft} terms={terms} />
     </div>
