@@ -47,6 +47,11 @@ async function openToday(page: Page, chosen: boolean): Promise<{ puts: string[] 
   return { puts };
 }
 
+/** Новый пользователь: в профиле пусто, файл загружается без вопроса. */
+async function emptyProfile(page: Page) {
+  await page.route(`${API}/resume`, (route) => route.fulfill({ json: { data: { draft: null } } }));
+}
+
 test.describe('B823: стартовый экран «Сегодня»', () => {
   test('o01: статус не выбирали — «Что вы сейчас ищете?», цель по умолчанию «не знаю, кем»', async ({
     page,
@@ -86,6 +91,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
 
   test('o03: пока резюме дочитывается, спрашиваем город и сохраняем ответ', async ({ page }) => {
     await openToday(page, false);
+    await emptyProfile(page);
     const profiles: string[] = [];
     await page.route(`${API}/resume/import`, (route) =>
       route.fulfill({
@@ -124,6 +130,7 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
 
   test('разбор не удался: «Повторить» возвращает к загрузке резюме', async ({ page }) => {
     await openToday(page, false);
+    await emptyProfile(page);
     await page.route(`${API}/resume/import`, (route) =>
       route.fulfill({
         status: 422,
@@ -138,5 +145,25 @@ test.describe('B823: стартовый экран «Сегодня»', () => {
     });
     await page.getByRole('button', { name: 'Повторить' }).click();
     await expect(page.getByRole('button', { name: 'Загрузить резюме' })).toBeVisible();
+  });
+
+  test('в профиле уже есть опыт: файл не загружается без согласия', async ({ page }) => {
+    await openToday(page, false);
+    let imports = 0;
+    await page.route(`${API}/resume/import`, (route) => {
+      imports += 1;
+      return route.fulfill({ status: 422, json: { error: { code: 'x', message: 'x' } } });
+    });
+    await page.getByRole('button', { name: 'Пропустить' }).click();
+    await page.locator('input[type="file"]').setInputFiles({
+      name: 'resume.pdf',
+      mimeType: 'application/pdf',
+      buffer: readFileSync('src/features/workspace/fixtures/linkedin-owner-profile.pdf'),
+    });
+    const dialog = page.getByRole('dialog', { name: 'Заменить профиль данными из файла?' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Отмена' }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(imports).toBe(0);
   });
 });

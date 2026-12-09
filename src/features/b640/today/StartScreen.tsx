@@ -1,13 +1,10 @@
 import { useRef, useState, type ChangeEvent } from 'react';
 import type { CandidateStatusId } from '../../../../shared/candidateStatus';
-import { resumeFileRefusal, RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
+import { RESUME_FILE_ACCEPT } from '../../workspace/readResumeFile';
 import { changeStatus } from '../profile/statusChoice';
-import {
-  resetResumeImport,
-  startResumeImport,
-  useResumeImport,
-} from '../profile/resumeImportStore';
+import { resetResumeImport, useResumeImport } from '../profile/resumeImportStore';
 import { Button, Icon, Link, StatusLine, type IconName } from '../kit';
+import { ReplaceDialog, useUpload } from '../profile/SourcesScreen';
 import { buildNodePath } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { DEFAULT_GOAL, START_GOALS, START_GOAL_SHORT } from './startModel';
@@ -208,7 +205,7 @@ function useStartState(onGoalSaved: () => void) {
   const [goal, setGoal] = useState<CandidateStatusId>(DEFAULT_GOAL);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fileError, setFileError] = useState<string | null>(null);
+  const upload = useUpload();
 
   const saveGoal = async () => {
     setBusy(true);
@@ -227,12 +224,21 @@ function useStartState(onGoalSaved: () => void) {
   const onFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
-    const refusal = resumeFileRefusal(file);
-    setFileError(refusal);
-    if (!refusal) void startResumeImport(file);
+    if (file) void upload.choose(file);
   };
-  return { step, setStep, goal, setGoal, busy, error, fileError, setFileError, saveGoal, onFile };
+  return { step, setStep, goal, setGoal, busy, error, upload, saveGoal, onFile };
+}
+
+/** Макет today-start.html «Опыт уже есть: заменить?». */
+function StartReplace({ upload }: { readonly upload: ReturnType<typeof useUpload> }) {
+  const { state, run, cancel } = upload;
+  return (
+    <ReplaceDialog
+      state={state}
+      onCancel={cancel}
+      onReplace={() => state.step === 'confirm' && run(state.file)}
+    />
+  );
 }
 
 /** Макет today-start.html (o01 → o02 → o03 → g03): первый день, когда дел ещё нет. */
@@ -244,7 +250,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
   else if (resume.step === 'done') body = <DoneStep onFinish={onFinish} />;
   else if (resume.step === 'error') {
     const retry = () => {
-      state.setFileError(null);
+      state.upload.cancel();
       resetResumeImport();
     };
     body = <ImportError message={resume.message} onRetry={retry} />;
@@ -265,7 +271,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
         goal={state.goal}
         onGoal={state.setGoal}
         onFinish={onFinish}
-        fileError={state.fileError}
+        fileError={state.upload.state.step === 'error' ? state.upload.state.message : null}
         onFile={state.onFile}
       />
     );
@@ -274,6 +280,7 @@ export function StartScreen({ onGoalSaved, onFinish }: StartScreenProps) {
     <div className="col" data-b640-start="">
       {body}
       <OpenNow />
+      <StartReplace upload={state.upload} />
     </div>
   );
 }

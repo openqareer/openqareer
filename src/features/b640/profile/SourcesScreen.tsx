@@ -9,7 +9,6 @@ import { loadReview, ReviewList } from './ReviewScreen';
 import {
   ActionDock,
   Button,
-  Dialog,
   Icon,
   Link,
   ResultLine,
@@ -19,23 +18,15 @@ import {
 import { buildNodePath, type B640Node } from '../routes';
 import { CONSULTANT_PATH } from '../shell/navigation';
 import { NEW_ENTRY_ID } from './newExperience';
-import { freshDraft } from './ExperienceEditScreen';
+import { replaceableProfile } from '../../resume/replaceableProfile';
+import { ReplaceConfirm } from './ReplaceConfirm';
 import { startResumeImport, useResumeImport, type ResumeImportState } from './resumeImportStore';
 
 type UploadState =
   | ResumeImportState
   | { readonly step: 'checking' }
-  /** В профиле уже есть места работы: импорт их заменит, нужно согласие. */
-  | { readonly step: 'confirm'; readonly file: File };
-
-/** Есть ли в профиле места работы, которые импорт заменит. Сбой чтения — считаем, что есть. */
-async function profileHasExperience(): Promise<boolean> {
-  try {
-    return (await freshDraft()).experience.length > 0;
-  } catch (reason) {
-    return !(reason instanceof Error && reason.message === 'profile_draft_missing');
-  }
-}
+  /** Профиль уже заполнен: импорт заменит его целиком, нужно согласие. */
+  | { readonly step: 'confirm'; readonly file: File; readonly places: number };
 
 interface UploadActionProps {
   readonly done: boolean;
@@ -87,40 +78,25 @@ export function useUpload() {
       return;
     }
     setLocal({ step: 'checking' });
-    if (await profileHasExperience()) setLocal({ step: 'confirm', file });
-    else run(file);
+    const places = await replaceableProfile();
+    if (places === null) run(file);
+    else setLocal({ step: 'confirm', file, places });
   }
 
   return { state: local ?? shared, choose, run, cancel: () => setLocal(null) };
 }
 
 interface ReplaceDialogProps {
-  readonly open: boolean;
+  /** Ход загрузки: окно открыто на шаге `confirm`. */
+  readonly state: UploadState;
   readonly onCancel: () => void;
   readonly onReplace: () => void;
 }
 
 /** Импорт заменяет уже заполненный профиль: это подтверждает кандидат. */
-export function ReplaceDialog({ open, onCancel, onReplace }: ReplaceDialogProps) {
-  return (
-    <Dialog
-      open={open}
-      onClose={onCancel}
-      title="Заменить профиль данными из файла?"
-      footer={
-        <>
-          <Button variant="quiet" icon="close" onClick={onCancel}>
-            Отмена
-          </Button>
-          <Button variant="danger" icon="upload" onClick={onReplace}>
-            Заменить
-          </Button>
-        </>
-      }
-    >
-      <p className="mod-text">Места работы и навыки в профиле заменятся данными из резюме.</p>
-    </Dialog>
-  );
+export function ReplaceDialog({ state, onCancel, onReplace }: ReplaceDialogProps) {
+  const places = state.step === 'confirm' ? state.places : null;
+  return <ReplaceConfirm places={places} onCancel={onCancel} onReplace={onReplace} />;
 }
 
 /** «Загрузить резюме»: PDF и DOCX читаются в браузере, в профиль уходит их текст. */
@@ -160,7 +136,7 @@ function UploadSource({ primary }: { readonly primary: boolean }) {
         onPick={() => input.current?.click()}
       />
       <ReplaceDialog
-        open={state.step === 'confirm'}
+        state={state}
         onCancel={cancel}
         onReplace={() => state.step === 'confirm' && run(state.file)}
       />

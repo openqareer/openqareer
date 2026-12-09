@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, FileText } from '@phosphor-icons/react';
 import { PublicFooter, PublicHeader } from '../PublicSiteChrome';
 import { SiteLink } from '../SiteLink';
@@ -273,6 +273,8 @@ function FinalSection({ onNavigate }: { readonly onNavigate: (path: string) => v
   );
 }
 
+const BuilderReplaceDialog = lazy(() => import('./BuilderReplaceDialog'));
+
 /** B567: the public resume builder at /tools/resume. */
 // One block of markup; splitting it would scatter a single layout.
 // eslint-disable-next-line max-lines-per-function
@@ -327,6 +329,11 @@ export function ResumeBuilderPage({
         <FinalSection onNavigate={onNavigate} />
       </main>
       <PublicFooter onNavigate={onNavigate} onLanding={false} signedIn={signedIn} planBar />
+      {model.replace ? (
+        <Suspense fallback={null}>
+          <BuilderReplaceDialog replace={model.replace} />
+        </Suspense>
+      ) : null}
     </div>
   );
 }

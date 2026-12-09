@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   EMPTY_BUILDER_RESUME,
   isBlankBuilderResume,
@@ -10,11 +10,11 @@ import { assessBuilderResume } from '../../../../shared/resumeBuilder/ats';
 import {
   downloadResumeFile,
   fetchVacancyKeywords,
-  saveBuilderResumeToProfile,
   type VacancyKeywords,
 } from './resumeBuilderApi';
 import { readBuilderState, writeBuilderState, type ExportFormat } from './resumeBuilderStorage';
 import type { BuilderStepId } from './BuilderSteps';
+import { usePendingProfileSave } from './usePendingProfileSave';
 
 const KEYWORD_MESSAGES: Record<VacancyKeywords['outcome'], string | undefined> = {
   text: undefined,
@@ -45,7 +45,6 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
   const [keywordsBusy, setKeywordsBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState<ExportFormat | 'upload'>();
-  const pendingHandled = useRef(false);
 
   useEffect(() => {
     if (editing) writeBuilderState({ resume, template });
@@ -117,24 +116,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
     [editing, onNavigate, resume, signedIn, template],
   );
 
-  // Back from sign-up: the profile gets the resume once, then the asked-for file downloads.
-  useEffect(() => {
-    if (!signedIn || pendingHandled.current || !stored?.pendingExport) return;
-    pendingHandled.current = true;
-    const format = stored.pendingExport;
-    void (async () => {
-      try {
-        await saveBuilderResumeToProfile(stored.resume);
-        writeBuilderState({ resume: stored.resume, template: stored.template });
-        setNotice('Резюме сохранено в профиле, источник — «конструктор резюме».');
-        await download(format);
-      } catch (reason) {
-        setNotice(
-          message(reason, 'Резюме пока не сохранилось в профиле. Попробуйте скачать ещё раз.'),
-        );
-      }
-    })();
-  }, [download, signedIn, stored]);
+  const replace = usePendingProfileSave(signedIn, stored, download, setNotice);
 
   const keywordList = keywords && keywords.keywords.length ? keywords.keywords : undefined;
   return {
@@ -157,6 +139,7 @@ export function useResumeBuilder(signedIn: boolean, onNavigate: (path: string) =
     notice,
     busy,
     download,
+    replace,
   };
 }
 

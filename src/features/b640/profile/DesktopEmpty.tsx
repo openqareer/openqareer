@@ -75,7 +75,7 @@ export function DesktopEmpty() {
         onChange={(event) => void chooseFirst(event, choose)}
       />
       <ReplaceDialog
-        open={state.step === 'confirm'}
+        state={state}
         onCancel={cancel}
         onReplace={() => state.step === 'confirm' && run(state.file)}
       />

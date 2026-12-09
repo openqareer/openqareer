@@ -38,3 +38,22 @@ export function importedResidence(
   const { locationOrigin: _dropped, ...rest } = next;
   return incoming && origin ? { ...rest, locationOrigin: origin } : rest;
 }
+
+/**
+ * B809 (решение 09.12): загрузка файла не удаляет фото профиля. В файле фото нет,
+ * поэтому прежние ссылки на него переходят в новый черновик.
+ */
+export function keptProfilePhoto(
+  previous: ResumeCandidateInput | undefined,
+  next: ResumeCandidateInput,
+): ResumeCandidateInput {
+  const photoMediaId = next.photoMediaId ?? previous?.photoMediaId;
+  const photoUrl = next.photoUrl ?? previous?.photoUrl;
+  const linkedinPhotoMediaId = next.linkedinPhotoMediaId ?? previous?.linkedinPhotoMediaId;
+  return {
+    ...next,
+    ...(photoMediaId ? { photoMediaId } : {}),
+    ...(photoUrl ? { photoUrl } : {}),
+    ...(linkedinPhotoMediaId ? { linkedinPhotoMediaId } : {}),
+  };
+}
