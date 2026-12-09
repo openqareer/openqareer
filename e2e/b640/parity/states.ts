@@ -4,7 +4,10 @@ import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
-import { openCareer } from '../careerFixture';
+import { openAccount } from '../accountFixture';
+import { openCareer, type CareerOptions } from '../careerFixture';
+import { CHANGING, WORKING } from '../careerStates';
+import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { openCabinet } from '../todayFixture';
 import { application, mockResponses, responseFixtures } from '../responsesFixture';
@@ -107,7 +110,56 @@ async function consultant(
   await settle(page, '.b640 aside.panel-col .cmp-line');
 }
 
+async function career(page: Page, options: CareerOptions): Promise<void> {
+  await openCareer(page, '/app/career', options);
+  await settle(page, 'main h1');
+}
+
+async function vacancies(page: Page, path: string): Promise<void> {
+  await openVacancies(page, path);
+  await settle(page, '[data-b640-node]');
+}
+
+async function account(page: Page, path: string): Promise<void> {
+  await openAccount(page, path);
+  await settle(page, '.b640 .page.set-page');
+}
+
+const ROLE = 'Руководитель разработки';
+const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
+  ['razdely', '/app/account'],
+  ['podklyucheniya', '/app/account/connections'],
+  ['uvedomleniya', '/app/account/notifications'],
+  ['bezopasnost', '/app/account/security'],
+  ['dannye', '/app/account/data'],
+  ['podpiska', '/app/account/billing'],
+  ['prilozhenie', '/app/account/app'],
+];
+
 export const PARITY_STATES: readonly ParityState[] = [
+  ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
+    id: `account#${name}`,
+    root: 'main',
+    open: (p) => account(p, path),
+  })),
+  { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
+  { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
+  {
+    id: 'career#pusto',
+    root: 'main',
+    open: (p) => career(p, { status: 'choosing_role', searchRoles: [] }),
+  },
+  {
+    id: 'career#rol-vybrana',
+    root: 'main',
+    open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
+  },
+  { id: 'vacancies#podborka', root: 'main', open: (p) => vacancies(p, '/app/vacancies') },
+  {
+    id: 'vacancies-saved#sohranennye',
+    root: 'main',
+    open: (p) => vacancies(p, '/app/vacancies/saved'),
+  },
   {
     id: 'today#posle-otklika',
     root: 'main',

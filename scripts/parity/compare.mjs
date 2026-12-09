@@ -91,7 +91,7 @@ function sectionTable(mockups, dir) {
   return lines;
 }
 
-export function buildReport(mockups, dir) {
+export function buildReport(mockups, dir, reasons = {}) {
   const rows = [];
   const counts = { совпадает: 0, 'не совпадает': 0, 'нет фикстуры': 0, 'ошибка сборки': 0 };
   for (const entry of Object.keys(mockups).sort()) {
@@ -99,7 +99,7 @@ export function buildReport(mockups, dir) {
     const built = readBuilt(dir, key, width);
     if (!built) {
       counts['нет фикстуры'] += 1;
-      rows.push(`| ${key} | ${width} | нет фикстуры | — | — |`);
+      rows.push(`| ${key} | ${width} | нет фикстуры | — | ${reasons[key] ?? '—'} |`);
     } else if (built.error) {
       counts['ошибка сборки'] += 1;
       rows.push(`| ${key} | ${width} | ошибка сборки | — | ${built.error} |`);
@@ -131,7 +131,9 @@ function main() {
   const mockups = JSON.parse(readFileSync(join(root, 'e2e/b640/parity/mockups.json'), 'utf8'));
   const dir = join(root, 'parity-out');
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  const report = buildReport(mockups, dir);
+  const reasonsPath = join(root, 'e2e/b640/parity/reasons.json');
+  const reasons = existsSync(reasonsPath) ? JSON.parse(readFileSync(reasonsPath, 'utf8')) : {};
+  const report = buildReport(mockups, dir, reasons);
   const out = join(root, 'parity-report');
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'parity.md'), report.markdown);

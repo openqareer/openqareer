@@ -1,62 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../fixtures/readabilityWorkspace';
 import { expectGates } from './gates';
+import { openCabinet } from './vacanciesFixture';
 
 const SHOTS = process.env.B640_SHOTS;
 const ROWS = '.b640 table.vt tbody tr.vt-row';
-
-async function openCabinet(
-  page: Page,
-  path: string,
-  options: {
-    readonly hidden?: readonly unknown[];
-    readonly total?: number;
-    readonly own?: readonly unknown[];
-    readonly campaignRoles?: readonly string[];
-    readonly titlesRu?: Readonly<Record<string, string>>;
-    readonly skillGap?: number;
-  } = {},
-): Promise<void> {
-  await mockSignedInCabinet(page, {
-    cabinetB640: true,
-    vacancyTotal: options.total ?? 45,
-    ...(options.campaignRoles ? { vacancyCampaignRoles: options.campaignRoles } : {}),
-    ...(options.titlesRu ? { vacancyCampaignTitlesRu: options.titlesRu } : {}),
-    ...(options.skillGap !== undefined ? { roleSkillGap: options.skillGap } : {}),
-    vacancyFacets: {
-      total: options.total ?? 45,
-      regions: [],
-      remote: 0,
-      levels: [],
-      roles: [{ role: 'Руководитель продукта', count: 12 }],
-      sources: [],
-    } as never,
-  });
-  const hidden = options.hidden ?? [];
-  await page.route('**/api/v1/candidate/b640/hidden-vacancies**', (route) =>
-    route.fulfill({
-      json: {
-        data: hidden,
-        meta: { total: hidden.length, offset: 0, limit: 20, nextOffset: null },
-      },
-    }),
-  );
-  await page.route('**/api/v1/candidate/vacancy-skips**', (route) =>
-    route.request().method() === 'POST'
-      ? route.fulfill({ status: 201, json: { data: { clusterId: 'x', reasonId: 'role-family' } } })
-      : route.fulfill({ status: 200, json: { data: { ok: true } } }),
-  );
-  const own = options.own ?? [];
-  await page.route('**/api/v1/candidate/b640/own-vacancies', (route) =>
-    route.request().method() === 'GET'
-      ? route.fulfill({ json: { data: own, meta: { requestId: 'own' } } })
-      : route.fallback(),
-  );
-  await page.goto(path, { waitUntil: 'domcontentloaded' });
-  await expect(page.locator('[data-b640-node]').first()).toBeVisible({ timeout: 15_000 });
-}
 
 /** Имя строки: на 1440 ссылка в названии, на 390 кнопка раскрытия. */
 const NAME = `${ROWS} .vt-role [title]`;

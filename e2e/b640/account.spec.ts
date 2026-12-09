@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
+import { openAccount } from './accountFixture';
 import { expectGates } from './gates';
 
 const SHOTS = process.env.B640_SHOTS;
