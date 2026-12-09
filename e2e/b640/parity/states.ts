@@ -165,7 +165,7 @@ async function consultant(
 
 async function career(page: Page, options: CareerOptions): Promise<void> {
   await openCareer(page, '/app/career', options);
-  await settle(page, 'main h1');
+  await settle(page, '[data-b640-node]');
 }
 
 async function vacancies(page: Page, path: string): Promise<void> {
@@ -218,7 +218,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await openCabinet(p, '/app/today', { responses: FIRST_DAY });
-      await settle(p, 'main h1');
+      await settle(p, '[data-b640-node="s03"] h2');
     },
   },
   { id: 'profile#obychnyj', root: 'main', open: profile },
@@ -227,7 +227,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await openCareer(p, '/app/career');
-      await settle(p, 'main h1');
+      await settle(p, '[data-b640-node]');
     },
   },
   {
