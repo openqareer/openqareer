@@ -101,6 +101,19 @@ test.describe('B663: «Дневник» — адаптация', () => {
       .toEqual(['/workplaces/w1/people/p4/meeting']);
   });
 
+  test('поля встречи по прямому адресу: боковые отступы 16 на 390, 12 шире', async ({ page }) => {
+    await openNode(page, '/app/diary/adaptation/manager-meeting', 'd01c');
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    await page.getByRole('button', { name: 'Изменить итоги' }).click();
+    const field = page
+      .locator(
+        '[data-b640-node="d01c"] textarea, [data-b640-node="d01c"] input:not([type="checkbox"])',
+      )
+      .first();
+    await expect(field).toHaveCSS('padding-left', phone ? '16px' : '12px');
+    await expect(field).toHaveCSS('padding-right', phone ? '16px' : '12px');
+  });
+
   test('d01g–d01i: форма старта, компания из откликов подставляет должность и обязанности', async ({
     page,
   }) => {

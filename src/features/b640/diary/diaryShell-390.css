@@ -7,6 +7,19 @@
     display: none;
   }
   @media (max-width: 767px) {
+    /* Поля всех экранов раздела: боковые 16 px, растягивания на телефоне нет. */
+    div.b640
+      .page:is([data-b640-section='diary'], [data-b640-section='adaptation'])
+      :is(input:not([type='checkbox'], [type='radio'], .fld-mic > *), select, textarea) {
+      padding-inline-start: var(--career-space-4);
+      padding-inline-end: var(--career-space-4);
+    }
+    div.b640
+      .page:is([data-b640-section='diary'], [data-b640-section='adaptation'])
+      textarea {
+      resize: none;
+    }
+
     /* Загрузка и сбой экрана — карточка; внутри лида своей карточки нет. */
     .b640 .dn-load {
       display: grid;
