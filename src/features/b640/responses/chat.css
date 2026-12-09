@@ -7,7 +7,9 @@
     inline-size: 100%;
     max-inline-size: 44rem;
   }
-  .b640 .ch > * { margin: 0; }
+  .b640 .ch > * {
+    margin: 0;
+  }
   .b640 .ch-list {
     display: flex;
     flex-direction: column;
@@ -34,13 +36,50 @@
     align-self: flex-end;
     background: var(--career-accent-soft);
   }
-  .b640 .ch-msg p { margin: 0; }
-  .b640 .ch-closed { color: var(--career-text-dim); }
+  .b640 .ch-msg p {
+    margin: 0;
+  }
+  .b640 .ch-closed {
+    color: var(--career-text-dim);
+  }
+  /* Неушедший ответ приглушён цветом, а не прозрачностью: текст остаётся читаемым. */
+  .b640 .ch-msg.is-pending {
+    background: var(--career-surface-raised);
+    color: var(--career-text-dim);
+  }
+  .b640 .ch-sending {
+    align-self: flex-end;
+    margin-block-start: calc(var(--career-space-2) * -1);
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .ch > .field {
+    inline-size: 100%;
+  }
+  .b640 .ch-send {
+    justify-self: end;
+  }
+  .b640 .ch-erow {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-2);
+  }
   /* Пометка строки: словом, не только цветом. */
-  .b640 .ot-new { font-weight: 700; }
-  .b640 .ot-new-m { display: none; }
+  .b640 .ot-new {
+    font-weight: 700;
+  }
+  .b640 .ot-new-m {
+    display: none;
+  }
   @media (max-width: 767px) {
-    .b640 .ch > .btn { inline-size: 100%; justify-content: center; }
+    .b640 .ch > .btn,
+    .b640 .ch-send > .btn {
+      inline-size: 100%;
+      justify-content: center;
+    }
+    .b640 .ch-send {
+      justify-self: stretch;
+    }
     .b640 .ot-row:not(.is-open) .ot-new-m {
       display: block;
       font-size: var(--career-text-sm);

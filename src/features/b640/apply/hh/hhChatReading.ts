@@ -9,6 +9,7 @@ import {
   type HhNegotiationChat,
 } from './hhChatParse';
 import { ensureSettledHhWindow } from './hhWindow';
+import { withHhWindow } from './hhWindowTurn';
 
 /**
  * B807, B795: переписка и анкеты из чатов откликов hh.ru, прочитанные в окне hh.ru кандидата. Только чтение:
@@ -151,8 +152,29 @@ export async function readChatFormsInApp(
   known: HhKnownChats = new Map(),
 ): Promise<HhChatsRead> {
   if (targets.length === 0) return NOTHING_READ;
-  if ((await ensureSettledHhWindow()) !== 'ready') return NOTHING_READ;
-  return findChatForms(targets, readInWindow, known);
+  return withHhWindow(async () => {
+    if ((await ensureSettledHhWindow()) !== 'ready') return NOTHING_READ;
+    return findChatForms(targets, readInWindow, known);
+  });
+}
+
+/**
+ * B795: кандидат нажал «Открыть сообщение» — читается ровно этот чат. `null` — прочитать не вышло.
+ */
+export async function readOpenedChat(
+  chatId: string,
+  read: HhPageReader = readInWindow,
+  /** Без нажатия кандидата чат с непрочитанным не запрашивается. */
+  options: { readonly onlyRead?: boolean } = {},
+): Promise<ApplicationChatSync | null> {
+  const list = await read(NEGOTIATIONS_URL);
+  const listed = list ? negotiationChats(list).find((chat) => chat.chatId === chatId) : undefined;
+  if (!listed || (options.onlyRead && listed.hasNew)) return null;
+  const body = await read(chatDataUrl(chatId));
+  const history = body ? chatHistory(body) : null;
+  if (!history) return null;
+  const { sync } = synced({ ...listed, applicationId: '' }, history);
+  return { ...sync, unread: false, unreadAt: null };
 }
 
 /**

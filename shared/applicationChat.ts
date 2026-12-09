@@ -36,11 +36,48 @@ export interface ApplicationChat extends ChatHistory {
   readonly unread: boolean;
 }
 
+export type ChatRequestKind = 'reply' | 'open';
+/** `pending` — ждёт настольное приложение или идёт; `failed` — не получилось. */
+export type ChatRequestState = 'pending' | 'failed';
+export type ChatRequestOutcome = 'done' | 'failed' | 'busy';
+
+/** Просьба кандидата, взятая настольным приложением. */
+export interface ChatRequestTask {
+  readonly id: string;
+  readonly applicationId: string;
+  readonly kind: ChatRequestKind;
+  readonly chatId: string;
+  /** Пусто для «открыть». */
+  readonly text: string;
+}
+
+/** Расхождение часов площадки и сервера. */
+const CLOCK_SKEW_MS = 60 * 1000;
+
+/** Есть ли уже в диалоге реплика кандидата, написанная в `since` или позже. */
+export function isDelivered(
+  messages: readonly ChatMessage[],
+  text: string,
+  since: string,
+): boolean {
+  const from = Date.parse(since) - CLOCK_SKEW_MS;
+  return messages.some(
+    (message) =>
+      message.from === 'candidate' &&
+      message.text.trim() === text.trim() &&
+      Date.parse(message.sentAt) >= from,
+  );
+}
+
 /** Ответ сервера для карточки отклика. */
 export interface ApplicationChatView {
   /** Площадка вакансии подключена: переписку есть откуда читать. */
   readonly connected: boolean;
   readonly chat: ApplicationChat | null;
+  /** Ответ кандидата, который ещё не ушёл. */
+  readonly reply: { readonly text: string; readonly state: ChatRequestState } | null;
+  /** Просьба открыть непрочитанное. */
+  readonly opening: ChatRequestState | null;
 }
 
 /** Строка «Откликов»: новое сообщение и то, что уже прочитано приложением. */

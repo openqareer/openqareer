@@ -60,15 +60,19 @@ async function setup(url = 'https://hh.ru/vacancy/120000001') {
   const headers = (token: string) => ({ authorization: `Bearer ${token}`, ...ORIGIN });
   const call = (method: 'GET' | 'PUT' | 'POST', path = base, payload?: object, token = '') =>
     app.inject({ method, url: path, headers: headers(token || owner.accessToken), payload });
-  const marks = async () =>
-    (await call('GET', '/api/v1/candidate/application-chats')).json().data;
+  const marks = async () => (await call('GET', '/api/v1/candidate/application-chats')).json().data;
   return { owner, other, application, base, call, marks };
 }
 
 describe('application chat routes (B795)', () => {
   it('says the platform is not connected before anything was read', async () => {
     const { call, marks } = await setup();
-    expect((await call('GET')).json().data).toEqual({ connected: false, chat: null });
+    expect((await call('GET')).json().data).toEqual({
+      connected: false,
+      chat: null,
+      reply: null,
+      opening: null,
+    });
     expect(await marks()).toEqual([]);
   });
 
@@ -86,6 +90,8 @@ describe('application chat routes (B795)', () => {
     expect((await call('GET')).json().data).toEqual({
       connected: true,
       chat: { closed: false, unread: false, messages: [mine, employer] },
+      reply: null,
+      opening: null,
     });
     expect(await marks()).toMatchObject([
       { applicationId: application.id, fresh: true, newAt: employer.sentAt, listCount: 2 },
@@ -136,5 +142,117 @@ describe('application chat routes (B795)', () => {
     const { call, base } = await setup();
     expect((await call('PUT', base, { ...sync, chatId: '../x' })).statusCode).toBe(400);
     expect((await call('PUT', base, { ...sync, extra: 1 })).statusCode).toBe(400);
+  });
+});
+
+describe('chat requests (B795)', () => {
+  const REQUESTS = '/api/v1/candidate/chat-requests';
+  const unread = { ...sync, listCount: 3, unread: true, history: null };
+
+  async function queued() {
+    const world = await setup();
+    const { call, base } = world;
+    await call('PUT', base, sync);
+    await call('POST', `${base}/replies`, { text: '  Удобно в четверг.  ' });
+    const list = (await call('GET', REQUESTS)).json().data;
+    const claim = (token = '') =>
+      call('POST', `${REQUESTS}/${list[0].id}/claim`, {}, token).then((r) => r.json().data.task);
+    const result = (outcome: string) =>
+      call('POST', `${REQUESTS}/${list[0].id}/result`, { outcome });
+    const view = async () => (await call('GET')).json().data;
+    return { ...world, id: list[0].id as string, claim, result, view };
+  }
+
+  it('shows the reply as pending and hands it to the app exactly once', async () => {
+    const { id, claim, view, call, base, other } = await queued();
+    expect((await view()).reply).toEqual({ text: 'Удобно в четверг.', state: 'pending' });
+    expect((await call('POST', `${base}/replies`, { text: 'второй' })).statusCode).toBe(409);
+    expect(await claim(other.accessToken)).toBeNull();
+    expect(await claim()).toMatchObject({ id, chatId: sync.chatId, text: 'Удобно в четверг.' });
+    expect(await claim()).toBeNull();
+  });
+
+  it('puts a sent reply into the dialog and expects one more message there', async () => {
+    const { claim, result, view, marks } = await queued();
+    await claim();
+    await result('done');
+    const shown = await view();
+    expect(shown.reply).toBeNull();
+    expect(shown.chat.messages.at(-1)).toMatchObject({
+      from: 'candidate',
+      text: 'Удобно в четверг.',
+    });
+    expect(await marks()).toMatchObject([{ listCount: sync.listCount + 1 }]);
+  });
+
+  it('keeps the text of a failed reply and retries it under the same key', async () => {
+    const { id, claim, result, view, call, base } = await queued();
+    await claim();
+    await result('failed');
+    expect((await view()).reply).toEqual({ text: 'Удобно в четверг.', state: 'failed' });
+    expect((await call('GET', REQUESTS)).json().data).toEqual([]);
+    await call('POST', `${base}/replies`, { text: 'Удобно в четверг.' });
+    expect((await call('GET', REQUESTS)).json().data).toMatchObject([{ id, kind: 'reply' }]);
+  });
+
+  it('returns a request to the queue when the window is busy', async () => {
+    const { claim, result } = await queued();
+    await claim();
+    await result('busy');
+    expect(await claim()).not.toBeNull();
+  });
+
+  it('opens only an unread chat and does not call it unread again afterwards', async () => {
+    const { call, base } = await setup();
+    await call('PUT', base, sync);
+    expect((await call('POST', `${base}/open`, {})).statusCode).toBe(409);
+    await call('PUT', base, unread);
+    expect((await call('POST', `${base}/replies`, { text: 'ответ' })).statusCode).toBe(409);
+    expect((await call('POST', `${base}/open`, {})).json().data.opening).toBe('pending');
+    // Приложение прочитало чат по просьбе кандидата; площадка всё ещё считает его новым.
+    await call('PUT', base, { ...sync, listCount: 3 });
+    await call('PUT', base, unread);
+    expect((await call('GET')).json().data.chat.unread).toBe(false);
+  });
+
+  it('refuses a reply into a closed chat', async () => {
+    const { call, base } = await setup();
+    await call('PUT', base, { ...sync, history: { closed: true, messages: [employer] } });
+    expect((await call('POST', `${base}/replies`, { text: 'ответ' })).statusCode).toBe(409);
+  });
+
+  it('is not erased by a history read before the reply went', async () => {
+    const { claim, result, view, call, base } = await queued();
+    await claim();
+    await result('done');
+    await call('PUT', base, sync);
+    expect((await view()).chat.messages.at(-1).text).toBe('Удобно в четверг.');
+  });
+
+  it('drops «not sent» once the platform shows the reply', async () => {
+    const { claim, result, view, call, base } = await queued();
+    await claim();
+    await result('failed');
+    const shown = {
+      from: 'candidate',
+      text: 'Удобно в четверг.',
+      sentAt: new Date().toISOString(),
+    };
+    const history = { closed: false, messages: [employer, shown] };
+    await call('PUT', base, { ...sync, listCount: sync.listCount + 1, history });
+    expect((await view()).reply).toBeNull();
+  });
+
+  it('does not send blind into a chat that got a new message after the press', async () => {
+    const { claim, view, call, base } = await queued();
+    await call('PUT', base, { ...unread, listCount: sync.listCount + 1 });
+    expect(await claim()).toBeNull();
+    expect((await view()).reply.state).toBe('failed');
+  });
+
+  it('does not carry a reply over to another chat of the vacancy', async () => {
+    const { view, call, base } = await queued();
+    await call('PUT', base, { ...sync, chatId: '999' });
+    expect((await view()).reply).toBeNull();
   });
 });

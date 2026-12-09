@@ -2,6 +2,9 @@ import type {
   ApplicationChatMark,
   ApplicationChatSync,
   ApplicationChatView,
+  ChatRequestKind,
+  ChatRequestOutcome,
+  ChatRequestTask,
 } from '../../../../../shared/applicationChat';
 import { apiFetch, readDataArray, readDataObject } from '../../../coach/apiClient';
 
@@ -45,4 +48,40 @@ export async function listApplicationChats(signal?: AbortSignal): Promise<Applic
   return readDataArray<ApplicationChatMark>(
     await apiFetch('/api/v1/candidate/application-chats', { signal }),
   );
+}
+
+async function post<T extends object>(url: string, body: unknown): Promise<T> {
+  const response = await apiFetch(url, {
+    method: 'POST',
+    headers: JSON_HEADERS,
+    body: JSON.stringify(body),
+  });
+  return readDataObject<T>(response);
+}
+
+/** Ответ кандидата: уходит в очередь, отправляет настольное приложение. */
+export function askChatReply(applicationId: string, text: string): Promise<ApplicationChatView> {
+  return post(`${base(applicationId)}/replies`, { text });
+}
+
+/** «Открыть сообщение»: приложение прочитает непрочитанный чат. */
+export function askChatOpen(applicationId: string): Promise<ApplicationChatView> {
+  return post(`${base(applicationId)}/open`, {});
+}
+
+const REQUESTS = '/api/v1/candidate/chat-requests';
+
+export async function listChatRequests(): Promise<
+  { id: string; applicationId: string; kind: ChatRequestKind }[]
+> {
+  return readDataArray(await apiFetch(REQUESTS));
+}
+
+export async function claimChatRequest(id: string): Promise<ChatRequestTask | null> {
+  const url = `${REQUESTS}/${encodeURIComponent(id)}/claim`;
+  return (await post<{ task: ChatRequestTask | null }>(url, {})).task;
+}
+
+export async function reportChatRequest(id: string, outcome: ChatRequestOutcome): Promise<void> {
+  await post<object>(`${REQUESTS}/${encodeURIComponent(id)}/result`, { outcome });
 }

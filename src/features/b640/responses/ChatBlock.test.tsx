@@ -2,12 +2,21 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ApplicationChatView } from '../../../../shared/applicationChat';
-import { getApplicationChat, markApplicationChatSeen } from '../apply/data/applicationChatApi';
+import {
+  askChatOpen,
+  askChatReply,
+  getApplicationChat,
+  markApplicationChatSeen,
+} from '../apply/data/applicationChatApi';
+import { requestHhChatStep } from '../apply/hh/hhChatPoller';
 import { mount, type Mounted } from '../kit/testDom';
 import { ShellProvider } from '../shell/ShellContext';
 import { ChatBlock } from './ChatBlock';
 
+vi.mock('../apply/hh/hhChatPoller', () => ({ requestHhChatStep: vi.fn() }));
 vi.mock('../apply/data/applicationChatApi', () => ({
+  askChatOpen: vi.fn(),
+  askChatReply: vi.fn(),
   getApplicationChat: vi.fn(),
   markApplicationChatSeen: vi.fn(() => Promise.resolve()),
 }));
@@ -27,10 +36,24 @@ const mine = {
 const view = (
   chat: Partial<NonNullable<ApplicationChatView['chat']>> | null,
   connected = true,
+  asked: Partial<Pick<ApplicationChatView, 'reply' | 'opening'>> = {},
 ): ApplicationChatView => ({
   connected,
   chat: chat && { messages: [], unread: false, closed: false, ...chat },
+  reply: null,
+  opening: null,
+  ...asked,
 });
+
+const button = (root: Element) => root.querySelector('button')!;
+const field = (root: Element) => root.querySelector('textarea')!;
+async function type(root: Element, text: string) {
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!;
+  await act(async () => {
+    setter.call(field(root), text);
+    field(root).dispatchEvent(new Event('input', { bubbles: true }));
+  });
+}
 
 let mounted: Mounted | null = null;
 const SHELL = { navigate: () => undefined, path: '/app/responses', search: '' } as never;
@@ -49,6 +72,9 @@ async function show(onSeen = vi.fn(), onLead = vi.fn()) {
 beforeEach(() => {
   get.mockReset();
   seen.mockClear();
+  vi.mocked(askChatReply).mockReset();
+  vi.mocked(askChatOpen).mockReset();
+  vi.mocked(requestHhChatStep).mockClear();
 });
 afterEach(() => {
   mounted?.unmount();
@@ -99,5 +125,70 @@ describe('B795 ChatBlock', () => {
     expect(onLead).toHaveBeenLastCalledWith(true);
     expect(link.textContent).toBe('Подключить');
     expect(link.getAttribute('href')).toContain('/app/account/connections');
+  });
+
+  it('sends a reply only on the press and shows it dimmed until it is gone', async () => {
+    const dialog = { messages: [employer] };
+    get.mockResolvedValue(view(dialog));
+    vi.mocked(askChatReply).mockResolvedValue(
+      view(dialog, true, { reply: { text: 'В четверг.', state: 'pending' } }),
+    );
+    const onLead = vi.fn();
+    const root = await show(vi.fn(), onLead);
+    expect(onLead).toHaveBeenLastCalledWith(true);
+    expect(button(root).disabled).toBe(true);
+    await type(root, '  В четверг.  ');
+    expect(askChatReply).not.toHaveBeenCalled();
+    await act(async () => button(root).click());
+    expect(askChatReply).toHaveBeenCalledWith('a-1', 'В четверг.');
+    expect(requestHhChatStep).toHaveBeenCalled();
+    expect(root.querySelector('.ch-msg.is-pending')?.textContent).toContain('В четверг.');
+    expect(root.textContent).toContain('отправляется');
+    expect(field(root).value).toBe('');
+    expect(field(root).disabled).toBe(true);
+    expect(button(root).disabled).toBe(true);
+  });
+
+  it('keeps the text of a reply that did not go', async () => {
+    const reply = { text: 'В четверг.', state: 'failed' as const };
+    get.mockResolvedValue(view({ messages: [employer] }, true, { reply }));
+    const root = await show();
+    expect(root.textContent).toContain('Ответ не отправлен. Текст сохранён.');
+    expect(field(root).value).toBe('В четверг.');
+    expect(button(root).textContent).toBe('Отправить ещё раз');
+  });
+
+  it('keeps the typed text when the server did not take the reply', async () => {
+    get.mockResolvedValue(view({ messages: [employer] }));
+    vi.mocked(askChatReply).mockRejectedValue(new Error('offline'));
+    const root = await show();
+    await type(root, 'В четверг.');
+    await act(async () => button(root).click());
+    expect(root.textContent).toContain('Ответ не отправлен. Текст сохранён.');
+    expect(field(root).value).toBe('В четверг.');
+  });
+
+  it('opens an unread message only on the press and has no reply field', async () => {
+    const unreadChat = { unread: true };
+    get.mockResolvedValue(view(unreadChat));
+    vi.mocked(askChatOpen).mockResolvedValue(view(unreadChat, true, { opening: 'pending' }));
+    const root = await show();
+    expect(root.querySelector('textarea')).toBeNull();
+    expect(askChatOpen).not.toHaveBeenCalled();
+    await act(async () => button(root).click());
+    expect(askChatOpen).toHaveBeenCalledWith('a-1');
+    expect(button(root).disabled).toBe(true);
+  });
+
+  it('says the message did not open', async () => {
+    get.mockResolvedValue(view({ unread: true }, true, { opening: 'failed' }));
+    const root = await show();
+    expect(root.textContent).toContain('Сообщение не открылось.');
+    expect(button(root).disabled).toBe(false);
+  });
+
+  it('has no reply field in a closed chat', async () => {
+    get.mockResolvedValue(view({ closed: true, messages: [mine] }));
+    expect((await show()).querySelector('textarea')).toBeNull();
   });
 });

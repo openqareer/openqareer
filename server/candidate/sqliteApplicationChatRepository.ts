@@ -1,9 +1,10 @@
 import { DatabaseSync } from 'node:sqlite';
-import type {
-  ApplicationChat,
-  ApplicationChatMark,
-  ApplicationChatSync,
-  ChatMessage,
+import {
+  type ApplicationChat,
+  type ApplicationChatMark,
+  type ApplicationChatSync,
+  type ChatMessage,
+  isDelivered,
 } from '../../shared/applicationChat';
 import { SealedText } from '../data/sealedText';
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
@@ -121,7 +122,9 @@ export class SqliteApplicationChatRepository {
   /** Без истории (непрочитанный чат) прежние сообщения и их счётчик остаются. */
   save(candidateId: string, applicationId: string, input: ApplicationChatSync, now: Date): void {
     const known = this.row(candidateId, applicationId);
-    const history = input.history;
+    // Прочитано до нашего ответа, а пришло после: такая история стёрла бы его.
+    const outdated = Boolean(known && input.listCount < known.list_count);
+    const history = outdated ? null : input.history;
     const cipher = history
       ? this.sealedText.seal(
           JSON.stringify(history.messages),
@@ -129,6 +132,9 @@ export class SqliteApplicationChatRepository {
         )
       : (known?.messages_cipher ?? null);
     const closed = history ? history.closed : input.listArchived || known?.closed === 1;
+    // Кандидат уже открыл этот чат у нас, а площадка всё ещё считает его непрочитанным.
+    const opened = !history && known?.unread === 0 && known.list_count === input.listCount;
+    const unread = input.unread && !opened;
     this.database
       .prepare(
         `INSERT INTO application_chats (candidate_id, application_id, chat_id, messages_cipher,
@@ -147,13 +153,43 @@ export class SqliteApplicationChatRepository {
         cipher,
         history ? input.listCount : (known?.list_count ?? NEVER_READ),
         history ? Number(input.listArchived) : (known?.list_archived ?? 0),
-        Number(input.unread),
-        input.unread ? input.unreadAt : null,
+        Number(unread),
+        unread ? input.unreadAt : null,
         Number(closed),
         // Прочитанное на площадке до первого чтения приложением новым не считается.
         known ? known.seen_at : input.unread ? null : (history?.messages.at(-1)?.sentAt ?? null),
         now.toISOString(),
       );
+  }
+
+  chatId(candidateId: string, applicationId: string): string | null {
+    return this.row(candidateId, applicationId)?.chat_id ?? null;
+  }
+
+  /** Ответ ушёл: он сразу виден в диалоге, если чтение чата его ещё не принесло. */
+  appendReply(
+    candidateId: string,
+    applicationId: string,
+    reply: { readonly text: string; readonly createdAt: string },
+    now: Date,
+  ): void {
+    const row = this.row(candidateId, applicationId);
+    if (!row) return;
+    const known = this.messages(candidateId, row);
+    if (isDelivered(known, reply.text, reply.createdAt)) return;
+    const messages = [...known, { from: 'candidate', text: reply.text, sentAt: now.toISOString() }];
+    const cipher = this.sealedText.seal(
+      JSON.stringify(messages),
+      this.scope(candidateId, applicationId),
+    );
+    this.database
+      .prepare(
+        // Площадка насчитает на одно сообщение больше; иное число означает, что есть что читать.
+        `UPDATE application_chats SET messages_cipher = ?, synced_at = ?,
+           list_count = CASE WHEN list_count < 0 THEN list_count ELSE list_count + 1 END
+         WHERE candidate_id = ? AND application_id = ?`,
+      )
+      .run(cipher, now.toISOString(), candidateId, applicationId);
   }
 
   /** Кандидат увидел диалог: пометка гаснет. Непрочитанное на площадке так не гаснет. */

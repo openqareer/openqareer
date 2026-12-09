@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { bindSectionCacheOwner } from '../shell/sectionCache';
 import { logout, type AuthUser } from '../coach/coachApi';
-import { startHhRaisePoller } from './apply/hh/hhRaisePoller';
+import { startHhPollers } from './apply/hh/hhPollers';
 import { panelViewOf, type PanelView } from './consultant/panelRoute';
 import { B640_HOME_PATH, B640_TAB_SETS, matchNode, type B640Match } from './routes';
 import { ToastHost } from './kit/Toast';
@@ -30,8 +30,8 @@ export function CabinetB640({ session, path, onNavigate, onSessionChange }: Cabi
   // B792: без владельца кэш прошлого чтения молчал — его привязывала только прежняя оболочка.
   bindSectionCacheOwner(session.candidateId);
   const { theme, setTheme } = useB640Theme(preferredTheme);
-  // B699: автоподнятие резюме hh.ru; только в настольном приложении, в браузере не запускается.
-  useEffect(() => startHhRaisePoller(), []);
+  // Фоновые дела на hh.ru; только в настольном приложении, в браузере не запускаются.
+  useEffect(() => startHhPollers(), []);
   // `App` ведёт путь; параметры после `?` читаются из адреса окна, чтобы «Назад»
   // и «Вперёд» браузера между ними тоже перерисовывали экран.
   const pathname = path.split(/[?#]/u)[0];

@@ -446,7 +446,8 @@ export interface ChatMock {
 }
 
 async function mockChats(page: Page, chat: ChatMock = {}): Promise<void> {
-  const view = chat.view === undefined ? { connected: true, chat: null } : chat.view;
+  const empty = { connected: true, chat: null, reply: null, opening: null };
+  const view = chat.view === undefined ? empty : chat.view;
   await page.route('**/api/v1/candidate/application-chats', (route) =>
     route.fulfill({ json: { data: chat.marks ?? [] } }),
   );

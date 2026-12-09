@@ -4,20 +4,24 @@ import {
   CHAT_ID_MAX_LENGTH,
   CHAT_MESSAGE_MAX_LENGTH,
   CHAT_MESSAGES_MAX,
+  type ApplicationChatSync,
+  type ApplicationChatView,
 } from '../../shared/applicationChat';
 import { hhVacancyIdFromUrl } from '../../shared/hhCandidateSession';
 import { SqliteApplicationChatRepository } from '../candidate/sqliteApplicationChatRepository';
+import { SqliteChatRequestRepository } from '../candidate/sqliteChatRequestRepository';
 import { SqliteHhSessionRepository } from '../candidate/sqliteHhSessionRepository';
 import { ApplicationNotFoundError } from '../data/store/errors';
 import type { RouteDeps } from './deps';
 import { authenticateCandidate, csrfError, hasSafeMutationOrigin, sendError } from './helpers';
+import { registerChatRequestRoutes } from './chatRequestRoutes';
 import { isoDateField } from './isoDateField';
 
 /**
  * B795: переписка по отклику. Присылает её приложение, прочитав чат в сессии кандидата;
  * читает карточка отклика с любого устройства.
  */
-const params = z.object({ id: z.string().min(1).max(200) });
+export const params = z.object({ id: z.string().min(1).max(200) });
 const message = z
   .object({
     from: z.enum(['employer', 'candidate']),
@@ -39,18 +43,23 @@ const syncSchema = z
   })
   .strict();
 
-interface ChatDeps extends RouteDeps {
+export interface ChatDeps extends RouteDeps {
   readonly chats: SqliteApplicationChatRepository;
+  readonly requests: SqliteChatRequestRepository;
   readonly hh: SqliteHhSessionRepository;
 }
 
-interface Signed {
+export interface Signed {
   readonly candidateId: string;
   readonly applicationId: string;
   readonly onHh: boolean;
 }
 
-function signed(deps: ChatDeps, request: FastifyRequest, reply: FastifyReply): Signed | null {
+export function signed(
+  deps: ChatDeps,
+  request: FastifyRequest,
+  reply: FastifyReply,
+): Signed | null {
   const { candidateStore, authService, config } = deps;
   const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
   if (!candidate) return null;
@@ -64,11 +73,32 @@ function signed(deps: ChatDeps, request: FastifyRequest, reply: FastifyReply): S
   };
 }
 
-const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
+export const ok = (request: FastifyRequest, data: unknown) => ({
+  data,
+  meta: { requestId: request.id },
+});
 
-function chatView(deps: ChatDeps, who: Signed) {
+export function chatView(deps: ChatDeps, who: Signed): ApplicationChatView {
   const chat = deps.chats.get(who.candidateId, who.applicationId);
-  return { connected: Boolean(chat) || deps.hh.getSnapshot(who.candidateId) !== null, chat };
+  const asked = deps.requests.forApplication(who.candidateId, who.applicationId, new Date());
+  const reply = asked.find((request) => request.kind === 'reply');
+  return {
+    connected: Boolean(chat) || deps.hh.getSnapshot(who.candidateId) !== null,
+    chat,
+    reply: reply ? { text: reply.text, state: reply.state } : null,
+    opening: asked.find((request) => request.kind === 'open')?.state ?? null,
+  };
+}
+
+/** Прочитанное в чате снимает и то, что по нему ждало. */
+function store(deps: ChatDeps, who: Signed, sync: ApplicationChatSync): void {
+  const before = deps.chats.chatId(who.candidateId, who.applicationId);
+  deps.chats.save(who.candidateId, who.applicationId, sync, new Date());
+  if (before && before !== sync.chatId) {
+    deps.requests.discard(who.candidateId, who.applicationId);
+  } else if (sync.history) {
+    deps.requests.settleDelivered(who.candidateId, who.applicationId, sync.history.messages);
+  }
 }
 
 function register(app: FastifyInstance, deps: ChatDeps): void {
@@ -92,7 +122,7 @@ function register(app: FastifyInstance, deps: ChatDeps): void {
     if (!parsed.success || !who.onHh) {
       return sendError(reply, request, 400, 'invalid_chat', 'Переписка не прочиталась.', false);
     }
-    deps.chats.save(who.candidateId, who.applicationId, parsed.data, new Date());
+    store(deps, who, parsed.data);
     return ok(request, chatView(deps, who));
   });
   app.post(`${base}/seen`, write, async (request, reply) => {
@@ -111,9 +141,13 @@ export function registerApplicationChatRoutes(app: FastifyInstance, deps: RouteD
   };
   const chats = new SqliteApplicationChatRepository(options);
   const hh = new SqliteHhSessionRepository(options);
+  const requests = new SqliteChatRequestRepository(options);
   app.addHook('onClose', async () => {
     chats.close();
+    requests.close();
     hh.close();
   });
-  register(app, { ...deps, chats, hh });
+  const bound: ChatDeps = { ...deps, chats, requests, hh };
+  register(app, bound);
+  registerChatRequestRoutes(app, bound);
 }
