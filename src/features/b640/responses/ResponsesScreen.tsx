@@ -8,6 +8,7 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { AutomationBar, useAutomationLoad } from './AutomationBar';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
+import { useClosedUnsent } from './data/closedVacancies';
 import { useHhChats, type HhChats } from './data/chatForms';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
@@ -85,19 +86,21 @@ function useResponsesList(): ListState {
     [setData],
   );
   const chats = useHhChats(state.data, onChanged);
+  const closed = useClosedUnsent(state.data);
   const all = useMemo<readonly ListedResponse[]>(() => {
     const now = new Date();
     const rows = (state.data ?? []).map((application) => ({
       application,
       row: buildResponseRow(application, now, {
         letterApproved: marks.approvedLetters.has(application.id),
+        vacancyClosed: closed.has(application.id),
         manual: manual.get(application.id),
         chatForm: chats.forms.get(application.id),
         chat: chats.marks.get(application.id),
       }),
     }));
     return markAuto(rows, marks.auto);
-  }, [state.data, marks, manual, chats.forms, chats.marks]);
+  }, [state.data, marks, manual, closed, chats.forms, chats.marks]);
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
