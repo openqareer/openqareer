@@ -56,7 +56,11 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const ghost = page.locator('[data-b640-node="d02"] .ghost');
     await expect(ghost.getByRole('status')).toHaveText('Загружаем примеры', { timeout: 15_000 });
     await expect(ghost.locator('.gc-ex')).toHaveCount(0);
-    await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS('padding-top', '16px');
+    const wide = (page.viewportSize()?.width ?? 0) >= 768;
+    await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS(
+      'padding-top',
+      wide ? '32px' : '16px',
+    );
     await expect(ghost.locator('.ghost-cap')).toHaveText('Пример для роли «Коммерческий директор»');
     await expectGates(page);
     answer();
@@ -68,7 +72,7 @@ test.describe('B662: «Дневник» — цели и показатели', (
     const calls = await openGoals(page, '/app/diary/goals', 'd02');
     const list = page.locator('[data-b640-node="d02"]');
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(list).toHaveCSS('padding-top', phone ? '12px' : '16px');
+    await expect(list).toHaveCSS('padding-top', phone ? '12px' : '32px');
     await expect(list.locator('.lead-title')).toHaveText('Отстаёт «Закрыть 2 вакансии в команду»');
     await expect(list.locator('.dn-goal')).toHaveCount(2);
     await expect(list.getByText('Перевести сборку на общий конвейер')).toBeVisible();
