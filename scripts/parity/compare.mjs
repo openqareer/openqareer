@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TEXT_ROLES = new Set(['h1', 'h2', 'h3', 'btn', 'tab', 'chip']);
+const TEXT_ROLES = new Set(['h1', 'h2', 'h3', 'btn', 'chip']);
 const STYLE_KEYS = ['fs', 'fw', 'br'];
 const GEOMETRY_KEYS = ['x', 'y', 'w', 'h'];
 const GEOMETRY_TOLERANCE = 1;
@@ -19,9 +19,12 @@ function radius(value) {
   return value === '50%' || px >= ROUND_MIN_PX ? 'круг' : value;
 }
 
-/** Флажки и переключатели в замере имеют подпись «on»: сравнивать их по подписи нельзя. */
+/**
+ * Флажки и переключатели в замере имеют подпись «on»: сравнивать их по подписи нельзя.
+ * Вкладки раздела в макете внутри страницы, в сборке они в шапке вне main: не сверяются.
+ */
 function comparable(item) {
-  return !(item.r === 'field' && item.t === 'on');
+  return item.r !== 'tab' && !(item.r === 'field' && item.t === 'on');
 }
 
 function takeMatch(item, pool) {

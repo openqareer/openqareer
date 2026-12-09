@@ -3,7 +3,7 @@ name: Mockup parity
 # Сверка состояний кабинета с макетами v2: отчёт-таблица, не проверка. Не входит в Verify и не красит PR.
 on:
   pull_request:
-    branches: [main]
+    branches: [main, 'claude/**']
     paths:
       - 'src/features/b640/**'
       - 'e2e/b640/parity/**'
