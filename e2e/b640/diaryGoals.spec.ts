@@ -98,6 +98,19 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await expect.poll(() => calls.archived.length).toBe(1);
   });
 
+  test('1440: «Новая цель» — подпись на 50, поле на 77 от заголовка (макет g28b)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals/new', 'd02b');
+    const form = page.locator('[data-b640-node="d02b"]');
+    const title = await form.locator('.lead-title').boundingBox();
+    const label = await form.locator('label[for="gb-n"]').boundingBox();
+    const input = await form.locator('#gb-n').boundingBox();
+    expect(Math.round((label?.y ?? 0) - (title?.y ?? 0))).toBe(50);
+    expect(Math.round((input?.y ?? 0) - (title?.y ?? 0))).toBe(77);
+  });
+
   test('d02b: ошибки на месте, затем новая цель открывается карточкой', async ({ page }) => {
     const calls = await openGoals(page, '/app/diary/goals/new', 'd02b');
     const form = page.locator('[data-b640-node="d02b"]');

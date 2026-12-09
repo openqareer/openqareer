@@ -95,6 +95,15 @@
   }
   .b640 .topbar h1:has(.top-tip) { display: flex; align-items: center; gap: var(--career-space-1); overflow: visible; }
   .b640 .top-tip .tip-bubble { font-size: var(--career-text-xs); font-weight: 400; letter-spacing: normal; white-space: normal; }
+  /* 1440: значок ⓘ — центром на 16 от конца заголовка, как в макете (зона нажатия 44 остаётся). */
+  @media (min-width: 768px) { .b640 .topbar .top-tip { margin-inline-start: var(--career-space-3); } }
+  /* 1440: заголовок экрана «Дневника» 20/26, как в макетах v2. */
+  @media (min-width: 768px) { .b640 .page:is([data-b640-section='diary'], [data-b640-section='adaptation']) .lead-title { line-height: 1.3; } }
+  /* 1440, «Новая цель» (g28b): от заголовка до формы 16, подпись над полем 8. */
+  @media (min-width: 768px) {
+    .b640 .page.gb-page[data-b640-node='d02b'] { gap: var(--career-space-4); }
+    .b640 .page.gb-page[data-b640-node='d02b'] .gb-f { gap: var(--career-space-2); }
+  }
   @media (max-width: 767px) {
     .b640 .topbar h1:has(.top-tip) { justify-content: center; }
     /* ⓘ у заголовка по центру экрана: подсказка под кнопкой по центру, иначе уходит за правый край 390. */
