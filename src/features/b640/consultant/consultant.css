@@ -106,3 +106,41 @@
     }
   }
 }
+
+/* B795 (К1, К5): лента и история панели на 1440 по макету v2 (consultant.html): поля 16, пузыри 14 px со всеми углами 16, строка записи на проверку 16 по краю, история — вопрос в две строки и «Открыть» текстом справа. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .panel-col > .chat {
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .panel-col .chat .msg {
+      max-inline-size: 92%;
+      border-radius: var(--career-radius-md);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .pend {
+      padding-block: 0;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .panel-col .hist-t.hist-row {
+      min-block-size: 0;
+      padding: var(--career-space-3) 0;
+      border-radius: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .panel-col .hist-tt {
+      overflow: visible;
+      text-overflow: clip;
+      white-space: normal;
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+    .b640 .panel-col .hist-open {
+      block-size: auto;
+      padding: 0;
+      border: 0;
+      font-size: var(--career-text-sm);
+      color: var(--career-accent);
+    }
+  }
+}
