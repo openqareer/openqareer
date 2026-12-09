@@ -317,10 +317,10 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     const calls = await openAccount(page, '/app/tariffs', 'free');
     const screen = page.locator('[data-b640-node="t01"]');
     const phone = testInfo.project.name === 'mobile-390';
-    // На 390 вместо карточек тарифов — таблица сравнения и закреплённая кнопка (B821 g40).
+    // На 390 вместо карточек тарифов — вкладки и закреплённая кнопка (B832).
     if (phone) {
-      await expect(screen.locator('.tfm-cmp thead th')).toHaveCount(4);
-      await expect(screen.locator('.tfm-cmp thead th.is-cur b')).toHaveText('Free');
+      await expect(screen.locator('.tfm-seg [role=tab]')).toHaveCount(4);
+      await expect(screen.locator('.tfm-seg [role=tab].is-cur')).toHaveText('Free');
     } else {
       await expect(screen.locator('article.tier')).toHaveCount(4);
       await expect(screen.locator('article.tier.now h3')).toContainText('Free');

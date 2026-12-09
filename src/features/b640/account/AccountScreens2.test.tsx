@@ -704,7 +704,7 @@ describe('t01 «Тарифы»', () => {
     const root = await open(<TariffsScreen node={node('t01')} />);
     const tiers = [...root.querySelectorAll('.tiers > article.tier')];
     expect(tiers.map((tier) => [n(tier.querySelector('h3')?.firstChild?.textContent), n(tier.querySelector('.price')?.textContent)])).toEqual([
-      ['Free', '0 ₽'],
+      ['Free', '0 ₽ в месяц'],
       ['Standard', '990 ₽ в месяц'],
       ['Pro', '2 400 ₽ в месяц'],
       ['Max', '5 900 ₽ в месяц'],

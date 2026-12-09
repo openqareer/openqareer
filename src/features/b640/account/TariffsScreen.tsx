@@ -13,6 +13,8 @@ import { TariffsPhone } from './TariffsPhone';
 import { renewNote, TARIFF_GRID, TARIFF_NOTE, tierPrice, type TariffGridTier } from './tariffGrid';
 import './tariffs.css';
 
+const [LIVE_RATE, LIVE_UNIT] = LIVE_CONSULTANT_PRICE.split(/\sв\s/u);
+
 type TierState = 'now' | 'next' | 'above' | 'below';
 
 const ORDER = TARIFF_GRID.map((tier) => tier.id);
@@ -74,8 +76,7 @@ function TierCard({
       <p className="tier-line">{tier.lead}</p>
       {price ? (
         <div className="price num">
-          {price}
-          {tier.id === 'free' ? null : <small> в месяц</small>}
+          {price} <small>в месяц</small>
         </div>
       ) : null}
       <ul className="q">
@@ -129,7 +130,9 @@ function Tiers({ summary }: { readonly summary: CandidateBillingSummary }) {
       <p className="tf-note">{TARIFF_NOTE}</p>
       <section className="cons-card cons-slim" aria-labelledby="b640-live-title">
         <h3 id="b640-live-title">Живой консультант</h3>
-        <div className="price num">{LIVE_CONSULTANT_PRICE}</div>
+        <div className="price num">
+          {LIVE_RATE} <small>в {LIVE_UNIT}</small>
+        </div>
         <LiveConsultantRequest />
       </section>
     </section>

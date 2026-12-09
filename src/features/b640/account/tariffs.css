@@ -14,7 +14,7 @@
       border-radius: 0;
       max-inline-size: none;
     }
-    .b640 .tf-wrap .lead-title {
+    .b640 #career-main .tf-wrap .lead-title.is-long {
       max-inline-size: none;
       font-size: var(--career-text-xl);
       line-height: 1.25;
@@ -121,6 +121,10 @@
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
     }
+    .b640 .tf-wrap .tier .renew a {
+      color: var(--career-accent);
+      text-decoration: underline;
+    }
     .b640 .tf-wrap .tf-note {
       font-size: var(--career-text-xs);
       color: var(--career-text-dim);
@@ -135,10 +139,21 @@
     }
     .b640 .tf-wrap .cons-card.cons-slim h3 {
       font-size: var(--career-text-lg);
+      font-weight: 700;
     }
     .b640 .tf-wrap .cons-card.cons-slim .price {
       font-size: var(--career-text-xl);
       font-weight: 700;
+      line-height: 1.1;
+      white-space: nowrap;
+      display: block;
+    }
+    .b640 .tf-wrap .cons-card.cons-slim .price small {
+      margin-inline-start: 6px;
+      white-space: nowrap;
+    }
+    .b640 .tf-wrap .cons-card.cons-slim .req-btn .ico {
+      display: none;
     }
   }
 }
