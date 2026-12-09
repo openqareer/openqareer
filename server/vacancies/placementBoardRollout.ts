@@ -2,14 +2,34 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { DirectoryCompany } from './companyDirectorySources';
 import { ATS_PROVIDERS } from './atsBoardAdapters';
 
+/** FreeHire family readers can be canaried from exact company-to-board evidence while readiness is pending. */
+const FREEHIRE_FAMILY_PROVIDER_LIST = [
+  'deel',
+  'hrsmart',
+  'humanbit',
+  'huntflow',
+  'inploi',
+  'intervieweb',
+  'ismartrecruit',
+  'northstone',
+  'peoplesoft',
+  'prospective',
+  'rapyd',
+  'scalis',
+  'selfrecruit',
+] as const;
+const FREEHIRE_FAMILY_PROVIDERS: ReadonlySet<string> = new Set(FREEHIRE_FAMILY_PROVIDER_LIST);
+
 /**
- * B646-5: boards discovered from placements are admitted in bounded daily
- * batches. Only providers with a polling adapter and an allowed robots
- * contract enter this list; Paycom is excluded by its provider contract and
- * ADP MyJobs remains unregistered until a non-empty EU posting URL is verified.
+ * B646-5: exact placements enter bounded daily batches. FreeHire family readers
+ * may be canaried while readiness is pending because ownership is exact and the
+ * reader checks robots at the tenant endpoint. Provider-level disallow remains
+ * excluded; Paycom is excluded by its contract and ADP MyJobs remains unregistered.
  */
 export const PLACEMENT_ROLLOUT_PROVIDERS = ATS_PROVIDERS.filter(
-  (provider) => provider.crawlPermission === 'allowed',
+  (provider) =>
+    provider.crawlPermission === 'allowed' &&
+    (provider.adapterReadiness !== 'pending' || FREEHIRE_FAMILY_PROVIDERS.has(provider.provider)),
 ).map((provider) => provider.provider);
 export const PLACEMENT_ROLLOUT_START_MS = Date.UTC(2026, 10, 11);
 export const PLACEMENT_BOARDS_PER_DAY = 300;
@@ -28,7 +48,7 @@ const LEGACY_PLACEMENTS = `SELECT p.company_key,
   WHERE p.type = 'ats' AND p.provider = ? AND p.slug IS NOT NULL AND p.slug != ''
   ORDER BY p.placement_id LIMIT ?`;
 
-/** Public-endpoint providers whose placement must carry an exact importer record. */
+/** Public-endpoint providers whose source ownership must be tied to an exact board. */
 const VERIFIED_IMPORT_PROVIDERS: readonly string[] = ['gem', 'rippling', 'avature', 'mokahr'];
 
 /**
@@ -55,15 +75,27 @@ const NEW_PROVIDER_PLACEMENTS = `SELECT p.company_key, d.company_name, d.evidenc
     d.careers_url, p.provider, p.slug, p.url
   FROM company_placement p JOIN company_directory d ON d.company_key = p.company_key
   WHERE p.type = 'ats' AND p.slug IS NOT NULL AND p.slug != ''
-    AND d.status = 'active' AND length(trim(d.company_name)) > 1
+    AND (d.status = 'active' OR (d.status = 'dormant' AND p.discovered_by = 'freehire'))
+    AND length(trim(d.company_name)) > 1
     AND p.provider IN (SELECT value FROM json_each(?))
-    AND (p.provider NOT IN (SELECT value FROM json_each(?)) OR (
-      p.source_id = 'ats-' || p.provider || '-' || p.slug
-      AND CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
-      AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.sourceId') END = p.source_id
-      AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.provider') END = p.provider
-      AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.slug') END = p.slug))
-  ORDER BY p.placement_id LIMIT ?`;
+    AND (
+      (p.source_id = 'ats-' || p.provider || '-' || p.slug
+        AND (p.provider NOT IN (SELECT value FROM json_each(?)) OR p.discovered_by = 'freehire' OR (
+          CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
+          AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.sourceId') END = p.source_id
+          AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.provider') END = p.provider
+          AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.slug') END = p.slug
+        ) OR EXISTS (
+          SELECT 1 FROM json_each(CASE WHEN json_valid(d.evidence) THEN d.evidence ELSE '{}' END,
+                                  '$.freehireCandidate.boards') AS b
+           WHERE lower(json_extract(b.value,'$.provider')) = lower(p.provider)
+             AND lower(json_extract(b.value,'$.slug')) = lower(p.slug)
+        )))
+      OR (p.source_id IS NULL AND p.discovered_by = 'freehire')
+    )
+  ORDER BY CASE WHEN p.provider IN (SELECT value FROM json_each(?)) THEN 0 ELSE 1 END,
+    CASE WHEN p.discovered_by = 'freehire' THEN 0 ELSE 1 END,
+    p.updated_at DESC, p.placement_id LIMIT ?`;
 
 interface PlacementRow {
   company_key: string;
@@ -83,6 +115,7 @@ function toCompany(row: PlacementRow): DirectoryCompany {
     websiteUrl: null,
     careersUrl: row.careers_url ?? null,
     atsPublicUrl: row.url ?? null,
+    exactAtsSourceEvidence: true,
     linkedinOrgId: null,
     atsProvider: row.provider,
     atsSlug: row.slug,
@@ -105,15 +138,24 @@ export function readRolloutPlacementBoards(
       ? []
       : PLACEMENT_ROLLOUT_PROVIDERS.filter((provider) => LEGACY_PROVIDERS.has(provider)).flatMap(
           (provider) =>
-            (database.prepare(LEGACY_PLACEMENTS).all(provider, legacyLimit) as unknown as PlacementRow[]).map(
-              toCompany,
-            ),
+            (
+              database
+                .prepare(LEGACY_PLACEMENTS)
+                .all(provider, legacyLimit) as unknown as PlacementRow[]
+            ).map(toCompany),
         );
   const newLimit = admittedNewProviderBoards(nowMs, newBoardsPerDay(env));
   if (newLimit === 0) return legacy;
-  const newProviders = PLACEMENT_ROLLOUT_PROVIDERS.filter((provider) => !LEGACY_PROVIDERS.has(provider));
+  const newProviders = PLACEMENT_ROLLOUT_PROVIDERS.filter(
+    (provider) => !LEGACY_PROVIDERS.has(provider),
+  );
   const fresh = database
     .prepare(NEW_PROVIDER_PLACEMENTS)
-    .all(JSON.stringify(newProviders), JSON.stringify(VERIFIED_IMPORT_PROVIDERS), newLimit) as unknown as PlacementRow[];
+    .all(
+      JSON.stringify(newProviders),
+      JSON.stringify(VERIFIED_IMPORT_PROVIDERS),
+      JSON.stringify(FREEHIRE_FAMILY_PROVIDER_LIST),
+      newLimit,
+    ) as unknown as PlacementRow[];
   return [...legacy, ...fresh.map(toCompany)];
 }

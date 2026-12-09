@@ -22,6 +22,8 @@ export interface DirectoryCompany {
   readonly careersUrl: string | null;
   /** Public employer-facing ATS board URL from company_placement, independent of profile careersUrl. */
   readonly atsPublicUrl?: string | null;
+  /** Exact employer board from an already company-matched placement import. */
+  readonly exactAtsSourceEvidence?: true;
   readonly linkedinOrgId: string | null;
   readonly atsProvider: string | null;
   readonly atsSlug: string | null;
@@ -60,11 +62,32 @@ function parseCompanyEvidence(raw: string | null | undefined): Record<string, un
   }
 }
 
+function freehireEvidenceMatchesBoard(
+  evidence: Readonly<Record<string, unknown>>,
+  provider: string,
+  board: string,
+): boolean {
+  const candidate = evidence.freehireCandidate;
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return false;
+  const boards = (candidate as Record<string, unknown>).boards;
+  if (!Array.isArray(boards)) return false;
+  return boards.some((item) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return false;
+    const source = item as Record<string, unknown>;
+    return (
+      typeof source.provider === 'string' &&
+      typeof source.slug === 'string' &&
+      source.provider.toLowerCase() === provider.toLowerCase() &&
+      source.slug.toLowerCase() === board.toLowerCase()
+    );
+  });
+}
+
 /**
  * Gem, Rippling, Avature and MokaHR are read through public endpoints, where an
- * answering board proves it exists but not whose it is: they need an importer
- * record or a first-party career-page link. Providers already polled in
- * production keep their sources, or tens of thousands of boards would go silent.
+ * answering board proves it exists but not whose it is: require an exact importer
+ * record, a FreeHire job card tied to this company and board, or a first-party
+ * career-page link. Providers already polled in production keep their sources.
  */
 function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: string): boolean {
   if (!EXTERNAL_EVIDENCE_PROVIDERS.has(provider)) return true;
@@ -76,6 +99,8 @@ function atsEvidenceAllows(company: DirectoryCompany, provider: string, board: s
       ? (evidence.ats as Record<string, unknown>)
       : undefined;
   if (ats?.confirmed === false) return false;
+  if (company.exactAtsSourceEvidence) return true;
+  if (freehireEvidenceMatchesBoard(evidence, provider, board)) return true;
   const expectedSourceId = atsBoardSourceId(provider as AtsProvider, board);
   const verified = evidence.verifiedAtsSources;
   const exactVerifiedImport =
@@ -541,6 +566,8 @@ function indexCareerSites(
  * qualify a company; switched on only with this env set to '1'.
  */
 export const COMPANY_SECONDARY_CHANNELS_ENV = 'OPENQAREER_COMPANY_SECONDARY_CHANNELS';
+/** Enables exact ATS, direct careers, and numeric LinkedIn sources without treating a homepage as a job source. */
+export const VERIFIED_COMPANY_SOURCES_ENV = 'OPENQAREER_VERIFIED_COMPANY_SOURCES';
 
 /** Чистый план: реестр плюс справочник → реестр с ярусами и основной канал каждой компании. */
 export function planCompanyChannels(
@@ -548,8 +575,11 @@ export function planCompanyChannels(
   companies: readonly DirectoryCompany[],
   env: NodeJS.ProcessEnv = process.env,
 ): CompanyChannelPlan {
+  if (env[VERIFIED_COMPANY_SOURCES_ENV] === '1') {
+    return planWithSecondaryChannels(registry, companies, false);
+  }
   return env[COMPANY_SECONDARY_CHANNELS_ENV] === '1'
-    ? planWithSecondaryChannels(registry, companies)
+    ? planWithSecondaryChannels(registry, companies, true)
     : planPrimaryChannels(registry, companies);
 }
 
@@ -591,6 +621,7 @@ function planPrimaryChannels(
 function planWithSecondaryChannels(
   registry: readonly RegisteredVacancySource[],
   companies: readonly DirectoryCompany[],
+  allowWebsite: boolean,
 ): CompanyChannelPlan {
   const byId = new Map(registry.map((source) => [source.id, source]));
   const byDomain = indexCareerSites(registry);
@@ -603,8 +634,8 @@ function planWithSecondaryChannels(
   >();
 
   for (const company of companies) {
-    const primary = primaryFor(company, byDomain, byId, true);
-    const site = findCareerSite(company, byDomain) ?? companySiteSource(company, true);
+    const primary = primaryFor(company, byDomain, byId, allowWebsite);
+    const site = findCareerSite(company, byDomain) ?? companySiteSource(company, allowWebsite);
     const ats = companyAtsSource(company, byId);
     const linkedin = linkedinCompanySource(company);
 

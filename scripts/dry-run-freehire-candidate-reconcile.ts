@@ -19,15 +19,24 @@ import { atsPublicUrl, atsPublicUrlFromCareers } from '../server/companyDirector
 import { runPlacementPublicUrlReconcileTick } from '../server/companyDirectory/placement/placementPublicUrlReconcile';
 import { PLACEMENT_TABLES } from '../server/companyDirectory/placement/placementSchema';
 import { ATS_PROVIDERS } from '../server/vacancies/atsBoardAdapters';
+import {
+  NEW_BOARDS_PER_DAY_ENV,
+  readRolloutPlacementBoards,
+} from '../server/vacancies/placementBoardRollout';
 
-const HOST = process.argv[2] ?? 'openqareer-de-1';
+const ARGUMENTS = process.argv.slice(2);
+const LOCAL_DATABASE_PATH = ARGUMENTS.find((arg) => arg.startsWith('--local-db='))?.slice(
+  '--local-db='.length,
+);
+const HOST = ARGUMENTS.find((arg) => !arg.startsWith('--')) ?? 'openqareer-de-1';
 const ROW_LIMIT = 5_000;
 const MINIMUM_COMPANY_DIRECTORY_COUNT = 1_026_809;
 
 const EXPORTER = String.raw`
 import json, sqlite3, sys
 
-db = sqlite3.connect('file:/var/lib/openqareer/openqareer.db?mode=ro', uri=True, timeout=15)
+path = sys.argv[1] if len(sys.argv) > 1 else '/var/lib/openqareer/openqareer.db'
+db = sqlite3.connect('file:' + path + '?mode=ro', uri=True, timeout=15)
 db.execute('PRAGMA query_only=ON')
 db.execute('PRAGMA busy_timeout=15000')
 db.execute('BEGIN')
@@ -171,6 +180,16 @@ function metrics(database: DatabaseSync): Record<string, unknown> {
   return { companies, placements, discoveryQueue };
 }
 
+function placementRolloutMetrics(database: DatabaseSync, nowMs: number): Record<string, unknown> {
+  const env: NodeJS.ProcessEnv = { [NEW_BOARDS_PER_DAY_ENV]: '20000' };
+  const boards = readRolloutPlacementBoards(database, nowMs, env);
+  const byProvider: Record<string, number> = {};
+  for (const board of boards) {
+    if (board.atsProvider) byProvider[board.atsProvider] = (byProvider[board.atsProvider] ?? 0) + 1;
+  }
+  return { eligiblePlacementRows: boards.length, byProvider };
+}
+
 function placementUrlAudit(database: DatabaseSync): Record<string, unknown> {
   const contracts = new Map(ATS_PROVIDERS.map((contract) => [contract.provider, contract]));
   const totals = {
@@ -303,24 +322,38 @@ function freehireCandidateHasSource(database: DatabaseSync, companyName: string)
 async function main(): Promise<void> {
   const scratch = mkdtempSync(join(tmpdir(), 'openqareer-freehire-dryrun-'));
   const database = makeScratchDatabase(join(scratch, 'snapshot.sqlite'));
-  const ssh = spawn('ssh', ['-C', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', HOST, 'python3', '-'], {
-    stdio: ['pipe', 'pipe', 'pipe'],
-  });
+  const exporter = LOCAL_DATABASE_PATH
+    ? spawn('python3', ['-', LOCAL_DATABASE_PATH], { stdio: ['pipe', 'pipe', 'pipe'] })
+    : spawn(
+        'ssh',
+        [
+          '-C',
+          '-o',
+          'BatchMode=yes',
+          '-o',
+          'ConnectTimeout=8',
+          HOST,
+          'python3',
+          '-',
+          '/var/lib/openqareer/openqareer.db',
+        ],
+        { stdio: ['pipe', 'pipe', 'pipe'] },
+      );
   let sshError = '';
-  ssh.on('error', (error: Error) => {
+  exporter.on('error', (error: Error) => {
     sshError = `${sshError}\n${error.message}`.slice(-4_000);
   });
-  ssh.stderr.setEncoding('utf8');
-  ssh.stderr.on('data', (chunk: string) => {
+  exporter.stderr.setEncoding('utf8');
+  exporter.stderr.on('data', (chunk: string) => {
     sshError = (sshError + chunk).slice(-4_000);
   });
-  ssh.stdin.end(EXPORTER);
+  exporter.stdin.end(EXPORTER);
 
   const insert = new Map<string, ReturnType<typeof database.prepare>>();
   const counts = new Map<string, number>();
   let earliestCandidateFetchedAt: string | null = null;
   let latestCandidateFetchedAt: string | null = null;
-  const reader = createInterface({ input: ssh.stdout, crlfDelay: Infinity });
+  const reader = createInterface({ input: exporter.stdout, crlfDelay: Infinity });
   let currentTable = '';
   let transactionOpen = false;
   try {
@@ -362,7 +395,7 @@ async function main(): Promise<void> {
       if (count % 100_000 === 0) process.stderr.write(`snapshot ${message.table}: ${count}\n`);
     }
     if (transactionOpen) database.exec('COMMIT');
-    const [code] = await once(ssh, 'close') as [number | null];
+    const [code] = await once(exporter, 'close') as [number | null];
     if (code !== 0) throw new Error(`snapshot_ssh_failed:${code ?? 'unknown'}:${sshError}`);
 
     const before = metrics(database);
@@ -387,6 +420,7 @@ async function main(): Promise<void> {
         process.stderr.write(`reconciled ${placementUrlResult.totals.read} ATS placements\n`);
     } while (!placementUrlResult.done);
     if (!placementUrlResult) throw new Error('placement_url_reconcile_did_not_run');
+    const placementRolloutBefore = placementRolloutMetrics(database, Date.parse(snapshotAt));
 
     let index: Parameters<typeof runFreehireCandidateReconcileTick>[1] = undefined;
     let result: ReturnType<typeof runFreehireCandidateReconcileTick> | undefined;
@@ -400,6 +434,7 @@ async function main(): Promise<void> {
         process.stderr.write(`reconciled ${result.totals.read} candidates\n`);
     } while (!result.done);
     if (!result) throw new Error('candidate_reconcile_did_not_run');
+    const placementRolloutAfter = placementRolloutMetrics(database, Date.parse(snapshotAt));
 
     const aggregatorResolution = {
       pending: 0,
@@ -497,6 +532,8 @@ async function main(): Promise<void> {
       },
       placementUrlAuditBefore,
       placementUrlAuditAfter,
+      placementRolloutBefore,
+      placementRolloutAfter,
       placementUrlReconcileTotals: placementUrlResult.totals,
       placementUrlReconcileTicks: placementUrlTicks,
       candidateTotals: result.totals,
@@ -513,7 +550,7 @@ async function main(): Promise<void> {
       try { database.exec('ROLLBACK'); } catch { /* scratch transaction already closed */ }
     }
     try { database.close(); } catch { /* close after failed snapshot */ }
-    try { ssh.kill(); } catch { /* SSH may already have exited */ }
+    try { exporter.kill(); } catch { /* exporter may already have exited */ }
     rmSync(scratch, { recursive: true, force: true });
   }
 }

@@ -1003,7 +1003,12 @@ function updateExisting(
       boardAdded ? pickedBoard!.provider : null,
       sourceType,
       sourceType,
-      JSON.stringify({ freehire: evidence.freehire, ...(websiteAdded ? { websiteUrl: evidence.websiteUrl } : {}), ...(boardAdded ? { ats: evidence.ats } : {}) }),
+      JSON.stringify({
+        freehire: evidence.freehire,
+        freehireCandidate: evidence.freehireCandidate,
+        ...(websiteAdded ? { websiteUrl: evidence.websiteUrl } : {}),
+        ...(boardAdded ? { ats: evidence.ats } : {}),
+      }),
       stamp,
       existing,
     );

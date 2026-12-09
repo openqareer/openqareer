@@ -1,5 +1,7 @@
 import { withRequestTimeout } from '../requestTimeout';
 import { publicFetch } from '../../connectors/publicFetch';
+import { readBoundedText } from '../../connectors/readBoundedJson';
+import { RobotsPolicyLoader } from '../robotsPolicyLoader';
 
 /**
  * HTTP-клиент лент, перенесённых из freehire (B641).
@@ -22,12 +24,16 @@ export interface FeedClientOptions {
   readonly now?: () => number;
   readonly timeoutMs?: number;
   readonly retries?: number;
+  readonly robots?: RobotsPolicyLoader | null;
 }
 
 export interface FeedClient {
   getJson(url: string, init?: FeedRequestInit): Promise<unknown>;
   getText(url: string, init?: FeedRequestInit): Promise<string>;
-  getTextResolved(url: string, init?: FeedRequestInit): Promise<{ readonly text: string; readonly url: string }>;
+  getTextResolved(
+    url: string,
+    init?: FeedRequestInit,
+  ): Promise<{ readonly text: string; readonly url: string }>;
   /** Тело как байты: сжатый sitemap (`.xml.gz`). */
   getBytes(url: string): Promise<Uint8Array>;
   /** Пауза между страницами одной ленты. */
@@ -49,14 +55,43 @@ const DEFAULT_RETRIES = 2;
 const RETRY_BASE_MS = 1_500;
 /** Дольше ждать хост не имеет смысла: опрос лучше упадёт и придёт по расписанию. */
 const MAX_HOST_BACKOFF_MS = 120_000;
+const MAX_ROBOTS_BYTES = 256_000;
+const ROBOTS_TIMEOUT_MS = 8_000;
+const MAX_HOST_IN_FLIGHT = 4;
 
 export const FEED_USER_AGENT = 'Mozilla/5.0 (compatible; openqareer/1.0; +https://openqareer.com)';
 
 /** Хосты, попросившие паузу: общие для всех лент процесса. */
 const hostPausedUntil = new Map<string, number>();
+interface HostRequestState {
+  active: number;
+  nextStartAt: number;
+  waiters: Array<() => void>;
+}
+const hostRequests = new Map<string, HostRequestState>();
+
+const FEED_ROBOTS = new RobotsPolicyLoader({
+  fetchRobots: async (url) => {
+    try {
+      const response = await publicFetch(url, {
+        headers: { 'User-Agent': FEED_USER_AGENT },
+        signal: AbortSignal.timeout(ROBOTS_TIMEOUT_MS),
+        redirect: 'manual',
+      });
+      if (response.status >= 300 && response.status < 400) return { status: 0, body: null };
+      return {
+        status: response.status,
+        body: await readBoundedText(response, MAX_ROBOTS_BYTES),
+      };
+    } catch {
+      return { status: 0, body: null };
+    }
+  },
+});
 
 export function resetFeedHostBackoff(): void {
   hostPausedUntil.clear();
+  hostRequests.clear();
 }
 
 export class FeedHttpError extends Error {
@@ -66,6 +101,14 @@ export class FeedHttpError extends Error {
     super(`vacancy_source_unreachable: ${status} ${new URL(url).host}`);
     this.statusCode = status;
     this.headers = headers;
+  }
+}
+
+class FeedRobotsError extends Error {
+  constructor(url: string, verdict: string) {
+    const target = new URL(url);
+    super(`vacancy_source_robots_${verdict}: ${target.host}${target.pathname}`);
+    this.name = 'FeedRobotsError';
   }
 }
 
@@ -79,6 +122,7 @@ function retryAfterMs(headers: Headers | undefined, now: number): number | undef
 }
 
 function isRetryable(err: unknown): boolean {
+  if (err instanceof FeedRobotsError) return false;
   if (err instanceof FeedHttpError) return err.statusCode >= 500 || err.statusCode === 429;
   return err instanceof Error; // таймаут, обрыв соединения, TLS
 }
@@ -90,6 +134,7 @@ interface ClientConfig {
   readonly timeoutMs: number;
   readonly retries: number;
   readonly cookies: Map<string, Map<string, string>>;
+  readonly robots: RobotsPolicyLoader | null;
 }
 
 async function waitForHost(config: ClientConfig, host: string): Promise<void> {
@@ -100,7 +145,50 @@ async function waitForHost(config: ClientConfig, host: string): Promise<void> {
   hostPausedUntil.delete(host);
 }
 
-function requestInit(init: FeedRequestInit, accept: string, signal: AbortSignal, cookie?: string): RequestInit {
+async function acquireHostRequest(
+  config: ClientConfig,
+  host: string,
+  crawlDelayMs: number,
+): Promise<() => void> {
+  const state = hostRequests.get(host) ?? { active: 0, nextStartAt: 0, waiters: [] };
+  hostRequests.set(host, state);
+  while (state.active >= MAX_HOST_IN_FLIGHT) {
+    await new Promise<void>((resolve) => state.waiters.push(resolve));
+  }
+  state.active += 1;
+
+  try {
+    let startAt = Math.max(config.now(), state.nextStartAt, hostPausedUntil.get(host) ?? 0);
+    state.nextStartAt = startAt + crawlDelayMs;
+    while (true) {
+      const waitMs = startAt - config.now();
+      if (waitMs > 0) await config.sleep(waitMs);
+      const pausedUntil = hostPausedUntil.get(host) ?? 0;
+      if (pausedUntil <= config.now()) break;
+      startAt = Math.max(pausedUntil, state.nextStartAt);
+      state.nextStartAt = startAt + crawlDelayMs;
+    }
+  } catch (error) {
+    state.active -= 1;
+    state.waiters.shift()?.();
+    throw error;
+  }
+
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    state.active -= 1;
+    state.waiters.shift()?.();
+  };
+}
+
+function requestInit(
+  init: FeedRequestInit,
+  accept: string,
+  signal: AbortSignal,
+  cookie?: string,
+): RequestInit {
   const isPost = init.method === 'POST';
   return {
     method: init.method ?? 'GET',
@@ -136,8 +224,12 @@ function captureCookies(config: ClientConfig, host: string, headers: Headers): v
     const value = pair.slice(separator + 1).trim();
     const expired = attributes.some((attribute) => {
       const [key, val] = attribute.trim().split('=', 2);
-      return (key?.toLowerCase() === 'max-age' && val === '0') ||
-        (key?.toLowerCase() === 'expires' && Number.isFinite(Date.parse(val ?? '')) && Date.parse(val ?? '') <= config.now());
+      return (
+        (key?.toLowerCase() === 'max-age' && val === '0') ||
+        (key?.toLowerCase() === 'expires' &&
+          Number.isFinite(Date.parse(val ?? '')) &&
+          Date.parse(val ?? '') <= config.now())
+      );
     });
     if (expired) jar.delete(name);
     else jar.set(name, value);
@@ -159,16 +251,30 @@ async function fetchOnce(
   accept: string,
 ): Promise<Response> {
   const host = new URL(url).host.toLowerCase();
-  await waitForHost(config, host);
-  const res = await withRequestTimeout(config.timeoutMs, (signal) =>
-    config.fetchImpl(url, requestInit(init, accept, signal, init.session ? cookieHeader(config, host) : undefined)),
-  );
-  if (init.session) captureCookies(config, host, res.headers);
-  if (res.status === 429 || res.status === 503) {
-    const pause = retryAfterMs(res.headers, config.now()) ?? RETRY_BASE_MS * 4;
-    hostPausedUntil.set(host, config.now() + Math.min(pause, MAX_HOST_BACKOFF_MS));
+  let releaseHost: (() => void) | undefined;
+  if (config.robots) {
+    const policy = await config.robots.policyFor(url, config.now(), 'openqareer');
+    if (policy.verdict !== 'allowed') throw new FeedRobotsError(url, policy.verdict);
+    releaseHost = await acquireHostRequest(config, host, (policy.crawlDelaySeconds ?? 0) * 1000);
+  } else {
+    await waitForHost(config, host);
   }
-  return res;
+  try {
+    const res = await withRequestTimeout(config.timeoutMs, (signal) =>
+      config.fetchImpl(
+        url,
+        requestInit(init, accept, signal, init.session ? cookieHeader(config, host) : undefined),
+      ),
+    );
+    if (init.session) captureCookies(config, host, res.headers);
+    if (res.status === 429 || res.status === 503) {
+      const pause = retryAfterMs(res.headers, config.now()) ?? RETRY_BASE_MS * 4;
+      hostPausedUntil.set(host, config.now() + Math.min(pause, MAX_HOST_BACKOFF_MS));
+    }
+    return res;
+  } finally {
+    releaseHost?.();
+  }
 }
 
 async function once(
@@ -193,7 +299,9 @@ async function once(
       if (destination.protocol !== 'https:' || destination.hostname.toLowerCase() !== initialHost) {
         throw new FeedHttpError(403, destination.toString(), response.headers);
       }
-      const switchToGet = response.status === 303 || ((response.status === 301 || response.status === 302) && nextInit.method === 'POST');
+      const switchToGet =
+        response.status === 303 ||
+        ((response.status === 301 || response.status === 302) && nextInit.method === 'POST');
       nextInit = switchToGet
         ? { ...nextInit, method: 'GET', body: undefined, bodyText: undefined, headers: undefined }
         : nextInit;
@@ -234,6 +342,8 @@ export function createFeedClient(options: FeedClientOptions = {}): FeedClient {
     timeoutMs: options.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     retries: options.retries ?? DEFAULT_RETRIES,
     cookies: new Map<string, Map<string, string>>(),
+    robots:
+      options.robots === undefined ? (options.fetchImpl ? null : FEED_ROBOTS) : options.robots,
   };
   return {
     async getJson(url, init = {}) {

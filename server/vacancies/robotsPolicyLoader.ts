@@ -38,7 +38,11 @@ export class RobotsPolicyLoader {
     this.ttlMs = options.ttlMs ?? DAY_MS;
   }
 
-  public async policyFor(targetUrl: string, nowMs: number = Date.now()): Promise<RobotsPolicy> {
+  public async policyFor(
+    targetUrl: string,
+    nowMs: number = Date.now(),
+    userAgent = '*',
+  ): Promise<RobotsPolicy> {
     const target = parseUrl(targetUrl);
     if (!target) return UNCONFIRMED;
 
@@ -51,6 +55,7 @@ export class RobotsPolicyLoader {
       robotsTxtContent: answer.body,
       httpStatus: answer.status,
       path: `${target.pathname}${target.search}`,
+      userAgent,
     });
     return { verdict: verdict.verdict, crawlDelaySeconds: verdict.crawlDelaySeconds };
   }

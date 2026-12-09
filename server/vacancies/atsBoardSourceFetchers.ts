@@ -6,7 +6,7 @@ import { isPublicHost, resolvesPublic } from '../connectors/publicHost';
 import { readBoundedJson, readBoundedText } from '../connectors/readBoundedJson';
 import { asArray, numeric, record, text } from './jsonVacancyRecord';
 import { withAtsRequest } from './atsRequestPacing';
-import { RobotsPolicyLoader } from './robotsPolicyLoader';
+import { RobotsPolicyLoader, type RobotsPolicy } from './robotsPolicyLoader';
 import { withRequestTimeout } from './requestTimeout';
 import { decodeMokaPayload } from './mokahrTransport';
 import { publicFetch as fetch } from '../connectors/publicFetch';
@@ -38,14 +38,15 @@ const ATS_ROBOTS = new RobotsPolicyLoader({
   },
 });
 
-async function assertAtsRobotsAllowed(url: string): Promise<void> {
+async function assertAtsRobotsAllowed(url: string): Promise<RobotsPolicy> {
   await assertAtsUrlPublic(url);
-  const policy = await ATS_ROBOTS.policyFor(url);
+  const policy = await ATS_ROBOTS.policyFor(url, Date.now(), 'openqareer');
   if (policy.verdict !== 'allowed') {
     throw new Error(`vacancy_source_robots_${policy.verdict}: ${url}`);
   }
   // Resolve again after awaiting robots so a DNS change cannot redirect the data request.
   await assertAtsUrlPublic(url);
+  return policy;
 }
 
 async function assertAtsUrlPublic(value: string): Promise<void> {
@@ -84,6 +85,7 @@ async function fetchAtsJson(
   options: AtsJsonRequest = {},
 ): Promise<{ payload: unknown; observedAt: string }> {
   const method = options.method ?? 'GET';
+  const policy = await assertAtsRobotsAllowed(url);
   const request = async () => {
     await assertAtsRobotsAllowed(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
@@ -104,7 +106,13 @@ async function fetchAtsJson(
       return readBoundedJson(response, MAX_ATS_JSON_BYTES);
     });
   };
-  const payload = await withAtsRequest(provider, request);
+  const payload = await withAtsRequest(
+    provider,
+    request,
+    undefined,
+    undefined,
+    (policy.crawlDelaySeconds ?? 0) * 1000,
+  );
   return { payload, observedAt: new Date().toISOString() };
 }
 
@@ -112,6 +120,7 @@ async function fetchAtsText(
   provider: AtsProvider,
   url: string,
 ): Promise<{ body: string; observedAt: string }> {
+  const policy = await assertAtsRobotsAllowed(url);
   const request = async () => {
     await assertAtsRobotsAllowed(url);
     return withRequestTimeout(ATS_API_TIMEOUT_MS, async (signal) => {
@@ -125,7 +134,13 @@ async function fetchAtsText(
       return readBoundedText(response, MAX_ATS_TEXT_BYTES);
     });
   };
-  const body = await withAtsRequest(provider, request);
+  const body = await withAtsRequest(
+    provider,
+    request,
+    undefined,
+    undefined,
+    (policy.crawlDelaySeconds ?? 0) * 1000,
+  );
   return { body, observedAt: new Date().toISOString() };
 }
 

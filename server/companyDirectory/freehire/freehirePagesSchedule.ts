@@ -22,6 +22,7 @@ import {
 } from './freehireImport';
 import { FreehirePagesClient, FreehirePagesLimitError } from './freehirePagesClient';
 import type { FreehirePageCard } from './freehirePages';
+import { ensureFreehirePageFailureSchema } from './freehirePageFailureSchema';
 
 interface Log {
   info(details: Record<string, unknown>, message: string): void;
@@ -68,11 +69,6 @@ export interface PagesState {
 }
 
 const STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_pages_state (id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, updated_at TEXT NOT NULL)`;
-const PAGE_FAILURE_SQL = `CREATE TABLE IF NOT EXISTS freehire_company_page_failures (
-  slug TEXT PRIMARY KEY,
-  attempts INTEGER NOT NULL CHECK (attempts > 0),
-  last_attempt_at TEXT NOT NULL
-) STRICT`;
 const MAX_PAGE_FAILURE_ATTEMPTS = 4;
 const EMPTY: PagesState = {
   shard: 0,
@@ -117,7 +113,7 @@ interface PageFailureCounts {
 }
 
 function readFreehirePageFailureCounts(database: DatabaseSync): PageFailureCounts {
-  database.exec(PAGE_FAILURE_SQL);
+  ensureFreehirePageFailureSchema(database);
   const row = database
     .prepare(
       `SELECT count(*) AS remaining,
@@ -283,7 +279,9 @@ export async function runPagesTick(
   }
   state = runSqliteTransaction(database, () => {
     const observedAt = now();
-    const next = writeCandidates(database, slugs, cards, state, observedAt);
+    const next = writeCandidates(database, slugs, cards, state, observedAt, (slug) =>
+      client.pageError(slug),
+    );
     next.index += slugs.length;
     next.pausedUntil = undefined;
     savePagesState(database, next, observedAt);
@@ -299,7 +297,7 @@ export async function retryFreehirePageFailuresTick(
   batchSize = APPLY_URL_BACKFILL_BATCH,
   now: () => Date = () => new Date(),
 ): Promise<{ read: number; failures: PageFailureCounts; state: PagesState }> {
-  database.exec(PAGE_FAILURE_SQL);
+  ensureFreehirePageFailureSchema(database);
   const failures = database
     .prepare(
       `SELECT slug FROM freehire_company_page_failures
@@ -322,7 +320,9 @@ export async function retryFreehirePageFailuresTick(
   }
 
   const next = runSqliteTransaction(database, () => {
-    const updated = writeCandidates(database, slugs, cards, state, now());
+    const updated = writeCandidates(database, slugs, cards, state, now(), (slug) =>
+      client.pageError(slug),
+    );
     updated.pausedUntil = undefined;
     savePagesState(database, updated, now());
     return updated;
@@ -616,6 +616,7 @@ function writeCandidates(
   cards: readonly (FreehirePageCard | null | undefined)[],
   start: PagesState,
   now: Date,
+  pageError: (slug: string) => string | undefined,
 ): PagesState {
   database.exec(`CREATE TABLE IF NOT EXISTS freehire_company_source_candidates (
     slug TEXT PRIMARY KEY, evidence TEXT NOT NULL, fetched_at TEXT NOT NULL
@@ -624,12 +625,13 @@ function writeCandidates(
     database.prepare(`INSERT INTO freehire_company_source_candidates (slug, evidence, fetched_at)
     VALUES (?, ?, ?) ON CONFLICT(slug) DO UPDATE SET
       evidence = excluded.evidence, fetched_at = excluded.fetched_at`);
-  database.exec(PAGE_FAILURE_SQL);
+  ensureFreehirePageFailureSchema(database);
   const markFailed =
-    database.prepare(`INSERT INTO freehire_company_page_failures (slug, attempts, last_attempt_at)
-    VALUES (?, 1, ?) ON CONFLICT(slug) DO UPDATE SET
+    database.prepare(`INSERT INTO freehire_company_page_failures (slug, attempts, last_attempt_at, last_error)
+    VALUES (?, 1, ?, ?) ON CONFLICT(slug) DO UPDATE SET
       attempts = freehire_company_page_failures.attempts + 1,
-      last_attempt_at = excluded.last_attempt_at`);
+      last_attempt_at = excluded.last_attempt_at,
+      last_error = excluded.last_error`);
   const clearFailure = database.prepare('DELETE FROM freehire_company_page_failures WHERE slug=?');
   const state: PagesState = { ...start, boards: { ...start.boards } };
   const stamp = now.toISOString();
@@ -639,7 +641,7 @@ function writeCandidates(
     state.read++;
     if (card === undefined) {
       state.failed++;
-      markFailed.run(slug, stamp);
+      markFailed.run(slug, stamp, pageError(slug) ?? 'page fetch failed after retries');
       continue;
     }
     clearFailure.run(slug);
@@ -706,9 +708,10 @@ export function runFreehirePagesLoop(
 ): () => void {
   const client = new FreehirePagesClient();
   const pagesEnabled = process.env.OPENQAREER_FREEHIRE_PAGES_OFF !== '1';
-  // Placement URL repair and FreeHire candidate reconciliation write company data.
-  // Both stay opt-in until the full source-adapter reconciliation has a reviewed dry-run manifest.
-  const reconcileEnabled = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE === '1';
+  // Production reconciliation is enabled after the owner-reviewed dry-run; `0` is the rollback switch.
+  const reconcileSetting = process.env.OPENQAREER_FREEHIRE_CANDIDATE_RECONCILE;
+  const reconcileEnabled =
+    reconcileSetting === '1' || (reconcileSetting !== '0' && process.env.NODE_ENV === 'production');
   const applyUrlBackfillEnabled =
     pagesEnabled && process.env.OPENQAREER_FREEHIRE_APPLY_URL_BACKFILL === '1';
   const pass: PagesPass = {

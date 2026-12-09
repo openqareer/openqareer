@@ -1,14 +1,10 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { SHARD, type PagesState } from './freehirePagesSchedule';
+import { ensureFreehirePageFailureSchema } from './freehirePageFailureSchema';
 
 const STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_pages_state (
   id INTEGER PRIMARY KEY CHECK (id = 1), state TEXT NOT NULL, updated_at TEXT NOT NULL
 )`;
-const FAILURE_SQL = `CREATE TABLE IF NOT EXISTS freehire_company_page_failures (
-  slug TEXT PRIMARY KEY,
-  attempts INTEGER NOT NULL CHECK (attempts > 0),
-  last_attempt_at TEXT NOT NULL
-) STRICT`;
 const EMPTY: PagesState = {
   shard: 0,
   index: 0,
@@ -149,8 +145,14 @@ export interface PageFailureCounts {
   retryable: number;
 }
 
+export interface PageFailureSample {
+  slug: string;
+  attempts: number;
+  lastError: string;
+}
+
 export function readFreehirePageFailureCounts(database: DatabaseSync): PageFailureCounts {
-  database.exec(FAILURE_SQL);
+  ensureFreehirePageFailureSchema(database);
   const row = database
     .prepare(
       `SELECT count(*) AS remaining,
@@ -159,4 +161,18 @@ export function readFreehirePageFailureCounts(database: DatabaseSync): PageFailu
     )
     .get(MAX_PAGE_FAILURE_ATTEMPTS) as { remaining: number; retryable: number | null };
   return { remaining: row.remaining, retryable: row.retryable ?? 0 };
+}
+
+export function readFreehirePageFailureSamples(
+  database: DatabaseSync,
+  limit = 5,
+): PageFailureSample[] {
+  ensureFreehirePageFailureSchema(database);
+  return database
+    .prepare(
+      `SELECT slug, attempts, last_error AS lastError
+         FROM freehire_company_page_failures
+        ORDER BY attempts DESC, last_attempt_at DESC, slug LIMIT ?`,
+    )
+    .all(limit) as unknown as PageFailureSample[];
 }

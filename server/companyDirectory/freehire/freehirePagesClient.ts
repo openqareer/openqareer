@@ -14,8 +14,8 @@ import {
 } from './freehirePages';
 import { isPublicHost } from '../../connectors/publicHost';
 
-// 225 ms caps this client near 267 requests/min, leaving headroom under FreeHire's 300/min guest read limit.
-const MIN_GAP_MS = 225;
+// 205 ms caps this client near 293 requests/min, below FreeHire's 300/min guest read limit.
+const MIN_GAP_MS = 205;
 const START_GAP_MS = 333;
 const MAX_GAP_MS = 15_000;
 const MAX_ATTEMPTS = 4;
@@ -44,6 +44,7 @@ const realSleep: Sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms
 export class FreehirePagesClient {
   private gapMs = START_GAP_MS;
   private nextAt = 0;
+  private readonly pageErrors = new Map<string, string>();
   throttled = 0;
 
   constructor(
@@ -54,6 +55,10 @@ export class FreehirePagesClient {
 
   get currentGapMs(): number {
     return this.gapMs;
+  }
+
+  pageError(slug: string): string | undefined {
+    return this.pageErrors.get(slug);
   }
 
   /** Reserves the next start slot so parallel callers stay `gapMs` apart. */
@@ -110,6 +115,7 @@ export class FreehirePagesClient {
 
   /** undefined: page failed after retries; null: no company on the page. */
   async card(slug: string): Promise<FreehirePageCard | null | undefined> {
+    this.pageErrors.delete(slug);
     try {
       const first = await this.companyPage(slug, 1);
       if (!first) return first;
@@ -151,6 +157,7 @@ export class FreehirePagesClient {
       return this.resolveApplyLinks(card);
     } catch (error: unknown) {
       if (error instanceof FreehirePagesLimitError) throw error;
+      this.pageErrors.set(slug, error instanceof Error ? error.message : 'unknown page error');
       return undefined;
     }
   }

@@ -19,6 +19,12 @@ const CANDIDATE_RECONCILE_STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_candi
   totals TEXT NOT NULL DEFAULT '{}',
   updated_at TEXT NOT NULL
 ) STRICT`;
+const PARTIAL_IMPORT_STATE_SQL = `CREATE TABLE IF NOT EXISTS freehire_pages_partial_import_state (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  worklist_sha256 TEXT NOT NULL,
+  pending INTEGER NOT NULL CHECK (pending IN (0, 1)),
+  updated_at TEXT NOT NULL
+) STRICT`;
 
 interface WorkerInput {
   alias: string;
@@ -26,15 +32,18 @@ interface WorkerInput {
   state: PagesState;
   rows: number;
   failures: number;
+  failureSamples: Array<{ slug: string; attempts: number; last_error: string }>;
 }
 
 interface ImportSummary {
   mode: 'dry-run' | 'apply';
+  partialImport: boolean;
   productionWritten: false;
   workerCount: number;
   worklistSha256: string;
   worklistCount: number;
   ready: boolean;
+  safeToApply: boolean;
   totalPagesRead: number;
   totalCandidateRows: number;
   uniqueCandidateRows: number;
@@ -77,14 +86,24 @@ function readWorkerInputs(database: DatabaseSync, paths: readonly string[]): Wor
     const failures = database
       .prepare(`SELECT count(*) AS count FROM ${alias}.freehire_company_page_failures`)
       .get() as { count: number };
+    const failureSamples = database
+      .prepare(
+        `SELECT slug, attempts, last_error FROM ${alias}.freehire_company_page_failures
+        ORDER BY attempts DESC, last_attempt_at DESC, slug LIMIT 5`,
+      )
+      .all() as unknown as Array<{ slug: string; attempts: number; last_error: string }>;
     const rows = database
       .prepare(`SELECT count(*) AS count FROM ${alias}.freehire_company_source_candidates`)
       .get() as { count: number };
-    return { alias, path, state, rows: rows.count, failures: failures.count };
+    return { alias, path, state, rows: rows.count, failures: failures.count, failureSamples };
   });
 }
 
-function validateWorkerInputs(inputs: readonly WorkerInput[], workerCount: number): void {
+function validateWorkerInputs(
+  inputs: readonly WorkerInput[],
+  workerCount: number,
+  partialImport = false,
+): void {
   const first = inputs[0];
   if (
     !first?.state.shardPlanSha256 ||
@@ -100,7 +119,12 @@ function validateWorkerInputs(inputs: readonly WorkerInput[], workerCount: numbe
       !Number.isSafeInteger(input.state.shardWorkerId) ||
       input.state.shardWorkerId! < 0 ||
       input.state.shardWorkerId! >= workerCount ||
-      input.state.done == null ||
+      (!partialImport && input.state.done == null) ||
+      (partialImport &&
+        (!Number.isSafeInteger(input.state.index) ||
+          input.state.index < 0 ||
+          input.state.index > input.state.shardInputCount! ||
+          input.state.index !== input.state.read)) ||
       input.state.shardPlanSha256 !== first.state.shardPlanSha256 ||
       input.state.shardPlanCount !== first.state.shardPlanCount ||
       !input.state.shardInputSha256 ||
@@ -203,17 +227,22 @@ function summarizeImport(
   inputs: readonly WorkerInput[],
   workerCount: number,
   mode: ImportSummary['mode'],
+  partialImport: boolean,
 ): ImportSummary {
   const counts = incomingSlugCounts(database, inputs);
+  const ready =
+    inputs.every((input) => input.failures === 0 && Boolean(input.state.done)) &&
+    counts.inputRows === counts.uniqueRows;
   return {
     mode,
+    partialImport,
     productionWritten: false,
     workerCount,
     worklistSha256: inputs[0]!.state.shardPlanSha256!,
     worklistCount: inputs[0]!.state.shardPlanCount!,
-    ready:
-      inputs.every((input) => input.failures === 0 && Boolean(input.state.done)) &&
-      counts.inputRows === counts.uniqueRows,
+    ready,
+    safeToApply:
+      counts.inputRows === counts.uniqueRows && counts.uniqueRows > 0 && (partialImport || ready),
     totalPagesRead: inputs.reduce((sum, input) => sum + input.state.read, 0),
     totalCandidateRows: counts.inputRows,
     uniqueCandidateRows: counts.uniqueRows,
@@ -233,6 +262,7 @@ function summarizeImport(
       slugListSha256: input.state.shardInputSha256,
       failedAttempts: input.state.failed,
       unresolvedFailures: input.failures,
+      failureSamples: input.failureSamples,
       completedAt: input.state.done,
     })),
   };
@@ -304,8 +334,165 @@ function finalizeImport(database: DatabaseSync, inputs: readonly WorkerInput[]):
   return completedAt;
 }
 
+function assertCandidateReconcileIdle(database: DatabaseSync): void {
+  const table = database
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'freehire_candidate_reconcile_state'",
+    )
+    .get();
+  if (!table) return;
+  const state = database
+    .prepare('SELECT after_slug, completed_at FROM freehire_candidate_reconcile_state WHERE id = 1')
+    .get() as { after_slug: string; completed_at: string | null } | undefined;
+  if (state && state.completed_at === null) {
+    throw new Error(
+      'Production FreeHire candidate reconciliation is active; refusing partial import',
+    );
+  }
+}
+
+function resetCandidateReconcile(database: DatabaseSync, updatedAt: string): void {
+  database.exec(CANDIDATE_RECONCILE_STATE_SQL);
+  database
+    .prepare(
+      `INSERT OR IGNORE INTO freehire_candidate_reconcile_state
+      (id, after_slug, completed_at, totals, updated_at) VALUES (1, '', NULL, '{}', ?)`,
+    )
+    .run(updatedAt);
+  database
+    .prepare(
+      `UPDATE freehire_candidate_reconcile_state
+      SET after_slug = '', completed_at = NULL, totals = '{}', updated_at = ? WHERE id = 1`,
+    )
+    .run(updatedAt);
+}
+
+function beginPartialImport(
+  database: DatabaseSync,
+  worklistSha256: string,
+  updatedAt: string,
+): void {
+  runSqliteTransaction(database, () => {
+    database.exec(PARTIAL_IMPORT_STATE_SQL);
+    const state = database
+      .prepare(
+        'SELECT worklist_sha256, pending FROM freehire_pages_partial_import_state WHERE id = 1',
+      )
+      .get() as { worklist_sha256: string; pending: number } | undefined;
+    if (state?.pending === 1 && state.worklist_sha256 !== worklistSha256) {
+      throw new Error('A partial FreeHire import is pending for a different worklist');
+    }
+    if (state?.pending === 1) return;
+    assertCandidateReconcileIdle(database);
+    database
+      .prepare(
+        `INSERT INTO freehire_pages_partial_import_state (id, worklist_sha256, pending, updated_at)
+        VALUES (1, ?, 1, ?) ON CONFLICT(id) DO UPDATE SET
+          worklist_sha256 = excluded.worklist_sha256, pending = 1, updated_at = excluded.updated_at`,
+      )
+      .run(worklistSha256, updatedAt);
+  });
+}
+
+function pendingPartialImport(database: DatabaseSync): { worklistSha256: string } | undefined {
+  const table = database
+    .prepare(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'freehire_pages_partial_import_state'",
+    )
+    .get();
+  if (!table) return undefined;
+  const state = database
+    .prepare(
+      'SELECT worklist_sha256 FROM freehire_pages_partial_import_state WHERE id = 1 AND pending = 1',
+    )
+    .get() as { worklist_sha256: string } | undefined;
+  return state ? { worklistSha256: state.worklist_sha256 } : undefined;
+}
+
+function finishPartialImport(
+  database: DatabaseSync,
+  worklistSha256: string,
+  updatedAt: string,
+): void {
+  runSqliteTransaction(database, () => {
+    const state = database
+      .prepare(
+        'SELECT worklist_sha256, pending FROM freehire_pages_partial_import_state WHERE id = 1',
+      )
+      .get() as { worklist_sha256: string; pending: number } | undefined;
+    if (state?.pending !== 1 || state.worklist_sha256 !== worklistSha256) {
+      throw new Error('Partial FreeHire import checkpoint changed before reconcile reset');
+    }
+    resetCandidateReconcile(database, updatedAt);
+    database
+      .prepare(
+        `UPDATE freehire_pages_partial_import_state SET pending = 0, updated_at = ? WHERE id = 1`,
+      )
+      .run(updatedAt);
+  });
+}
+
+function applyPartialShardInputs(
+  database: DatabaseSync,
+  inputs: readonly WorkerInput[],
+  summary: ImportSummary,
+  stageOnly: boolean,
+): Record<string, unknown> {
+  const changedRows = summary.newCandidateRows + summary.existingRowsWithNewerEvidence;
+  const pending = pendingPartialImport(database);
+  if (pending && pending.worklistSha256 !== summary.worklistSha256) {
+    throw new Error('A partial FreeHire import is pending for a different worklist');
+  }
+  if (changedRows === 0 && !pending) {
+    return { mode: summary.mode, productionWritten: false, changedRows: 0 };
+  }
+  const timestamp = new Date().toISOString();
+  beginPartialImport(database, summary.worklistSha256, timestamp);
+  const imported = applyShardInputs(database, inputs);
+  if (stageOnly) {
+    return {
+      mode: summary.mode,
+      partialImport: true,
+      stageOnly: true,
+      productionWritten: true,
+      importedRowsProcessed: imported,
+      changedRows,
+      reconcileCheckpointReset: false,
+      reconcilePending: true,
+      pagesStateFinalized: false,
+      remainingFailures: summary.unresolvedFailures,
+    };
+  }
+  const reconcileResetAt = new Date().toISOString();
+  finishPartialImport(database, summary.worklistSha256, reconcileResetAt);
+  return {
+    mode: summary.mode,
+    partialImport: true,
+    productionWritten: true,
+    importedRowsProcessed: imported,
+    changedRows,
+    reconcileCheckpointReset: true,
+    reconcileResetAt,
+    pagesStateFinalized: false,
+    remainingFailures: summary.unresolvedFailures,
+  };
+}
+
+function validateImportMode(
+  mode: ImportSummary['mode'],
+  partialImport: boolean,
+  stageOnly: boolean,
+): void {
+  if (stageOnly && (mode !== 'apply' || !partialImport)) {
+    throw new Error('--stage-only requires --partial --apply');
+  }
+}
+
 function main(): void {
   const mode: ImportSummary['mode'] = process.argv.includes('--apply') ? 'apply' : 'dry-run';
+  const partialImport = process.argv.includes('--partial');
+  const stageOnly = process.argv.includes('--stage-only');
+  validateImportMode(mode, partialImport, stageOnly);
   const targetPath = resolve(required('database-path'));
   if (!existsSync(targetPath)) throw new Error('Production database path does not exist');
   const workerCount = Number(required('workers'));
@@ -319,13 +506,23 @@ function main(): void {
   try {
     const inputs = readWorkerInputs(database, inputPaths);
     inputs.sort((a, b) => (a.state.shardWorkerId ?? -1) - (b.state.shardWorkerId ?? -1));
-    validateWorkerInputs(inputs, workerCount);
-    const summary = summarizeImport(database, inputs, workerCount, mode);
+    validateWorkerInputs(inputs, workerCount, partialImport);
+    const summary = summarizeImport(database, inputs, workerCount, mode, partialImport);
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
     if (mode === 'dry-run') {
-      if (!summary.ready) process.exitCode = 2;
+      if (!summary.safeToApply) process.exitCode = 2;
       return;
     }
+    if (!summary.safeToApply)
+      throw new Error('Refusing to apply incomplete or overlapping shard DBs');
+
+    if (partialImport) {
+      process.stdout.write(
+        `${JSON.stringify(applyPartialShardInputs(database, inputs, summary, stageOnly))}\n`,
+      );
+      return;
+    }
+
     if (!summary.ready) throw new Error('Refusing to apply incomplete shard DBs');
 
     const imported = applyShardInputs(database, inputs);

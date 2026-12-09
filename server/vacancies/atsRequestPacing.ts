@@ -35,6 +35,7 @@ export async function withAtsRequest<T>(
   request: () => Promise<T>,
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   now: () => number = Date.now,
+  robotsDelayMs = 0,
 ): Promise<T> {
   const state = stateFor(provider);
   const prior = state.queue;
@@ -44,7 +45,7 @@ export async function withAtsRequest<T>(
   });
   await prior;
   try {
-    const gapMs = atsBoardContract(provider).minRequestIntervalMs ?? 0;
+    const gapMs = Math.max(atsBoardContract(provider).minRequestIntervalMs ?? 0, robotsDelayMs);
     const nowMs = now();
     if (state.pausedUntil - nowMs > MAX_COOLDOWN_WAIT_MS) {
       throw Object.assign(new Error(`${provider}: rate limited, cooling down`), {

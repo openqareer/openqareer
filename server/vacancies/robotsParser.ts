@@ -40,6 +40,7 @@ function normalizeDirectiveLine(rawLine: string): string {
 function parseDirectiveGroups(content: string): ParsedGroup[] {
   const groups: ParsedGroup[] = [];
   let currentGroup: ParsedGroup | null = null;
+  let groupHasDirectives = false;
   const lines = content.split(/\r?\n/u);
 
   for (const line of lines) {
@@ -52,19 +53,26 @@ function parseDirectiveGroups(content: string): ParsedGroup[] {
     const value = trimmed.slice(colonIndex + 1).trim();
 
     if (key === 'user-agent') {
-      if (!currentGroup || currentGroup.allow.length > 0 || currentGroup.disallow.length > 0) {
+      if (!currentGroup || groupHasDirectives) {
         currentGroup = {
           agents: [value.toLowerCase()],
           allow: [],
           disallow: [],
           crawlDelaySeconds: null,
         };
+        groupHasDirectives = false;
         groups.push(currentGroup);
       } else {
         currentGroup.agents.push(value.toLowerCase());
       }
     } else if (currentGroup) {
       handleGroupDirective(currentGroup, key, value);
+      // Crawl-delay is a group directive too. It must close the wildcard group
+      // before a following User-agent; otherwise a later Disallow can leak into
+      // the wildcard policy even though it belongs to a different bot.
+      if (key === 'allow' || key === 'disallow' || key === 'crawl-delay') {
+        groupHasDirectives = true;
+      }
     }
   }
 
@@ -78,7 +86,7 @@ function handleGroupDirective(group: ParsedGroup, key: string, value: string): v
     group.allow.push(value);
   } else if (key === 'crawl-delay') {
     const delay = Number.parseFloat(value);
-    if (!Number.isNaN(delay) && delay >= 0) {
+    if (Number.isFinite(delay) && delay >= 0) {
       group.crawlDelaySeconds = delay;
     }
   }

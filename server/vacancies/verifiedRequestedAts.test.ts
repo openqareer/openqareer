@@ -33,8 +33,15 @@ it('registers the exact verified board and rejects mismatched import evidence', 
       channelTier: 2,
     });
     expect(readVerifiedRequestedAts(path, 'ats-ashby-abode%20money')).toBeUndefined();
+    // The company's own directory row naming this board is enough evidence (PR #1568).
     db.exec("UPDATE company_placement SET evidence = '{}'");
+    expect(readVerifiedRequestedAts(path, sourceId)).toMatchObject({ id: sourceId });
+    db.exec("UPDATE company_directory SET ats_slug = 'Other'");
     expect(readVerifiedRequestedAts(path, sourceId)).toBeUndefined();
+    db.exec(
+      `UPDATE company_placement SET evidence = '{"verifiedImport":{"sourceId":"${sourceId}","provider":"ashby","slug":"Abode%20Money"}}'`,
+    );
+    expect(readVerifiedRequestedAts(path, sourceId)).toMatchObject({ id: sourceId });
   } finally {
     db.close();
     rmSync(dir, { recursive: true, force: true });

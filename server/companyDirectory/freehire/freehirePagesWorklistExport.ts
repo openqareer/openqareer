@@ -10,6 +10,9 @@ import { SHARD } from './freehirePagesSchedule';
 interface CandidateSlugSnapshot {
   rowCount: number;
   slugs: string[];
+  freehireDirectoryRows: number;
+  freehireDirectorySlugs: string[];
+  directorySlugsAdded: number;
   unresolvedApplyUrlJobs: number;
 }
 
@@ -45,6 +48,17 @@ function hashLines(slugs: readonly string[]): string {
   return hash.digest('hex');
 }
 
+function readFreehireDirectorySlugs(database: DatabaseSync): string[] {
+  return database
+    .prepare(
+      `SELECT company_key FROM company_directory
+        WHERE source_type = 'freehire_candidate'
+        ORDER BY company_key`,
+    )
+    .all()
+    .map((row) => (row as { company_key: string }).company_key);
+}
+
 function readCandidateSlugSnapshot(databasePath: string): CandidateSlugSnapshot {
   const database = new DatabaseSync(databasePath, { readOnly: true });
   try {
@@ -59,6 +73,11 @@ function readCandidateSlugSnapshot(databasePath: string): CandidateSlugSnapshot 
       .prepare('SELECT slug FROM freehire_company_source_candidates ORDER BY slug')
       .all()
       .map((row) => (row as { slug: string }).slug);
+    const freehireDirectorySlugs = readFreehireDirectorySlugs(database);
+    const candidateSlugs = new Set(slugs);
+    const directorySlugsAdded = freehireDirectorySlugs.filter(
+      (slug) => !candidateSlugs.has(slug),
+    ).length;
     const unresolvedApplyUrlJobs = (
       database
         .prepare(
@@ -73,7 +92,17 @@ function readCandidateSlugSnapshot(databasePath: string): CandidateSlugSnapshot 
     ).count;
     if (slugs.length !== rowCount)
       throw new Error('Candidate table changed during worklist export');
-    return { rowCount, slugs, unresolvedApplyUrlJobs };
+    const freehireDirectoryRows = freehireDirectorySlugs.length;
+    if (new Set(freehireDirectorySlugs).size !== freehireDirectoryRows)
+      throw new Error('FreeHire company directory keys are not unique');
+    return {
+      rowCount,
+      slugs,
+      freehireDirectoryRows,
+      freehireDirectorySlugs,
+      directorySlugsAdded,
+      unresolvedApplyUrlJobs,
+    };
   } finally {
     database.close();
   }
@@ -85,15 +114,18 @@ async function addCurrentSitemapSlugs(
 ): Promise<{
   read: number;
   unique: number;
+  newToWorklist: number;
 }> {
   const sitemapSlugs = new Set<string>();
   let read = 0;
+  let newToWorklist = 0;
   for (let offset = 0; ; offset += SHARD) {
     const slugs = await client.sitemapSlugs(offset);
     if (offset === 0 && slugs.length === 0)
       throw new Error('The live FreeHire company sitemap returned no slugs');
     for (const slug of slugs) {
       sitemapSlugs.add(slug);
+      if (!allSlugs.has(slug)) newToWorklist += 1;
       allSlugs.add(slug);
     }
     read += slugs.length;
@@ -103,7 +135,7 @@ async function addCurrentSitemapSlugs(
     if (slugs.length < SHARD) break;
     await new Promise((resolveDelay) => setTimeout(resolveDelay, 500));
   }
-  return { read, unique: sitemapSlugs.size };
+  return { read, unique: sitemapSlugs.size, newToWorklist };
 }
 
 function partitionSlugs(slugs: readonly string[], workerCount: number): WorkerPartition[] {
@@ -142,7 +174,7 @@ async function writePartitions(
 
 function createManifest(
   candidates: CandidateSlugSnapshot,
-  sitemap: { read: number; unique: number },
+  sitemap: { read: number; unique: number; newToWorklist: number },
   slugs: readonly string[],
   partitions: readonly WorkerPartition[],
   workerCount: number,
@@ -150,11 +182,13 @@ function createManifest(
   return {
     version: 1,
     generatedAt: new Date().toISOString(),
-    worklistType: 'all-freehire-candidate-and-current-sitemap-slugs',
+    worklistType: 'all-freehire-candidate-directory-and-current-sitemap-slugs',
     sourceCandidateRows: candidates.rowCount,
+    freehireDirectoryRows: candidates.freehireDirectoryRows,
+    directorySlugsAdded: candidates.directorySlugsAdded,
     sitemapSlugsRead: sitemap.read,
     sitemapUniqueSlugs: sitemap.unique,
-    newSitemapSlugs: slugs.length - candidates.rowCount,
+    newSitemapSlugs: sitemap.newToWorklist,
     unresolvedApplyUrlJobs: candidates.unresolvedApplyUrlJobs,
     worklistCount: slugs.length,
     worklistSha256: hashLines(slugs),
@@ -199,6 +233,7 @@ async function main(): Promise<void> {
   const candidates = readCandidateSlugSnapshot(databasePath);
   if (candidates.rowCount === 0) throw new Error('No FreeHire company candidates were found');
   const allSlugs = new Set(candidates.slugs);
+  for (const slug of candidates.freehireDirectorySlugs) allSlugs.add(slug);
   const sitemap = await addCurrentSitemapSlugs(new FreehirePagesClient(), allSlugs);
   const slugs = [...allSlugs].sort();
   const partitions = partitionSlugs(slugs, workerCount);

@@ -33,17 +33,14 @@ function validProviderSlug(provider: AtsProvider, slug: string): boolean {
 
 /** The importer record names exactly this board. */
 const EXACT_IMPORT = `
-  json_extract(p.evidence,'$.verifiedImport.sourceId') = p.source_id
-  AND json_extract(p.evidence,'$.verifiedImport.provider') = p.provider
-  AND json_extract(p.evidence,'$.verifiedImport.slug') = p.slug`;
+  CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.sourceId') END = p.source_id
+  AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.provider') END = p.provider
+  AND CASE WHEN json_valid(p.evidence) THEN json_extract(p.evidence,'$.verifiedImport.slug') END = p.slug`;
 
-/** Earlier imports carry no board fields; a complete matching company profile admitted them. */
-const FULL_PROFILE = `
-  p.provider = d.ats_provider AND p.slug = d.ats_slug COLLATE NOCASE
-  AND length(trim(d.website_url)) > 0 AND length(trim(d.careers_url)) > 0
-  AND length(trim(d.linkedin_url)) > 0 AND length(trim(d.linkedin_org_id)) > 0
-  AND trim(d.linkedin_org_id) NOT GLOB '*[^0-9]*'
-  AND length(trim(d.geo)) > 0 AND length(trim(d.industry)) > 0 AND length(trim(d.domain_group)) > 0`;
+/** A direct provider+slug match is enough; company profile fields are enriched separately. */
+const DIRECTORY_BOARD_MATCH = `
+  lower(trim(p.provider)) = lower(trim(d.ats_provider))
+  AND lower(trim(p.slug)) = lower(trim(d.ats_slug))`;
 
 interface VerifiedBoard {
   readonly company_key: string;
@@ -71,8 +68,10 @@ export function readVerifiedRequestedAts(
            JOIN company_directory d ON d.company_key = p.company_key
           WHERE p.source_id = ? AND p.type = 'ats' AND p.provider IS NOT NULL AND p.slug IS NOT NULL
             AND d.status = 'active'
-            AND CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
-            AND ((${EXACT_IMPORT}) OR (${FULL_PROFILE}))`,
+            AND ((${DIRECTORY_BOARD_MATCH}) OR (
+              CASE WHEN json_valid(p.evidence) THEN json_type(p.evidence,'$.verifiedImport') END = 'object'
+              AND (${EXACT_IMPORT})
+            ))`,
       )
       .get(sourceId) as VerifiedBoard | undefined;
     const provider =

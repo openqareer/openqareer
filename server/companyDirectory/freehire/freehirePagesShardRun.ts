@@ -15,6 +15,7 @@ import {
   initializeFreehirePagesShardState,
   type FreehirePagesWorklistCheckpoint,
   readFreehirePageFailureCounts,
+  readFreehirePageFailureSamples,
 } from './freehirePagesShardState';
 import { FreehirePagesClient } from './freehirePagesClient';
 
@@ -83,6 +84,7 @@ async function writeStatus(
 ): Promise<void> {
   const state = readPagesState(database);
   const failures = readFreehirePageFailureCounts(database);
+  const failureSamples = readFreehirePageFailureSamples(database);
   await mkdir(dirname(statusPath), { recursive: true });
   const temporary = `${statusPath}.tmp`;
   await writeFile(
@@ -94,6 +96,7 @@ async function writeStatus(
       updatedAt: new Date().toISOString(),
       state,
       failures,
+      failureSamples,
       gapMs: client.currentGapMs,
       throttled: client.throttled,
       ...(error ? { error } : {}),
@@ -243,7 +246,10 @@ async function retryPageFailures(
       continue;
     }
     if (retried.failures.remaining > 0) {
-      log('worker-incomplete', { unresolvedFailures: retried.failures.remaining });
+      log('worker-incomplete', {
+        unresolvedFailures: retried.failures.remaining,
+        failureSamples: readFreehirePageFailureSamples(database),
+      });
       return { outcome: 'incomplete', state };
     }
     log('worker-done', {

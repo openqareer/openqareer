@@ -20,6 +20,7 @@ import {
 import {
   initializeFreehirePagesShardState,
   readFreehirePageFailureCounts,
+  readFreehirePageFailureSamples,
 } from './freehirePagesShardState';
 
 // Shape of a real `/companies/amazon/__data.json` (11.11), trimmed.
@@ -249,6 +250,11 @@ describe('B645 freehire pages', () => {
 
   it('records exhausted pages and clears them after a successful retry', async () => {
     const db = new DatabaseSync(':memory:');
+    db.exec(`CREATE TABLE freehire_company_page_failures (
+      slug TEXT PRIMARY KEY,
+      attempts INTEGER NOT NULL CHECK (attempts > 0),
+      last_attempt_at TEXT NOT NULL
+    ) STRICT`);
     let pageAvailable = false;
     const fetchImpl = (async (url: string) => {
       const request = new URL(url);
@@ -279,6 +285,13 @@ describe('B645 freehire pages', () => {
     );
     expect(initial.state.failed).toBe(1);
     expect(readFreehirePageFailureCounts(db)).toEqual({ remaining: 1, retryable: 1 });
+    expect(readFreehirePageFailureSamples(db)).toMatchObject([
+      {
+        slug: 'amazon',
+        attempts: 1,
+        lastError: expect.stringContaining('failed after 4 attempts'),
+      },
+    ]);
 
     pageAvailable = true;
     const retry = await retryFreehirePageFailuresTick(
