@@ -118,7 +118,7 @@ export function DeliverySettingsGroup({ telegram }: { readonly telegram: boolean
   const isMobile = useIsMobile();
   return (
     <section className="set-group ntx-how" aria-label="Как присылать">
-      {isMobile ? <h3 className="set-h">Как присылать</h3> : null}
+      {isMobile ? <h2 className="set-h">Как присылать</h2> : null}
       {load.state === 'error' ? <ErrorLine text="Настройки не загрузились" onRetry={load.retry} /> : null}
       {load.state === 'ready' ? <DeliveryRows settings={load.data} replace={load.replace} telegram={telegram} /> : null}
     </section>

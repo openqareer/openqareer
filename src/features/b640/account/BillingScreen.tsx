@@ -158,7 +158,7 @@ function Subscription({ billing, load }: PartProps) {
   const { summary } = billing;
   return (
     <section className="set-group" aria-label="Подписка">
-      <h3 className="set-h">Подписка</h3>
+      <h2 className="set-h">Подписка</h2>
       <ul className="set-list">
         <li className="set-row">
           <div className="set-l">
@@ -225,7 +225,7 @@ function Receipts({ billing, load }: PartProps) {
     });
   return (
     <section className="set-group" aria-label="Платежи и чеки">
-      <h3 className="set-h">Платежи и чеки</h3>
+      <h2 className="set-h">Платежи и чеки</h2>
       <ul className="set-list">
         {billing.receipts.map((receipt) => (
           <ReceiptRow key={receipt.invoiceId} receipt={receipt} />
