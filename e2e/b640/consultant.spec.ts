@@ -483,10 +483,8 @@ test.describe('B660: «Консультант» нового кабинета', 
     await panel.getByRole('link', { name: 'Все разговоры' }).click();
     await panel.locator('ul.hist.hist2 > li').first().locator('a').click();
     await expect(page).toHaveURL(/\/app\/consultant\?conversation=c0$/u);
-    // «+» над прошлым разговором есть только в макете 390.
-    await expect(panel.getByRole('button', { name: 'Новый разговор' })).toHaveCount(
-      isPhone(page) ? 1 : 0,
-    );
+    // «Новый разговор» над прошлым разговором есть в макете K5c и на 1440, и на 390.
+    await expect(panel.getByRole('button', { name: 'Новый разговор' })).toHaveCount(1);
     await expectGates(page);
     await panel.getByRole('button', { name: 'Продолжить разговор' }).click();
     await expect(page).toHaveURL(/\/app\/consultant$/u);
