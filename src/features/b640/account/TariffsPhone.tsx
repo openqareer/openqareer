@@ -1,53 +1,95 @@
-import { useState } from 'react';
 import type { CandidateBillingSummary } from '../../shell/candidateBillingApi';
 import { ActionDock, Link } from '../kit';
 import { isPaidPlan, payUrl, planPrice } from './billingModel';
 import { LIVE_CONSULTANT_PRICE, LiveConsultantRequest } from './LiveConsultant';
-import { renewNote, TARIFF_GRID, TARIFF_NOTE, tierPrice, type TariffGridTier } from './tariffGrid';
+import {
+  COMMON_FEATURES,
+  renewNote,
+  TARIFF_GRID,
+  TARIFF_NOTE,
+  TARIFF_TITLE,
+  tierPrice,
+  type TariffGridTier,
+} from './tariffGrid';
 import './tariffs-390.css';
 
 const price = (summary: CandidateBillingSummary, tier: TariffGridTier): string =>
   planPrice(summary, tier.id) ?? tierPrice(tier);
 
-function Pane({
-  tier,
+type Mark = 'cur' | 'next' | '';
+
+function mark(index: number, current: number): Mark {
+  if (index === current) return 'cur';
+  return index === current + 1 ? 'next' : '';
+}
+
+function Compare({
   summary,
-  currentName,
+  current,
 }: {
-  readonly tier: TariffGridTier;
   readonly summary: CandidateBillingSummary;
-  readonly currentName: string;
+  readonly current: number;
 }) {
-  const now = tier.id === summary.currentPlan;
-  const renew = now ? renewNote(summary) : null;
+  const labels = TARIFF_GRID[0].rows.map((row) => row.label);
   return (
-    <div role="tabpanel" aria-label={tier.name}>
-      {now ? null : <p className="tfm-now">Сейчас у вас {currentName}</p>}
-      <div className="tfm-hero">
-        <div>
-          <span className="tfm-price num">
-            {price(summary, tier)}
-            <small>в месяц</small>
-          </span>
-          {now ? <span className="tfm-tag">Ваш тариф</span> : null}
-        </div>
-        <p>{tier.lead}</p>
-      </div>
-      <ul className="tfm-grp">
-        {tier.rows.map((row) => (
-          <li key={row.label}>
-            <span className="tfm-t">{row.label}</span>
-            <b className={row.none ? 'tfm-v is-no' : 'tfm-v'}>{row.value}</b>
-            {row.example ? <span className="tfm-x">{row.example}</span> : null}
-          </li>
+    <table className="tfm-cmp">
+      <caption className="vh">Сравнение тарифов</caption>
+      <thead>
+        <tr>
+          <td />
+          {TARIFF_GRID.map((tier, index) => (
+            <th key={tier.id} scope="col" className={mark(index, current)}>
+              <b>{tier.name}</b>
+              <small>{price(summary, tier)}</small>
+              {index === current ? <em>ваш</em> : null}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {labels.map((label, row) => (
+          <tr key={label}>
+            <th scope="row">{label}</th>
+            {TARIFF_GRID.map((tier, index) => (
+              <td
+                key={tier.id}
+                className={[mark(index, current), tier.rows[row].none ? 'is-no' : '']
+                  .filter(Boolean)
+                  .join(' ')}
+              >
+                {tier.rows[row].value}
+              </td>
+            ))}
+          </tr>
         ))}
-      </ul>
-      {renew ? (
-        <p className="tfm-note renew">
-          {renew} Отключить в <Link to="/app/account/billing">Аккаунте</Link>
-        </p>
-      ) : null}
-    </div>
+      </tbody>
+    </table>
+  );
+}
+
+function OtherTiers({
+  summary,
+  current,
+}: {
+  readonly summary: CandidateBillingSummary;
+  readonly current: number;
+}) {
+  const others = TARIFF_GRID.flatMap((tier, index) => {
+    const id = tier.id;
+    return index > current + 1 && isPaidPlan(id) ? [{ tier, id }] : [];
+  });
+  if (others.length === 0) return null;
+  return (
+    <ul className="tfm-others">
+      {others.map(({ tier, id }) => (
+        <li key={id}>
+          <Link to={payUrl(id)}>
+            <b>Перейти на {tier.name}</b>
+            <span>{price(summary, tier)} в месяц</span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -61,39 +103,40 @@ function LiveCard() {
   );
 }
 
-/** t01 на 390 по макету B832 (T1, T2): вкладки тарифов, состав выбранного, кнопка закреплена над меню. */
+/** t01 на 390 по макету g40: сравнение четырёх тарифов таблицей, кнопка следующего закреплена над меню. */
 export function TariffsPhone({ summary }: { readonly summary: CandidateBillingSummary }) {
   const current = Math.max(
     TARIFF_GRID.findIndex((tier) => tier.id === summary.currentPlan),
     0,
   );
-  const [shown, setShown] = useState(Math.min(current + 1, TARIFF_GRID.length - 1));
-  const tier = TARIFF_GRID[shown];
-  const buy = shown > current && isPaidPlan(tier.id);
+  const next = TARIFF_GRID[current + 1];
+  const nextId = next && isPaidPlan(next.id) ? next.id : null;
+  const renew = renewNote(summary);
   return (
     <div className="tfm">
-      <div className="tfm-seg" role="tablist" aria-label="Тариф">
-        {TARIFF_GRID.map((item, index) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={index === shown}
-            className={index === current ? 'is-cur' : undefined}
-            onClick={() => setShown(index)}
-          >
-            {item.name}
-          </button>
-        ))}
-      </div>
-      <Pane tier={tier} summary={summary} currentName={TARIFF_GRID[current].name} />
+      <h2 className="tfm-lead">{TARIFF_TITLE}</h2>
+      <Compare summary={summary} current={current} />
+      {renew ? (
+        <p className="tfm-note renew">
+          {renew} Отключить в <Link to="/app/account/billing">Аккаунте</Link>
+        </p>
+      ) : null}
+      <OtherTiers summary={summary} current={current} />
+      <section className="tfm-all" aria-labelledby="tfm-all">
+        <h2 id="tfm-all">Входит в любой тариф</h2>
+        <ul>
+          {COMMON_FEATURES.map((label) => (
+            <li key={label}>{label}</li>
+          ))}
+        </ul>
+      </section>
       <p className="tfm-note">{TARIFF_NOTE}</p>
       <LiveCard />
-      {buy ? (
+      {nextId ? (
         <ActionDock
           primary={
-            <Link className="btn is-primary" to={payUrl(tier.id)}>
-              Перейти на {tier.name}
+            <Link className="btn is-primary" to={payUrl(nextId)}>
+              Перейти на {next?.name}
             </Link>
           }
         />

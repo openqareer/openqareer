@@ -19,7 +19,7 @@ describe('LinkedIn и автоотклики только на Max', () => {
     expect(steps.map((step) => step.tierIndex)).toEqual([3, 3]);
     expect(
       TARIFF_GRID.map((tier) => tier.rows.find((item) => item.label === 'LinkedIn')?.value),
-    ).toEqual(['нет', 'нет', 'нет', 'да']);
+    ).toEqual(['нет', 'нет', 'нет', 'есть']);
     const soon = TARIFF_GRID.filter((tier) => /автоотклики/u.test(tier.lead));
     expect(soon.map((tier) => tier.id)).toEqual(['max']);
   });
