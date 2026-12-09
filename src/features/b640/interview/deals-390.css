@@ -20,7 +20,7 @@
     .b640
       .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))
       .sec-tabs:not(.r6-steps) {
-      padding: var(--career-space-1) var(--career-space-4) 0;
+      padding: var(--career-space-2) var(--career-space-4) var(--career-space-1);
     }
     .b640
       .app:has(.page:is([data-b640-section='interview'], [data-b640-section='offers']))

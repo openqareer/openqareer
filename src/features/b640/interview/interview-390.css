@@ -5,7 +5,7 @@
     .b640 .page[data-b640-section='interview'] > .iv-ctx {
       display: grid;
       justify-items: start;
-      gap: var(--career-space-1);
+      gap: var(--career-space-2);
       padding-inline: var(--career-space-1);
     }
     .b640 .iv-sw {
@@ -29,7 +29,7 @@
     .b640 .iv-sw-t {
       flex: 1 1 auto;
       display: grid;
-      gap: var(--career-space-1);
+      gap: 0;
       min-inline-size: 0;
     }
     .b640 .iv-sw-t h2 {
