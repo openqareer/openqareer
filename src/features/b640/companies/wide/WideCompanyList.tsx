@@ -10,6 +10,7 @@ import { RetryLine } from '../RetryLine';
 import { initials } from './initials';
 import { WideFiltersButton } from './WideFiltersSheet';
 import './companies-wide.css';
+import './companies-390.css';
 
 const PAGE = 20;
 

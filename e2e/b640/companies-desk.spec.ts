@@ -270,16 +270,18 @@ async function shot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: `${SHOTS}/${name}.png`, fullPage: true });
 }
 
-test.beforeEach(({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) < 1100, 'узкая раскладка — companies.spec.ts');
-});
+/** Макет v2: от 1100 px и на телефоне (B821); между ними — companies.spec.ts. */
+const isPhone = (width: number | undefined): boolean => (width ?? 1440) < 768;
 
-test.describe('C7: «Компании» на 1440', () => {
+test.describe('C7: «Компании» по макету v2', () => {
   test('список: строки, быстрые фильтры, окно фильтров, пустой результат', async ({ page }) => {
     await mock(page);
     await page.goto(LIST_PATH, { waitUntil: 'domcontentloaded' });
     await expect(page.locator('.cow-row')).toHaveCount(5, { timeout: 15_000 });
-    await expect(page.getByRole('heading', { name: '132 компании' })).toBeVisible();
+    // На 390 число компаний стоит только в переключателе.
+    if (!isPhone(page.viewportSize()?.width)) {
+      await expect(page.getByRole('heading', { name: '132 компании' })).toBeVisible();
+    }
     await expect(page.getByRole('link', { name: 'Открыть: Ладога Логистик' })).toBeVisible();
     await shot(page, 'list');
     await expectGates(page);
@@ -295,6 +297,7 @@ test.describe('C7: «Компании» на 1440', () => {
   });
 
   test('«Хочу в компанию»: строки со статусом и переходом', async ({ page }) => {
+    test.skip(isPhone(page.viewportSize()?.width), 'на 390 экран «Хочу» прежний');
     await mock(page);
     await page.goto(`${LIST_PATH}`, { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: /Хочу в компанию/u }).click();

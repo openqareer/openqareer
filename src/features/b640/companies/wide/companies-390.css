@@ -1,0 +1,155 @@
+/* B821 (390): «Компании» и компания — тот же состав в колонку. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page.cow {
+      --career-dock-h: 50px;
+    }
+    .b640 .cow-crumb {
+      display: none;
+    }
+    .b640 .cow .co-seg a {
+      flex: 1 1 0;
+      min-inline-size: 0;
+      min-block-size: var(--career-target-min);
+    }
+    .b640 .cow-bar {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: var(--career-space-2);
+    }
+    .b640 .cow-bar > .co-seg {
+      grid-column: 1 / -1;
+    }
+    .b640 .cow-chips {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: var(--career-space-2);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .b640 .cow-chips .chip {
+      flex: none;
+      min-block-size: var(--career-target-min);
+      border-radius: var(--career-radius-pill);
+      white-space: nowrap;
+    }
+    /* Число компаний уже стоит в переключателе: над списком только порядок. */
+    .b640 .cow-count :is(h2, h2 + span),
+    .b640 .cow-sort > span {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .b640 .cow-count {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .b640 .cow-row {
+      position: relative;
+      grid-template-columns: 40px minmax(0, 1fr) 16px;
+      grid-template-areas: 'logo name go' 'logo n go';
+      align-items: start;
+      gap: 2px var(--career-space-3);
+      padding: var(--career-space-3) var(--career-space-4);
+    }
+    .b640 .cow-row > .cow-logo {
+      grid-area: logo;
+      inline-size: 40px;
+      block-size: 40px;
+    }
+    .b640 .cow-row > .cow-name {
+      grid-area: name;
+    }
+    .b640 .cow-row > .cow-n {
+      grid-area: n;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: start;
+    }
+    .b640 .cow-row .cow-n b {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .cow-row .cow-n span:not(:empty)::before {
+      content: '\00a0· ';
+    }
+    .b640 .cow .cow-row > .btn {
+      position: absolute;
+      inset: 0;
+      justify-content: flex-end;
+      inline-size: 100%;
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      border: 0;
+      background: none;
+      font-size: 0;
+    }
+    .b640 .cow .cow-row > .btn::after {
+      content: '›';
+      color: var(--career-text-dim);
+      font-size: var(--career-text-lg);
+    }
+
+    /* Компания: «Хочу» в первой карточке, «Написать …» закреплена над меню. */
+    .b640 .cow-head {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      align-items: start;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+    }
+    .b640 .cow-head-acts {
+      grid-column: 1 / -1;
+      display: flex;
+    }
+    .b640 .cow-head-acts .chip {
+      min-block-size: var(--career-target-min);
+      border-radius: var(--career-radius-pill);
+    }
+    .b640 .cow .cow-head-acts .btn.is-primary {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: var(--career-mobile-nav-height);
+      justify-content: center;
+      block-size: var(--career-dock-h);
+      min-block-size: var(--career-dock-h);
+      border-radius: calc(var(--career-dock-h) / 2);
+      font-size: var(--career-text-md);
+    }
+    .b640 .main .page.cow:has(.cow-head-acts .btn.is-primary) {
+      padding-block-end: calc(var(--career-dock-h) + var(--career-space-6));
+    }
+
+    /* В вакансиях компании её название не повторяется. */
+    .b640 .cow-card .vt-row .vt-co-u .vt-co {
+      display: none;
+    }
+    .b640 .cow-card .vt-co-u .vt-geo-u::before {
+      content: none;
+    }
+    /* Связи: действие под человеком, подпись про круги — только значок. */
+    .b640 .cow-ppl-h > span {
+      font-size: 0;
+    }
+    .b640 .cow-person {
+      grid-template-columns: 40px minmax(0, 1fr);
+      align-items: start;
+    }
+    .b640 .cow-person > :not(.cow-ava, .cow-who-t, .cow-draft) {
+      grid-column: 2;
+      justify-self: start;
+    }
+    .b640 .cow .cow-person > .btn {
+      padding-inline: 0;
+    }
+    .b640 .cow-person > .cow-draft {
+      grid-column: 1 / -1;
+    }
+    .b640 .cow :is(.cow-vacs > h2, .cow-ppl-h h2) {
+      font-size: var(--career-text-md);
+    }
+  }
+}

@@ -19,6 +19,7 @@ import { writeToLabel } from '../writeTo';
 import { initials } from './initials';
 import { WidePeople } from './WidePeople';
 import './companies-wide.css';
+import './companies-390.css';
 
 const PAGE = 20;
 

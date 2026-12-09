@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type {
   CandidateCompanyOpportunity,
   CandidateCompanyWantPage,
@@ -349,9 +349,23 @@ function useCompanyWantsList(): WantsState {
   };
 }
 
+/** Классы макета только от 1100 px: на телефоне этот экран пока прежний. */
+function WantsPage({ children }: { readonly children: ReactNode }) {
+  const wide = useWideList();
+  return (
+    <div
+      className={wide ? 'page two cow cow-wants' : 'page two'}
+      data-b640-node="o08"
+      data-b640-section="companies"
+    >
+      {children}
+    </div>
+  );
+}
+
 function WantsPending({ wants }: { readonly wants: WantsState }) {
   return (
-    <div className="page two cow cow-wants" data-b640-node="o08" data-b640-section="companies">
+    <WantsPage>
       <CompanySeg current="o08" />
       {wants.state.status === 'error' ? (
         <StatusLine
@@ -368,13 +382,13 @@ function WantsPending({ wants }: { readonly wants: WantsState }) {
           Загружаем компании…
         </p>
       )}
-    </div>
+    </WantsPage>
   );
 }
 
 function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
   return (
-    <div className="page two cow cow-wants" data-b640-node="o08" data-b640-section="companies">
+    <WantsPage>
       <CompanySeg current="o08" />
       <div className="col col-wide">
         <section className="lead" aria-labelledby="cw-title">
@@ -384,7 +398,7 @@ function WantsEmpty({ onAdded }: { readonly onAdded: (name: string) => void }) {
           <AddCompanyForm primary onAdded={onAdded} />
         </section>
       </div>
-    </div>
+    </WantsPage>
   );
 }
 
@@ -445,7 +459,7 @@ export function CompanyWantsScreen() {
   if (!page) return <WantsPending wants={wants} />;
   if (page.counts.all === 0) return <WantsEmpty onAdded={wants.onAdded} />;
   return (
-    <div className="page two cow cow-wants" data-b640-node="o08" data-b640-section="companies">
+    <WantsPage>
       <CompanySeg current="o08" all={all} want={wide ? page.counts.all : undefined} />
       <div className="col col-wide">
         <section className="lead" aria-labelledby="cw-title">
@@ -483,6 +497,6 @@ export function CompanyWantsScreen() {
           {wants.added ? <ResultLine text={`${wants.added} — в списке`} /> : null}
         </section>
       </div>
-    </div>
+    </WantsPage>
   );
 }

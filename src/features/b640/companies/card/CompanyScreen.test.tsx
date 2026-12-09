@@ -15,6 +15,7 @@ vi.mock('../../shell/ShellContext', () => ({
 vi.mock('../companiesApi', () => ({ getB640Company: vi.fn(), getB640CompanyPeople: vi.fn() }));
 vi.mock('../../../vacancies/candidateCompaniesApi', () => ({
   setCandidateCompanyWant: vi.fn(async () => undefined),
+  listCandidateCompanyWants: vi.fn(async () => []),
   removeCandidateCompanyWant: vi.fn(async () => undefined),
 }));
 
@@ -98,26 +99,26 @@ describe('v10b: карточка компании', () => {
     view.unmount();
   });
 
-  it('B645: на 390 действия шапки — в закреплённой панели над навигацией', async () => {
+  it('B821: на 390 «Написать» и «Хочу в компанию» стоят в шапке макета', async () => {
     mobile = true;
     vi.mocked(api.getB640Company).mockResolvedValue(card());
     people([person({ id: 'a', circle: 1, name: 'Роман Ефимов', nextStep: 'write_known_contact', message: { kind: 'known_contact', target: { contactId: 'c-a' } } })]);
     const view = mount(<CompanyScreen companyId={KEY} />);
     await flush();
-    const dock = view.container.querySelector('.act-dock')!;
-    expect([...dock.children].map((node) => node.textContent)).toEqual(['Написать Роману', 'Хочу в компанию']);
-    expect(dock.querySelector('.is-primary')!.textContent).toBe('Написать Роману');
+    const acts = view.container.querySelector('.cow-head-acts')!;
+    expect([...acts.children].map((node) => node.textContent)).toEqual(['Написать Роману', 'Хочу в компанию']);
+    expect(acts.querySelector('.is-primary')!.textContent).toBe('Написать Роману');
     view.unmount();
   });
 
-  it('B645: на 390 без знакомого в панели остаётся только «Хочу в компанию»', async () => {
+  it('B821: на 390 без знакомого в шапке только «Хочу в компанию»', async () => {
     mobile = true;
     vi.mocked(api.getB640Company).mockResolvedValue(card());
     people([]);
     const view = mount(<CompanyScreen companyId={KEY} />);
     await flush();
-    const dock = view.container.querySelector('.act-dock')!;
-    expect([...dock.children].map((node) => node.textContent)).toEqual(['Хочу в компанию']);
+    const acts = view.container.querySelector('.cow-head-acts')!;
+    expect([...acts.children].map((node) => node.textContent)).toEqual(['Хочу в компанию']);
     view.unmount();
   });
 

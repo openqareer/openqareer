@@ -227,12 +227,13 @@ async function openCompany(page: Page): Promise<void> {
   await expect(page.locator('#co-name')).toContainText('Ладога Банк');
 }
 
-// Узкая раскладка; широкую (от 1100 px) проверяет companies-desk.spec.ts.
-test.beforeEach(({ page }) => {
+// Узкая раскладка 768–1099 px; телефон и широкий экран проверяет companies-desk.spec.ts.
+test.beforeEach(async ({ page }) => {
   test.skip(
     (page.viewportSize()?.width ?? 1440) >= 1100,
     'широкая раскладка — companies-desk.spec.ts',
   );
+  await page.setViewportSize({ width: 900, height: 844 });
 });
 
 test.describe('B655/B677: «Компании и люди» нового кабинета', () => {

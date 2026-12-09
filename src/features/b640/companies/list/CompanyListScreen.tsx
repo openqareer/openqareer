@@ -2,7 +2,7 @@ import { CompanySeg } from '../CompanySeg';
 import type { CandidateCompanyFilter, CandidateCompanySort } from '../../../../../shared/candidateCompany';
 import { Button, Icon, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
-import { useWideList } from '../../vacancies/list/useWideList';
+import { useMockupLayout } from '../useMockupLayout';
 import { companiesTitle, formatCount } from '../format';
 import { RetryLine } from '../RetryLine';
 import { WideCompanyList } from '../wide/WideCompanyList';
@@ -183,7 +183,7 @@ function Body({ list }: { readonly list: CompanyList }) {
 /** Узел v10: компании подборки, отметка «Хочу», переход в карточку компании. */
 export function CompanyListScreen() {
   const list = useCompanyList();
-  const wide = useWideList();
+  const wide = useMockupLayout();
   const all = list.counts?.all;
   if (wide) return <WideCompanyList list={list} />;
   return (

@@ -1,6 +1,6 @@
 /* «Компании» на 1440 по макетам B813 v2: vacancies-companies.html (g18, g23) и company.html (g19). */
 @layer b640.sections {
-  @media (min-width: 1100px) {
+  @media (min-width: 1100px), (max-width: 767px) {
     .b640 .page.cow {
       --cow-field-line: color-mix(in oklch, var(--career-text-dim) 70%, var(--career-bg));
       --cow-accent-text: color-mix(in oklch, var(--career-accent-hover), var(--career-accent) 33%);

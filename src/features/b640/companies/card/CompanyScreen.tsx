@@ -3,7 +3,7 @@ import type { B640CompanyPerson } from '../../../../../shared/b640Companies';
 import { ActionDock, Icon, InfoTip, Link, StatusLine } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { useScreenChrome } from '../../shell/ShellContext';
-import { useWideList } from '../../vacancies/list/useWideList';
+import { useMockupLayout } from '../useMockupLayout';
 import { WideCompanyCard } from '../wide/WideCompanyCard';
 import { companyAbout } from '../format';
 import { WantButton } from '../list/CompanyRow';
@@ -138,7 +138,7 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
   const { company } = card.details;
   const want = useCompanyWant(card.markWant);
   const people = usePeople(companyId, true);
-  const wide = useWideList();
+  const wide = useMockupLayout();
   const { draft, onWrite } = usePeopleDraft();
   const known = people.people.find((person) => person.circle === 1 && person.name && person.message);
   if (wide) {
@@ -188,8 +188,8 @@ function Loaded({ card, companyId }: { readonly card: LoadedCard; readonly compa
 export function CompanyScreen({ companyId }: { readonly companyId: string }) {
   const card = useCompany(companyId);
   const name = card.details?.company.name;
-  const wide = useWideList();
-  // g19: на широком экране в верхней полосе раздел, а название — в шапке карточки.
+  const wide = useMockupLayout();
+  // g19: на широком экране и телефоне в верхней полосе раздел, а название — в шапке карточки.
   useScreenChrome({ title: wide ? 'Вакансии' : name, crumb: name });
   return (
     <div className={wide ? 'page cow cow-card' : 'page'} data-b640-node="v10b" data-b640-section="companies">
