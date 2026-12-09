@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { ConsultantMessage } from '../../journey/ConsultantMessage';
 import { Icon } from '../kit/Icon';
 import './consultant.css';
+import './consultant-390.css';
 import type { ChatMessage } from './model';
 
 /** Ошибка на месте действия с «Повторить» (`p.res-row.is-err`). */

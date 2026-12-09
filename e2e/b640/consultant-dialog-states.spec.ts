@@ -58,8 +58,17 @@ for (const [name, consultation] of Object.entries(STATES)) {
     const textLeft = await line.evaluate(
       (node) => node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft),
     );
+    // На 390 при лимите поля нет (макет g30c): край — внутренняя граница формы.
     const field = await panel.locator('form.compose .cmp-field').boundingBox();
-    expect(Math.abs(textLeft - (field?.x ?? 0))).toBeLessThanOrEqual(1);
+    const edge =
+      field?.x ??
+      (await panel
+        .locator('form.compose')
+        .evaluate(
+          (node) =>
+            node.getBoundingClientRect().left + parseFloat(getComputedStyle(node).paddingLeft),
+        ));
+    expect(Math.abs(textLeft - edge)).toBeLessThanOrEqual(1);
     if (name === 'filled') {
       await panel.getByRole('button', { name: 'Начать новый' }).click();
       await expect(panel.locator('form.compose.is-off')).toHaveCount(0);

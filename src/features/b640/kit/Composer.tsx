@@ -183,7 +183,7 @@ export function Composer(props: ComposerProps) {
             className="cmp-in"
             id={id}
             rows={1}
-            placeholder={placeholder}
+            placeholder={recording ? 'Слушаю…' : placeholder}
             value={value}
             disabled={off}
             onChange={(event) => setValue(event.target.value)}

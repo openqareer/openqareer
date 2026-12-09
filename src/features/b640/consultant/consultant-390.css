@@ -1,0 +1,116 @@
+/* Лист консультанта на 390 по макетам B821 (consultant.html: dialog, pole-*, diktovka, limit). */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Шапка разговора: «‹», «+», «×»; название раздела остаётся для экранного чтеца. */
+    .b640 .panel-col[data-b640-panel] {
+      padding-block-end: 0;
+    }
+    .b640 .panel-col .panel-head.ph2 {
+      flex: none;
+      block-size: auto;
+      min-block-size: 0;
+      padding: calc(var(--career-space-1) * 2.5) var(--career-space-3) var(--career-space-2)
+        var(--career-space-4);
+      gap: var(--career-space-2);
+    }
+    .b640 .panel-col[data-b640-panel='dialog'] .ph2 .ph-title {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .b640 .panel-col .ph2 .ph-back {
+      justify-content: flex-start;
+    }
+    .b640 .panel-col .ph2 .head-acts {
+      margin-inline-start: auto;
+      gap: var(--career-space-2);
+    }
+    .b640 .panel-col .ph2 .ph-new {
+      color: var(--career-accent);
+    }
+
+    .b640 .panel-col .pend {
+      padding: 0 var(--career-space-4);
+      color: var(--career-accent);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .pend b,
+    .b640 .panel-col .pend > .ico:last-child {
+      color: var(--career-accent);
+    }
+
+    .b640 .panel-col .chat {
+      gap: var(--career-space-3);
+      padding: var(--career-space-4) var(--career-space-4) var(--career-space-6);
+    }
+    .b640 .panel-col .msg {
+      max-inline-size: 92%;
+      border-radius: var(--career-radius-md);
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+    }
+
+    /* Запись на решение: 44 px, «Верно» залита. */
+    .b640 .panel-col .fc {
+      display: grid;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      background: var(--career-bg-elevated);
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .panel-col .fc .msg-acts {
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+    }
+    .b640 .panel-col .fc .msg-acts .btn {
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-ctl);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .fc .msg-acts .btn.is-write {
+      background: var(--career-accent);
+      border-color: var(--career-accent);
+      color: var(--career-accent-ink);
+    }
+
+    /* Ошибка на месте действия: «Повторить» кнопкой с обводкой. */
+    .b640 .panel-col .res-row.is-err .res-act {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+    }
+
+    .b640 .panel-col form.compose.cmp {
+      padding: var(--career-space-3) var(--career-space-4)
+        calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px));
+    }
+
+    /* Лимит тарифа: причина и залитая кнопка вместо поля. */
+    .b640 .panel-col .compose.is-off:has(a.cmp-line-a) .cmp-row {
+      display: none;
+    }
+    .b640 .panel-col .compose.is-off .cmp-line:has(a.cmp-line-a) {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-1);
+      color: var(--career-text-soft);
+      font-size: var(--career-text-sm);
+    }
+    .b640 .panel-col .compose.is-off a.cmp-line-a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-ctl);
+      background: var(--career-accent);
+      color: var(--career-accent-ink);
+    }
+  }
+}
