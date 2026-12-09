@@ -592,8 +592,7 @@ test.describe('B657: единый экран отклика', () => {
     });
     await expectResumeDone(page, true);
     await goApplyStep(page, 'Резюме');
-    const done = phone(page) ? 'К письму' : 'Резюме одобрено';
-    await expect(page.getByRole('button', { name: done })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Резюме одобрено' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toHaveCount(0);
   });
 
