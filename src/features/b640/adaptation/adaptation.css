@@ -1,4 +1,8 @@
 @layer b640.sections {
+  /* «Открыть релокацию»: тихая кнопка встаёт текстом на край колонки, как в макете g27f. */
+  .b640 .ap-move .btn.is-quiet {
+    margin-inline-start: calc(-1 * var(--career-space-3));
+  }
   .b640 .gb-f .ap-note {
     box-sizing: border-box;
     inline-size: 100%;
