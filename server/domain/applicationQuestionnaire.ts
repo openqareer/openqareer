@@ -29,7 +29,8 @@ import { clip, isRecord, OPTION_MAX_LENGTH, QUESTION_TEXT_MAX_LENGTH } from './q
 /** Защита от чужого ответа, а не страница списка: настоящие списки (страны) — около 250. */
 const MAX_OPTIONS = 2000;
 /** Поля, которые Greenhouse добавляет сам: это не вопросы работодателя. */
-const STANDARD_FIELD = /^(first_name|last_name|preferred_name|email|phone|resume|resume_text|cover_letter|cover_letter_text|location|linkedin|website)$/u;
+const STANDARD_FIELD =
+  /^(first_name|last_name|preferred_name|email|phone|resume|resume_text|cover_letter|cover_letter_text|location|linkedin|website)$/u;
 const TEXT_TYPES = new Set(['input_text', 'textarea']);
 const CHOICE_TYPES = new Set(['multi_value_single_select', 'multi_value_multi_select']);
 
@@ -39,7 +40,9 @@ const QUESTION_ID = /^[A-Za-z0-9_\-[\]]{1,100}$/u;
 function optionLabels(values: unknown): readonly string[] {
   if (!Array.isArray(values)) return [];
   return values
-    .flatMap((item) => (isRecord(item) && typeof item.label === 'string' ? [clip(item.label, OPTION_MAX_LENGTH)] : []))
+    .flatMap((item) =>
+      isRecord(item) && typeof item.label === 'string' ? [clip(item.label, OPTION_MAX_LENGTH)] : [],
+    )
     .filter(Boolean)
     .slice(0, MAX_OPTIONS);
 }
@@ -47,7 +50,8 @@ function optionLabels(values: unknown): readonly string[] {
 function toQuestion(raw: unknown): QuestionnaireQuestion | null {
   if (!isRecord(raw) || typeof raw.label !== 'string' || !Array.isArray(raw.fields)) return null;
   const field: unknown = raw.fields[0];
-  if (!isRecord(field) || typeof field.name !== 'string' || typeof field.type !== 'string') return null;
+  if (!isRecord(field) || typeof field.name !== 'string' || typeof field.type !== 'string')
+    return null;
   const text = clip(raw.label, QUESTION_TEXT_MAX_LENGTH);
   if (!text || STANDARD_FIELD.test(field.name) || !QUESTION_ID.test(field.name)) return null;
   const base = { id: field.name, text, required: raw.required === true };
@@ -84,7 +88,9 @@ export function hhQuestions(raw: readonly HhFormQuestion[]): readonly Questionna
   const byId = new Map<string, QuestionnaireQuestion>();
   for (const item of raw) {
     const text = clip(item.text, QUESTION_TEXT_MAX_LENGTH);
-    const options = (item.options ?? []).map((option) => clip(option, OPTION_MAX_LENGTH)).filter(Boolean);
+    const options = (item.options ?? [])
+      .map((option) => clip(option, OPTION_MAX_LENGTH))
+      .filter(Boolean);
     if (!text || (item.kind === 'choice' && options.length === 0)) continue;
     const id = `hh-${createHash('sha256')
       .update(JSON.stringify([text, item.kind, options]))
@@ -106,13 +112,21 @@ export function atsQuestions(raw: AtsFormInput['questions']): readonly Questionn
   const byId = new Map<string, QuestionnaireQuestion>();
   for (const item of raw) {
     const text = clip(item.text, QUESTION_TEXT_MAX_LENGTH);
-    const options = (item.options ?? []).map((option) => clip(option, OPTION_MAX_LENGTH)).filter(Boolean);
+    const options = (item.options ?? [])
+      .map((option) => clip(option, OPTION_MAX_LENGTH))
+      .filter(Boolean);
     if (!text || (item.kind === 'choice' && options.length === 0)) continue;
     const base = { id: item.id, text, required: item.required };
     byId.set(
       item.id,
       item.kind === 'text'
-        ? { ...base, kind: 'text', ...(item.singleLine ? { singleLine: true } : {}), ...(item.numeric ? { numeric: true } : {}), ...(item.numeric && item.limits ? { limits: item.limits } : {}) }
+        ? {
+            ...base,
+            kind: 'text',
+            ...(item.singleLine ? { singleLine: true } : {}),
+            ...(item.numeric ? { numeric: true } : {}),
+            ...(item.numeric && item.limits ? { limits: item.limits } : {}),
+          }
         : { ...base, kind: 'choice', options, ...(item.multiple ? { multiple: true } : {}) },
     );
   }
@@ -132,7 +146,8 @@ export function withKnownAnswers(
 }
 
 /** Подпись обязательного поля кончается звёздочкой, иногда со словом для чтения с экрана. */
-const REQUIRED_MARK = /\s*[*✱]\s*(?:required|obligatorio|obligatoire|obrigatório|erforderlich|обязательно)?\s*$/iu;
+const REQUIRED_MARK =
+  /\s*[*✱]\s*(?:required|obligatorio|obligatoire|obrigatório|erforderlich|обязательно)?\s*$/iu;
 
 const sameText = (text: string): string =>
   text.replace(REQUIRED_MARK, '').replace(/\s+/gu, ' ').trim().toLowerCase();
@@ -160,7 +175,9 @@ export function carryAnswers(
     if (!before || answered.has(question.id) || !only(to, text)) return [];
     const answer = saved.find((item) => item.questionId === before.id);
     const isMoved = answer && (answer.text.trim() || !holds(question.id));
-    return isMoved && before.id !== question.id ? [{ questionId: question.id, text: answer.text }] : [];
+    return isMoved && before.id !== question.id
+      ? [{ questionId: question.id, text: answer.text }]
+      : [];
   });
   const moved = new Set(carried.map((answer) => answer.questionId));
   return [...saved.filter((answer) => !moved.has(answer.questionId)), ...carried];
@@ -184,10 +201,12 @@ export function salarySuggestions(
   const amount = new Intl.NumberFormat('ru-RU').format(floor).replace(/\p{Zs}/gu, ' ');
   const sign = Object.hasOwn(CURRENCY_SIGNS, currency) ? CURRENCY_SIGNS[currency] : currency;
   const text = `от ${amount} ${sign}`;
-  return questions
-    // В числовое поле «от 500 000 ₽» не встанет, а период и валюту поля профиль не знает.
-    .filter((question) => isSalaryExpectation(question) && !question.numeric)
-    .map((question) => ({ questionId: question.id, text, source: 'Ожидания из вашего профиля' }));
+  return (
+    questions
+      // В числовое поле «от 500 000 ₽» не встанет, а период и валюту поля профиль не знает.
+      .filter((question) => isSalaryExpectation(question) && !question.numeric)
+      .map((question) => ({ questionId: question.id, text, source: 'Ожидания из вашего профиля' }))
+  );
 }
 
 export interface QuestionnaireInput {
@@ -275,7 +294,19 @@ function yearHints(
   answered: ReadonlySet<string>,
 ): readonly QuestionnaireAnswer[] {
   const open = input.questions.filter(({ id }) => !answered.has(id));
-  return experienceYearHints(open, input.experience ?? [], input.now ?? new Date());
+  return [
+    ...experienceYearHints(open, input.experience ?? [], input.now ?? new Date()),
+    ...salaryNoDataHints(open),
+  ];
+}
+
+/** B788: вилки по роли нет — поле честно говорит об этом, число даёт кандидат. */
+export const SALARY_NO_DATA_HINT = 'Нет данных о вилке для этой роли — укажите свою';
+
+function salaryNoDataHints(open: readonly QuestionnaireQuestion[]): readonly QuestionnaireAnswer[] {
+  return open
+    .filter((question) => question.required && isSalaryExpectation(question))
+    .map((question) => ({ questionId: question.id, text: SALARY_NO_DATA_HINT }));
 }
 
 /** Стёртый кандидатом ответ хранится пустым: из профиля он больше не подставляется. */

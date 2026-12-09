@@ -316,11 +316,13 @@ interface TopProps {
   readonly automation: ReturnType<typeof useAutomationLoad>;
   readonly mobile: boolean;
   readonly opened: boolean;
+  readonly where: 'above' | 'below';
 }
 
-/** «Автоотклики» и цифры: на 390 они под списком (макет g20w), от 768 px над ним. */
-function ListTop({ items, automation, mobile, opened }: TopProps) {
+/** «Автоотклики» и цифры: на 390 в первые дни и у раскрытого отклика под списком (g20), иначе над ним (g20w). */
+function ListTop({ items, automation, mobile, opened, where }: TopProps) {
   const early = mobile && isEarly(items);
+  if (where !== (!mobile || (!early && !opened) ? 'above' : 'below')) return null;
   return (
     <>
       {early ? null : <AutomationBar {...automation} />}
@@ -353,7 +355,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
     <div className={pageClass(Boolean(opened), early)} data-b640-node={nodeCode} data-b640-section="responses">
       <MobileHead opened={opened} />
       <section className="col-wide ot-wrap" aria-labelledby={titleId}>
-        {mobile ? null : <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} />}
+        <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} where="above" />
         <ListHead
           titleId={titleId}
           total={list.all.length}
@@ -377,7 +379,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
           onShowAll={() => pickChips([])}
         />
         <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />
-        {mobile ? <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} /> : null}
+        <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} where="below" />
         {early ? <OverviewCard items={list.all} automation={automation} /> : null}
       </section>
     </div>

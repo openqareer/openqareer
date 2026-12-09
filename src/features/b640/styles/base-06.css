@@ -64,11 +64,6 @@
     .b640 .sec-tabs a:first-child { padding-inline-start: 0; }
     .b640 .sec-tabs a[aria-current="page"] { background: none; border-block-end-color: var(--career-accent); }
   }
-  .b640 .seg-ctl { gap: 0; padding: var(--career-space-1); }
-  .b640 .seg-ctl label + label::before { content: ""; position: absolute; inset-inline-start: 0; inset-block: var(--career-space-3); border-inline-start: var(--career-border-width) solid var(--career-line-strong); pointer-events: none; }
-  .b640 .seg-ctl label:has(input:checked)::before,
-  .b640 .seg-ctl label:has(input:checked) + label::before { display: none; }
-  .b640 .seg-ctl input:checked + span { box-shadow: none; }
   .b640 .seg-ctl input:hover:not(:checked) + span { background: none; }
   .b640 .seg-ctl span { white-space: nowrap; }
   .b640 .seg-ctl span span { display: inline; min-block-size: 0; border-radius: 0; background: none; }

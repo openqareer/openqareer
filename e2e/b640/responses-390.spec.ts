@@ -121,10 +121,13 @@ test.describe('B843: «Отклики» на 390', () => {
     await expectLastActionReachable(page);
   });
 
-  test('история накоплена: числа под списком, отклик раскрывается на месте', async ({ page }) => {
+  test('история накоплена: числа над списком (g20w), отклик раскрывается на месте', async ({
+    page,
+  }) => {
     await open(page, '/app/responses', { applications: responseFixtures() });
     const cells = page.locator('tr.ot-row');
-    expect(await top(page.locator('.rw-fn'))).toBeGreaterThan(await top(cells.first()));
+    expect(await top(page.locator('.rw-fn'))).toBeLessThan(await top(cells.first()));
+    await expect(page.getByRole('switch', { name: 'Автоотклики' })).toBeVisible();
     await page.getByRole('button', { name: /Руководитель разработки/u }).click();
     await expect(page.locator('#otklik-a-offer')).toBeVisible();
     await expect(cells).toHaveCount(7);

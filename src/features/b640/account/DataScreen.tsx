@@ -85,7 +85,7 @@ async function loadData(): Promise<AccountData> {
 function Group({ title, children }: { readonly title: string; readonly children: React.ReactNode }) {
   return (
     <section className="set-group" aria-label={title}>
-      <h3 className="set-h">{title}</h3>
+      <h2 className="set-h">{title}</h2>
       <ul className="set-list">{children}</ul>
     </section>
   );

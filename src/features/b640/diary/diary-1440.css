@@ -1,0 +1,12 @@
+/* B821: «Записи» на 1440 по макету g26: поле 16/16 px и зазор до «Записать» 12. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .dn-page .dn-quick input {
+      padding-inline-start: var(--career-space-4);
+      font-size: var(--career-text-md);
+    }
+    .b640 .dn-page .dn-q-row.dn-q-grid {
+      column-gap: var(--career-space-3);
+    }
+  }
+}

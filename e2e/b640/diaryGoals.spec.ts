@@ -111,6 +111,23 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(Math.round((input?.y ?? 0) - (title?.y ?? 0))).toBe(77);
   });
 
+  test('1440: «Новая цель» — ссылка над карточкой на y96, карточка на y164, «+ Показатель» на 12 левее текста (g28b)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openGoals(page, '/app/diary/goals/new', 'd02b');
+    const form = page.locator('[data-b640-node="d02b"]');
+    const back = await page.locator('.crumbs.b5-back .crumb-back').boundingBox();
+    const card = await form.boundingBox();
+    expect(Math.round(back?.y ?? 0)).toBe(96);
+    expect(Math.round(card?.y ?? 0)).toBe(164);
+    const label = await form.locator('.gb-inds label').first().boundingBox();
+    const add = await form.getByRole('button', { name: 'Показатель', exact: true }).boundingBox();
+    expect(Math.round((label?.x ?? 0) - (add?.x ?? 0))).toBe(12);
+    await page.getByRole('link', { name: 'Цели и показатели' }).click();
+    await expect(page).toHaveURL(/\/app\/diary\/goals$/u);
+  });
+
   test('d02b: ошибки на месте, затем новая цель открывается карточкой', async ({ page }) => {
     const calls = await openGoals(page, '/app/diary/goals/new', 'd02b');
     const form = page.locator('[data-b640-node="d02b"]');
@@ -129,11 +146,8 @@ test.describe('B662: «Дневник» — цели и показатели', (
     expect(calls.goals).toEqual([expect.objectContaining({ title: 'Сократить время ревью' })]);
   });
 
-  test('B744: d02b — «Сейчас» из записей черновиком, цитата в ⓘ, «Верно»', async ({
-    page,
-  }, testInfo) => {
-    // 390 (B821): поле не заполняется заранее — вопрос «Подставить 18 в «Сейчас»?».
-    const asks = testInfo.project.name === 'mobile-390';
+  test('B744: d02b — «Сейчас» из записей вопросом, «Да» подставляет', async ({ page }) => {
+    // Макет v2 (g28b), 1440 и 390: поле не заполняется заранее — вопрос «Подставить 18 в «Сейчас»?».
     await mockSignedInCabinet(page, { cabinetB640: true });
     await mockDiary(page);
     const asked: unknown[] = [];
@@ -152,13 +166,11 @@ test.describe('B662: «Дневник» — цели и показатели', (
     await form.getByLabel('Показатель').first().fill('Время до первого ревью, часов');
     await form.getByLabel('Цель', { exact: true }).first().focus();
     const now = form.getByLabel('Сейчас').first();
-    await expect(now).toHaveValue(asks ? '' : '18');
-    await expect(form.locator('.gb-sugg-t')).toHaveText(
-      asks ? 'Подставить 18 в «Сейчас»?' : '18 — из ваших записей',
-    );
+    await expect(now).toHaveValue('');
+    await expect(form.locator('.gb-sugg-t')).toHaveText('Подставить 18 в «Сейчас»?');
     expect(asked).toEqual([{ indicator: 'Время до первого ревью, часов' }]);
     await expectGates(page);
-    await form.getByRole('button', { name: asks ? 'Да' : 'Верно', exact: true }).click();
+    await form.getByRole('button', { name: 'Да', exact: true }).click();
     await expect(form.locator('.gb-sugg')).toHaveCount(0);
     await expect(now).toHaveValue('18');
     await expect(now).not.toHaveClass(/is-draft/u);

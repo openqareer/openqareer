@@ -261,9 +261,9 @@ function SettingsTable({ settings, load }: { settings: Settings; load: ReturnTyp
   ];
   return (
     <section className="set-group" aria-labelledby={titleId}>
-      <h3 className="set-h" id={titleId}>
+      <h2 className="set-h" id={titleId}>
         Что и куда присылать
-      </h3>
+      </h2>
       {failed ? <ErrorLine text="Настройка не сохранилась" /> : null}
       {below ? null : telegramLine}
       <Matrix

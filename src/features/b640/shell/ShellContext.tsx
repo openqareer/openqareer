@@ -32,6 +32,8 @@ export interface ScreenChrome {
   readonly coachDot?: boolean;
   /** На экране есть шапка контекста: в пути остаются первое звено и она. */
   readonly hasContextHead?: boolean;
+  /** Вместо пути из крошек — одна ссылка «← название» над карточкой (макеты v2 «Цели и показатели»). */
+  readonly backLink?: { readonly label: string; readonly path: string };
   /** Атрибуты корня, от которых зависят стили макета: `data-mtight`, `data-main-right`. */
   readonly rootData?: Readonly<Record<string, string>>;
 }

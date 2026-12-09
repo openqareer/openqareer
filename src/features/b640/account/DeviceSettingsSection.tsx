@@ -73,7 +73,7 @@ export function DeviceSettingsSection() {
     <div className={mobile ? 'apx-device' : 'only-desk'}>
       <div className="sec-grp">
         <section className="set-group" aria-label="Обновления">
-          <h3 className="set-h">Обновления</h3>
+          <h2 className="set-h">Обновления</h2>
           <ul className="set-list">
             <AppVersionRow />
             <SwitchRow
@@ -85,7 +85,7 @@ export function DeviceSettingsSection() {
           </ul>
         </section>
         <section className="set-group" aria-label="Работа приложения">
-          <h3 className="set-h">Работа приложения</h3>
+          <h2 className="set-h">Работа приложения</h2>
           {load.state === 'error' ? <ErrorLine text="Не загрузилось" onRetry={load.retry} /> : null}
           <ul className="set-list">
             <SwitchRow title={trayIconTitle(navigator.userAgent)} field="trayIcon" load={load} />
@@ -103,7 +103,7 @@ export function WebAppSection() {
     <div className="only-desk">
       <div className="sec-grp">
         <section className="set-group" aria-label="Обновления">
-          <h3 className="set-h">Обновления</h3>
+          <h2 className="set-h">Обновления</h2>
           <ul className="set-list">
             <li className="set-row">
               <div className="set-l">

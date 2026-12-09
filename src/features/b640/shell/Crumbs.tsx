@@ -74,3 +74,15 @@ export function Crumbs({
     </nav>
   );
 }
+
+/** Одна ссылка «← название» на 1440 и 1176, вместо пути (макеты v2). На 390 «Назад» стоит в шапке. */
+export function BackLink({ label, path }: { readonly label: string; readonly path: string }) {
+  return (
+    <nav className="crumbs only-desk b5-back" aria-label="Путь">
+      <Link className="crumb-back" to={path}>
+        <Icon name="back" />
+        {label}
+      </Link>
+    </nav>
+  );
+}

@@ -11,6 +11,7 @@ import {
 import { registerInterviewRecordingRoutes } from './interviewRecordingRoutes';
 import { INTERVIEW_DEBRIEF_DELAY_MS, INTERVIEW_REMINDER_LEAD_MS } from '../domain/interviewTiming';
 import { isoDateField } from './isoDateField';
+import { backfillInterviewDebriefs } from './interviewDebriefBackfill';
 import {
   notificationRepositoryFor,
   recordNotificationFromSource,
@@ -201,6 +202,9 @@ const handleDeleteInterview: Handler = async (deps, request, reply) => {
 
 /** `POST/PATCH /applications/:id/interviews[/:iid]` (B251, S2, architecture.md §3–4). */
 export function registerApplicationInterviewRoutes(app: FastifyInstance, deps: RouteDeps): void {
+  app.addHook('onReady', async () => {
+    backfillInterviewDebriefs(deps, app.log);
+  });
   app.post(
     '/api/v1/candidate/applications/:id/interviews',
     { config: { rateLimit: { max: 120, timeWindow: '1 hour' } } },

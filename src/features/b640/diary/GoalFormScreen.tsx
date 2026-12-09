@@ -230,6 +230,8 @@ export function GoalFormScreen({ node }: { readonly node: B640Node }) {
   useScreenChrome({
     ...(editing ? { title: 'Изменить цель' } : {}),
     rootData: { mtight: '1' },
+    // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
+    backLink: { label: 'Цели и показатели', path: buildNodePath('d02') },
   });
   return (
     <div className="page gb-page" data-b640-node={node.code} data-b640-section={node.section}>

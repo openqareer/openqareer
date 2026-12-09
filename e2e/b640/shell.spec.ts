@@ -235,8 +235,9 @@ test.describe('B649: оболочка нового кабинета', () => {
     await expect(line).toHaveText('Диалоги с консультантом: без ограничений', { timeout: 15_000 });
     const text = await line.boundingBox();
     const field = await page.locator('.b640 aside.panel-col .cmp-row').boundingBox();
-    expect(Math.round(text?.x ?? 0)).toBe(16);
-    expect(Math.round(field?.x ?? 0)).toBe(16);
+    // Боковые 12, как у `.b6-ask` макета v2 (замер сверки B843: поле x 12).
+    expect(Math.round(text?.x ?? 0)).toBe(12);
+    expect(Math.round(field?.x ?? 0)).toBe(12);
     if (SHOTS) await page.screenshot({ path: `${SHOTS}/b834-390-consultant.png` });
   });
 

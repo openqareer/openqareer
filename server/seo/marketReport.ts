@@ -12,6 +12,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { catalogSourceCategory, catalogSourceView } from '../../shared/catalogSources';
 import { syncSection } from '../observability/syncSections';
 import { parseSalaryRangeEvidence } from '../salaryMarket/salaryMarketRanges';
+import { nextTurn } from '../data/chunkedRows';
 import { readCatalogSources } from '../vacancies/catalogSources';
 import { readSalaryMarketIndex } from '../salaryMarket/salaryMarketSnapshot';
 import { VACANCY_CLUSTERS_TABLE } from '../data/sqliteSchema';
@@ -253,31 +254,40 @@ function tableNameExists(database: DatabaseSync, name: string): boolean {
   );
 }
 
-function collectSkills90d(database: DatabaseSync): Array<{ name: string; mentions: number }> {
+/** B840: по одному снимку за такт и под именем: разбор 30 снимков одним куском держал поток. */
+async function collectSkills90d(
+  database: DatabaseSync,
+): Promise<Array<{ name: string; mentions: number }>> {
   if (!tableNameExists(database, 'salary_market_snapshots')) return [];
-  const snaps = database
-    .prepare('SELECT payload FROM salary_market_snapshots LIMIT 30')
-    .all() as Array<{ payload: string }>;
+  const roles = database
+    .prepare('SELECT role FROM salary_market_snapshots ORDER BY rowid LIMIT 30')
+    .all() as Array<{ role: string }>;
+  const one = database.prepare('SELECT payload FROM salary_market_snapshots WHERE role = ?');
   const totals = new Map<string, number>();
-  for (const row of snaps) {
-    try {
-      const parsed = JSON.parse(row.payload) as {
-        skills?: Array<{ name?: string; count?: number }>;
-      };
-      if (!Array.isArray(parsed.skills)) continue;
-      for (const skill of parsed.skills.slice(0, 10)) {
-        if (typeof skill.name === 'string' && typeof skill.count === 'number' && skill.count > 0) {
-          totals.set(skill.name, (totals.get(skill.name) ?? 0) + skill.count);
-        }
-      }
-    } catch {
-      /* Skip malformed snapshot row cleanly. */
-    }
+  for (const { role } of roles) {
+    await nextTurn();
+    syncSection('market:skills-snapshot', () => addSkills(totals, one.get(role)));
   }
   return [...totals.entries()]
     .map(([name, mentions]) => ({ name, mentions }))
     .sort((a, b) => b.mentions - a.mentions)
     .slice(0, 12);
+}
+
+function addSkills(totals: Map<string, number>, row: unknown): void {
+  const payload = (row as { payload?: string } | undefined)?.payload;
+  if (typeof payload !== 'string') return;
+  try {
+    const parsed = JSON.parse(payload) as { skills?: Array<{ name?: string; count?: number }> };
+    if (!Array.isArray(parsed.skills)) return;
+    for (const skill of parsed.skills.slice(0, 10)) {
+      if (typeof skill.name === 'string' && typeof skill.count === 'number' && skill.count > 0) {
+        totals.set(skill.name, (totals.get(skill.name) ?? 0) + skill.count);
+      }
+    }
+  } catch {
+    /* Skip malformed snapshot row cleanly. */
+  }
 }
 
 function summarizeSourceGroups(
@@ -313,8 +323,9 @@ export async function readMarketDashboardExtras(
   now: Date = new Date(),
 ): Promise<MarketDashboardExtras | null> {
   const sources = await readCatalogSources(database);
-  const salaryIndex = readSalaryMarketIndex(database);
-  const topSkills = collectSkills90d(database);
+  await nextTurn();
+  const salaryIndex = syncSection('market:salary-index', () => readSalaryMarketIndex(database));
+  const topSkills = await collectSkills90d(database);
   if (sources.length === 0 && salaryIndex.length === 0 && topSkills.length === 0) return null;
   const { activePoolVacancies, sourceGroups, topSources } = syncSection(
     'market:source-groups',

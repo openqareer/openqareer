@@ -16,7 +16,7 @@ import { hintSectionOf } from '../hints/hintRoots';
 import { SectionHint } from '../hints/SectionHint';
 import { BottomNav } from './BottomNav';
 import { ChunkBoundary, ChunkView } from './ChunkBoundary';
-import { Crumbs, type Crumb } from './Crumbs';
+import { BackLink, Crumbs, type Crumb } from './Crumbs';
 import { keepKeyOf, navOfTrail, type Journey } from './journey';
 import { KeptScreen } from './KeptScreen';
 import { NO_KEPT, nextKept } from './keptModel';
@@ -41,6 +41,22 @@ function pathOrNull(code: string, params: Readonly<Record<string, string>>): str
   } catch {
     return null;
   }
+}
+
+interface PathOrTabsProps {
+  readonly tabs: { label: string; className?: string; tabs: SecTab[] } | null;
+  readonly back: { readonly label: string; readonly path: string } | undefined;
+  readonly trail: readonly Crumb[];
+  /** На экране есть шапка контекста: в путь встаёт её место. */
+  readonly context: boolean;
+}
+
+/** Над экраном: вкладки раздела; без них — ссылка «← название», если экран её просит, иначе путь из крошек. */
+function PathOrTabs({ tabs, back, trail, context }: PathOrTabsProps) {
+  const { setCtxSlot } = useShell();
+  if (tabs) return <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} />;
+  if (back) return <BackLink label={back.label} path={back.path} />;
+  return <Crumbs trail={trail} contextSlot={context ? setCtxSlot : undefined} />;
 }
 
 function trailOf(
@@ -150,7 +166,11 @@ function Screen({ match, path }: { readonly match: B640Match; readonly path: str
     <ChunkBoundary chunk={section} resetKey={path} frame={pageFrame}>
       <FeatureGate node={match.node} loading={<ScreenLoading code={match.node.code} />}>
         <Suspense fallback={<ScreenLoading code={match.node.code} />}>
-          <ChunkView key={path} chunk={section} props={{ node: match.node, params: match.params }} />
+          <ChunkView
+            key={path}
+            chunk={section}
+            props={{ node: match.node, params: match.params }}
+          />
         </Suspense>
       </FeatureGate>
     </ChunkBoundary>
@@ -212,7 +232,7 @@ function LargeTitle({ text }: { readonly text: string }) {
 
 /** Оболочка вокруг экрана: рейл, верхняя полоса, путь, вкладки, нижняя навигация. */
 export function ShellFrame() {
-  const { match, path, session, chrome, setCtxSlot, panel, journey } = useShell();
+  const { match, path, session, chrome, panel, journey } = useShell();
   const counted = useBellCount(path);
   const isKit = path.replace(/\/$/u, '') === B640_KIT_PATH;
   const node = match?.node ?? null;
@@ -245,8 +265,7 @@ export function ShellFrame() {
       />
       <main className="main" id="career-main" tabIndex={-1}>
         {mode === 'large' ? <LargeTitle text={title} /> : null}
-        {tabs ? null : <Crumbs trail={trail} contextSlot={contextHead ? setCtxSlot : undefined} />}
-        {tabs ? <SecTabs label={tabs.label} tabs={tabs.tabs} className={tabs.className} /> : null}
+        <PathOrTabs tabs={tabs} trail={trail} back={chrome.backLink} context={contextHead} />
         <ResumeImportBanner node={node?.code ?? null} />
         <Suspense fallback={<div className="page b640-loading" aria-busy="true" />}>
           {isKit ? <Showcase /> : null}

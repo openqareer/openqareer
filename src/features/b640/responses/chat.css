@@ -1,5 +1,9 @@
 /* B795: переписка внутри раскрытого отклика (макет b795-chat-v2.html). */
 @layer b640.sections {
+  /* Макет: раскрытый отклик на белой подложке карточки, пузырь работодателя — на тон серее. */
+  .b640 [data-b640-section='responses'] .od {
+    background: var(--career-bg-elevated);
+  }
   .b640 .ch {
     display: grid;
     justify-items: start;
@@ -19,14 +23,14 @@
   .b640 .ch-day {
     align-self: center;
     color: var(--career-text-soft);
-    font-size: var(--career-text-sm);
+    font-size: var(--career-text-xs);
   }
   .b640 .ch-msg {
     align-self: flex-start;
     max-inline-size: 92%;
     padding: var(--career-space-3) var(--career-space-4);
     border-radius: 16px;
-    background: var(--career-surface-raised);
+    background: var(--career-surface);
     font-size: var(--career-text-sm);
     line-height: 1.5;
     overflow-wrap: anywhere;
@@ -44,7 +48,7 @@
   }
   /* Неушедший ответ приглушён цветом, а не прозрачностью: текст остаётся читаемым. */
   .b640 .ch-msg.is-pending {
-    background: var(--career-surface-raised);
+    background: var(--career-surface);
     color: var(--career-text-dim);
   }
   .b640 .ch-sending {
@@ -55,6 +59,15 @@
   }
   .b640 .ch > .field {
     inline-size: 100%;
+  }
+  /* Макет: подпись 13, поле ответа 16 px и от 120 px высотой. */
+  .b640 .ch > .field label {
+    font-size: var(--career-text-xs);
+  }
+  .b640 .ch > .field textarea {
+    min-block-size: 120px;
+    font-size: var(--career-text-md);
+    line-height: 1.5;
   }
   .b640 .ch-send {
     justify-self: end;

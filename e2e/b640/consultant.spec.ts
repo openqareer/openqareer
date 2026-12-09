@@ -390,8 +390,8 @@ test.describe('B660: «Консультант» нового кабинета', 
     await expect(rows.first().locator('.hist-tt')).toHaveText(TOPICS[0]);
     await expect(panel.locator('ul.hist')).not.toContainText(/Что выяснили|\*\*/u);
     const row = await rows.first().boundingBox();
-    // На 390 тема по макету переносится на вторую строку.
-    expect(row?.height).toBeLessThanOrEqual(isPhone(page) ? 70 : 56);
+    // По макету v2 тема переносится на вторую строку на обеих ширинах.
+    expect(row?.height).toBeLessThanOrEqual(70);
     await expectGates(page);
     await panel.getByRole('button', { name: 'Показать ещё' }).click();
     await expect(rows).toHaveCount(23);

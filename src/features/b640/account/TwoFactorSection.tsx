@@ -28,9 +28,9 @@ function Group({ title, children }: { readonly title: string; readonly children:
   const id = useId();
   return (
     <section className="set-group" aria-labelledby={id}>
-      <h3 className="set-h" id={id}>
+      <h2 className="set-h" id={id}>
         {title}
-      </h3>
+      </h2>
       <ul className="set-list">{children}</ul>
     </section>
   );

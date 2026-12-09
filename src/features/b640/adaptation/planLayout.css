@@ -175,6 +175,57 @@
     .b640 .page.two[data-b640-node='d04'] .lead-title {
       font-weight: 700;
     }
+    /* Задачи шагов (g27a, g27b, g27f) на 1440: ритм макета — заголовок 26, группы без линии с
+       зазором 20, заголовок группы 24 + 4, строка задачи 8 + 21 + 19,5 + 8 с датой второй строкой. */
+    .b640 .page.two:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01f']
+      ) .lead-title {
+      line-height: 1.3;
+    }
+    .b640 .page.two:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01f']
+      ) .dn-fs:not(.ap-move) {
+      gap: var(--career-space-1);
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
+    .b640 .page.two:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01f']
+      ) .check {
+      align-items: start;
+      min-block-size: 0;
+    }
+    .b640 .page.two:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01f']
+      ) .check label {
+      display: grid;
+      min-block-size: var(--career-target-min);
+      padding-block: var(--career-space-2);
+    }
+    .b640 .page.two:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01f']
+      ) .check .when {
+      display: block;
+      font-size: var(--career-text-xs);
+      line-height: 1.5;
+    }
+    .b640 .page.two:is(
+        [data-b640-node='d01a'],
+        [data-b640-node='d01b'],
+        [data-b640-node='d01f']
+      ) .check .only-desk {
+      display: none;
+    }
   }
   @container main (min-width: 1040px) {
     .b640 .page.two[data-b640-node='d04'] {

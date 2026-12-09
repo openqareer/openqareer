@@ -13,7 +13,7 @@ import { InfoTip } from '../kit/InfoTip';
 import { StatusLine } from '../kit/ResultLine';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
-import { useShell } from '../shell/ShellContext';
+import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { createKpiImport } from './diaryApi';
 import './diary.css';
 
@@ -232,6 +232,8 @@ function UploadHead() {
 
 /** Экран d02k «Загрузить KPI»: текст, таблица или фото слайда → черновик на проверку. */
 export function KpiUploadScreen({ node }: { readonly node: B640Node }) {
+  // Макет v2: над карточкой одна ссылка «← Цели и показатели» вместо пути из крошек.
+  useScreenChrome({ backLink: { label: 'Цели и показатели', path: buildNodePath('d02') } });
   const [text, setText] = useState('');
   const [picked, setPicked] = useState<Picked | null>(null);
   const { busy, failure, submit, clear } = useUpload();
