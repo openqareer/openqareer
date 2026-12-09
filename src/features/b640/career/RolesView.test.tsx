@@ -57,6 +57,17 @@ describe('B792: «Карьера» частями', () => {
     expect(page.textContent).not.toContain('по подборке');
   });
 
+  it('ни опыта, ни роли поиска — только объяснение и открытые разделы (career#pusto)', async () => {
+    const empty = { roles: { value: [], origin: 'default' } } as unknown as CampaignMetaView;
+    vi.mocked(api.loadCampaign).mockResolvedValue(empty);
+    vi.mocked(api.loadRoles).mockResolvedValue({ rows: [], searchTitles: [], campaign: empty });
+    const page = await render();
+    expect(page.textContent).toContain('Роли появятся после опыта');
+    expect(page.textContent).toContain('Уже открыто');
+    expect(page.textContent).not.toContain('Проверка навыков');
+    expect(page.textContent).not.toContain('Ваши роли');
+  });
+
   it('сбой ролей — ошибка на месте таблицы, роль поиска остаётся', async () => {
     vi.mocked(api.loadCampaign).mockResolvedValue(campaign);
     vi.mocked(api.loadRoles).mockRejectedValue(new Error('сбой'));

@@ -771,6 +771,10 @@
       display: none;
     }
   }
+  .b640 .cr-d-stack {
+    display: grid;
+    gap: var(--career-space-6);
+  }
   .b640 .cr-d-bar {
     justify-content: flex-start;
     gap: var(--career-space-6);
