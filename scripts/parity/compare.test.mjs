@@ -31,8 +31,16 @@ describe('compareState', () => {
     expect(result.missing).toEqual(['btn «b»', 'btn «c»']);
   });
 
-  it('допускает разницу размера кнопки до 2 px', () => {
-    const result = compareState([item('btn', 'ok')], [item('btn', 'ok', { w: 102, h: 43 })]);
+  it('допускает разницу размера до 1 px', () => {
+    const result = compareState([item('btn', 'ok')], [item('btn', 'ok', { w: 101, h: 43 })]);
     expect(result.verdict).toBe('совпадает');
+  });
+
+  it('видит смещение блока больше 1 px', () => {
+    const result = compareState(
+      [item('card', 'a', { x: 0, y: 10 })],
+      [item('card', 'a', { x: 0, y: 13 })],
+    );
+    expect(result.diffs[0]).toContain('y: 13 вместо 10');
   });
 });

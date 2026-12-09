@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 
 const TEXT_ROLES = new Set(['h1', 'h2', 'h3', 'btn', 'tab', 'chip']);
 const STYLE_KEYS = ['fs', 'fw', 'br'];
-const GEOMETRY_ROLES = new Set(['btn', 'field']);
-const GEOMETRY_TOLERANCE = 2;
+const GEOMETRY_KEYS = ['x', 'y', 'w', 'h'];
+const GEOMETRY_TOLERANCE = 1;
 const MIN_COVERAGE = 0.7;
 const MAX_SHOWN = 4;
 
@@ -23,11 +23,9 @@ function diffPair(mock, built) {
   const found = STYLE_KEYS.filter((key) => mock[key] !== built[key]).map(
     (key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`,
   );
-  if (GEOMETRY_ROLES.has(mock.r)) {
-    for (const key of ['w', 'h']) {
-      if (Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE) {
-        found.push(`${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
-      }
+  for (const key of GEOMETRY_KEYS) {
+    if (Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE) {
+      found.push(`${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
     }
   }
   return found;
@@ -67,6 +65,32 @@ function readBuilt(dir, key, width) {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
 }
 
+function verdictOf(mockups, dir, entry) {
+  const [key, width] = entry.split('@');
+  const built = readBuilt(dir, key, width);
+  if (!built) return 'нет фикстуры';
+  if (built.error) return 'ошибка сборки';
+  return compareState(mockups[entry], built.items ?? []).verdict;
+}
+
+function sectionTable(mockups, dir) {
+  const bySection = new Map();
+  for (const entry of Object.keys(mockups)) {
+    const section = entry.split('#')[0];
+    const [, width] = entry.split('@');
+    const row = bySection.get(`${section}@${width}`) ?? { ok: 0, total: 0 };
+    row.total += 1;
+    if (verdictOf(mockups, dir, entry) === 'совпадает') row.ok += 1;
+    bySection.set(`${section}@${width}`, row);
+  }
+  const lines = ['| Раздел | Ширина | Совпадает |', '|---|---|---|'];
+  for (const [name, row] of [...bySection].sort()) {
+    const [section, width] = name.split('@');
+    lines.push(`| ${section} | ${width} | ${row.ok} из ${row.total} |`);
+  }
+  return lines;
+}
+
 export function buildReport(mockups, dir) {
   const rows = [];
   const counts = { совпадает: 0, 'не совпадает': 0, 'нет фикстуры': 0, 'ошибка сборки': 0 };
@@ -86,12 +110,15 @@ export function buildReport(mockups, dir) {
     }
   }
   const total = rows.length;
+  const sections = sectionTable(mockups, dir);
   const head = [
     `# Сверка с макетами v2: совпадает ${counts['совпадает']} из ${total}`,
     '',
     `Не совпадает: ${counts['не совпадает']}. Нет фикстуры: ${counts['нет фикстуры']}. Ошибка сборки: ${counts['ошибка сборки']}.`,
-    'Замер: заголовки, кнопки, вкладки, чипы и поля; подписи сопоставляются по тексту, у совпавших сверяются кегль, вес, радиус и размер кнопок и полей (допуск 2 px).',
+    'Замер: заголовки, кнопки, вкладки, чипы и поля; подписи сопоставляются по тексту, у совпавших сверяются кегль, вес, радиус и положение и размер блоков x, y, w, h (допуск 1 px).',
     `«Совпадает» — подписей макета нашлось не меньше ${MIN_COVERAGE * 100} % и расхождений нет.`,
+    '',
+    ...sections,
     '',
     '| Состояние | Ширина | Итог | Подписи | Расхождения |',
     '|---|---|---|---|---|',

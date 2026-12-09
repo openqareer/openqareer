@@ -4,6 +4,7 @@ import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { openCabinet } from '../todayFixture';
 import { application, mockResponses, responseFixtures } from '../responsesFixture';
 
 export interface ParityState {
@@ -51,6 +52,23 @@ async function offers(
   await settle(page, `[data-b640-node="${node}"]`);
 }
 
+/** «Профиль»: роли ячейками, как в profile-390.spec. */
+async function profile(page: Page): Promise<void> {
+  await mockSignedInCabinet(page, { cabinetB640: true });
+  await page.route('**/api/v1/candidate/campaign', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          roles: { value: ['Руководитель разработки'], origin: 'explicit' },
+          regions: { value: [], origin: 'default' },
+        },
+      },
+    }),
+  );
+  await page.goto('/app/profile', { waitUntil: 'domcontentloaded' });
+  await settle(page, '[data-testid="cabinet-b640"] h1');
+}
+
 const QUOTA_END = '2027-01-03T09:00:00.000Z';
 
 /** Консультант: тариф и тема разговора, как в consultant-dialog-states.spec. */
@@ -88,6 +106,15 @@ async function consultant(
 }
 
 export const PARITY_STATES: readonly ParityState[] = [
+  {
+    id: 'today#posle-otklika',
+    root: 'main',
+    open: async (p) => {
+      await openCabinet(p, '/app/today', { responses: FIRST_DAY });
+      await settle(p, 'main h1');
+    },
+  },
+  { id: 'profile#obychnyj', root: 'main', open: profile },
   { id: 'responses#spisok', root: 'main', open: (p) => responses(p, { applications: FIRST_DAY }) },
   {
     id: 'responses#tri-nedeli',
