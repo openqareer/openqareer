@@ -389,8 +389,9 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
   });
 });
 
-test.describe('B673: «Вернуть» в «Истории изменений» (p10)', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1100, 'узкая раскладка');
+test.describe('B673: «Вернуть» в «Истории изменений» (p10), 768–1099', () => {
+  test.skip(({ isMobile }) => isMobile, 'на 390 — общая лента, profile-history-wide');
+  test.use({ viewport: { width: 900, height: 900 } });
 
   test('отменённую правку можно применить снова; у дохода нет «Отменить»', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile/history');

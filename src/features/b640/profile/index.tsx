@@ -15,7 +15,7 @@ import { loadProfile, ProfileScreen } from './ProfileScreen';
 import { QuestionScreen } from './QuestionScreen';
 import { ReviewScreen } from './ReviewScreen';
 import { SourcesScreen } from './SourcesScreen';
-import { StatusChoiceScreen } from './StatusChoiceScreen';
+import { StatusSheet } from './StatusSheet';
 import { useB640Title } from '../kit/useB640Title';
 import { useIsMobile } from '../kit';
 import './profile-screens-390.css';
@@ -34,7 +34,7 @@ export default function Section({ node, params }: SectionProps) {
   useB640Title('Профиль');
   const mobile = useIsMobile();
   if (node.code === 's01') return <ProfileScreen node={node} />;
-  if (node.code === 's02') return <StatusChoiceScreen node={node} />;
+  if (node.code === 's02') return <StatusSheet node={node} />;
   if (node.code === 'p06') return <ReviewScreen node={node} />;
   if (node.code === 'p07') {
     if (!mobile) return <ProfileScreen node={node} editId={params.entryId ?? ''} />;

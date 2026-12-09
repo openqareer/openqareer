@@ -44,7 +44,7 @@ function Day({ day, onChanged }: DayProps) {
 function Nothing({ view }: { readonly view: ProfileTimelineView }) {
   return (
     <div className="vl-empty" role="status">
-      <p className="vl-empty-t">{EMPTY[view]}</p>
+      <h3 className="vl-empty-t">{EMPTY[view]}</h3>
       {view === 'actions' ? null : (
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('s01')}>
@@ -87,7 +87,7 @@ function List({ data, feed }: ListProps) {
   );
 }
 
-/** g08h «История» от 1100 px: правки профиля и дела openqareer одной лентой по дням. */
+/** g08h «История» от 1100 px и на 390: правки профиля и дела openqareer одной лентой по дням. */
 export function WideHistory({ node }: { readonly node: B640Node }) {
   const feed = useTimeline();
   // Счёт переживает смену отбора; без него (старый сервер) переключателя нет.

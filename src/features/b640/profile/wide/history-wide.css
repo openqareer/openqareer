@@ -1,4 +1,4 @@
-/* «История» от 1100 px, макет B813 v2 profile-history.html (g08h). */
+/* «История» от 1100 px и на 390, макет B813 v2 profile-history.html (g08h). */
 @layer b640.sections {
   .b640 .hx-w {
     margin-block-start: var(--career-space-4);
@@ -84,5 +84,41 @@
     display: flex;
     justify-content: center;
     margin-block-start: var(--career-space-6);
+  }
+
+  /* 390: без счётчика, отбор в три равные доли, действие под правкой. */
+  @media (max-width: 767px) {
+    .b640 .hx-w {
+      margin-block-start: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .hx-w-count {
+      display: none;
+    }
+    .b640 .hx-w .seg-ctl {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      inline-size: 100%;
+    }
+    .b640 .hx-w .seg-ctl span {
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-1);
+      font-weight: 600;
+      text-align: center;
+      white-space: normal;
+    }
+    .b640 .hx-w-ed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .b640 .hx-w-ed .btn {
+      grid-row: auto;
+      grid-column: 1;
+      justify-self: start;
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-2);
+    }
   }
 }

@@ -7,6 +7,8 @@ export interface DialogProps {
   readonly open: boolean;
   readonly onClose: () => void;
   readonly title: string;
+  /** Значок рядом с заголовком («ⓘ»). */
+  readonly titleExtra?: ReactNode;
   readonly children: ReactNode;
   /** Подвал: главная и вторая кнопка. */
   readonly footer?: ReactNode;
@@ -18,7 +20,8 @@ export interface DialogProps {
  * Окно на 1440/1176 и нижний лист на 390. Рисуется внутри корня `.b640`:
  * стили действуют только под ним. Фокус уходит в окно и возвращается на открывшую кнопку.
  */
-export function Dialog({ open, onClose, title, children, footer, className }: DialogProps) {
+export function Dialog(props: DialogProps) {
+  const { open, onClose, title, titleExtra, children, footer, className } = props;
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -50,6 +53,7 @@ export function Dialog({ open, onClose, title, children, footer, className }: Di
                 <span className="grab" aria-hidden="true" />
                 <div className="pf-dh">
                   <h2 id={titleId}>{title}</h2>
+                  {titleExtra}
                   <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
                     <Icon name="close" />
                   </button>

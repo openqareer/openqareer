@@ -1,5 +1,5 @@
 import { getProfileHistory } from '../../resume/profileHistoryApi';
-import { Button, Icon, InfoTip, Link, StatusLine } from '../kit';
+import { Button, Icon, InfoTip, Link, StatusLine, useIsMobile } from '../kit';
 import { useWideList } from '../vacancies/list/useWideList';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -167,7 +167,8 @@ function History({ first }: { readonly first: FeedState }) {
 /** p10 «История»: правки профиля по дням, «Отменить» у каждой, по 20 на порцию. */
 export function HistoryScreen({ node }: { readonly node: B640Node }) {
   const wide = useWideList();
-  return wide ? <WideHistory node={node} /> : <NarrowHistory node={node} />;
+  const mobile = useIsMobile();
+  return wide || mobile ? <WideHistory node={node} /> : <NarrowHistory node={node} />;
 }
 
 function NarrowHistory({ node }: { readonly node: B640Node }) {

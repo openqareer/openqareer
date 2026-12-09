@@ -3,7 +3,7 @@ import type {
   CandidateStatusState,
   StatusChangeOption,
 } from '../../../../shared/candidateStatus';
-import { Button, Dialog, Icon, InfoTip, Link } from '../kit';
+import { Button, Dialog, Icon, InfoTip, Link, useIsMobile } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -14,6 +14,7 @@ import { getStatus, sameChoice, type StatusChoice, type StatusOptions } from './
 import { statusHistoryLines } from './statusHistory';
 import { resolvedOptions, usePreview, useStatusChange, type Preview } from './useStatusChange';
 import './my-experience-sheets.css';
+import './status-sheet.css';
 
 interface PickProps {
   readonly state: CandidateStatusState;
@@ -123,12 +124,15 @@ function Changes({ preview, ...rest }: { readonly preview: Preview } & Omit<NowP
   );
 }
 
+const whoSees = <InfoTip label="Кто видит статус" text="Ваш статус видите только вы" />;
+
 function History({ state }: { readonly state: CandidateStatusState }) {
+  const mobile = useIsMobile();
   return (
     <section className="mx-blk" aria-labelledby="mx-st-hist">
       <h3 id="mx-st-hist">
         История статуса
-        <InfoTip label="Кто видит статус" text="Ваш статус видите только вы" />
+        {mobile ? null : whoSees}
       </h3>
       <ul className="mx-hist">
         {statusHistoryLines(state.history).map((line) => (
@@ -182,13 +186,15 @@ function Ready({ state, onClose }: SheetProps) {
     search,
   );
   const preview = usePreview(choice);
+  const mobile = useIsMobile();
   const shown = preview.state === 'ready' ? preview.preview : null;
   const canSave = shown !== null && !sameChoice(choice, state);
   return (
     <Dialog
       open
       title="Статус поиска"
-      className="mx-sheet"
+      titleExtra={mobile ? whoSees : undefined}
+      className="mx-sheet mx-status"
       onClose={onClose}
       footer={
         canSave ? (
@@ -215,7 +221,7 @@ function Ready({ state, onClose }: SheetProps) {
   );
 }
 
-/** s02 на широком окне (макет g08s): панель справа над «Профилем». */
+/** s02: лист над «Профилем» — справа на широком окне (g08s), снизу на 390 (profile#status). */
 export function StatusSheet({ node }: { readonly node: B640Node }) {
   const { navigate } = useShell();
   const status = useLoad(getStatus);
@@ -226,7 +232,7 @@ export function StatusSheet({ node }: { readonly node: B640Node }) {
       {status.state === 'ready' ? (
         <Ready state={status.data} onClose={close} />
       ) : (
-        <Dialog open title="Статус поиска" className="mx-sheet" onClose={close}>
+        <Dialog open title="Статус поиска" className="mx-sheet mx-status" onClose={close}>
           {status.state === 'loading' ? (
             <BlockSkeleton label="Загружаем статус" rows={5} />
           ) : (

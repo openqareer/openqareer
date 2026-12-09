@@ -1,0 +1,172 @@
+/* «Статус поиска» (g08s, profile#status): варианты, «Что изменится», история. */
+@layer b640.sections {
+  .b640 .mx-sheet .mx-opts {
+    display: grid;
+    gap: var(--career-space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .b640 .mx-sheet .mx-opt {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-4);
+    min-block-size: 60px;
+    padding: var(--career-space-3) var(--career-space-4);
+    border: var(--career-border-width) solid var(--career-line);
+    border-radius: var(--career-radius-md);
+    cursor: pointer;
+  }
+  .b640 .mx-sheet .mx-opt input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .b640 .mx-sheet .mx-opt .t,
+  .b640 .mx-sheet .mx-opt .d {
+    display: block;
+  }
+  .b640 .mx-sheet .mx-opt .t {
+    font-size: var(--career-text-md);
+    font-weight: 600;
+  }
+  .b640 .mx-sheet .mx-opt .d {
+    font-size: var(--career-text-xs);
+    color: var(--career-text-dim);
+  }
+  .b640 .mx-sheet .mx-opt .now {
+    margin-inline-start: var(--career-space-2);
+    padding: 0 var(--career-space-3);
+    border-radius: var(--career-radius-pill);
+    background: var(--career-accent-soft);
+    font-size: var(--career-text-xs);
+    color: var(--career-accent);
+  }
+  .b640 .mx-sheet .mx-opt .mark {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 22px;
+    block-size: 22px;
+    margin-inline-start: auto;
+    border: 2px solid var(--career-line-strong);
+    border-radius: 50%;
+  }
+  .b640 .mx-sheet .mx-opt .mark .ico {
+    inline-size: 14px;
+    block-size: 14px;
+    visibility: hidden;
+  }
+  .b640 .mx-sheet .mx-opt:has(input:checked) {
+    border-color: var(--career-accent);
+    background: var(--career-accent-soft);
+  }
+  .b640 .mx-sheet .mx-opt:has(input:checked) .mark {
+    border-color: var(--career-accent);
+    background: var(--career-accent);
+    color: var(--career-bg-elevated);
+  }
+  .b640 .mx-sheet .mx-opt:has(input:checked) .ico {
+    visibility: visible;
+  }
+  .b640 .mx-sheet .mx-opt:has(input:focus-visible) {
+    outline: 2px solid var(--career-accent);
+    outline-offset: 2px;
+  }
+  .b640 .mx-sheet .mx-blk {
+    display: grid;
+    gap: var(--career-space-2);
+    justify-items: start;
+  }
+  .b640 .mx-sheet .mx-blk h3 {
+    margin: 0;
+    font-size: var(--career-text-md);
+  }
+  .b640 .mx-sheet .mx-chg h4 {
+    margin: 0;
+    font-size: var(--career-text-xs);
+    color: var(--career-text-dim);
+  }
+  .b640 .mx-sheet .mx-chg ul {
+    margin: var(--career-space-1) 0 0;
+    padding-inline-start: var(--career-space-5);
+    list-style: disc;
+    font-size: var(--career-text-xs);
+  }
+  .b640 .mx-sheet .mx-cbx {
+    display: flex;
+    align-items: center;
+    gap: var(--career-space-3);
+    min-block-size: var(--career-target-min);
+    font-size: var(--career-text-xs);
+    cursor: pointer;
+  }
+  .b640 .mx-sheet .mx-cbx input {
+    inline-size: 20px;
+    block-size: 20px;
+    margin: 0;
+    accent-color: var(--career-accent);
+  }
+  .b640 .mx-sheet .mx-hist {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--career-text-xs);
+    color: var(--career-text-dim);
+  }
+  .b640 .mx-sheet .mx-hist b {
+    color: var(--career-text);
+  }
+
+  @media (max-width: 767px) {
+    .b640 .pf-dialog.pf-dialog.mx-status {
+      block-size: auto;
+      max-block-size: calc(100dvh - var(--career-space-6));
+      background: var(--career-bg-elevated);
+      border-radius: var(--career-radius-lg) var(--career-radius-lg) 0 0;
+    }
+    .b640 .pf-dialog.mx-status:focus,
+    .b640 .pf-dialog.mx-status:focus-visible {
+      outline: none;
+    }
+    .b640 .mx-status .grab {
+      display: none;
+    }
+    .b640 .pf-dialog.mx-status .pf-dh {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-5) var(--career-space-4);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .mx-status .pf-dh .icon-btn[aria-label='Закрыть'] {
+      margin-inline-start: auto;
+    }
+    .b640 .pf-dialog.mx-status .pf-db {
+      align-content: start;
+      gap: var(--career-space-5);
+      padding-block: var(--career-space-5);
+    }
+    .b640 .mx-status .mx-opts {
+      gap: var(--career-space-1);
+    }
+    /* На 390 вводной строки и приписки под кнопкой нет. */
+    .b640 .mx-status .mx-lead,
+    .b640 .mx-status .mx-note {
+      display: none;
+    }
+    .b640 .mx-status .pf-df .btn.is-primary {
+      justify-content: center;
+      min-block-size: 52px;
+    }
+    .b640 .mx-status .pf-df .ico {
+      display: none;
+    }
+    .b640 .mx-status .pf-df .li-err .ico {
+      display: inline;
+    }
+  }
+}

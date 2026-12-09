@@ -107,12 +107,13 @@ async function openHistory(page: Page, options: Options = {}) {
 const screen = (page: Page) => page.locator('[data-b640-node="p10"]');
 const rows = (page: Page) => screen(page).locator('.hx-w-ed');
 
-test.describe('C3: «История» от 1100 px (g08h)', () => {
-  test.skip(({ viewport }) => (viewport?.width ?? 0) < 1100, 'широкая раскладка');
-
+test.describe('C3, B842: «История» на 390 и от 1100 px (g08h)', () => {
   test('правки и дела одной лентой, отбор «Что показать»', async ({ page }) => {
     await openHistory(page);
-    await expect(screen(page).locator('.hx-w-count')).toHaveText('3 правки · 1 действие');
+    // На 390 счётчика нет (макет profile-history).
+    const count = screen(page).locator('.hx-w-count');
+    if ((page.viewportSize()?.width ?? 0) < 768) await expect(count).toBeHidden();
+    else await expect(count).toHaveText('3 правки · 1 действие');
     await expect(rows(page)).toHaveCount(4);
     await expect(rows(page).nth(0)).toContainText('openqareer');
     await expect(rows(page).nth(1).locator('.ch')).toHaveText('новый навык Переговоры');

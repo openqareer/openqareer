@@ -213,8 +213,7 @@ const isNarrow = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 const savePlace = (page: Page) =>
   page.getByRole('button', { name: 'Сохранить место работы' }).filter({ visible: true });
 /** s02: на широком окне это панель справа, на 390 — сам экран. */
-const statusRoot = (page: Page) =>
-  isNarrow(page) ? node(page, 's02') : page.getByRole('dialog', { name: 'Статус поиска' });
+const statusRoot = (page: Page) => page.getByRole('dialog', { name: 'Статус поиска' });
 
 test.describe('B651: «Статус» (s02)', () => {
   test('выбор статуса, «Что изменится» и смена ведёт на «Сегодня»; гейты', async ({ page }) => {
@@ -228,12 +227,7 @@ test.describe('B651: «Статус» (s02)', () => {
     await expect(screen.getByRole('button', { name: 'Сменить статус' })).toHaveCount(0);
 
     await screen.getByRole('radio', { name: 'Работаю' }).check();
-    if (isNarrow(page)) {
-      await expect(screen.locator('#pv-title')).toHaveText('Работаю');
-      await expect(screen.locator('.change.add li')).toHaveCount(2);
-    } else {
-      await expect(screen.getByRole('heading', { name: 'Появится на «Сегодня»' })).toBeVisible();
-    }
+    await expect(screen.getByRole('heading', { name: 'Появится на «Сегодня»' })).toBeVisible();
     await expect(
       screen.getByRole('checkbox', { name: 'Поставить автоотклики на паузу' }),
     ).toBeChecked();
@@ -258,9 +252,6 @@ test.describe('B651: «Статус» (s02)', () => {
     const screen = statusRoot(page);
     await expect(screen.getByRole('radio', { name: 'Меняю профессию' })).toBeChecked();
     await expect(screen.getByLabel('Новая профессия')).toHaveValue('Управление продуктом');
-    if (isNarrow(page)) {
-      await expect(screen.locator('#pv-title')).toHaveText('Меняю профессию: Управление продуктом');
-    }
 
     await page.goto('/app/profile/status?status=admin&profession=x', {
       waitUntil: 'domcontentloaded',
@@ -287,23 +278,23 @@ test.describe('B651: «Статус» (s02)', () => {
     await expect(page).toHaveURL(/\/app\/profile$/u);
   });
 
-  test('390 «Работаю»: список над «Что изменится», истории нет, план до выхода', async ({
+  test('390: нижний лист над «Профилем», крестик закрывает; план до выхода', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-390', 'только 390');
     await openCabinet(page, '/app/profile/status');
-    const screen = statusRoot(page);
-    await screen.getByRole('radio', { name: 'Работаю' }).check();
-    await expect(screen.locator('.optin h3')).toHaveText('Что можно поменять');
-    await expect(page.locator('#hist-title')).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'До выхода: план в дневнике' })).toHaveAttribute(
+    const sheet = statusRoot(page);
+    await sheet.getByRole('radio', { name: 'Работаю' }).check();
+    const box = (await sheet.boundingBox())!;
+    expect([box.x, box.width, box.y + box.height].map(Math.round)).toEqual([0, 390, 844]);
+    await expect(sheet.getByRole('button', { name: 'Кто видит статус' })).toBeVisible();
+    await expect(sheet.getByRole('link', { name: /До выхода: план/u })).toHaveAttribute(
       'href',
       /before-start$/u,
     );
-    const pick = (await screen.locator('.pick').boundingBox())!;
-    const lead = (await screen.locator('section.lead').boundingBox())!;
-    expect(pick.y + pick.height).toBeLessThanOrEqual(lead.y);
     await expectGates(page);
+    await sheet.getByRole('button', { name: 'Закрыть' }).click();
+    await expect(page).toHaveURL(/\/app\/profile$/u);
   });
 
   test('сбой сохранения: строка на месте, выбор сохранён, повтор проходит', async ({ page }) => {

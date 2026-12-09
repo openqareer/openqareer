@@ -63,7 +63,8 @@ test.describe('B649: оболочка нового кабинета', () => {
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'mobile-390', 'телефон');
-    await openCabinet(page, '/app/profile/status');
+    // «Статус» на 390 — лист поверх экрана, поэтому шапку меряем на «Истории».
+    await openCabinet(page, '/app/profile/history');
     await expect(page.locator('.b640 .rail')).toBeHidden();
     const sizes = await page.evaluate(() => {
       const box = (selector: string) => {
@@ -99,7 +100,10 @@ test.describe('B649: оболочка нового кабинета', () => {
     expect([sizes.nav.x, sizes.nav.w, sizes.nav.h]).toEqual([12, 366, 58]);
     expect(sizes.navRadius).toBe('29px');
     expect(sizes.height - (sizes.nav.y + sizes.nav.h)).toBeGreaterThanOrEqual(20);
-    await expect(page.locator('.b640 .mob-back')).toHaveAttribute('aria-label', 'Назад к профилю');
+    await expect(page.locator('.b640 .mob-back')).toHaveAttribute(
+      'aria-label',
+      'Назад к «Сегодня»',
+    );
 
     const columns = await page
       .locator('.b640 .bottomnav > *')
