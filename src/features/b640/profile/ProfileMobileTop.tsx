@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import type { CandidateStatusState } from '../../../../shared/candidateStatus';
 import { useCandidateMediaSrc } from '../../resume/candidateMediaSrc';
 import type { ResumeDraft } from '../../resume/resumeTypes';
@@ -9,9 +10,10 @@ import { CONSULTANT_PATH } from '../shell/navigation';
 import { SecTabs } from '../shell/SecTabs';
 import type { Load } from '../today/useLoad';
 import { CityRow } from './CityRow';
-import { Cell, MobileGroup } from './MobileCells';
+import { Cell, MobileGroup, MoreCell } from './MobileCells';
 import type { ProfileTerms } from './profileAsideApi';
 import { headLine } from './profileModel';
+import { foldList } from './profileMobileModel';
 import { rolesTotalLine, useNudgeLater, useRolesTotal } from './useSearchRoles';
 
 interface IdentityProps {
@@ -72,14 +74,17 @@ export function ProfileTabsInline() {
 export function SearchRoles({ terms }: { readonly terms: Load<ProfileTerms> }) {
   const titles = terms.state === 'ready' ? terms.data.titles : [];
   const total = useRolesTotal(titles);
+  const [open, setOpen] = useState(false);
   if (terms.state !== 'ready') return null;
+  const { shown, rest } = foldList(terms.data.roles, open);
   return (
     <>
       <MobileGroup title="Ищу работу как" foot={rolesTotalLine(total)}>
         <ul className="pf-m-list">
-          {terms.data.roles.map((role) => (
+          {shown.map((role) => (
             <Cell key={role} to={buildNodePath('s09')} title={role} />
           ))}
+          {rest > 0 ? <MoreCell count={rest} onClick={() => setOpen(true)} /> : null}
           {terms.data.roles.length === 0 ? (
             <Cell to={buildNodePath('s09')} title="Условия поиска" />
           ) : null}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SearchConditionsDraft } from '../../career-map/careerScreenTypes';
-import { moreVersionsLabel, searchRole, termsRows, versionDate } from './profileAsideModel';
+import { searchRole, termsRows, versionDate } from './profileAsideModel';
 
 function conditions(
   amount: number | null,
@@ -40,11 +40,6 @@ describe('s01 правая колонка', () => {
   it('дата резюме под вакансию', () => {
     expect(versionDate('2026-11-10T09:00:00.000Z')).toBe('10 ноября');
     expect(versionDate('нет даты')).toBeNull();
-  });
-
-  it('подписи с числом склоняются', () => {
-    expect(moreVersionsLabel(14, 3)).toBe('Ещё 11 — в «Откликах»');
-    expect(moreVersionsLabel(3, 3)).toBeNull();
   });
 });
 

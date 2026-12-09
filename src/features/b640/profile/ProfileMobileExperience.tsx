@@ -1,12 +1,10 @@
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
-import { IncomeRows } from './IncomeRows';
 import { MobileGroup } from './MobileCells';
 import { NEW_ENTRY_ID } from './newExperience';
 import { nextQuestion } from './partTwoModel';
-import type { ProfileIncome } from './profileExtrasApi';
 import { cloudSkills, jobYears, totalYears } from './profileMobileModel';
 import { jobRow, statementsOf, type JobRow } from './profileModel';
 import { SkillChips } from './ProfileSections';
@@ -17,11 +15,10 @@ interface JobProps {
   readonly first: boolean;
   /** Вопрос о пропуске этого места: ведёт на экран одного вопроса. */
   readonly gap: boolean;
-  readonly extra?: ReactNode;
 }
 
 /** Место работы в ленте: свёрнуто до должности, нынешнее раскрыто. */
-function TimelineJob({ job, years, first, gap, extra }: JobProps) {
+function TimelineJob({ job, years, first, gap }: JobProps) {
   const bullets = job.team ? [...job.results, `Команда ${job.team}`] : job.results;
   return (
     <li className={first ? 'pf-m-tl is-now' : 'pf-m-tl'}>
@@ -46,7 +43,6 @@ function TimelineJob({ job, years, first, gap, extra }: JobProps) {
             </Link>
           ) : null}
           {job.stack ? <p>{`Стек: ${job.stack}`}</p> : null}
-          {extra}
           <div>
             <Link
               className="pf-m-link"
@@ -65,10 +61,9 @@ function TimelineJob({ job, years, first, gap, extra }: JobProps) {
 interface ExperienceProps {
   readonly view: ResumeStudioView;
   readonly draft: ResumeDraft;
-  readonly income: ProfileIncome | null;
 }
 
-export function MobileExperience({ view, draft, income }: ExperienceProps) {
+export function MobileExperience({ view, draft }: ExperienceProps) {
   const statements = statementsOf(view);
   const question = nextQuestion(draft);
   const now = new Date();
@@ -83,13 +78,6 @@ export function MobileExperience({ view, draft, income }: ExperienceProps) {
               years={jobYears(entry, now)}
               first={index === 0}
               gap={question?.entryId === entry.id}
-              extra={
-                index === 0 && income ? (
-                  <dl className="job-kv">
-                    <IncomeRows initial={income} />
-                  </dl>
-                ) : undefined
-              }
             />
           ))}
         </ol>

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { getConnections, type CandidateConnection } from '../../coach/coachApi';
 import type { ResumeDraft, ResumeStudioView } from '../../resume/resumeTypes';
 import { Icon } from '../kit';
@@ -6,9 +7,10 @@ import { CONSULTANT_PATH } from '../shell/navigation';
 import { BlockError } from '../today/parts';
 import { useLoad, type Load } from '../today/useLoad';
 import { importedDay } from './importedDay';
-import { Cell, MobileGroup } from './MobileCells';
+import { Cell, MobileGroup, MoreCell } from './MobileCells';
 import { loadVersions, type ProfileTerms } from './profileAsideApi';
-import { moreVersionsLabel, versionDate } from './profileAsideModel';
+import { versionDate } from './profileAsideModel';
+import { foldList, MOBILE_SHOWN } from './profileMobileModel';
 import { headLine } from './profileModel';
 import { ProfileLists } from './ProfileLists';
 import { RoleResumeActions } from './RoleResumeActions';
@@ -22,10 +24,12 @@ interface ReadyProps {
 function ReadyResumes({ draft, terms }: ReadyProps) {
   const roles = terms.state === 'ready' ? terms.data.roles : [];
   const titles = roles.length > 0 ? roles : [headLine(draft) || 'Резюме'];
+  const [open, setOpen] = useState(false);
+  const { shown, rest } = foldList(titles, open);
   return (
     <MobileGroup title="Готовые резюме">
       <ul className="pf-m-list">
-        {titles.map((title) => (
+        {shown.map((title) => (
           <li className="pf-m-cell is-doc" key={title}>
             <Icon name="file" className="pf-m-ci" />
             <span className="pf-m-ct">
@@ -34,6 +38,7 @@ function ReadyResumes({ draft, terms }: ReadyProps) {
             <RoleResumeActions title={title} openIcon="eye" />
           </li>
         ))}
+        {rest > 0 ? <MoreCell count={rest} onClick={() => setOpen(true)} /> : null}
         <Cell to={CONSULTANT_PATH} title="Улучшить с ИИ-консультантом" icon="sparkle" />
       </ul>
     </MobileGroup>
@@ -48,11 +53,12 @@ function VacancyResumes() {
   }
   const { total, items } = versions.data;
   if (total === 0) return null;
-  const more = moreVersionsLabel(total, items.length);
+  const shown = items.slice(0, MOBILE_SHOWN);
+  const rest = total - shown.length;
   return (
     <MobileGroup title={`Под вакансии · ${total}`}>
       <ul className="pf-m-list">
-        {items.map((item) => (
+        {shown.map((item) => (
           <Cell
             key={item.id}
             to={buildNodePath('o01')}
@@ -60,7 +66,7 @@ function VacancyResumes() {
             sub={versionDate(item.updatedAt)}
           />
         ))}
-        {more ? <Cell to={buildNodePath('o01')} title={more} /> : null}
+        {rest > 0 ? <Cell to={buildNodePath('o01')} title={`Ещё ${rest}`} /> : null}
       </ul>
     </MobileGroup>
   );

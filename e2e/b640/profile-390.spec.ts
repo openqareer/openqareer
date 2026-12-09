@@ -6,13 +6,17 @@ const API = '**/api/v1/candidate';
 
 const mobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 
-async function openProfile(page: Page, path: string): Promise<void> {
+async function openProfile(
+  page: Page,
+  path: string,
+  roles: readonly string[] = ['Руководитель разработки'],
+): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true });
   await page.route(`${API}/campaign`, (route) =>
     route.fulfill({
       json: {
         data: {
-          roles: { value: ['Руководитель разработки'], origin: 'explicit' },
+          roles: { value: roles, origin: 'explicit' },
           regions: { value: [], origin: 'default' },
         },
       },
@@ -59,6 +63,22 @@ test.describe('B842: «Профиль» на 390', () => {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect(await covered(page, '.pf-m-wide')).toBe(false);
     expect(await covered(page, '.pf-m-grp[aria-label="Откуда опыт"] a')).toBe(false);
+  });
+
+  test('s01: две роли и «Ещё N», между разделами резюме одна линия', async ({ page }) => {
+    test.skip(!mobile(page), 'только 390');
+    await openProfile(page, '/app/profile', ['Роль А', 'Роль Б', 'Роль В', 'Роль Г']);
+    const roles = page.getByRole('region', { name: 'Ищу работу как' });
+    await expect(roles.locator('li')).toHaveText(['Роль А', 'Роль Б', 'Ещё 2', 'Своя роль']);
+    await expect(page.getByRole('region', { name: 'Готовые резюме' }).locator('li')).toHaveCount(4);
+    const more = roles.getByRole('button', { name: 'Ещё 2' });
+    expect(Math.round((await more.boundingBox())!.height)).toBeGreaterThanOrEqual(52);
+    for (const summary of await page.locator('.pf-m-folds > .psec > summary').all()) {
+      await expect(summary).toHaveCSS('border-bottom-width', '0px');
+    }
+    await more.click();
+    await expect(roles.locator('li')).toHaveCount(5);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
   });
 
   test('p02: три числа обзора, находки карточкой, кнопка над меню', async ({ page }) => {

@@ -24,6 +24,7 @@ import {
   type FieldsProps,
 } from './ExperienceFields';
 import { ExperienceDelete } from './ExperienceDelete';
+import { CurrentIncome } from './CurrentIncome';
 import {
   applyForm,
   formOf,
@@ -309,6 +310,9 @@ export function ExperienceEditScreen({ node, entryId }: ExperienceEditProps) {
             <Editor entry={entry} initial={formOf(entry, draft.data.statements)} key={entry.id} />
           ) : null}
           {draft.state === 'ready' && !entry ? <Missing /> : null}
+          {draft.state === 'ready' && entry && draft.data.draft?.experience[0] === entry ? (
+            <CurrentIncome />
+          ) : null}
         </section>
       </div>
     </div>

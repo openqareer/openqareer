@@ -70,9 +70,3 @@ export function versionDate(iso: string): string | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : DAY_MONTH.format(date);
 }
-
-/** Ссылка на остальные резюме под вакансии; все показаны — ссылки нет. */
-export function moreVersionsLabel(total: number, shown: number): string | null {
-  const rest = total - shown;
-  return rest > 0 ? `Ещё ${rest} — в «Откликах»` : null;
-}

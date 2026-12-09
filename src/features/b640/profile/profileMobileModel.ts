@@ -4,6 +4,19 @@ import type { ResumeExperienceInput } from '../../resume/resumeTypes';
 import { periodLabel } from './profileModel';
 
 const YEARS: [string, string, string] = ['год', 'года', 'лет'];
+/** Сколько ролей, резюме и версий видно на 390 до «Ещё N» (макет G8). */
+export const MOBILE_SHOWN = 2;
+
+/** Первые строки списка и сколько осталось; раскрытый список — целиком. */
+export function foldList<T>(
+  items: readonly T[],
+  open: boolean,
+): { readonly shown: readonly T[]; readonly rest: number } {
+  // Ради одной строки «Ещё 1» не прячем: она заняла бы то же место.
+  if (open || items.length <= MOBILE_SHOWN + 1) return { shown: items, rest: 0 };
+  return { shown: items.slice(0, MOBILE_SHOWN), rest: items.length - MOBILE_SHOWN };
+}
+
 /** Ширина строки облака навыков на 390 и оценка ширины чипа по макету G8. */
 const CLOUD_WIDTH = 250;
 const CHAR_WIDTH = 8;

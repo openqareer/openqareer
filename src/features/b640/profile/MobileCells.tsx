@@ -23,6 +23,26 @@ export function MobileGroup({ title, value, foot, children }: GroupProps) {
   );
 }
 
+/** «Ещё N» последней ячейкой: раскрывает остаток списка на месте. */
+export function MoreCell({
+  count,
+  onClick,
+}: {
+  readonly count: number;
+  readonly onClick: () => void;
+}) {
+  return (
+    <li>
+      <button type="button" className="pf-m-cell is-more" onClick={onClick}>
+        <span className="pf-m-ct">
+          <b className="num">{`Ещё ${count}`}</b>
+        </span>
+        <Icon name="down" className="pf-m-chev" />
+      </button>
+    </li>
+  );
+}
+
 interface CellProps {
   readonly to: string;
   readonly title: string;

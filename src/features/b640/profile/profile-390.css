@@ -164,6 +164,14 @@
       color: var(--career-text);
       text-decoration: none;
     }
+    .b640 button.pf-m-cell {
+      inline-size: 100%;
+      border: 0;
+      background: none;
+      font: inherit;
+      text-align: start;
+      cursor: pointer;
+    }
     .b640 .pf-m-cell.is-doc .icon-btn {
       flex: none;
       inline-size: var(--career-target-min);
@@ -398,6 +406,7 @@
       background: var(--career-bg-elevated);
     }
     .b640 .pf-m-folds > .psec {
+      gap: 0;
       margin: 0;
       padding: 0;
       border: 0;
@@ -405,6 +414,7 @@
       box-shadow: none;
     }
     .b640 .pf-m-folds > .psec > summary {
+      border-block-end: 0;
       min-block-size: 52px;
       padding-inline: var(--career-space-4);
     }

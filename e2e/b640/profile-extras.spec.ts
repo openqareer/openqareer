@@ -333,18 +333,30 @@ test.describe('B666: «Готовые резюме» (s01)', () => {
   });
 });
 
+/** Где стоит «Доход сейчас»: на 1440 — у нынешнего места, на 390 — в его правке (B842). */
+async function incomeBlock(page: Page) {
+  const first = node(page, 's01').locator('.tl > li, .pf-m-tl').first();
+  if ((page.viewportSize()?.width ?? 0) >= 768) return first;
+  await expect(first.getByText('Не указан размер команды')).toBeVisible();
+  await expect(node(page, 's01').getByText('Доход сейчас')).toHaveCount(0);
+  await first.getByRole('link', { name: /^Изменить запись/u }).click();
+  return node(page, 'p07');
+}
+
 test.describe('B673: доход и ожидания на «Профиле» (s01)', () => {
   test('строки видны только кандидату, правка в окне, ошибка у поля; гейты', async ({ page }) => {
     const calls = await openCabinet(page, '/app/profile');
-    const job = node(page, 's01').locator('.tl > li, .pf-m-tl').first();
+    const mobile = (page.viewportSize()?.width ?? 0) < 768;
+    const job = await incomeBlock(page);
     await expect(job.getByText('видно только вам')).toBeVisible();
     await expect(job.getByText('Доход сейчас')).toBeVisible();
-    await expect(
-      node(page, 's01').locator('.tl > li, .pf-m-tl').nth(1).getByText('Доход сейчас'),
-    ).toHaveCount(0);
+    if (!mobile) {
+      await expect(
+        node(page, 's01').locator('.tl > li, .pf-m-tl').nth(1).getByText('Доход сейчас'),
+      ).toHaveCount(0);
+    }
 
     await job.getByRole('button', { name: 'Изменить' }).click();
-    const mobile = (page.viewportSize()?.width ?? 0) < 768;
     // На 390 правка в окне, на 1440 — на месте (макет g08).
     const editor = mobile
       ? page.getByRole('dialog', { name: 'Доход сейчас' })
@@ -367,10 +379,12 @@ test.describe('B673: доход и ожидания на «Профиле» (s01
 
   test('сохранённый доход показан при открытии', async ({ page }) => {
     await openCabinet(page, '/app/profile', { income: { current: 440000, expected: null } });
-    const job = node(page, 's01').locator('.tl > li, .pf-m-tl').first();
-    await expect(job.getByText(/440\s000\s₽\s(на руки|в месяц)/u)).toBeVisible();
     // Не указана команда; строки «Ожидания» в карточке нет.
-    await expect(job.getByText('Не указан размер команды')).toBeVisible();
+    await expect(
+      node(page, 's01').locator('.tl > li, .pf-m-tl').first().getByText('Не указан размер команды'),
+    ).toBeVisible();
+    const job = await incomeBlock(page);
+    await expect(job.getByText(/440\s000\s₽\s(на руки|в месяц)/u)).toBeVisible();
     await expect(job.getByText('Ожидания')).toHaveCount(0);
   });
 });
