@@ -16,6 +16,7 @@ import { KpiTable } from './KpiTable';
 import { KpiSourceDelete } from './KpiSourceDelete';
 import { acceptRows, draftRows, sourceLine, weightLine, type KpiDraftRow } from './kpiModel';
 import { today } from './model';
+import { plural } from './goalsModel';
 import { RetryButton } from './parts';
 import './diary.css';
 
@@ -138,7 +139,10 @@ function Lead({ draft }: { readonly draft: CareerDiaryKpiImport }) {
 /** Экран d02l «Проверьте, как мы поняли»: черновик из d02k правится и принимается целями. */
 export function KpiReviewScreen({ node }: { readonly node: B640Node }) {
   // Как у макета d02l (`data-mtight`).
-  useScreenChrome({ rootData: { mtight: '1' } });
+  useScreenChrome({
+    rootData: { mtight: '1' },
+    backLink: { label: 'Загрузить KPI', path: buildNodePath('d02k') },
+  });
   const { search, navigate } = useShell();
   const id = new URLSearchParams(search).get('import');
   const [loaded, retry] = useDraft(id);
@@ -152,6 +156,14 @@ export function KpiReviewScreen({ node }: { readonly node: B640Node }) {
   return (
     <div className="page gb-page kd-page" data-b640-node={node.code} data-b640-section={node.section}>
       {loaded.state === 'ready' && !mobile ? <Lead draft={loaded.draft} /> : null}
+      {loaded.state === 'ready' && !mobile ? (
+        <p className="kp-sub">
+          {(() => {
+            const count = draftRows(loaded.draft).length;
+            return `${count} ${plural(count, 'показатель', 'показателя', 'показателей')}`;
+          })()}
+        </p>
+      ) : null}
       {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем показатели" /> : null}
       {loaded.state === 'error' ? (
         <StatusLine

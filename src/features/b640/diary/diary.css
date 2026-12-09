@@ -170,7 +170,7 @@
      у левого края колонки (x 238), внутри колонка 560 px, заголовок 28/700 в теле экрана.
      От 768 px; на 390 раскладка прежняя (её ведёт B821). */
   @media (min-width: 768px) {
-    .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k']),
+    .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d02l']),
     .b640 .page.two[data-b640-node='d00d'] > .col {
       box-sizing: border-box;
       inline-size: 100%;
@@ -181,7 +181,7 @@
       background: var(--career-bg-elevated);
     }
     /* Карточка начинается там, где строка вкладок: поле страницы 40 px + отступ колонки. */
-    .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k']) {
+    .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d02l']) {
       margin-inline: calc(max(0px, (100% - var(--career-page-max)) / 2) + var(--career-space-10))
         auto;
       margin-block-start: var(--career-space-6);
@@ -193,11 +193,61 @@
     .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k']) .kd-f {
       max-inline-size: none;
     }
-    .b640
-      .page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d00d'])
-      .lead-title {
+    .b640 .page:is([data-b640-node='d02b'], [data-b640-node='d00d']) .lead-title {
       font-size: var(--career-text-xl);
       font-weight: 700;
+    }
+    /* d02k, d02l (макет v2): заголовок 20/26 с ⓘ справа, подпись ⓘ 32 при зоне нажатия 44. */
+    .b640 .page:is([data-b640-node='d02k'], [data-b640-node='d02l']) .lead-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+    }
+    .b640 .page:is([data-b640-node='d02k'], [data-b640-node='d02l']) .lead-title {
+      display: block;
+      font-size: var(--career-text-lg);
+      line-height: 1.3;
+      font-weight: 700;
+    }
+    .b640 .page:is([data-b640-node='d02k'], [data-b640-node='d02l']) .lead-head .tip {
+      margin: calc(-1 * var(--career-space-2) - 2px) calc(-1 * var(--career-space-2) + 2px)
+        calc(-1 * var(--career-space-2) + 2px) 0;
+    }
+    .b640 .page.gb-page[data-b640-node='d02l'] {
+      max-inline-size: none;
+      inline-size: min(100%, calc(var(--career-page-max) - 2 * var(--career-space-10)));
+    }
+    .b640 .page.kd-page {
+      gap: var(--career-space-4);
+    }
+    /* d02k: поля формы через 16, «Разобрать» через 24 от кнопок файла (макет g28k). */
+    .b640 .page.kd-page .gb-form {
+      gap: var(--career-space-4);
+    }
+    .b640 .page.kd-page .gb-form > .actions.m-commit {
+      margin-block-start: var(--career-space-2);
+    }
+    /* d02l (макет g28l): шапка таблицы 28, таблица по содержимому, «Верно» 20 по бокам, кнопки через 24. */
+    .b640 .page[data-b640-node='d02l'] .kp-tbl {
+      inline-size: auto;
+      justify-self: start;
+    }
+    .b640 .page[data-b640-node='d02l'] .kp-tbl th {
+      padding-block: 0 var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='d02l'] .kp-tbl .btn.kp-okb {
+      padding-inline: var(--career-space-5);
+    }
+    .b640 .page[data-b640-node='d02l'] .kp-foot > .actions.m-commit {
+      margin-block-start: var(--career-space-4);
+    }
+    /* d02l: «4 показателя» под заголовком, 8 от него (макет g28l). */
+    .b640 .page.kd-page .kp-sub {
+      margin: calc(-1 * var(--career-space-2)) 0 0;
+      color: var(--career-text-dim);
+      font-size: var(--career-text-sm);
+      line-height: var(--career-space-5);
     }
     /* d02b: «Срок» и «Кто поставил» друг под другом, срок 200 px; показатели в рамке. */
     .b640 .page[data-b640-node='d02b'] .gb-row {

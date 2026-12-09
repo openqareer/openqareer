@@ -15,6 +15,19 @@ async function openKpi(page: Page, path: string, node: string): Promise<DiaryCal
 }
 
 test.describe('B686: «Дневник» — загрузка и проверка KPI', () => {
+  test('1440: «Загрузить KPI» — ссылка «← Цели и показатели» над карточкой, карточка на y164 (макет g28k)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openKpi(page, '/app/diary/goals/import', 'd02k');
+    const back = await page.locator('.crumbs.b5-back .crumb-back').boundingBox();
+    const card = await page.locator('[data-b640-node="d02k"]').boundingBox();
+    expect(Math.round(back?.y ?? 0)).toBe(96);
+    expect(Math.round(card?.y ?? 0)).toBe(164);
+    await page.getByRole('link', { name: 'Цели и показатели' }).click();
+    await expect(page).toHaveURL(/\/app\/diary\/goals$/u);
+  });
+
   test('d02k → d02l → цели: текст разобран, строки приняты', async ({ page }, testInfo) => {
     const calls = await openKpi(page, '/app/diary/goals/import', 'd02k');
     const upload = page.locator('[data-b640-node="d02k"]');
@@ -30,7 +43,10 @@ test.describe('B686: «Дневник» — загрузка и проверка
       const head = await rect('.lead-head');
       const label = await rect('label[for="kd-text"]');
       const field = await rect('#kd-text');
-      expect(Math.round(label.top - head.bottom)).toBe(20);
+      // Макет g28k на 1440: от шапки до подписи 16; на 390 прежние 20.
+      expect(Math.round(label.top - head.bottom)).toBe(
+        (page.viewportSize()?.width ?? 0) >= 768 ? 16 : 20,
+      );
       expect(label.size).toBe('13px');
       expect(Math.round(field.top - label.bottom)).toBe(8);
       expect(Math.round(field.height)).toBe(194);
@@ -47,7 +63,7 @@ test.describe('B686: «Дневник» — загрузка и проверка
     const review = page.locator('[data-b640-node="d02l"]');
     await expect(review).toHaveCSS(
       'padding-top',
-      testInfo.project.name === 'mobile-390' ? '16px' : '8px',
+      testInfo.project.name === 'mobile-390' ? '16px' : '24px',
     );
     if (testInfo.project.name === 'mobile-390') {
       await expect(review.locator('.kp-tbl')).toHaveCount(0);
@@ -80,12 +96,13 @@ test.describe('B686: «Дневник» — загрузка и проверка
           const box = (selector: string) => root.querySelector(selector)!.getBoundingClientRect();
           return { table: box('.kp-tbl'), row: box('.kp-tbl tbody tr'), form: box('form') };
         });
-        expect(geometry.table.left).toBe(438);
+        // v2 g28l: карточка с x 238, таблица на 25 внутри (рамка 1 + поле 24), от верха страницы 262.
+        expect(geometry.table.left).toBe(263);
         expect(Math.round(geometry.table.right)).toBeLessThanOrEqual(
           Math.round(geometry.form.right) + 24,
         );
         // Шрифты Linux-раннера сдвигают строку на 1 px — допуск 2 px.
-        expect(Math.abs(geometry.table.top - 198)).toBeLessThanOrEqual(2);
+        expect(Math.abs(geometry.table.top - 262)).toBeLessThanOrEqual(2);
         // B645 (f4ca81f9): значения в таблице видны целиком на 1440 и 1176.
         expect(await cutValues(page)).toEqual([]);
         await page.setViewportSize({ width: 1176, height: 900 });
