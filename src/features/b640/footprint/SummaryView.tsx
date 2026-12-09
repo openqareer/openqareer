@@ -4,14 +4,7 @@ import { Button, Icon, InfoTip, Link, PagedList, StatusLine, useIsMobile } from 
 import { buildNodePath, type B640Node } from '../routes';
 import { FindingRow } from './FindingRow';
 import { revokeAccountCapabilityConsent } from './footprintApi';
-import {
-  dayMonth,
-  findingsWord,
-  levelTag,
-  overviewCounts,
-  pageAttrs,
-  shortDate,
-} from './footprintModel';
+import { dayMonth, findingsWord, levelTag, pageAttrs, shortDate } from './footprintModel';
 import type { FootprintData } from './useFootprint';
 import { repeatIds, useStartSearch } from './useStartSearch';
 import { reportFailure } from './reportFailure';
@@ -80,37 +73,8 @@ interface ViewProps {
   readonly reload: () => void;
 }
 
-/** Числа обзора на 390 (макет G8b). */
-function Counts({ items }: { readonly items: readonly FootprintRiskItem[] }) {
-  return (
-    <ul className="fp-m-counts">
-      {overviewCounts(items).map((count) => (
-        <li key={count.label} className={count.tone}>
-          <b className="num">{count.value}</b>
-          {count.label}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** Находки на 390 — своей карточкой под обзором. */
-function MobileFindings({ data, reload }: ViewProps) {
-  const { items } = data.summary;
-  if (items.length === 0) return null;
-  return (
-    <section className="mod" aria-labelledby="fp-m-finds">
-      <h3 className="mod-title" id="fp-m-finds">
-        Находки
-      </h3>
-      <FindingList items={items} showLevel onChanged={reload} />
-    </section>
-  );
-}
-
 function SummaryLead({ data, reload }: ViewProps) {
   const { summary } = data;
-  const mobile = useIsMobile();
   const checked = dayMonth(summary.checkedAt);
   return (
     <section className="lead" aria-labelledby="fp-title">
@@ -120,7 +84,6 @@ function SummaryLead({ data, reload }: ViewProps) {
         </h2>
         {checked ? <InfoTip label="Пояснение" text={`Проверено ${checked}.`} /> : null}
       </div>
-      {mobile && summary.items.length > 0 ? <Counts items={summary.items} /> : null}
       {summary.items.length > 0 ? (
         <div className="actions">
           <Link className="btn is-primary" to={buildNodePath('f03')}>
@@ -128,8 +91,8 @@ function SummaryLead({ data, reload }: ViewProps) {
           </Link>
         </div>
       ) : null}
-      {mobile ? null : <Categories summary={summary} />}
-      {!mobile && summary.items.length > 0 ? (
+      <Categories summary={summary} />
+      {summary.items.length > 0 ? (
         <>
           <h3 className="pf-sub">Находки</h3>
           <FindingList items={summary.items} showLevel onChanged={reload} />
@@ -239,24 +202,18 @@ function ConsentModule({ data, reload }: ViewProps) {
   );
 }
 
-/** P2: сводка следа, находки, проверки и согласие. */
+/** P2: сводка следа, находки, проверки и согласие; на 390 и от 1100 px — карточки макета v2. */
 export function SummaryView({ node, data, reload }: ViewProps & { readonly node: B640Node }) {
   const mobile = useIsMobile();
   const wide = useWideList();
-  if (wide) return <WideSummary node={node} data={data} reload={reload} />;
+  if (wide || mobile) return <WideSummary node={node} data={data} reload={reload} />;
   return (
     <div className="page two" {...pageAttrs(node)}>
       <div className="col">
         <SummaryLead data={data} reload={reload} />
-        {mobile ? <MobileFindings data={data} reload={reload} /> : null}
       </div>
       <div className="col">
         <ChecksModule data={data} reload={reload} />
-        {mobile && data.summary.categories.some((category) => category.count > 0) ? (
-          <section className="mod">
-            <Categories summary={data.summary} />
-          </section>
-        ) : null}
         <ConsentModule data={data} reload={reload} />
       </div>
     </div>

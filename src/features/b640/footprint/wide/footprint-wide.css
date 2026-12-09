@@ -1,4 +1,4 @@
-/* «Что о вас в сети» от 1100 px, макет B813 v2 profile-web.html (g08b). */
+/* «Что о вас в сети» от 1100 px и на 390, макет B813 v2 profile-web.html (g08b). */
 @layer b640.sections {
   .b640 .page.fp-wide {
     display: grid;
@@ -235,5 +235,71 @@
   }
   .b640 .fp-w-add small {
     flex-basis: 100%;
+  }
+
+  @media (max-width: 767px) {
+    .b640 .page.fp-wide {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-3);
+      margin-block-start: 0;
+    }
+    .b640 .fp-w-cols,
+    .b640 .fp-w-col {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-5);
+    }
+    .b640 .page.fp-wide .fp-card {
+      margin: 0;
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+    }
+    .b640 .page.fp-wide .fp-w-lead {
+      gap: var(--career-space-4);
+      justify-items: stretch;
+    }
+    .b640 .page.fp-wide .fp-w-h h2 {
+      font-size: var(--career-text-md);
+    }
+    .b640 .page.fp-wide .fp-w-lead h2 {
+      font-size: var(--career-text-lg);
+    }
+    .b640 .fp-w-counts {
+      flex-direction: column;
+      gap: var(--career-space-1);
+      font-size: var(--career-text-sm);
+    }
+    /* Находка: название, метка, подробность, действия — одной колонкой. */
+    .b640 .page.fp-wide .fp-find > div {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--career-space-1);
+    }
+    .b640 .page.fp-wide .fp-find > div > .row-title {
+      grid-area: 1 / 1;
+    }
+    .b640 .page.fp-wide .fp-find > div > .fp-risk {
+      grid-area: 2 / 1;
+      justify-self: start;
+    }
+    .b640 .page.fp-wide .fp-find > div > .row-sub {
+      grid-area: 3 / 1;
+    }
+    .b640 .page.fp-wide .fp-find .fp-acts {
+      margin: 0;
+      gap: 0 var(--career-space-2);
+    }
+    .b640 .fp-w-entry {
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+    }
+    .b640 .fp-w-add {
+      flex-direction: column;
+    }
+    .b640 .fp-w-add input {
+      flex: none;
+    }
+    .b640 .fp-w-add .btn {
+      justify-content: center;
+    }
   }
 }

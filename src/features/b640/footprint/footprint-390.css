@@ -44,31 +44,6 @@
       font-size: var(--career-text-md);
     }
 
-    .b640 .fp-m-counts {
-      display: grid;
-      gap: var(--career-space-1);
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    .b640 .fp-m-counts li {
-      display: flex;
-      align-items: baseline;
-      gap: var(--career-space-2);
-      font-size: var(--career-text-sm);
-      color: var(--career-text-soft);
-    }
-    .b640 .fp-m-counts b {
-      font-size: var(--career-text-lg);
-      color: var(--career-text);
-    }
-    .b640 .fp-m-counts .is-risk b {
-      color: var(--career-danger);
-    }
-    .b640 .fp-m-counts .is-good b {
-      color: var(--career-accent);
-    }
-
     /* Находка: название слева, уровень справа, действия строкой ниже. */
     .b640 [data-b640-section='footprint'] .fp-find > div {
       display: grid;

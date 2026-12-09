@@ -191,6 +191,8 @@ const probe = (): Probe => {
     if (cs.length < 2) continue;
     // B813 v2 w1/w2: главная 52 px и тихие 44 px по центру ряда — так утверждено в макете.
     if (p.matches('.td-form-acts')) continue;
+    // Макет profile-web на 390: три действия не входят в строку и переносятся — так утверждено.
+    if (innerWidth < 768 && p.matches('.fp-wide .fp-acts, .fp-wide .fp-w-acts')) continue;
     const tops = cs.map((c) => c.getBoundingClientRect().top);
     const d = Math.max(...tops) - Math.min(...tops);
     if (d > 2)

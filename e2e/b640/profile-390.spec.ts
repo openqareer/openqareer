@@ -85,7 +85,7 @@ test.describe('B842: «Профиль» на 390', () => {
     test.skip(!mobile(page), 'только 390');
     await openFootprint(page, '/app/profile/footprint', 'ready');
     const screen = page.locator('[data-b640-node="p02"]');
-    await expect(screen.locator('.fp-m-counts li')).toHaveCount(3, { timeout: 15_000 });
+    await expect(screen.locator('.fp-w-counts li')).toHaveCount(3, { timeout: 15_000 });
     const button = screen.getByRole('link', { name: /^Разобрать/u });
     const box = (await button.boundingBox())!;
     const nav = (await page.locator('.b640 .bottomnav').boundingBox())!;

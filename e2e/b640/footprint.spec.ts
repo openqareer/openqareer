@@ -10,8 +10,12 @@ const node = (page: Page, code: string) =>
 /** В интерфейсе нет способа поиска, названий источников и инструментов. */
 const HIDDEN = /sherlock|maigret|hibp|wayback|exa\b|утечк|парол/iu;
 
-/** От 1100 px сводка идёт по макету v2 (profile-web.html). */
-const wide = (page: Page) => (page.viewportSize()?.width ?? 0) >= 1100;
+/** На 390 и от 1100 px сводка идёт по макету v2 (profile-web.html). */
+const wide = (page: Page) => {
+  const width = page.viewportSize()?.width ?? 0;
+  return width < 768 || width >= 1100;
+};
+const mobile = (page: Page) => (page.viewportSize()?.width ?? 0) < 768;
 const categories = (page: Page, screen: Locator) =>
   screen.locator(wide(page) ? '.fp-w-cats li' : '.fp-cat');
 const toProfile = (page: Page) => (wide(page) ? 'Добавить в опыт' : 'В профиль');
@@ -49,9 +53,10 @@ test.describe('B652: «Цифровой след»', () => {
     await finishSearch(page);
     await expect(
       node(page, 'p02').getByRole('heading', {
-        name: wide(page)
-          ? 'Нашли 6 упоминаний. 3 стоит убрать до откликов'
-          : '6 находок, 4 стоит убрать',
+        // На 390 число «стоит убрать» стоит строкой под заголовком.
+        name: mobile(page)
+          ? 'Нашли 6 упоминаний'
+          : 'Нашли 6 упоминаний. 3 стоит убрать до откликов',
       }),
     ).toBeVisible({ timeout: 10_000 });
   });
@@ -318,6 +323,20 @@ test.describe('B652: «Цифровой след»', () => {
       mkdirSync('.s13-shots', { recursive: true });
       await page.screenshot({ path: '.s13-shots/networks-1440-light.png', fullPage: true });
     }
+  });
+
+  test('B842: на 390 три блока — «Проверка», «Соцсети», «Где ещё искать»', async ({
+    page,
+  }, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'телефон');
+    await openFootprint(page, '/app/profile/footprint', 'networks');
+    const screen = node(page, 'p02');
+    for (const name of ['Проверка', 'Соцсети', 'Где ещё искать']) {
+      await expect(screen.getByRole('heading', { name, exact: true })).toBeVisible();
+    }
+    await expect(screen.getByRole('button', { name: 'Добавить ссылку' })).toBeVisible();
+    await expect(screen.getByRole('link', { name: 'Изменить' })).toBeVisible();
+    await expectGates(page);
   });
 
   const SCREENS: ReadonlyArray<readonly [string, string, FootprintCase]> = [

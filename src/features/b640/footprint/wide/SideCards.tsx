@@ -1,6 +1,6 @@
 import type { FootprintNetworkStatus } from '../../../../../shared/footprintRisk';
 import { pluralRu } from '../../../../../shared/pluralRu';
-import { Button, Icon, Link, type IconName } from '../../kit';
+import { Button, Icon, Link, useIsMobile, type IconName } from '../../kit';
 import { buildNodePath } from '../../routes';
 import { useAddLink } from '../AddLink';
 import { LINK_MAX, LINKS_MAX } from '../addLinkModel';
@@ -111,6 +111,7 @@ function NewLink() {
 /** «Где ещё искать»: ссылки из контактов профиля, по ним строится поиск. */
 export function LinksCard({ plan }: { readonly plan: readonly PlanItem[] }) {
   const links = [...new Set(plan.flatMap((item) => item.profileLink ?? []))];
+  const mobile = useIsMobile();
   const word = pluralRu(LINKS_MAX, ['ссылки', 'ссылок', 'ссылок']).replace(/^\d+\s/u, '');
   return (
     <section className="fp-card" aria-labelledby="fp-w-links">
@@ -119,7 +120,7 @@ export function LinksCard({ plan }: { readonly plan: readonly PlanItem[] }) {
         <span className="num">{`${links.length} из ${LINKS_MAX} ${word}`}</span>
       </div>
       <p className="fp-w-note">
-        Увидите то же, что найдёт работодатель по вашему имени{' '}
+        {mobile ? null : 'Увидите то же, что найдёт работодатель по вашему имени '}
         <Link className="fp-w-change" to={buildNodePath('f01')}>
           Изменить
         </Link>

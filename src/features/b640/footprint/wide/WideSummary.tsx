@@ -1,6 +1,6 @@
 import { pluralRu } from '../../../../../shared/pluralRu';
 import type { FootprintRiskSummary } from '../../../../../shared/footprintRisk';
-import { Link } from '../../kit';
+import { Link, useIsMobile } from '../../kit';
 import { buildNodePath, type B640Node } from '../../routes';
 import { WideFindings } from '../FindingRow';
 import { findingsWord, overviewCounts, pageAttrs } from '../footprintModel';
@@ -11,19 +11,27 @@ import { RequestsCard } from './RequestsCard';
 import { CheckCard, LinksCard, NetworksCard } from './SideCards';
 import './footprint-wide.css';
 
-/** «Стоит убрать» в заголовке — то же число, что и в строке счёта под ним. */
-function headline(summary: FootprintRiskSummary, toRemove: number): string | null {
+/**
+ * «Стоит убрать» в заголовке — то же число, что и в строке счёта под ним.
+ * На 390 число стоит только в счёте (макет profile-web).
+ */
+function headline(summary: FootprintRiskSummary, toRemove: number, short: boolean): string | null {
   if (toRemove === 0) return summary.headline;
-  const found = pluralRu(summary.total, ['упоминание', 'упоминания', 'упоминаний']);
-  return `Нашли ${found}. ${toRemove} стоит убрать до откликов`;
+  const found = `Нашли ${pluralRu(summary.total, ['упоминание', 'упоминания', 'упоминаний'])}`;
+  return short ? found : `${found}. ${toRemove} стоит убрать до откликов`;
 }
 
 function Lead({ summary }: { readonly summary: FootprintRiskSummary }) {
   const counts = overviewCounts(summary.items);
+  // 390: кнопка закреплена над меню.
+  const mobile = useIsMobile();
   return (
-    <section className="fp-card fp-w-lead" aria-labelledby="fp-title">
+    <section
+      className={mobile ? 'lead fp-card fp-w-lead' : 'fp-card fp-w-lead'}
+      aria-labelledby="fp-title"
+    >
       <div className="fp-w-h">
-        <h2 id="fp-title">{headline(summary, counts[0]?.value ?? 0)}</h2>
+        <h2 id="fp-title">{headline(summary, counts[0]?.value ?? 0, mobile)}</h2>
       </div>
       {summary.items.length > 0 ? (
         <>
@@ -35,7 +43,7 @@ function Lead({ summary }: { readonly summary: FootprintRiskSummary }) {
               </li>
             ))}
           </ul>
-          <div className="fp-w-acts">
+          <div className={mobile ? 'actions' : 'fp-w-acts'}>
             <Link className="btn is-primary" to={buildNodePath('f03')}>
               {`Разобрать ${findingsWord(summary.items.length)}`}
             </Link>
@@ -52,7 +60,7 @@ interface WideSummaryProps {
   readonly reload: () => void;
 }
 
-/** v2 g08b: сводка сверху, находки и запросы слева, проверка, соцсети и ссылки справа. */
+/** v2 g08b: сводка, находки и запросы, проверка, соцсети и ссылки; на 390 — одной колонкой. */
 export function WideSummary({ node, data, reload }: WideSummaryProps) {
   const { items } = data.summary;
   return (
