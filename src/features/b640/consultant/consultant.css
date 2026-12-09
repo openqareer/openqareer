@@ -82,3 +82,32 @@
     }
   }
 }
+
+/* B840 (К5c, К7): записи на проверку и прошлый разговор на 1440 — название стоит второй строкой шапки, как в макете. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .panel-col[data-b640-panel='review'] .panel-head.ph2,
+    .b640 .panel-col[data-b640-panel='conversation'] .panel-head.ph2 {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+    .b640 .panel-col[data-b640-panel='review'] .ph2 .ph-title,
+    .b640 .panel-col[data-b640-panel='conversation'] .ph2 .ph-title {
+      position: static;
+      order: 1;
+      flex: 1 0 100%;
+      inline-size: auto;
+      block-size: auto;
+      padding: 0;
+      clip-path: none;
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .b640 .panel-col[data-b640-panel='review'] .ph2 .head-acts,
+    .b640 .panel-col[data-b640-panel='conversation'] .ph2 .head-acts {
+      margin-inline-start: auto;
+    }
+  }
+}

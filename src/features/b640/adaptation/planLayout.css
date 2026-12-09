@@ -181,5 +181,14 @@
       grid-template-columns: minmax(0, 38.125rem) 20rem;
       column-gap: var(--career-space-6);
     }
+    /* 30-й день: свод и сигнал слева, «Черновик письма» справа карточкой 320 px (макет g27e). */
+    .b640 .page.two[data-b640-node='d01e'] {
+      grid-template-columns: minmax(0, 38.125rem) 20rem;
+      column-gap: var(--career-space-6);
+      align-items: start;
+    }
+    .b640 .page.two[data-b640-node='d01e'] > .col:nth-child(2) {
+      padding: var(--career-space-5);
+    }
   }
 }

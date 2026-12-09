@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useId, useState } from 'react';
 import type { CoachTurnStage, CoachTurnSubject } from '../../coach/coachApi';
 import { Icon } from '../kit/Icon';
-import { useIsMobile } from '../kit/useMediaQuery';
 import { hasOpenModal } from '../kit/useModalFocus';
 import { buildNodePath } from '../routes';
 import { Link } from '../shell/Link';
@@ -152,18 +151,13 @@ function useFreshDialog(onDialog: () => void): FreshDialog {
   return { key, opening, busy, failed, startNew, reopen };
 }
 
-/**
- * «Новый разговор» в шапке: в разговоре и в непустом списке (K5); в K5b его нет. На 390 он есть
- * и над прошлым разговором.
- */
-function newAllowed(view: PanelView, historyEmpty: boolean, mobile: boolean): boolean {
-  if (view.kind === 'conversation') return mobile;
-  return view.kind === 'dialog' || (view.kind === 'history' && !historyEmpty);
+/** «Новый разговор» в шапке: в разговоре, над прошлым разговором и в непустом списке; в K5b его нет. */
+function newAllowed(view: PanelView, historyEmpty: boolean): boolean {
+  return view.kind !== 'history' ? view.kind !== 'review' : !historyEmpty;
 }
 
-/** На 390 над прошлым разговором стоит его тема, а не раздел под панелью. */
+/** Над прошлым разговором стоит его тема, а не раздел под панелью (макет K5c, 1440 и 390). */
 function useConversationTitle(view: PanelView) {
-  const mobile = useIsMobile();
   const [read, setRead] = useState<{ readonly id: string; readonly title: string }>();
   const id = view.kind === 'conversation' ? view.id : null;
   const onTitle = useCallback(
@@ -172,7 +166,7 @@ function useConversationTitle(view: PanelView) {
     },
     [id],
   );
-  return { mobile, title: mobile && read && read.id === id ? read.title : null, onTitle };
+  return { title: read && read.id === id ? read.title : null, onTitle };
 }
 
 function NewFailed({ fresh }: { readonly fresh: FreshDialog }) {
@@ -291,7 +285,7 @@ export function ConsultantPanel({
           titleId={titleId}
           conversation={conversation.title ?? headTitle(view, named ? stage : null)}
           back={backOf(view, pathOf, onView)}
-          onNew={newAllowed(view, historyEmpty, conversation.mobile) ? fresh.startNew : undefined}
+          onNew={newAllowed(view, historyEmpty) ? fresh.startNew : undefined}
           newBusy={fresh.busy}
           onClose={onClose}
         />
