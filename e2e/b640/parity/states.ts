@@ -2,6 +2,7 @@
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
+import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { openAccount } from '../accountFixture';
@@ -223,6 +224,30 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['prilozhenie', '/app/account/app'],
 ];
 
+/** Три новые вакансии макета today.html и «Все 260 вакансий»: подбор отдаёт общую фикстуру с этими названиями. */
+const TODAY_VACANCIES = [
+  ['Операционный директор', 'Гранд Ритейл'],
+  ['Руководитель проектов внедрения', 'Карго Софт'],
+  ['Head of PMO', 'Медитерра Шиппинг'],
+] as const;
+
+async function mockTodayVacancies(page: Page): Promise<void> {
+  await page.route('**/api/v1/candidate/matched-vacancies**', (route) => {
+    const offset = Number(new URL(route.request().url()).searchParams.get('offset') ?? 0);
+    const page260 = matchedVacancyPage(offset, 260, 50);
+    const data = page260.data.map((item, index) => {
+      const named = offset === 0 ? TODAY_VACANCIES[index] : undefined;
+      return named
+        ? {
+            ...item,
+            cluster: { ...item.cluster, canonicalTitle: named[0], canonicalCompany: named[1] },
+          }
+        : item;
+    });
+    return route.fulfill({ json: { ...page260, data } });
+  });
+}
+
 /** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
 const TODAY_EXPERIENCE = [
   {
@@ -296,7 +321,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'today#posle-otklika',
     root: 'main',
     open: async (p) => {
-      await openWideToday(p, {});
+      await openWideToday(p, { routes: mockTodayVacancies });
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
