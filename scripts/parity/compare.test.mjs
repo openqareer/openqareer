@@ -56,4 +56,18 @@ describe('compareState', () => {
     const result = compareState([item('field', 'on', { w: 40 })], [item('field', 'on', { w: 51 })]);
     expect(result.verdict).toBe('совпадает');
   });
+
+  it('даёт запас 4 % на шрифт только кнопкам и чипам и отмечает его', () => {
+    const btn = compareState(
+      [item('btn', 'a', { x: 0, w: 100 })],
+      [item('btn', 'a', { x: 0, w: 96 })],
+    );
+    expect(btn.verdict).toBe('совпадает');
+    expect(btn.slack).toBe(1);
+    const card = compareState(
+      [item('card', 'a', { x: 0, w: 100 })],
+      [item('card', 'a', { x: 0, w: 96 })],
+    );
+    expect(card.verdict).toBe('не совпадает');
+  });
 });

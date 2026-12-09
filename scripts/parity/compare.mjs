@@ -37,31 +37,39 @@ function takeMatch(item, pool) {
 
 /**
  * Эталоны сняты на шрифтах рабочей машины, сборка меряется в контейнере CI: ширина текста
- * расходится на 2–4 %. Ширину и положение подписанных блоков сверяем с запасом на шрифт
- * (4 % ширины); у блока, прижатого вправо, равенство правого края заменяет равенство x.
+ * расходится на 2–4 %. Запас 4 % ширины только у блоков, чья ширина задаётся текстом
+ * (кнопки и чипы); у прижатого вправо блока равенство правого края заменяет равенство x.
+ * Заголовки, карточки и поля сверяются строго. Применённый запас попадает в таблицу.
  */
 const FONT_SLACK = 0.04;
+const TEXT_SIZED = new Set(['btn', 'chip']);
 
+/** 'exact' — в допуске 1 px, 'slack' — только с запасом на шрифт, null — расхождение. */
 function geometryMatches(key, mock, built) {
-  const exact = !(Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE);
-  if (exact || mock.t === '' || (key !== 'w' && key !== 'x')) return exact;
+  if (!(Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE)) return 'exact';
+  if (!TEXT_SIZED.has(mock.r) || mock.t === '' || (key !== 'w' && key !== 'x')) return null;
   const slack = GEOMETRY_TOLERANCE + Math.ceil(mock.w * FONT_SLACK);
-  if (key === 'w') return !(Math.abs(mock.w - built.w) > slack);
-  const sameLeft = !(Math.abs(mock.x - built.x) > slack);
-  const sameRight = !(Math.abs(mock.x + mock.w - (built.x + built.w)) > slack);
-  return sameLeft || sameRight;
+  const within = (a, b) => !(Math.abs(a - b) > slack);
+  const ok =
+    key === 'w'
+      ? within(mock.w, built.w)
+      : within(mock.x, built.x) || within(mock.x + mock.w, built.x + built.w);
+  return ok ? 'slack' : null;
 }
 
 function diffPair(mock, built) {
   const found = STYLE_KEYS.filter((key) =>
     key === 'br' ? radius(mock[key]) !== radius(built[key]) : mock[key] !== built[key],
   ).map((key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
+  let slack = 0;
   for (const key of GEOMETRY_KEYS) {
-    if (!geometryMatches(key, mock, built)) {
+    const verdict = geometryMatches(key, mock, built);
+    if (verdict === 'slack') slack += 1;
+    if (verdict === null) {
       found.push(`${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
     }
   }
-  return found;
+  return { found, slack };
 }
 
 /** Итог одного состояния: покрытие подписей макета и расхождения у совпавших элементов. */
@@ -77,12 +85,14 @@ export function compareState(mockItems, builtItems) {
     .filter((item) => TEXT_ROLES.has(item.r) && item.t !== '');
   const labelledFound = matched.filter(([mock]) => TEXT_ROLES.has(mock.r) && mock.t !== '').length;
   const coverage = labelled.length === 0 ? 1 : labelledFound / labelled.length;
-  const diffs = matched.flatMap(([mock, built]) => diffPair(mock, built));
+  const pairs = matched.map(([mock, built]) => diffPair(mock, built));
+  const diffs = pairs.flatMap((pair) => pair.found);
+  const slack = pairs.reduce((sum, pair) => sum + pair.slack, 0);
   const verdict = coverage >= MIN_COVERAGE && diffs.length === 0 ? 'совпадает' : 'не совпадает';
   const missing = labelled
     .filter((item) => !matched.some(([mock]) => mock === item))
     .map((item) => `${item.r} «${item.t}»`);
-  return { verdict, coverage, diffs, missing };
+  return { verdict, coverage, diffs, missing, slack };
 }
 
 function row(key, width, result) {
@@ -90,6 +100,7 @@ function row(key, width, result) {
   const notes = [
     ...result.diffs.slice(0, MAX_SHOWN),
     ...result.missing.slice(0, MAX_SHOWN).map((m) => `нет: ${m}`),
+    ...(result.slack > 0 ? [`запас на шрифт применён: ${result.slack}`] : []),
   ];
   return `| ${key} | ${width} | ${result.verdict} | ${cover} | ${notes.join('; ') || '—'} |`;
 }
