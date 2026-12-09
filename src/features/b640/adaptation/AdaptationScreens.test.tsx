@@ -249,6 +249,13 @@ describe('шаги, встреча и карта людей', () => {
     expect(page.textContent).toContain('Отметка не сохранилась');
   });
 
+  it('B821: у пустой формы встречи есть «Сделать цели и KPI» и «Карта людей»', async () => {
+    const page = await open(<MeetingScreen node={nodeByCode('d01c')!} />);
+    expect(page.querySelector('#mt-day')).not.toBeNull();
+    expect(page.textContent).toContain('Сделать цели и KPI');
+    expect(page.textContent).toContain('Карта людей');
+  });
+
   it('d01c: итоги первой встречи сохраняются в план', async () => {
     api.patchAdaptation.mockResolvedValue({ ...VIEW, firstMeeting: { heldOn: '2026-12-02', expectations: 'Релизы предсказуемые', successByDay90: '', measures: '', cadence: '', needsApproval: '', ownDecisions: '', manager: '' } });
     const page = await open(<MeetingScreen node={nodeByCode('d01c')!} />);

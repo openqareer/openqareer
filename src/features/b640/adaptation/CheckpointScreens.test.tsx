@@ -117,6 +117,16 @@ describe('d01e проверка на 30-й день', () => {
     expect(page.textContent).not.toContain('Письмо отправлено');
   });
 
+  it('B821: «Отметить, что отправили» доступна и без копирования письма', async () => {
+    checks.getDay30.mockResolvedValue(CHECK);
+    checks.markDay30Sent.mockResolvedValue({ ...CHECK, sentOn: '2026-12-31' });
+    const page = await open(<Day30Screen node={nodeByCode('d01e')!} />);
+    click(button(page, 'Отметить, что отправили'));
+    await settle();
+    expect(checks.markDay30Sent).toHaveBeenCalled();
+    expect(page.textContent).toContain('Письмо отправлено 31 декабря');
+  });
+
   it('ошибка отметки — на месте, с «Повторить»; ошибка загрузки — «Повторить»', async () => {
     checks.getDay30.mockResolvedValue(CHECK);
     checks.markDay30Sent.mockRejectedValue(new Error('net'));

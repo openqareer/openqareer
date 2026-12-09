@@ -112,14 +112,12 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
       <section className="lead" aria-labelledby="mt-title">
         <h2 className="lead-title is-long" id="mt-title">Первая встреча с руководителем</h2>
         {meeting?.heldOn ? <p className="lead-sub">{dayLabel(meeting.heldOn)}</p> : null}
-        {editing ? null : (
-          <div className="actions">
-            <Link className="btn is-primary" to={buildNodePath('d02k')}>
-              <Icon name="target" />
-              Сделать цели и KPI
-            </Link>
-          </div>
-        )}
+        <div className="actions">
+          <Link className="btn is-primary" to={buildNodePath('d02k')}>
+            <Icon name="target" />
+            Сделать цели и KPI
+          </Link>
+        </div>
         {tasks.length > 0 ? (
           <div className="dn-fs">
             <h3>Подготовка</h3>
@@ -143,15 +141,14 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
 }
 
 function Boss({ data }: { readonly data: AdaptationData }) {
-  const manager = data.view.firstMeeting?.manager;
-  return manager ? <ManagerCard manager={manager} /> : null;
+  return <ManagerCard manager={data.view.firstMeeting?.manager ?? ''} />;
 }
 
 function ManagerCard({ manager }: { readonly manager: string }) {
   return (
     <section className="mod" aria-labelledby="mt-boss">
-      <div className="eyebrow">Руководитель</div>
-      <h3 className="mod-title" id="mt-boss">{manager}</h3>
+      <div className="eyebrow" id="mt-boss">Руководитель</div>
+      {manager ? <h3 className="mod-title">{manager}</h3> : null}
       <div className="actions">
         <Link className="btn is-quiet" to={buildNodePath('d01d')}>
           <Icon name="users" />
