@@ -76,6 +76,58 @@ async function profile(page: Page): Promise<void> {
 
 const QUOTA_END = '2027-01-03T09:00:00.000Z';
 
+const FACT_ID = 'm-budget';
+
+/**
+ * Запись памяти на проверку и ссылка «Открыть в профиле» под ответом: в макете
+ * разговор показывает их, и без них сверка не видит «Верно», «Исправить», «Не нужно».
+ */
+async function mockConsultantFacts(
+  page: Page,
+  feed: readonly { id: string; role: string; content: string }[],
+): Promise<void> {
+  const memory = [
+    {
+      id: FACT_ID,
+      kind: 'fact',
+      domain: 'outcome',
+      statement: 'Северный Терминал: бюджет 140 млн ₽ в год',
+      confidence: 'candidate-reported',
+      sourceMessageIds: ['u1'],
+      sensitive: false,
+      status: 'proposed',
+    },
+  ];
+  await page.route('**/api/v1/candidate/me?memoryOffset=*', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          candidate: { id: 'candidate-1', dataClass: 'synthetic', locale: 'ru-RU' },
+          messages: [],
+          memory,
+          turns: [],
+        },
+        meta: { memory: { nextOffset: null }, turns: { nextOffset: null } },
+      },
+    }),
+  );
+  await page.route('**/api/v1/candidate/consultant/current**', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          id: 'current',
+          stage: 'today',
+          startedAt: '2026-12-01T10:00:00.000Z',
+          closedAt: null,
+          messages: feed.map((item) => ({ ...item, createdAt: '2026-12-01T10:00:00.000Z' })),
+          replies: [{ messageId: 'a1', actions: ['profile'], memoryIds: [FACT_ID] }],
+          analysisPending: false,
+        },
+      },
+    }),
+  );
+}
+
 /** Консультант: тариф и тема разговора, как в consultant-dialog-states.spec. */
 async function consultant(
   page: Page,
@@ -92,6 +144,7 @@ async function consultant(
   await page.route('**/api/v1/candidate/me/messages**', (route) =>
     route.fulfill({ json: { data: feed, meta: { nextOffset: null } } }),
   );
+  if (withFeed) await mockConsultantFacts(page, feed);
   await page.route('**/api/v1/candidate/billing/quotas', (route) =>
     route.fulfill({
       json: {
