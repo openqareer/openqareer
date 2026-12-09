@@ -412,6 +412,7 @@ async function mockReview(
 }
 
 export interface ResponsesMockOptions {
+  readonly chat?: ChatMock;
   readonly applications?: Stub[];
   readonly companies?: readonly Record<string, unknown>[];
   /** Автоотклики включены и согласия даны. */
@@ -437,6 +438,25 @@ export interface ResponsesMock {
 }
 
 /** Вход с флагом нового кабинета и заглушки API раздела «Отклики». */
+/** B795: переписка по отклику и пометки строк; без настройки — подключено и пусто. */
+export interface ChatMock {
+  readonly marks?: readonly object[];
+  /** `null` — загрузка переписки падает. */
+  readonly view?: object | null;
+}
+
+async function mockChats(page: Page, chat: ChatMock = {}): Promise<void> {
+  const view = chat.view === undefined ? { connected: true, chat: null } : chat.view;
+  await page.route('**/api/v1/candidate/application-chats', (route) =>
+    route.fulfill({ json: { data: chat.marks ?? [] } }),
+  );
+  await page.route('**/api/v1/candidate/applications/*/chat**', (route) =>
+    view === null
+      ? route.fulfill({ status: 500, json: { error: { code: 'internal', message: 'Сбой' } } })
+      : route.fulfill({ json: { data: view } }),
+  );
+}
+
 export async function mockResponses(
   page: Page,
   options: ResponsesMockOptions = {},
@@ -498,6 +518,7 @@ export async function mockResponses(
     },
   });
 
+  await mockChats(page, options.chat);
   await mockFactRewrite(page, calls, options.rewordFails ?? 0);
   if (options.resumeFact || options.askedResumeEdit) {
     const asked = options.askedResumeEdit;

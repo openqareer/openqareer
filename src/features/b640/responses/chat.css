@@ -1,0 +1,50 @@
+/* B795: переписка внутри раскрытого отклика (макет b795-chat-v2.html). */
+@layer b640.sections {
+  .b640 .ch {
+    display: grid;
+    justify-items: start;
+    gap: var(--career-space-3);
+    inline-size: 100%;
+    max-inline-size: 44rem;
+  }
+  .b640 .ch > * { margin: 0; }
+  .b640 .ch-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--career-space-3);
+    inline-size: 100%;
+  }
+  .b640 .ch-day {
+    align-self: center;
+    color: var(--career-text-soft);
+    font-size: var(--career-text-sm);
+  }
+  .b640 .ch-msg {
+    align-self: flex-start;
+    max-inline-size: 92%;
+    padding: var(--career-space-3) var(--career-space-4);
+    border-radius: 16px;
+    background: var(--career-surface-raised);
+    font-size: var(--career-text-sm);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .b640 .ch-msg.is-mine {
+    align-self: flex-end;
+    background: var(--career-accent-soft);
+  }
+  .b640 .ch-msg p { margin: 0; }
+  .b640 .ch-closed { color: var(--career-text-dim); }
+  /* Пометка строки: словом, не только цветом. */
+  .b640 .ot-new { font-weight: 700; }
+  .b640 .ot-new-m { display: none; }
+  @media (max-width: 767px) {
+    .b640 .ch > .btn { inline-size: 100%; justify-content: center; }
+    .b640 .ot-row:not(.is-open) .ot-new-m {
+      display: block;
+      font-size: var(--career-text-sm);
+      font-weight: 700;
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Icon, Link } from '../kit';
 import { buildNodePath } from '../routes';
 import type { Mark } from './useResponseActions';
+import { usePrimaryClass } from '../kit/Button';
 
 export interface InterviewActionsProps {
   readonly responseId: string;
@@ -19,9 +20,10 @@ export interface InterviewActionsProps {
  */
 export function InterviewActions(props: InterviewActionsProps) {
   const { responseId, ahead } = props;
+  const lead = usePrimaryClass();
   if (ahead) {
     return (
-      <Link className="btn is-primary" to={buildNodePath('i01', { responseId })}>
+      <Link className={lead} to={buildNodePath('i01', { responseId })}>
         <Icon name="checkc" />
         Подготовиться к интервью
       </Link>
@@ -29,7 +31,7 @@ export function InterviewActions(props: InterviewActionsProps) {
   }
   return (
     <>
-      <Link className="btn is-primary" to={buildNodePath('i04', { responseId })}>
+      <Link className={lead} to={buildNodePath('i04', { responseId })}>
         <Icon name="play" />
         Разобрать запись
       </Link>

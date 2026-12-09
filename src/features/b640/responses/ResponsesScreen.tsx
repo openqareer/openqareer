@@ -8,7 +8,7 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { AutomationBar, useAutomationLoad } from './AutomationBar';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
-import { useChatForms } from './data/chatForms';
+import { useHhChats, type HhChats } from './data/chatForms';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
   DEFAULT_SORT,
@@ -71,6 +71,7 @@ interface ListState {
   readonly reload: () => void;
   readonly all: readonly ListedResponse[];
   readonly onChanged: (next: ApplicationView) => void;
+  readonly chats: HhChats;
 }
 
 function useResponsesList(): ListState {
@@ -82,7 +83,7 @@ function useResponsesList(): ListState {
       setData((items) => items.map((item) => (item.id === next.id ? next : item))),
     [setData],
   );
-  const chatForms = useChatForms(state.data, onChanged);
+  const chats = useHhChats(state.data, onChanged);
   const all = useMemo<readonly ListedResponse[]>(() => {
     const now = new Date();
     const rows = (state.data ?? []).map((application) => ({
@@ -90,11 +91,12 @@ function useResponsesList(): ListState {
       row: buildResponseRow(application, now, {
         letterApproved: marks.approvedLetters.has(application.id),
         manual: manual.get(application.id),
-        chatForm: chatForms.get(application.id),
+        chatForm: chats.forms.get(application.id),
+        chat: chats.marks.get(application.id),
       }),
     }));
     return markAuto(rows, marks.auto);
-  }, [state.data, marks, manual, chatForms]);
+  }, [state.data, marks, manual, chats.forms, chats.marks]);
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
@@ -103,7 +105,7 @@ function useResponsesList(): ListState {
       if (vacancyId) rememberVacancy(application.id, { vacancyId, title: row.role, company: row.company });
     }
   }, [all]);
-  return { state, reload, all, onChanged };
+  return { state, reload, all, onChanged, chats };
 }
 
 /** Esc сворачивает раскрытый отклик, если не открыто окно или меню. */
@@ -215,9 +217,11 @@ interface RowsProps {
   readonly onToggle: (id: string) => void;
   readonly onChanged: (next: ApplicationView) => void;
   readonly onShowAll: () => void;
+  readonly chats: HhChats;
 }
 
-function ListRows({ view, sort, onSort, opened, onToggle, onChanged, onShowAll }: RowsProps) {
+function ListRows(props: RowsProps) {
+  const { view, sort, onSort, opened, onToggle, onChanged, onShowAll, chats } = props;
   const mobile = useIsMobile();
   if (view.visible.length === 0) {
     return (
@@ -244,6 +248,8 @@ function ListRows({ view, sort, onSort, opened, onToggle, onChanged, onShowAll }
             item={opened}
             titleId={`otklik-${opened.row.id}-t`}
             onChanged={onChanged}
+            chatStamp={chats.marks.get(opened.row.id)?.syncedAt ?? ''}
+            onChatSeen={chats.onSeen}
           />
         ) : null
       }
@@ -341,7 +347,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
           onSort={setSort}
           opened={opened}
           onToggle={toggle}
-          onChanged={list.onChanged}
+          onChanged={list.onChanged} chats={list.chats}
           onShowAll={() => pickChips([])}
         />
         <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />

@@ -25,6 +25,11 @@ export function buttonClass(variant: ButtonVariant, size: 'md' | 'sm'): string {
 /** Внутри блока главная кнопка на экране уже есть: свои `primary` рисуются обычными (g06s). */
 export const PrimaryDemoted = createContext(false);
 
+/** Класс главной ссылки-кнопки; внутри `PrimaryDemoted` она обычная. */
+export function usePrimaryClass(): string {
+  return buttonClass(useContext(PrimaryDemoted) ? 'default' : 'primary', 'md');
+}
+
 export function Button({
   variant = 'default',
   size = 'md',

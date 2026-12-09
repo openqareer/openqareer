@@ -1,7 +1,9 @@
+import type { ApplicationChatSync, ChatHistory } from '../../../../../shared/applicationChat';
 import type { HhChatFormInput } from '../../../../../shared/hhChatQuestionnaire';
 import { readSessionPage } from '../../../connections/connectorSession';
 import {
   chatDataUrl,
+  chatHistory,
   chatQuestionnaire,
   negotiationChats,
   type HhNegotiationChat,
@@ -9,7 +11,7 @@ import {
 import { ensureSettledHhWindow } from './hhWindow';
 
 /**
- * B807: анкеты из чатов откликов hh.ru, прочитанные в окне hh.ru кандидата. Только чтение:
+ * B807, B795: переписка и анкеты из чатов откликов hh.ru, прочитанные в окне hh.ru кандидата. Только чтение:
  * список откликов и JSON истории чата; страница чата не открывается (она ставит «прочитано»),
  * в чат приложение ничего не пишет. Чаты с непрочитанным не запрашиваются вовсе: не проверено,
  * что чтение истории не ставит «прочитано», а прочтение видит работодатель.
@@ -32,12 +34,25 @@ export interface HhResponseState {
   readonly viewedByEmployer: boolean;
 }
 
+/** B795: переписка отклика для сервера. */
+export interface HhChatSynced {
+  readonly applicationId: string;
+  readonly sync: ApplicationChatSync;
+}
+
 export interface HhChatsRead {
   readonly forms: readonly HhChatFound[];
   readonly states: readonly HhResponseState[];
+  readonly chats: readonly HhChatSynced[];
 }
 
-const NOTHING_READ: HhChatsRead = { forms: [], states: [] };
+/** Что сервер уже знает о чате отклика: не изменившиеся не перечитываются. */
+export type HhKnownChats = ReadonlyMap<
+  string,
+  { readonly listCount: number; readonly listArchived: boolean; readonly unread: boolean }
+>;
+
+const NOTHING_READ: HhChatsRead = { forms: [], states: [], chats: [] };
 
 /** Чтение страницы в окне hh.ru; подменяется в тестах. */
 export type HhPageReader = (url: string) => Promise<string | null>;
@@ -51,51 +66,93 @@ const readInWindow: HhPageReader = async (url) => {
   return page.ok && page.body ? page.body : null;
 };
 
+interface Listed extends HhNegotiationChat {
+  readonly applicationId: string;
+}
+
 /** Список откликов идёт новыми вперёд: у повторного отклика берётся первая запись вакансии. */
-function responseStates(
+function listedTargets(
   chats: readonly HhNegotiationChat[],
-  byVacancy: ReadonlyMap<string, string>,
-): readonly HhResponseState[] {
+  targets: readonly HhChatTarget[],
+): readonly Listed[] {
+  const byVacancy = new Map(targets.map((target) => [target.hhVacancyId, target.applicationId]));
   const seen = new Set<string>();
   return chats.flatMap((chat) => {
     const applicationId = byVacancy.get(chat.vacancyId);
     if (!applicationId || seen.has(applicationId)) return [];
     seen.add(applicationId);
-    const { lastState, viewedByEmployer } = chat;
-    return [{ applicationId, lastState, viewedByEmployer }];
+    return [{ ...chat, applicationId }];
   });
 }
 
-/** Состояния откликов и анкеты в прочитанных кандидатом чатах — по одному списку. */
+/** Прочитанные кандидатом чаты, изменившиеся с прошлого раза; открытые раньше архивных. */
+function chatsToRead(listed: readonly Listed[], known: HhKnownChats): readonly Listed[] {
+  return listed
+    .filter((chat) => {
+      const stored = known.get(chat.applicationId);
+      const changed =
+        stored?.listCount !== chat.messages ||
+        stored.listArchived !== chat.archived ||
+        stored.unread;
+      return !chat.unread && chat.messages > 0 && changed;
+    })
+    .sort((a, b) => Number(a.archived) - Number(b.archived))
+    .slice(0, HH_CHAT_READS_MAX);
+}
+
+const synced = (chat: Listed, history: ChatHistory | null): HhChatSynced => ({
+  applicationId: chat.applicationId,
+  sync: {
+    chatId: chat.chatId,
+    listCount: chat.messages,
+    listArchived: chat.archived,
+    unread: chat.hasNew,
+    unreadAt: chat.hasNew ? chat.changedAt : null,
+    history: history && { ...history, closed: history.closed || chat.archived },
+  },
+});
+
+/**
+ * Состояния откликов, переписка и анкеты в прочитанных кандидатом чатах — по одному списку.
+ * О непрочитанном чате сообщается только то, что в нём есть новое: сам чат не запрашивается.
+ */
 export async function findChatForms(
   targets: readonly HhChatTarget[],
   read: HhPageReader = readInWindow,
+  known: HhKnownChats = new Map(),
 ): Promise<HhChatsRead> {
   if (targets.length === 0) return NOTHING_READ;
   const list = await read(NEGOTIATIONS_URL);
   if (!list) return NOTHING_READ;
-  const byVacancy = new Map(targets.map((target) => [target.hhVacancyId, target.applicationId]));
-  const listed = negotiationChats(list);
-  const chats = listed
-    .filter(
-      (chat) =>
-        !chat.archived && !chat.unread && chat.messages > 1 && byVacancy.has(chat.vacancyId),
-    )
-    .slice(0, HH_CHAT_READS_MAX);
-  const found: HhChatFound[] = [];
-  for (const chat of chats) {
+  const listed = listedTargets(negotiationChats(list), targets);
+  const forms: HhChatFound[] = [];
+  const chats = listed.filter((chat) => chat.hasNew).map((chat) => synced(chat, null));
+  for (const chat of chatsToRead(listed, known)) {
     const body = await read(chatDataUrl(chat.chatId));
-    const form = body ? chatQuestionnaire(body, chat.chatId) : null;
-    if (form) found.push({ applicationId: byVacancy.get(chat.vacancyId)!, form });
+    const history = body ? chatHistory(body) : null;
+    // Вместо истории пришло другое (вход, проверка, отказ): больше в этот проход не стучимся.
+    if (!body || !history) break;
+    chats.push(synced(chat, history));
+    const askable = !chat.archived && chat.messages > 1;
+    const form = askable ? chatQuestionnaire(body, chat.chatId) : null;
+    if (form) forms.push({ applicationId: chat.applicationId, form });
   }
-  return { forms: found, states: responseStates(listed, byVacancy) };
+  const states = listed.map(({ applicationId, lastState, viewedByEmployer }) => ({
+    applicationId,
+    lastState,
+    viewedByEmployer,
+  }));
+  return { forms, states, chats };
 }
 
 /** Проход в настольном приложении: без входа в hh.ru не читаем ничего. */
-export async function readChatFormsInApp(targets: readonly HhChatTarget[]): Promise<HhChatsRead> {
+export async function readChatFormsInApp(
+  targets: readonly HhChatTarget[],
+  known: HhKnownChats = new Map(),
+): Promise<HhChatsRead> {
   if (targets.length === 0) return NOTHING_READ;
   if ((await ensureSettledHhWindow()) !== 'ready') return NOTHING_READ;
-  return findChatForms(targets);
+  return findChatForms(targets, readInWindow, known);
 }
 
 /**

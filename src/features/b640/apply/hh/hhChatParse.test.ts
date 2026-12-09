@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   chatDataUrl,
+  chatHistory,
   chatQuestionnaire,
   jsonBlocks,
   negotiationChats,
@@ -48,6 +49,8 @@ describe('B807 negotiationChats', () => {
         archived: false,
         messages: 2,
         unread: false,
+        hasNew: false,
+        changedAt: '2026-11-12T09:30:00.000Z',
         viewedByEmployer: false,
       },
       {
@@ -57,6 +60,8 @@ describe('B807 negotiationChats', () => {
         archived: true,
         messages: 3,
         unread: false,
+        hasNew: false,
+        changedAt: '2026-11-03T07:00:00.000Z',
         viewedByEmployer: false,
       },
     ]);
@@ -80,6 +85,8 @@ describe('B807 negotiationChats', () => {
         archived: false,
         messages: 0,
         unread: true,
+        hasNew: false,
+        changedAt: null,
         viewedByEmployer: false,
       },
     ]);
@@ -181,7 +188,7 @@ describe('B807 chatDataUrl', () => {
 });
 
 describe('B807 findChatForms', () => {
-  it('reads only active chats of known responses and maps them to applications', async () => {
+  it('reads chats of known responses, archived last, and finds forms only in open ones', async () => {
     const urls: string[] = [];
     const read = async (url: string) => {
       urls.push(url);
@@ -200,17 +207,55 @@ describe('B807 findChatForms', () => {
     ]);
     expect(found.map((item) => item.applicationId)).toEqual(['a-1']);
     expect(found[0]!.form.questions).toHaveLength(4);
+    expect(urls).toEqual([
+      'https://hh.ru/applicant/negotiations',
+      chatDataUrl('5100000001'),
+      chatDataUrl('5100000002'),
+    ]);
+  });
+
+  it('rereads a chat once it stops being unread and stops at an unexpected answer', async () => {
+    const urls: string[] = [];
+    const read = async (url: string) => {
+      urls.push(url);
+      return url.includes('negotiations') ? NEGOTIATIONS : '<div>вход</div>';
+    };
+    const known = new Map([['a-1', { listCount: 2, listArchived: false, unread: true }]]);
+    const targets = [
+      { applicationId: 'a-1', hhVacancyId: '120000001' },
+      { applicationId: 'a-2', hhVacancyId: '120000002' },
+    ];
+    const { chats } = await findChatForms(targets, read, known);
     expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('5100000001')]);
+    expect(chats).toEqual([]);
+  });
+
+  it('skips chats the server already has and reads one-message and archived ones', async () => {
+    const urls: string[] = [];
+    const read = async (url: string) => {
+      urls.push(url);
+      return url.includes('negotiations') ? NEGOTIATIONS : CHAT;
+    };
+    const targets = [
+      { applicationId: 'a-1', hhVacancyId: '120000001' },
+      { applicationId: 'a-2', hhVacancyId: '120000002' },
+    ];
+    const known = new Map([['a-1', { listCount: 2, listArchived: false, unread: false }]]);
+    const { chats } = await findChatForms(targets, read, known);
+    expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('5100000002')]);
+    expect(chats).toMatchObject([
+      { applicationId: 'a-2', sync: { listArchived: true, history: { closed: true } } },
+    ]);
   });
 
   it('never requests a chat with unread messages or with the flag unknown', async () => {
-    const topic = { vacancyId: 1, conversationMessagesCount: 2 };
+    const topic = { conversationMessagesCount: 2 };
     const list = JSON.stringify({
       applicantNegotiations: {
         topicList: [
-          { ...topic, chatId: 11, hasNewMessages: true },
-          { ...topic, chatId: 12 },
-          { ...topic, chatId: 13, hasNewMessages: false },
+          { ...topic, vacancyId: 1, chatId: 11, hasNewMessages: true },
+          { ...topic, vacancyId: 2, chatId: 12 },
+          { ...topic, vacancyId: 3, chatId: 13, hasNewMessages: false },
         ],
       },
     });
@@ -219,8 +264,13 @@ describe('B807 findChatForms', () => {
       urls.push(url);
       return url.includes('negotiations') ? list : CHAT;
     };
-    await findChatForms([{ applicationId: 'a', hhVacancyId: '1' }], read);
+    const targets = ['1', '2', '3'].map((id) => ({ applicationId: `a${id}`, hhVacancyId: id }));
+    const { chats } = await findChatForms(targets, read);
     expect(urls).toEqual(['https://hh.ru/applicant/negotiations', chatDataUrl('13')]);
+    expect(chats[0]).toMatchObject({
+      applicationId: 'a1',
+      sync: { unread: true, history: null },
+    });
   });
 
   it('reads nothing without targets and stops when the list is unreadable', async () => {
@@ -229,7 +279,7 @@ describe('B807 findChatForms', () => {
       urls.push(url);
       return null;
     };
-    const nothing = { forms: [], states: [] };
+    const nothing = { forms: [], states: [], chats: [] };
     expect(await findChatForms([], read)).toEqual(nothing);
     expect(await findChatForms([{ applicationId: 'a', hhVacancyId: '1' }], read)).toEqual(nothing);
     expect(urls).toEqual(['https://hh.ru/applicant/negotiations']);
@@ -256,5 +306,31 @@ describe('B807 findChatForms', () => {
     const { forms: found } = await findChatForms(targets, read);
     expect(chats).toBe(HH_CHAT_READS_MAX);
     expect(found).toHaveLength(HH_CHAT_READS_MAX);
+  });
+});
+
+describe('B795 chatHistory', () => {
+  it('keeps the replies of both sides with UTC time and drops records without an author', () => {
+    const body = chatJson([
+      applicant('Добрый день!'),
+      employer('Когда вам удобно?', '2026-11-14T12:00:00.000+03:00'),
+      { text: 'Служебная запись', creationTime: '2026-11-14T12:01:00.000+03:00' },
+      { ...employer('скрытое'), hidden: true },
+    ]);
+    expect(chatHistory(body)).toEqual({
+      closed: false,
+      messages: [
+        { from: 'candidate', text: 'Добрый день!', sentAt: '2026-11-13T07:00:00.000Z' },
+        { from: 'employer', text: 'Когда вам удобно?', sentAt: '2026-11-14T09:00:00.000Z' },
+      ],
+    });
+  });
+
+  it('marks a chat closed for the applicant and returns null for another page', () => {
+    const closed = JSON.stringify({
+      chat: { writePossibility: { name: 'DISABLED_FOR_APPLICANT' }, messages: { items: [] } },
+    });
+    expect(chatHistory(closed)).toEqual({ closed: true, messages: [] });
+    expect(chatHistory('<div>вход</div>')).toBeNull();
   });
 });

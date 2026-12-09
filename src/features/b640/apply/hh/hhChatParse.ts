@@ -1,4 +1,9 @@
 import {
+  CHAT_MESSAGE_MAX_LENGTH,
+  CHAT_MESSAGES_MAX,
+  type ChatHistory,
+} from '../../../../../shared/applicationChat';
+import {
   HH_CHAT_QUESTION_MAX_LENGTH,
   type HhChatFormInput,
 } from '../../../../../shared/hhChatQuestionnaire';
@@ -19,6 +24,10 @@ export interface HhNegotiationChat {
   readonly messages: number;
   /** Есть новые сообщения, или hh не сказал, что их нет: такой чат не запрашиваем. */
   readonly unread: boolean;
+  /** hh прямо сказал, что есть новое сообщение. */
+  readonly hasNew: boolean;
+  /** Когда отклик менялся в последний раз, ISO; `null` — hh не сказал. */
+  readonly changedAt: string | null;
   /** Работодатель просмотрел отклик (`viewedByOpponent` списка). */
   readonly viewedByEmployer: boolean;
 }
@@ -77,6 +86,11 @@ const idOf = (value: unknown): string | null =>
     ? String(value)
     : null;
 
+function isoTime(value: unknown): string | null {
+  const at = typeof value === 'string' ? Date.parse(value) : Number.NaN;
+  return Number.isFinite(at) ? new Date(at).toISOString() : null;
+}
+
 function topicChat(item: unknown): HhNegotiationChat | null {
   const topic = record(item);
   const vacancyId = idOf(topic?.vacancyId);
@@ -95,6 +109,8 @@ function topicChat(item: unknown): HhNegotiationChat | null {
     messages:
       typeof topic.conversationMessagesCount === 'number' ? topic.conversationMessagesCount : 0,
     unread: topic.hasNewMessages !== false,
+    hasNew: topic.hasNewMessages === true,
+    changedAt: isoTime(topic.lastModified),
     viewedByEmployer: topic.viewedByOpponent === true,
   };
 }
@@ -177,15 +193,36 @@ function writeClosed(data: Record<string, unknown>): boolean {
   return typeof name === 'string' && name.startsWith('DISABLED');
 }
 
+function chatData(body: string): Record<string, unknown> | null {
+  return (
+    jsonBlocks(body)
+      .map(record)
+      .find((block) => record(block?.chat)) ?? null
+  );
+}
+
+/**
+ * B795: переписка из истории чата — реплики работодателя и кандидата с временем; служебные записи
+ * без автора пропускаются. `null` — ответ не похож на историю чата.
+ */
+export function chatHistory(body: string): ChatHistory | null {
+  const data = chatData(body);
+  if (!data) return null;
+  const messages = messagesOf(data).flatMap((message) => {
+    const sentAt = isoTime(message.creationTime);
+    const text = message.text.trim().slice(0, CHAT_MESSAGE_MAX_LENGTH);
+    if (!sentAt || !text || !(message.fromEmployer || message.fromApplicant)) return [];
+    return [{ from: message.fromEmployer ? 'employer' : 'candidate', text, sentAt } as const];
+  });
+  return { closed: writeClosed(data), messages: messages.slice(-CHAT_MESSAGES_MAX) };
+}
+
 /**
  * Анкета из истории чата: последнее сообщение работодателя с двумя и более вопросами, на которое
  * кандидат ещё не ответил. Время — ISO в UTC.
  */
 export function chatQuestionnaire(body: string, chatId: string): HhChatFormInput | null {
-  const data =
-    jsonBlocks(body)
-      .map(record)
-      .find((block) => record(block?.chat)) ?? null;
+  const data = chatData(body);
   if (!data || writeClosed(data)) return null;
   const messages = messagesOf(data);
   for (let index = messages.length - 1; index >= 0; index -= 1) {

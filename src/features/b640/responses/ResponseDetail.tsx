@@ -12,6 +12,7 @@ import { RejectionReasonForm } from './RejectionReasonForm';
 import { useApplyConsents } from './useApplyConsents';
 import { useSentMessages } from './useSentMessages';
 import { actionPath } from './ResponsesTable';
+import { ChatBlock, hasChatBlock } from './ChatBlock';
 import { InterviewActions } from './InterviewActions';
 import { useRecordingLine } from './useRecordingLine';
 import {
@@ -24,6 +25,7 @@ import {
   type ResponseActions,
   type ResponseWriter,
 } from './useResponseActions';
+import { PrimaryDemoted, usePrimaryClass } from '../kit/Button';
 
 /** B787: сохранённый текст согласия, поручение, по которому оно дано, и данные записи. */
 function ConsentRecord({ entry }: { readonly entry: ApplyConsentEntry }) {
@@ -200,19 +202,19 @@ interface ActionsProps {
 function NextActions({ item, actions, draft }: ActionsProps) {
   const { application, row } = item;
   const copy = useCopy(draft);
+  const lead = usePrimaryClass();
   const busy = actions.outcome.kind === 'busy';
   const interview = application.stage === 'interview';
-  const interviewAhead = interview && row.tag.tone !== 'ok';
-  const past = interview && !interviewAhead;
+  const past = interview && row.tag.tone === 'ok';
   const marks = marksFor(application.stage);
-  // Макет o01c: после интервью «В архив» — в «Другом способе», остальные отметки — в меню.
+  // o01c: после интервью «В архив» — в «Другом способе», остальные отметки — в меню.
   const archive = past ? marks.find((mark) => mark.stage === 'archived') : undefined;
   const menuMarks = archive ? marks.filter((mark) => mark !== archive) : marks;
   return (
     <div className="actions">
       {row.action && row.action.kind !== 'debrief' ? (
         <Link
-          className="btn is-primary"
+          className={lead}
           to={actionPath(row)}
           onClick={() => row.action && pressSend(row.action, actionPath(row))}
         >
@@ -233,7 +235,7 @@ function NextActions({ item, actions, draft }: ActionsProps) {
       {interview ? (
         <InterviewActions
           responseId={application.id}
-          ahead={interviewAhead}
+          ahead={!past}
           archive={archive}
           disabled={busy}
           onArchive={actions.mark}
@@ -298,10 +300,13 @@ function NoteField({ fieldId, application, writer }: NoteProps) {
 function VacancyLink({ application }: { readonly application: ApplicationView }) {
   const url = application.vacancy?.url;
   if (!url || !/^https?:\/\//u.test(url)) return null;
-  const place = onPlatform(responsePlatform(application));
+  // Рядом с перепиской площадка не называется (макет B795).
+  const label = hasChatBlock(application)
+    ? 'Открыть вакансию'
+    : `Вакансия ${onPlatform(responsePlatform(application))}`;
   return (
     <a className="row-act" href={url} target="_blank" rel="noopener noreferrer">
-      <Icon name="out" /> {`Вакансия ${place}`}
+      <Icon name="out" /> {label}
     </a>
   );
 }
@@ -311,14 +316,22 @@ export interface ResponseDetailProps {
   readonly titleId: string;
   /** Отклик изменился на сервере: обновить строку списка. */
   readonly onChanged: (next: ApplicationView) => void;
+  /** Меняется, когда приложение прочитало чат отклика заново. */
+  readonly chatStamp?: string;
+  readonly onChatSeen?: (applicationId: string) => void;
 }
 
-/** Раскрытый отклик (O1c): что дальше, что было, заметка и ссылка на вакансию. */
-export function ResponseDetail({ item, titleId, onChanged }: ResponseDetailProps) {
+const noSeen = (): void => undefined;
+
+/** Раскрытый отклик (O1c): что дальше, переписка, что было, заметка и ссылка на вакансию. */
+export function ResponseDetail(props: ResponseDetailProps) {
+  const { item, titleId, onChanged, chatStamp = '', onChatSeen = noSeen } = props;
   const { application, row } = item;
   const writer = useResponseWriter(application, onChanged);
   const actions = useResponseActions(application, writer);
   const [draft, setDraft] = useState(() => reminderDraft(application));
+  // Главная кнопка одна (макет B795): пока она в переписке, «Что дальше» — обычные.
+  const [chatLeads, setChatLeads] = useState(false);
   return (
     <>
       <h3 className="od-head" id={titleId}>
@@ -329,10 +342,21 @@ export function ResponseDetail({ item, titleId, onChanged }: ResponseDetailProps
       {row.remind ? (
         <ReminderDraft fieldId={`${titleId}-drt`} draft={draft} onChange={setDraft} />
       ) : null}
-      <NextActions item={item} actions={actions} draft={draft} />
+      <PrimaryDemoted.Provider value={chatLeads}>
+        <NextActions item={item} actions={actions} draft={draft} />
+      </PrimaryDemoted.Provider>
       <OutcomeLine outcome={actions.outcome} />
       {application.stage === 'rejected' ? (
         <RejectionReasonForm key={application.id} applicationId={application.id} />
+      ) : null}
+      {hasChatBlock(application) ? (
+        <ChatBlock
+          applicationId={application.id}
+          titleId={titleId}
+          stamp={chatStamp}
+          onSeen={onChatSeen}
+          onLead={setChatLeads}
+        />
       ) : null}
       <History application={application} />
       <NoteField fieldId={`${titleId}-note`} application={application} writer={writer} />
