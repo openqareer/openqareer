@@ -4,7 +4,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const root = document.querySelector(ROOT);
   if (!root) return null;
   const rb = root.getBoundingClientRect();
-  const SEL = 'h1,h2,h3,button,a.btn,a.row-act,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a';
+  const SEL = 'h1,h2,h3,button,a.btn,a.row-act,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a,.td-tags li';
   const shown = (e) => {
     if (e.closest('[hidden],[aria-hidden=true],template')) return false;
     const s = getComputedStyle(e);
@@ -17,7 +17,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
     : e.matches('input,textarea,select') ? 'field'
     : e.matches('button,a.btn,a.row-act') ? 'btn'
     : e.matches('.card') ? 'card'
-    : e.matches('.chip,.tag,.pill') ? 'chip' : 'tab';
+    : e.matches('.chip,.tag,.pill,.td-tags li') ? 'chip' : 'tab';
   const out = [];
   for (const e of root.querySelectorAll(SEL)) {
     if (!shown(e)) continue;

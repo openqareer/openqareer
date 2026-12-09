@@ -70,7 +70,7 @@ async function mockOlegExtras(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/status', (route) =>
     route.fulfill(
       json({
-        current: { status: 'job_search', targetProfession: null },
+        current: { status: 'job_search', title: 'Ищу работу', targetProfession: null },
         statuses: [],
         history: [],
         revert: null,
