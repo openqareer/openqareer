@@ -563,8 +563,7 @@
   .b640 .field input[type="password"],
   .b640 .field input[type="url"],
   .b640 .field input:not([type]) { box-sizing: border-box; block-size: var(--career-target-min); padding-block: 0; }
-  .b640 .seg-ctl { box-sizing: border-box; padding: 0; }
-  .b640 .seg-ctl span { min-block-size: calc(var(--career-target-min) - 2 * var(--career-border-width)); }
+  .b640 .seg-ctl { box-sizing: border-box; }
   .b640 .seg { box-sizing: border-box; block-size: var(--career-target-min); }
   .b640 .seg .seg-i { min-block-size: 0; }
   .b640 .hx-it > .hx-res { justify-self: start; margin-block-end: var(--career-space-2); }
