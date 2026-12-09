@@ -35,12 +35,29 @@ function takeMatch(item, pool) {
   return index < 0 ? null : pool.splice(index, 1)[0];
 }
 
+/**
+ * Эталоны сняты на шрифтах рабочей машины, сборка меряется в контейнере CI: ширина текста
+ * расходится на 2–4 %. Ширину и положение подписанных блоков сверяем с запасом на шрифт
+ * (4 % ширины); у блока, прижатого вправо, равенство правого края заменяет равенство x.
+ */
+const FONT_SLACK = 0.04;
+
+function geometryMatches(key, mock, built) {
+  const exact = !(Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE);
+  if (exact || mock.t === '' || (key !== 'w' && key !== 'x')) return exact;
+  const slack = GEOMETRY_TOLERANCE + Math.ceil(mock.w * FONT_SLACK);
+  if (key === 'w') return !(Math.abs(mock.w - built.w) > slack);
+  const sameLeft = !(Math.abs(mock.x - built.x) > slack);
+  const sameRight = !(Math.abs(mock.x + mock.w - (built.x + built.w)) > slack);
+  return sameLeft || sameRight;
+}
+
 function diffPair(mock, built) {
   const found = STYLE_KEYS.filter((key) =>
     key === 'br' ? radius(mock[key]) !== radius(built[key]) : mock[key] !== built[key],
   ).map((key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
   for (const key of GEOMETRY_KEYS) {
-    if (Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE) {
+    if (!geometryMatches(key, mock, built)) {
       found.push(`${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
     }
   }
