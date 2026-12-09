@@ -739,3 +739,46 @@
     }
   }
 }
+@layer b640.sections {
+  /* g11: блоки только для широкого экрана (cr-d-only) и только для 390 (cr-m-only). */
+  @media (max-width: 767px) {
+    .b640 .cr-d-only.cr-d-only {
+      display: none;
+    }
+  }
+  @media (min-width: 768px) {
+    .b640 .cr-m-only.cr-m-only {
+      display: none;
+    }
+  }
+  .b640 .cr-d-bar {
+    justify-content: flex-start;
+    gap: var(--career-space-6);
+  }
+  .b640 .cr-row-line.cr-flat {
+    padding-block: 0;
+  }
+  .b640 .cr-more {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: var(--career-space-6);
+    align-items: start;
+    padding-block-start: var(--career-space-6);
+    border-block-start: var(--career-border-width) solid var(--career-line);
+  }
+  .b640 .cr-more > div {
+    display: grid;
+    gap: var(--career-space-1);
+    justify-items: start;
+  }
+  .b640 .cr-more b {
+    font-weight: 600;
+  }
+  .b640 .cr-more span {
+    color: var(--career-text-dim);
+    font-size: var(--career-text-xs);
+  }
+  .b640 .cr-more .btn {
+    margin-inline-start: calc(var(--career-space-3) * -1);
+  }
+}
