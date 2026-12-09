@@ -4,5 +4,6 @@ import '../tokens.css';
 import './base';
 import './kit.css';
 import './shell.css';
+import './shell-390-measure.css';
 import './strategy.css';
 import '../fit-tones.css';
