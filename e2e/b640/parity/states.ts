@@ -1,0 +1,154 @@
+// Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
+// Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
+import type { Page } from '@playwright/test';
+import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
+import { mockPrep, PREP_NOW } from '../interviewFixture';
+import { mockOffers } from '../offersFixture';
+import { application, mockResponses, responseFixtures } from '../responsesFixture';
+
+export interface ParityState {
+  /** Ключ эталона: файл макета и состояние. */
+  readonly id: string;
+  /** Корень замера: у макета и сборки одинаковый смысл (страница или панель). */
+  readonly root: string;
+  readonly open: (page: Page) => Promise<void>;
+}
+
+const SETTLE_MS = 1000;
+
+async function settle(page: Page, ready: string): Promise<void> {
+  await page.locator(ready).first().waitFor({ state: 'visible', timeout: 20_000 });
+  await page.waitForTimeout(SETTLE_MS);
+}
+
+const FIRST_DAY = [
+  application('f-sent', 'Руководитель проектного офиса', 'Ладога Логистик', {}),
+  application('f-draft', 'Операционный директор', 'Северный Терминал', {
+    stage: 'saved',
+    appliedAt: null,
+    materials: { coverLetter: false, resume: false },
+  }),
+];
+
+async function responses(
+  page: Page,
+  options: Parameters<typeof mockResponses>[1],
+  path = '/app/responses',
+): Promise<void> {
+  await mockResponses(page, options);
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await settle(page, '[data-b640-section]');
+}
+
+async function offers(
+  page: Page,
+  path: string,
+  node: string,
+  options: Parameters<typeof mockOffers>[1] = {},
+): Promise<void> {
+  await mockOffers(page, options);
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await settle(page, `[data-b640-node="${node}"]`);
+}
+
+const QUOTA_END = '2027-01-03T09:00:00.000Z';
+
+/** Консультант: тариф и тема разговора, как в consultant-dialog-states.spec. */
+async function consultant(
+  page: Page,
+  consultation: Record<string, unknown>,
+  withFeed: boolean,
+): Promise<void> {
+  await mockSignedInCabinet(page, { cabinetB640: true });
+  const feed = withFeed
+    ? [
+        { id: 'u1', role: 'user', content: 'Что с Карго Тех?' },
+        { id: 'a1', role: 'assistant', content: 'Не хватает опыта управления бюджетом.' },
+      ]
+    : [];
+  await page.route('**/api/v1/candidate/me/messages**', (route) =>
+    route.fulfill({ json: { data: feed, meta: { nextOffset: null } } }),
+  );
+  await page.route('**/api/v1/candidate/billing/quotas', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          plan: 'standard',
+          unlimited: false,
+          quotas: [],
+          fitPercentLimit: null,
+          period: { startedAt: '2026-12-01T00:00:00.000Z', endsAt: QUOTA_END },
+          consultation: { ...consultation, resetsAt: QUOTA_END },
+        },
+      },
+    }),
+  );
+  await page.goto('/app/consultant', { waitUntil: 'domcontentloaded' });
+  await settle(page, '.b640 aside.panel-col .cmp-line');
+}
+
+export const PARITY_STATES: readonly ParityState[] = [
+  { id: 'responses#spisok', root: 'main', open: (p) => responses(p, { applications: FIRST_DAY }) },
+  {
+    id: 'responses#tri-nedeli',
+    root: 'main',
+    open: (p) => responses(p, { applications: responseFixtures() }),
+  },
+  {
+    id: 'responses#po-ploshchadkam',
+    root: 'main',
+    open: async (p) => {
+      await responses(p, { applications: responseFixtures() });
+      const sources = p.getByText('По площадкам').first();
+      if (await sources.isVisible()) await sources.click();
+    },
+  },
+  { id: 'responses#pusto', root: 'main', open: (p) => responses(p, { applications: [] }) },
+  {
+    id: 'responses#razbor',
+    root: 'main',
+    open: (p) =>
+      responses(
+        p,
+        { applications: responseFixtures(), reviewReady: true },
+        '/app/responses/review',
+      ),
+  },
+  {
+    id: 'interview#podgotovka',
+    root: 'main',
+    open: async (p) => {
+      await p.clock.setFixedTime(new Date(PREP_NOW));
+      await mockPrep(p, {});
+      await p.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
+      await settle(p, '[data-b640-node="i01"]');
+    },
+  },
+  { id: 'offers#sravnenie', root: 'main', open: (p) => offers(p, '/app/responses/offers', 'o06') },
+  {
+    id: 'offers#usloviya',
+    root: 'main',
+    open: (p) => offers(p, '/app/responses/offers/o-green', 'o06a'),
+  },
+  {
+    id: 'offers#net',
+    root: 'main',
+    open: (p) => offers(p, '/app/responses/offers', 'o06', { empty: true }),
+  },
+  {
+    id: 'consultant#dialog',
+    root: '.b640 aside.panel-col',
+    open: (p) =>
+      consultant(p, { state: 'ok', dialogsUsed: 3, dialogsLimit: 10, upgradePlan: 'pro' }, true),
+  },
+  {
+    id: 'consultant#limit',
+    root: '.b640 aside.panel-col',
+    open: (p) =>
+      consultant(
+        p,
+        { state: 'full', dialogsUsed: 3, dialogsLimit: 3, upgradePlan: 'basic' },
+        false,
+      ),
+  },
+];

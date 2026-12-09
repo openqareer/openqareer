@@ -1,0 +1,31 @@
+// Сверка с макетами: одна функция замера для сборки (Playwright) и для макетов v2 (страница макета в браузере).
+// Тот же текст вставляется в страницу макета при снятии эталонов (scripts/parity/README.md).
+export const MEASURE_SOURCE = `((ROOT) => {
+  const root = document.querySelector(ROOT);
+  if (!root) return null;
+  const rb = root.getBoundingClientRect();
+  const SEL = 'h1,h2,h3,button,a.btn,a.row-act,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a';
+  const shown = (e) => {
+    if (e.closest('[hidden],[aria-hidden=true],template')) return false;
+    const s = getComputedStyle(e);
+    if (s.display === 'none' || s.visibility === 'hidden') return false;
+    const b = e.getBoundingClientRect();
+    return b.width > 1 && b.height > 1;
+  };
+  const norm = (s) => s.replace(/\\s+/g, ' ').trim().toLowerCase().replace(/ё/g, 'е');
+  const role = (e) => e.matches('h1,h2,h3') ? e.tagName.toLowerCase()
+    : e.matches('input,textarea,select') ? 'field'
+    : e.matches('button,a.btn,a.row-act') ? 'btn'
+    : e.matches('.card') ? 'card'
+    : e.matches('.chip,.tag,.pill') ? 'chip' : 'tab';
+  const out = [];
+  for (const e of root.querySelectorAll(SEL)) {
+    if (!shown(e)) continue;
+    const c = getComputedStyle(e);
+    const b = e.getBoundingClientRect();
+    const t = norm(e.innerText || e.value || e.getAttribute('aria-label') || '').slice(0, 48);
+    out.push({ r: role(e), t, x: Math.round(b.x - rb.x), y: Math.round(b.y - rb.y), w: Math.round(b.width), h: Math.round(b.height),
+      fs: c.fontSize, fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });
+  }
+  return out.slice(0, 120);
+})`;

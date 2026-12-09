@@ -1,0 +1,118 @@
+// Сверка с макетами: эталоны (e2e/b640/parity/mockups.json) против замера сборки (parity-out/*.json).
+// Пишет таблицу parity-report/parity.md и parity.json; код выхода всегда 0 (отчёт не блокирует PR).
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const TEXT_ROLES = new Set(['h1', 'h2', 'h3', 'btn', 'tab', 'chip']);
+const STYLE_KEYS = ['fs', 'fw', 'br'];
+const GEOMETRY_ROLES = new Set(['btn', 'field']);
+const GEOMETRY_TOLERANCE = 2;
+const MIN_COVERAGE = 0.7;
+const MAX_SHOWN = 4;
+
+function takeMatch(item, pool) {
+  const index = pool.findIndex(
+    (candidate) =>
+      candidate.r === item.r && (item.t === '' ? candidate.t === '' : candidate.t === item.t),
+  );
+  return index < 0 ? null : pool.splice(index, 1)[0];
+}
+
+function diffPair(mock, built) {
+  const found = STYLE_KEYS.filter((key) => mock[key] !== built[key]).map(
+    (key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`,
+  );
+  if (GEOMETRY_ROLES.has(mock.r)) {
+    for (const key of ['w', 'h']) {
+      if (Math.abs(mock[key] - built[key]) > GEOMETRY_TOLERANCE) {
+        found.push(`${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
+      }
+    }
+  }
+  return found;
+}
+
+/** Итог одного состояния: покрытие подписей макета и расхождения у совпавших элементов. */
+export function compareState(mockItems, builtItems) {
+  const pool = [...builtItems];
+  const matched = [];
+  for (const mock of mockItems) {
+    const built = takeMatch(mock, pool);
+    if (built) matched.push([mock, built]);
+  }
+  const labelled = mockItems.filter((item) => TEXT_ROLES.has(item.r) && item.t !== '');
+  const labelledFound = matched.filter(([mock]) => TEXT_ROLES.has(mock.r) && mock.t !== '').length;
+  const coverage = labelled.length === 0 ? 1 : labelledFound / labelled.length;
+  const diffs = matched.flatMap(([mock, built]) => diffPair(mock, built));
+  const verdict = coverage >= MIN_COVERAGE && diffs.length === 0 ? 'совпадает' : 'не совпадает';
+  const missing = labelled
+    .filter((item) => !matched.some(([mock]) => mock === item))
+    .map((item) => `${item.r} «${item.t}»`);
+  return { verdict, coverage, diffs, missing };
+}
+
+function row(key, width, result) {
+  const cover = `${Math.round(result.coverage * 100)} %`;
+  const notes = [
+    ...result.diffs.slice(0, MAX_SHOWN),
+    ...result.missing.slice(0, MAX_SHOWN).map((m) => `нет: ${m}`),
+  ];
+  return `| ${key} | ${width} | ${result.verdict} | ${cover} | ${notes.join('; ') || '—'} |`;
+}
+
+function readBuilt(dir, key, width) {
+  const name = `${key.replace('#', '__')}@${width}.json`;
+  const path = join(dir, name);
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
+}
+
+export function buildReport(mockups, dir) {
+  const rows = [];
+  const counts = { совпадает: 0, 'не совпадает': 0, 'нет фикстуры': 0, 'ошибка сборки': 0 };
+  for (const entry of Object.keys(mockups).sort()) {
+    const [key, width] = entry.split('@');
+    const built = readBuilt(dir, key, width);
+    if (!built) {
+      counts['нет фикстуры'] += 1;
+      rows.push(`| ${key} | ${width} | нет фикстуры | — | — |`);
+    } else if (built.error) {
+      counts['ошибка сборки'] += 1;
+      rows.push(`| ${key} | ${width} | ошибка сборки | — | ${built.error} |`);
+    } else {
+      const result = compareState(mockups[entry], built.items ?? []);
+      counts[result.verdict] += 1;
+      rows.push(row(key, width, result));
+    }
+  }
+  const total = rows.length;
+  const head = [
+    `# Сверка с макетами v2: совпадает ${counts['совпадает']} из ${total}`,
+    '',
+    `Не совпадает: ${counts['не совпадает']}. Нет фикстуры: ${counts['нет фикстуры']}. Ошибка сборки: ${counts['ошибка сборки']}.`,
+    'Замер: заголовки, кнопки, вкладки, чипы и поля; подписи сопоставляются по тексту, у совпавших сверяются кегль, вес, радиус и размер кнопок и полей (допуск 2 px).',
+    `«Совпадает» — подписей макета нашлось не меньше ${MIN_COVERAGE * 100} % и расхождений нет.`,
+    '',
+    '| Состояние | Ширина | Итог | Подписи | Расхождения |',
+    '|---|---|---|---|---|',
+  ];
+  return { markdown: [...head, ...rows].join('\n') + '\n', counts, total };
+}
+
+function main() {
+  const root = process.cwd();
+  const mockups = JSON.parse(readFileSync(join(root, 'e2e/b640/parity/mockups.json'), 'utf8'));
+  const dir = join(root, 'parity-out');
+  if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+  const report = buildReport(mockups, dir);
+  const out = join(root, 'parity-report');
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, 'parity.md'), report.markdown);
+  writeFileSync(
+    join(out, 'parity.json'),
+    JSON.stringify({ counts: report.counts, total: report.total, files: readdirSync(dir).length }),
+  );
+  process.stdout.write(report.markdown);
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) main();

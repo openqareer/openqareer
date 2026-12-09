@@ -10,3 +10,6 @@ test-results/
 docs/
 data/
 server/companyDirectory/linkedinOrg/__fixtures__/
+
+# Сверка с макетами: снятые эталоны одной строкой
+e2e/b640/parity/mockups.json

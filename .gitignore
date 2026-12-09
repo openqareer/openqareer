@@ -71,3 +71,6 @@ prototypes/
 # Flaky test records (CI) and scripts/flaky-report.mjs cache
 reports/
 .flaky-cache/
+
+parity-out/
+parity-report/
