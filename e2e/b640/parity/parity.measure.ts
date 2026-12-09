@@ -11,11 +11,12 @@ const OUT = join(process.cwd(), 'parity-out');
 
 /**
  * Заголовок экрана в сборке стоит в шапке (Topbar), в макете v2 на 390 он внутри main.
+ * На 390 крупная копия `.m-large` (в макете это h1 внутри страницы), иначе заголовок шапки.
  * Решение оркестратора 09.12: разметку не меняем, шапка считается заголовком экрана,
  * положение — относительно main, как у макета.
  */
 const TOPBAR_TITLE = `(() => {
-  const h = document.querySelector('header.topbar h1');
+  const h = document.querySelector('.m-large') || document.querySelector('header.topbar h1');
   const m = document.querySelector('main');
   if (!h || !m) return null;
   const r = h.getBoundingClientRect();
