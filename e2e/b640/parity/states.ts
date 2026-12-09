@@ -11,7 +11,15 @@ import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { openCabinet } from '../todayFixture';
 import { openWideToday, type WideMocks } from '../todayWideFixture';
-import { OLEG_PROFILE, OLEG_ROLES } from './olegProfile';
+import {
+  OLEG_CONNECTIONS,
+  OLEG_EVIDENCE,
+  OLEG_INCOME,
+  OLEG_PROFILE,
+  OLEG_READER,
+  OLEG_ROLES,
+  OLEG_VERSIONS,
+} from './olegProfile';
 import { application, mockResponses, responseFixtures } from '../responsesFixture';
 
 export interface ParityState {
@@ -59,9 +67,45 @@ async function offers(
   await settle(page, `[data-b640-node="${node}"]`);
 }
 
+/** Запросы Профиля, которых общий мок кабинета не отдаёт: статус, доход, версии резюме, файл-источник. */
+async function mockOlegExtras(page: Page): Promise<void> {
+  const json = (data: unknown) => ({ json: { data } });
+  await page.route('**/api/v1/candidate/status', (route) =>
+    route.fulfill(
+      json({
+        current: { status: 'job_search', targetProfession: null },
+        statuses: [],
+        history: [],
+        revert: null,
+      }),
+    ),
+  );
+  await page.route('**/api/v1/candidate/profile/income', (route) =>
+    route.fulfill(json(OLEG_INCOME)),
+  );
+  await page.route('**/api/v1/candidate/resume/versions**', (route) =>
+    route.fulfill(json(OLEG_VERSIONS)),
+  );
+  await page.route(/\/api\/v1\/candidate\/resume$/u, async (route) => {
+    const response = await route.fetch();
+    const body = (await response.json()) as {
+      data: Record<string, unknown> & { projection: Record<string, unknown> };
+    };
+    body.data.reader = OLEG_READER;
+    body.data.projection.evidenceSnapshot = OLEG_EVIDENCE;
+    await route.fulfill({ response, json: body });
+  });
+}
+
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
 async function profile(page: Page): Promise<void> {
-  await mockSignedInCabinet(page, { cabinetB640: true, careerDiary: OLEG_PROFILE });
+  await mockSignedInCabinet(page, {
+    cabinetB640: true,
+    careerDiary: OLEG_PROFILE,
+    vacancyTotal: 260,
+    accountConnections: OLEG_CONNECTIONS as never,
+  });
+  await mockOlegExtras(page);
   await page.route('**/api/v1/candidate/campaign', (route) =>
     route.fulfill({
       json: {
