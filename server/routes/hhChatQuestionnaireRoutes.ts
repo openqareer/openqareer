@@ -98,6 +98,13 @@ function chatView(
   };
 }
 
+/** Время сообщения пишет hh.ru: дата из будущего анкету не открывает (запас на часы устройств). */
+const CLOCK_SLACK_MS = 10 * 60 * 1000;
+const isAfter = (later: string, earlier: string | null | undefined): boolean =>
+  Boolean(earlier) &&
+  Date.parse(later) > Date.parse(earlier as string) &&
+  Date.parse(later) <= Date.now() + CLOCK_SLACK_MS;
+
 const ok = (request: FastifyRequest, data: unknown) => ({ data, meta: { requestId: request.id } });
 
 const getChatForm: Handler = async (deps, request, reply) => {
@@ -126,12 +133,15 @@ const putChatForm: Handler = async (deps, request, reply) => {
     );
   }
   const known = deps.forms.get(who.candidateId, who.key);
+  // Работодатель написал снова уже после отправленных ответов: это новая анкета, не прежняя.
+  const reopen = Boolean(known?.submittedAt) && isAfter(parsed.data.receivedAt, known?.submittedAt);
   deps.forms.saveQuestions(who.candidateId, who.key, {
     questions,
     formUrl: chatUrl,
     readAt: parsed.data.receivedAt,
+    reopen,
   });
-  const kept = answersToStore(questions, known?.answers ?? []);
+  const kept = answersToStore(questions, reopen ? [] : (known?.answers ?? []));
   deps.forms.saveAnswers(who.candidateId, who.key, kept);
   return ok(request, chatView(deps, who, deps.forms.get(who.candidateId, who.key)));
 };

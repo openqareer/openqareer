@@ -138,6 +138,8 @@ export class SqliteQuestionnaireRepository {
       readonly questions: readonly QuestionnaireQuestion[];
       readonly formUrl: string | null;
       readonly readAt: string;
+      /** Новые вопросы после уже отправленных ответов: отметка «отправлено» снимается. */
+      readonly reopen?: boolean;
     },
   ): void {
     this.makeRoom(candidateId, vacancyId);
@@ -148,9 +150,17 @@ export class SqliteQuestionnaireRepository {
          VALUES (?, ?, ?, ?, ?)
          ON CONFLICT(candidate_id, vacancy_id) DO UPDATE SET
            form_url = excluded.form_url, questions_json = excluded.questions_json,
-           read_at = excluded.read_at`,
+           read_at = excluded.read_at,
+           submitted_at = CASE WHEN ? = 1 THEN NULL ELSE submitted_at END`,
       )
-      .run(candidateId, vacancyId, input.formUrl, JSON.stringify(input.questions), input.readAt);
+      .run(
+        candidateId,
+        vacancyId,
+        input.formUrl,
+        JSON.stringify(input.questions),
+        input.readAt,
+        input.reopen ? 1 : 0,
+      );
   }
 
   /**

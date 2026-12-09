@@ -7,10 +7,15 @@ import type { ApplicationView } from '../../../applications/applicationsApi';
 import { listApplicationChats, saveApplicationChat } from '../../apply/data/applicationChatApi';
 import {
   listChatQuestionnaires,
+  markChatSubmitted,
   saveChatForm,
   saveHhState,
 } from '../../apply/data/hhChatQuestionnaireApi';
-import { readChatFormsInApp, type HhChatTarget } from '../../apply/hh/hhChatReading';
+import {
+  readChatFormsInApp,
+  type HhChatSynced,
+  type HhChatTarget,
+} from '../../apply/hh/hhChatReading';
 
 export type ChatForms = ReadonlyMap<string, HhChatQuestionnaireMark>;
 export type ChatMarks = ReadonlyMap<string, ApplicationChatMark>;
@@ -41,6 +46,31 @@ export function chatTargets(applications: readonly ApplicationView[]): readonly 
   });
 }
 
+/** Короче — это «спасибо» или «когда созвон?», а не ответы на несколько вопросов. */
+const ANSWER_MIN_CHARS = 40;
+
+/**
+ * Анкеты, на которые кандидат уже ответил в самом чате hh.ru: его реплика позже анкеты. Иначе
+ * строка «Откликов» звала бы заполнить то, что отправлено, пока он сам не нажмёт кнопку.
+ */
+export function answeredInChat(
+  chats: readonly HhChatSynced[],
+  forms: ReadonlyMap<string, HhChatQuestionnaireMark>,
+): readonly string[] {
+  return chats.flatMap(({ applicationId, sync }) => {
+    const mark = forms.get(applicationId);
+    if (!mark || mark.submittedAt) return [];
+    const asked = Date.parse(mark.receivedAt);
+    const replied = sync.history?.messages.some(
+      (message) =>
+        message.from === 'candidate' &&
+        message.text.length >= ANSWER_MIN_CHARS &&
+        Date.parse(message.sentAt) > asked,
+    );
+    return replied ? [applicationId] : [];
+  });
+}
+
 interface Scanned {
   /** Появилась анкета или переписка: пометки строк надо перечитать. */
   readonly found: boolean;
@@ -52,15 +82,27 @@ interface Scanned {
 async function scanChats(
   targets: readonly HhChatTarget[],
   known: readonly ApplicationChatMark[],
+  formMarks: ChatForms,
 ): Promise<Scanned> {
   if (!isTauriEnvironment() || targets.length === 0) return { found: false, moved: [] };
   const stored = new Map(known.map((item) => [item.applicationId, item]));
   const { forms, states, chats } = await readChatFormsInApp(targets, stored);
-  for (const item of forms) await saveChatForm(item.applicationId, item.form);
+  // Одна не сохранившаяся анкета не оставляет без переписки и этапов остальные отклики.
+  let saved = 0;
+  for (const item of forms) {
+    saved += await saveChatForm(item.applicationId, item.form).then(
+      () => 1,
+      () => 0,
+    );
+  }
   // Один не сохранившийся чат не оставляет без переписки остальные: заберём в следующий раз.
   for (const item of chats) {
     await saveApplicationChat(item.applicationId, item.sync).catch(() => undefined);
   }
+  const answered = answeredInChat(chats, formMarks).filter(
+    (id) => !forms.some((item) => item.applicationId === id),
+  );
+  for (const id of answered) await markChatSubmitted(id).catch(() => undefined);
   const moved: ApplicationView[] = [];
   for (const state of states) {
     // «Отклик», который ещё не смотрели, — исходное состояние, слать нечего.
@@ -68,7 +110,7 @@ async function scanChats(
     const next = await saveHhState(state);
     if (next) moved.push(next);
   }
-  return { found: forms.length > 0 || chats.length > 0, moved };
+  return { found: saved > 0 || chats.length > 0 || answered.length > 0, moved };
 }
 
 const byApplication = <T extends { readonly applicationId: string }>(
@@ -90,19 +132,19 @@ export function useHhChats(
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
-    const listForms = () =>
-      listChatQuestionnaires(signal)
-        .then((items) => {
-          if (!signal.aborted) setForms(byApplication(items));
-        })
-        .catch(() => undefined);
+    const listForms = async (): Promise<ChatForms> => {
+      const items = await listChatQuestionnaires(signal).catch(() => []);
+      const next = byApplication(items);
+      if (!signal.aborted) setForms(next);
+      return next;
+    };
     const listMarks = async (): Promise<readonly ApplicationChatMark[]> => {
       const items = await listApplicationChats(signal).catch(() => []);
       if (!signal.aborted) setMarks(byApplication(items));
       return items;
     };
     void Promise.all([listForms(), listMarks()])
-      .then(([, known]) => scanChats(targets, known))
+      .then(([formMarks, known]) => scanChats(targets, known, formMarks))
       .then(async ({ found, moved }) => {
         moved.forEach(onChanged);
         if (found && !signal.aborted) await Promise.all([listForms(), listMarks()]);

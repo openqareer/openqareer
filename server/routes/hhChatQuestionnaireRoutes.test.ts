@@ -203,6 +203,35 @@ describe('B807: анкета из чата hh.ru — маршруты', () => {
     expect(list.data[0].submittedAt).toBe(sent.json().data.submittedAt);
   });
 
+  it('новое сообщение работодателя после отправленных ответов снова открывает анкету', async () => {
+    const { app, application } = await setup();
+    const id = application(flagged);
+    const form = (await call(app, 'PUT', url(id), flagged, CHAT_FORM)).json().data;
+    await call(app, 'PUT', url(id, '/answers'), flagged, {
+      answers: [{ questionId: form.questions[0].id, text: '9 человек' }],
+    });
+    await call(app, 'POST', url(id, '/submitted'), flagged);
+    // То же сообщение, прочитанное повторно, анкету не открывает.
+    const same = (await call(app, 'PUT', url(id), flagged, CHAT_FORM)).json().data;
+    expect(same.submittedAt).not.toBeNull();
+    const next = (
+      await call(app, 'PUT', url(id), flagged, {
+        ...CHAT_FORM,
+        receivedAt: new Date(Date.now() + 60_000).toISOString(),
+      })
+    ).json().data;
+    expect(next).toMatchObject({ submittedAt: null, answered: 0, total: 4 });
+    // Дата из будущего (чужие часы) анкету не открывает.
+    await call(app, 'POST', url(id, '/submitted'), flagged);
+    const forged = (
+      await call(app, 'PUT', url(id), flagged, {
+        ...CHAT_FORM,
+        receivedAt: '2099-01-01T00:00:00.000Z',
+      })
+    ).json().data;
+    expect(forged.submittedAt).not.toBeNull();
+  });
+
   it('не принимает чат не с hh.ru и пустые вопросы', async () => {
     const { app, application, databasePath } = await setup();
     const id = application(flagged);
