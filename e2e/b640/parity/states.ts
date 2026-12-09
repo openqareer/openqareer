@@ -230,7 +230,7 @@ const TODAY_EXPERIENCE = [
     chronologyMemoryId: 'o-r1',
     title: 'Проектный офис',
     employer: 'Норд Строй',
-    startDate: '2018-01',
+    startDate: '2018-12',
     current: true,
     bulletMemoryIds: [],
   },
