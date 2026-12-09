@@ -43,6 +43,15 @@ test.describe('B662: «Дневник» нового кабинета — зап
     await expect(screen.locator('.dn-entry')).toHaveCount(9);
   });
 
+  test('1440: поле быстрой записи 16/16 и зазор до «Записать» 12 (макет g26)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const field = page.locator('[data-b640-node="d00"] .dn-quick input').first();
+    await expect(field).toHaveCSS('padding-left', '16px');
+    await expect(field).toHaveCSS('font-size', '16px');
+    await expect(page.locator('[data-b640-node="d00"] .dn-q-row')).toHaveCSS('column-gap', '12px');
+  });
+
   test('1440: ⓘ у заголовка — значок центром на 232, зона нажатия 44×44 (макет g26)', async ({
     page,
   }) => {
