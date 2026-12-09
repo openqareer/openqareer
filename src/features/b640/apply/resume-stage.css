@@ -1,0 +1,16 @@
+/*
+ * «Резюме под эту вакансию» в отклике: подложка листа по макету v2 (g2.css .cv-stage):
+ * отступ 16 (8 на узком экране), радиус 12, цвет «surface».
+ */
+@layer b640.sections {
+  .b640 .page[data-b640-section='apply'] .ap-peek .cv-stage {
+    padding: var(--career-space-4);
+    border-radius: var(--career-radius-ctl);
+    background: var(--career-surface);
+  }
+  @media (max-width: 420px) {
+    .b640 .page[data-b640-section='apply'] .ap-peek .cv-stage {
+      padding: var(--career-space-2);
+    }
+  }
+}
