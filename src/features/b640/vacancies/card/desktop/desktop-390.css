@@ -9,6 +9,20 @@
     .b640 .vc2-crumb {
       display: none;
     }
+    /* Размеры макета g16: заголовок 20/700, процент 28/700 со знаком 14. */
+    .b640 .main .page.vc2 .vc2-head h2 {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .b640 .main .page.vc2 .vc2-big {
+      font-size: var(--career-text-xl);
+      line-height: 1.5;
+    }
+    .b640 .main .page.vc2 .vc2-big span {
+      margin-inline-start: 2px;
+      font-size: var(--career-text-sm);
+    }
     .b640 .vc2-grid {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--career-space-3);
