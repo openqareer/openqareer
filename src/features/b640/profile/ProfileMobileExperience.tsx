@@ -19,7 +19,9 @@ interface JobProps {
 
 /** Место работы в ленте: свёрнуто до должности, нынешнее раскрыто. */
 function TimelineJob({ job, years, first, gap }: JobProps) {
-  const bullets = job.team ? [...job.results, `Команда ${job.team}`] : job.results;
+  const teamLine = job.team ? `Команда ${job.team}` : '';
+  const bullets =
+    teamLine && !job.results.includes(teamLine) ? [...job.results, teamLine] : job.results;
   return (
     <li className={first ? 'pf-m-tl is-now' : 'pf-m-tl'}>
       <details open={first}>

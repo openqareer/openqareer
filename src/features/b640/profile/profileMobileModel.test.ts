@@ -15,8 +15,8 @@ const job = (startDate: string, endDate: string, current = false) =>
 
 describe('profileMobileModel', () => {
   it('годы места работы и стаж на нём', () => {
-    expect(jobYears(job('2018-03', '', true), NOW)).toBe('2018 — сейчас · 8 лет');
-    expect(jobYears(job('2008-01', '2011-01'), NOW)).toBe('2008 — 2011 · 3 года');
+    expect(jobYears(job('2018-03', '', true), NOW)).toBe('2018 – сейчас · 8 лет');
+    expect(jobYears(job('2008-01', '2011-01'), NOW)).toBe('2008–2011 · 3 года');
     expect(jobYears(job('', ''), NOW)).toBe('');
   });
 

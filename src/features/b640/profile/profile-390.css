@@ -9,7 +9,7 @@
       display: grid;
       grid-column: 1 / -1;
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--career-space-4);
+      gap: var(--career-space-5);
       min-inline-size: 0;
     }
     .b640 .pf-m > * {
@@ -19,8 +19,9 @@
     .b640 .pf-m > .pf-m-tabs {
       inline-size: 100%;
       margin-inline: 0;
-      margin-block-end: var(--career-space-2);
+      margin-block-end: var(--career-space-1);
       padding-inline: 0;
+      padding-block-start: 0;
     }
     /* Вкладки стоят под личностью, полоса оболочки на этом экране не нужна. */
     div.b640 #career-main:has(.pf-m) > .sec-tabs {
@@ -33,6 +34,11 @@
       gap: var(--career-space-1);
       padding-block-start: var(--career-space-1);
       text-align: center;
+    }
+    /* Макет v2: личность на 8 px от шапки, на 4 px выше по высоте, до вкладок 20. */
+    .b640 .pf-m > .pf-m-id {
+      margin-block-start: calc(-1 * var(--career-space-2));
+      padding-block-end: var(--career-space-1);
     }
     .b640 .pf-m-av-w {
       position: relative;
@@ -182,6 +188,12 @@
     .b640 .pf-m-ci {
       flex: none;
       color: var(--career-accent);
+    }
+    /* Значок ячейки: 22 px в рамке 24, как в макете v2. */
+    .b640 .pf-m-cell > .pf-m-ci {
+      inline-size: 22px;
+      block-size: 22px;
+      margin-inline: 1px;
     }
     .b640 .is-doc > .pf-m-ci {
       color: var(--career-text-dim);
@@ -360,6 +372,10 @@
     .b640 .pf-m-tl-b > ul {
       margin: 0;
       padding-inline-start: var(--career-space-4);
+      list-style: circle;
+    }
+    .b640 .pf-m-tl-b > ul > li {
+      display: list-item;
     }
     .b640 .pf-m-tl-b > p {
       margin: 0;

@@ -1,7 +1,7 @@
 import { pluralRu } from '../../../../shared/pluralRu';
 import { displayYear } from '../../resume/experienceDate';
 import type { ResumeExperienceInput } from '../../resume/resumeTypes';
-import { periodLabel } from './profileModel';
+import { desktopYears } from './desktopModel';
 
 const YEARS: [string, string, string] = ['год', 'года', 'лет'];
 /** Сколько ролей, резюме и версий видно на 390 до «Ещё N» (макет G8). */
@@ -27,14 +27,9 @@ function endYear(entry: ResumeExperienceInput, now: Date): number {
   return entry.current ? now.getFullYear() : Number(displayYear(entry.endDate));
 }
 
-/** «2018 — сейчас · 8 лет» над должностью; без обоих годов стажа нет. */
+/** «2018 – сейчас · 8 лет», «2011–2018 · 7 лет» над должностью (макет v2); без обоих годов стажа нет. */
 export function jobYears(entry: ResumeExperienceInput, now: Date): string {
-  const start = Number(displayYear(entry.startDate));
-  const end = endYear(entry, now);
-  const length = start && end ? end - start : 0;
-  return [periodLabel(entry), length > 0 ? pluralRu(length, YEARS) : '']
-    .filter(Boolean)
-    .join(' · ');
+  return desktopYears(entry, now);
 }
 
 /** «18 лет» в заголовке «Опыт»: от первого года начала до последнего года работы. */
