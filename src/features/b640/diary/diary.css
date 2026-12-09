@@ -170,7 +170,8 @@
      у левого края колонки (x 238), внутри колонка 560 px, заголовок 28/700 в теле экрана.
      От 768 px; на 390 раскладка прежняя (её ведёт B821). */
   @media (min-width: 768px) {
-    .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d02l']),
+    .b640
+      .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d02l']),
     .b640 .page.two[data-b640-node='d00d'] > .col {
       box-sizing: border-box;
       inline-size: 100%;
@@ -181,7 +182,8 @@
       background: var(--career-bg-elevated);
     }
     /* Карточка начинается там, где строка вкладок: поле страницы 40 px + отступ колонки. */
-    .b640 .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d02l']) {
+    .b640
+      .page.gb-page:is([data-b640-node='d02b'], [data-b640-node='d02k'], [data-b640-node='d02l']) {
       margin-inline: calc(max(0px, (100% - var(--career-page-max)) / 2) + var(--career-space-10))
         auto;
       margin-block-start: var(--career-space-6);
@@ -250,9 +252,46 @@
       line-height: var(--career-space-5);
     }
     /* d02b: «Срок» и «Кто поставил» друг под другом, срок 200 px; показатели в рамке. */
+    /* g28b: поля друг под другом через 16, подпись над полем 8. */
+    .b640 .page[data-b640-node='d02b'] .gb-form {
+      gap: var(--career-space-4);
+    }
     .b640 .page[data-b640-node='d02b'] .gb-row {
       flex-direction: column;
-      gap: var(--career-space-5);
+      gap: var(--career-space-4);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-f {
+      gap: var(--career-space-2);
+    }
+    /* g28b: «Показатели · 1 из 3» в рамке: подпись на линии, дальше строки через 12, вопрос и «+ Показатель» ниже на 8. */
+    .b640 .page[data-b640-node='d02b'] .gb-inds {
+      gap: var(--career-space-3);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-inds > legend {
+      margin-block-end: 0;
+      padding-inline: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-sugg {
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-sugg .tip {
+      margin: calc(-1 * var(--career-space-1) - 2px);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-sugg-yn {
+      display: flex;
+      gap: var(--career-space-1);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-sugg .row-act {
+      margin: 0;
+      padding-inline: calc(var(--career-space-2) + 1px);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-add {
+      margin-block-start: var(--career-space-2);
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page[data-b640-node='d02b'] .gb-form > .actions.m-commit {
+      margin-block-start: var(--career-space-2);
     }
     .b640 .page[data-b640-node='d02b'] .gb-date input {
       inline-size: 12.5rem;

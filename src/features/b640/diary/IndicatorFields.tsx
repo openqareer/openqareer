@@ -2,7 +2,6 @@ import { Fragment, useEffect, useRef } from 'react';
 import { GOAL_INDICATORS_MAX } from '../../../../shared/careerDiaryCards';
 import { Icon } from '../kit/Icon';
 import { BaselineSuggestion, useBaselineHints, type RowHint } from './BaselineHint';
-import { useIsMobile } from '../kit/useMediaQuery';
 import { EMPTY_INDICATOR, canAddIndicator, type GoalDraft, type IndicatorDraft } from './goalForm';
 
 export interface IndicatorFieldsProps {
@@ -108,8 +107,8 @@ function useIndicatorRows(
 
 /** «Показатели · 1 из 3»: название, значение сейчас и цель; «+ Показатель». */
 export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFieldsProps) {
-  const askFirst = useIsMobile();
-  const { baseline, onItem, onTitleDone } = useIndicatorRows(draft, editing, onChange, askFirst);
+  // Макет v2 (g28b), 1440 и 390: «Сейчас» не заполняется заранее, под полем вопрос «Подставить … в «Сейчас»?».
+  const { baseline, onItem, onTitleDone } = useIndicatorRows(draft, editing, onChange, true);
   return (
     <fieldset className="gb-inds">
       <legend>{`Показатели · ${draft.indicators.length} из ${GOAL_INDICATORS_MAX}`}</legend>
@@ -120,7 +119,7 @@ export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFi
             <IndicatorRow
               index={index}
               item={item}
-              hint={askFirst ? undefined : hint}
+              hint={undefined}
               onItem={onItem}
               onTitleDone={onTitleDone}
             />
@@ -128,7 +127,7 @@ export function IndicatorFields({ draft, editing, error, onChange }: IndicatorFi
               <BaselineSuggestion
                 id={`gb-${index}-sg`}
                 hint={hint}
-                askFirst={askFirst}
+                askFirst
                 onAccept={() => baseline.accept(index)}
                 onReject={() => baseline.reject(index)}
               />

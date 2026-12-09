@@ -154,7 +154,11 @@ export function KpiReviewScreen({ node }: { readonly node: B640Node }) {
   }, [missing, navigate]);
   const mobile = useIsMobile();
   return (
-    <div className="page gb-page kd-page" data-b640-node={node.code} data-b640-section={node.section}>
+    <div
+      className="page gb-page kd-page"
+      data-b640-node={node.code}
+      data-b640-section={node.section}
+    >
       {loaded.state === 'ready' && !mobile ? <Lead draft={loaded.draft} /> : null}
       {loaded.state === 'ready' && !mobile ? (
         <p className="kp-sub">
