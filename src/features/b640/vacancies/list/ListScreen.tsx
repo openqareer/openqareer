@@ -4,6 +4,8 @@ import { roleLabel } from '../../career/roleLabel';
 import { buildNodePath } from '../../routes';
 import { useShell } from '../../shell/ShellContext';
 import { poolFilterQuery } from '../b640Api';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
+import { PhoneSortRow } from './PhoneSortRow';
 import { vacancyFitMark } from '../../../vacancies/vacancyFitModel';
 import { vacanciesWord } from '../format';
 import { useVacancyLinks, type VacancyLinks } from '../vacancyLinks';
@@ -171,6 +173,7 @@ function useReviewStart(list: VacancyList, start: () => void): () => void {
 
 /** Строка счётчика: число вакансий слева, «Проверить свою вакансию» и «Помочь выбрать» справа. */
 function CountBar({ list, hideCount, triage, own }: { list: VacancyList; hideCount: boolean; triage: Triage; own: OwnSection }) {
+  const phone = useNarrowScreen();
   const start = useReviewStart(list, triage.start);
   const wide = useWideList();
   const titlesRu = list.pool.campaign?.titlesRu;
@@ -178,18 +181,27 @@ function CountBar({ list, hideCount, triage, own }: { list: VacancyList; hideCou
   const review = list.all.length > 0 || triage.active || list.blockers.length > 0 ? <ReviewButton active={triage.active} onClick={triage.active ? triage.cancel : start} /> : null;
   const add = <OwnAddButton open={own.panelOpen} onClick={own.togglePanel} />;
   return (
-    <>
       <div className="vl-top vl-countbar">
-        {hideCount || !list.countKnown ? null : <CountTitle count={list.count} word={vacanciesWord(list.count)} tip={!wide} />}
+        {hideCount || !list.countKnown ? null : <CountTitle count={list.count} word={vacanciesWord(list.count)} tip={!wide && !phone} />}
         {wide && roles && list.countKnown && !hideCount ? <span className="vw-roles">{roles}</span> : null}
-        <div className="va-lact vl-acts">
-          {wide ? review : add}
-          {wide ? add : review}
-        </div>
+        {phone ? (
+          // Каждое действие в своём пункте: в одном пункте ленты — одна кнопка (гейт макетов).
+          <ul className="va-lact vl-acts">
+            <li>{add}</li>
+            {review ? <li>{review}</li> : null}
+          </ul>
+        ) : (
+          <div className="va-lact vl-acts">
+            {wide ? review : add}
+            {wide ? add : review}
+          </div>
+        )}
       </div>
-      {own.panelOpen ? <OwnVacancyPanel status={own.status} onAdd={own.add} onClose={own.closePanel} onEdit={own.resetStatus} /> : null}
-    </>
   );
+}
+
+function OwnPanel({ own }: { own: OwnSection }) {
+  return own.panelOpen ? <OwnVacancyPanel status={own.status} onAdd={own.add} onClose={own.closePanel} onEdit={own.resetStatus} /> : null;
 }
 
 /** Разбор «Помочь выбрать» по той же выборке, что число в шапке. */
@@ -242,11 +254,15 @@ type ListControlsProps = { list: VacancyList; section: HiddenSection; shown: num
 /** Счётчик с действиями и строка фильтров. */
 function ListControls({ list, section, shown, hideCount, triage, own, linked, onDropRelocationHelp }: ListControlsProps) {
   const wide = useWideList();
+  const phone = useNarrowScreen();
   const count = linked ? null : <CountBar list={list} hideCount={hideCount} triage={triage} own={own} />;
+  const panel = linked ? null : <OwnPanel own={own} />;
   return (
     <>
-      {wide ? null : count}
+      {wide || phone ? null : count}
+      {wide || phone ? null : panel}
       <FiltersBar
+        tail={count}
         linked={linked}
         onDropRelocationHelp={onDropRelocationHelp}
         {...filterProps(list, section)}
@@ -257,7 +273,10 @@ function ListControls({ list, section, shown, hideCount, triage, own, linked, on
         onOpenSheet={() => list.setSheetOpen(true)}
         onReset={list.resetFilters}
       />
+      {phone ? panel : null}
+      {phone ? <PhoneSortRow sort={list.sort} onSetSort={list.setSort} currency={list.currency} onCurrency={list.setCurrency} /> : null}
       {wide && !linked ? count : null}
+      {wide && !linked ? panel : null}
       {linked && !hideCount && list.countKnown ? <CountTitle count={list.count} word={vacanciesWord(list.count)} tip={false} /> : null}
     </>
   );

@@ -24,6 +24,12 @@
       border-radius: 12px;
       font-size: var(--career-text-xs);
     }
+    .b640 .sec-tabs:has(a[href$='/vacancies/saved']) a .n.only-desk {
+      display: inline;
+      margin-inline-start: var(--career-space-1);
+      color: var(--career-text-dim);
+      font-weight: 400;
+    }
     .b640 .sec-tabs:has(a[href$='/vacancies/saved']) a[aria-current='page'] {
       background: var(--career-bg-elevated);
       color: var(--career-text);

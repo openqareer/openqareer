@@ -1,4 +1,5 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import type { RoleTitlesRu } from '../../career/roleLabel';
 import { Icon } from '../../kit';
 import { vacanciesWord, type MoneyCurrency } from '../format';
@@ -22,6 +23,8 @@ export interface FiltersBarProps extends PaneProps, HiddenChipProps {
   readonly onReset: () => void;
   /** B726: русские названия ролей поиска для чипов (`titlesRu` кампании). */
   readonly roleTitlesRu?: RoleTitlesRu;
+  /** B821: на 390 действия списка стоят в конце ленты чипов. */
+  readonly tail?: ReactNode;
 }
 
 export function RelocChip({ filters, onChange }: Pick<PaneProps, 'filters' | 'onChange'>) {
@@ -67,7 +70,8 @@ function Chips({
   onReset,
   onMore,
   onDropRelocationHelp,
-}: Pick<FiltersBarProps, 'filters' | 'roleTitlesRu' | 'currency' | 'onChange' | 'onReset' | 'onDropRelocationHelp'> & {
+  tail,
+}: Pick<FiltersBarProps, 'filters' | 'roleTitlesRu' | 'currency' | 'onChange' | 'onReset' | 'onDropRelocationHelp' | 'tail'> & {
   onMore: () => void;
 }) {
   const chips = chipsOf(filters, currency, roleTitlesRu);
@@ -103,6 +107,7 @@ function Chips({
           </button>
         </li>
       ) : null}
+      {tail ? <li className="vm-tail">{tail}</li> : null}
     </ul>
   );
 }
@@ -139,6 +144,7 @@ interface BarParts {
 /** Панель фильтров: кнопки с поповером (до 1100), «Фильтры · N» и чипы (390). */
 function DropBar({ props, root, more }: BarParts) {
   const { filters, currency, openKind, onOpenKind } = props;
+  const phone = useNarrowScreen();
   return (
     <div ref={root} className="vt-filters" role="group" aria-label="Фильтры вакансий">
       <div className="vt-fbar">
@@ -159,10 +165,10 @@ function DropBar({ props, root, more }: BarParts) {
         </div>
       </div>
       <button className="vt-mfilter" type="button" aria-haspopup="dialog" aria-controls="vt-sheet" onClick={props.onOpenSheet}>
-        <Icon name="funnel" />
-        Фильтры · {activeCount(filters)}
+        <Icon name={phone ? 'sliders' : 'funnel'} />
+        {phone ? 'Все фильтры' : `Фильтры · ${activeCount(filters)}`}
       </button>
-      <Chips filters={filters} roleTitlesRu={props.roleTitlesRu} currency={currency} onChange={props.onChange} onReset={props.onReset} onMore={more} onDropRelocationHelp={props.onDropRelocationHelp} />
+      <Chips filters={filters} roleTitlesRu={props.roleTitlesRu} currency={currency} onChange={props.onChange} onReset={props.onReset} onMore={more} onDropRelocationHelp={props.onDropRelocationHelp} tail={phone ? props.tail : undefined} />
     </div>
   );
 }

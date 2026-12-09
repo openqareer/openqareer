@@ -1,6 +1,9 @@
 /* B840 (g14, g15, g16 на 390): подборка и сохранённые — список ячеек с данными, как в макетах B821.
    Эталон: v2/g2-m.css (`.o13-vl .vr`). От 768 px не действует. */
 @layer b640.sections {
+  .b640 .vt-geo-u {
+    display: none;
+  }
   @media (max-width: 767px) {
     /* Список: одна карточка, строки разделены линией. */
     .b640 .vt tbody {
@@ -12,7 +15,7 @@
     .b640 .vt-row {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
-      grid-template-areas: 'main main pct' 'geo geo geo' 'pay date act';
+      grid-template-areas: 'main main pct' 'pay date act';
       column-gap: var(--career-space-3);
       row-gap: 2px;
       align-items: center;
@@ -93,72 +96,196 @@
       white-space: nowrap;
     }
 
-    /* «Своя вакансия» и «Помочь выбрать» — текстовые действия. */
+    /* Число вакансий стоит во вкладке: строка счётчика остаётся только для читалки. */
     .b640 .vl-count {
-      font-size: var(--career-text-md);
-      font-weight: 700;
-    }
-    .b640 .vl-countbar .va-lact {
-      gap: 0;
-    }
-    .b640 .vl-countbar .va-lact .btn {
-      padding-inline: var(--career-space-2);
-      border-color: transparent;
-      background: none;
-      color: var(--career-accent);
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
 
-    /* Название и компания под ним; формат работы рядом с городом. */
+    /* Лента чипов: «Все фильтры», выбранные капсулами, затем действия списка. */
+    .b640 .vl > .vt-filters .vt-mfilter,
+    .b640 .vl > .vt-filters .vt-chip,
+    .b640 .vl > .vt-filters .vt-chips .chip,
+    .b640 .vm-tail .btn {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-pill);
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      font-size: var(--career-text-xs);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .b640 .vl > .vt-filters .vt-chip {
+      border-color: var(--career-accent);
+      background: var(--career-accent-soft);
+      padding-inline-end: 0;
+    }
+    .b640 .vl > .vt-filters .vt-chip button {
+      inline-size: var(--career-target-min);
+      block-size: var(--career-target-min);
+    }
+    .b640 .vm-tail .vl-countbar,
+    .b640 .vm-tail .vl-acts {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .vl > .vt-filters {
+      align-items: center;
+    }
+    .b640 .vt-row .vt-cur {
+      display: inline;
+    }
+    .b640 .vm-sort {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vm-sort label {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--career-space-1);
+      min-inline-size: 0;
+    }
+    /* Список вариантов не раздвигает экран: порядок сжимается, валюта — 76 px. */
+    .b640 .vm-sort {
+      min-inline-size: 0;
+    }
+    .b640 .vm-sort label:first-child {
+      flex: 0 1 auto;
+    }
+    .b640 .vm-sort label:first-child select {
+      min-inline-size: 0;
+      flex: 0 1 176px;
+      inline-size: 176px;
+    }
+    .b640 .vm-sort label:last-child {
+      flex: none;
+    }
+    .b640 .vm-sort label:last-child select {
+      inline-size: 76px;
+    }
+    .b640 .vm-sort select {
+      min-block-size: var(--career-target-min);
+      max-inline-size: 176px;
+      border: 0;
+      background: transparent;
+      color: var(--career-accent);
+      font: inherit;
+      font-weight: 600;
+      text-overflow: ellipsis;
+    }
+
+    /* Название целиком, под ним «Компания · город · формат». */
     .b640 .vt-toggle span {
       font-size: var(--career-text-md);
       font-weight: 600;
       line-height: 1.25;
       text-align: start;
+      white-space: normal;
+      overflow: visible;
+    }
+    /* Вся строка открывает вакансию; действия и компания — поверх. */
+    .b640 .vt-row {
+      position: relative;
+    }
+    .b640 a.vt-toggle {
+      color: inherit;
+      text-decoration: none;
+    }
+    .b640 a.vt-toggle::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+    .b640 .vt-h {
+      margin: 0;
+      font: inherit;
+    }
+    /* Поверх ссылки — только сами кнопки: лист действий строки должен остаться над меню. */
+    .b640 .vt-row :is(.va-b, .vz-ck, .vg-want, a.vt-co, .vt-fitlink) {
+      position: relative;
+      z-index: 1;
+    }
+    .b640 .vt-toggle .vt-chev {
+      display: none;
     }
     .b640 .vt-co-u {
       display: block;
-      color: var(--career-text-soft);
+      color: var(--career-text-dim);
       font-size: var(--career-text-xs);
+      line-height: 1.5;
+      white-space: normal;
     }
     .b640 .vt-row .vt-co-u .vt-co {
       display: inline;
       min-block-size: 0;
+      color: inherit;
+      white-space: normal;
     }
-    .b640 .vt-fmt-u {
+    .b640 .vt-geo-u {
       display: inline;
     }
+    .b640 .vt-geo-u::before,
     .b640 .vt-fmt-u::before {
       content: ' · ';
     }
+    .b640 .vt-fmt-u {
+      display: inline;
+      font-size: inherit;
+    }
+    .b640 .vt-row > .vt-geo {
+      display: none;
+    }
+    .b640 .vt-row > .vt-money .vt-main {
+      font-size: var(--career-text-md);
+      font-weight: 600;
+    }
 
-    /* Процент крупно, без делений и «по N треб.»: на 390 макет оставляет число. */
+    /* Только число: 16/700, акцентом — высокое совпадение. */
     .b640 .vt-fitc .fit {
       display: flex;
       align-items: baseline;
       justify-content: flex-end;
       gap: var(--career-space-1);
-      font-size: var(--career-text-lg);
+      font-size: var(--career-text-md);
       font-weight: 700;
-      flex-wrap: wrap;
+      color: var(--career-text-soft);
+    }
+    .b640 .vt-fitc .fit.is-hi {
+      color: var(--career-accent);
     }
     .b640 .vt-fitc .fit small {
-      font-size: var(--career-text-xs);
-      font-weight: 600;
+      font-size: inherit;
     }
     .b640 .vt-fitc .vt-lv,
     .b640 .vt-fitc .vt-fit-n {
       display: none;
     }
 
-    /* Действия строки: три кнопки по 44 px. */
+    /* Действия строки: «сохранить» и «ещё» по 44 px; «Не подходит» — в «ещё». */
     .b640 .va {
       display: flex;
       align-items: center;
-      gap: var(--career-space-1);
+      gap: 0;
     }
     .b640 .va-b {
       inline-size: var(--career-target-min);
       block-size: var(--career-target-min);
+    }
+    .b640 .vt-row .va-no {
+      display: none;
     }
   }
 }

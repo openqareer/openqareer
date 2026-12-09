@@ -105,7 +105,7 @@ const HIDDEN_ROW = {
 };
 
 async function showHidden(page: Page): Promise<void> {
-  await page.getByRole('button', { name: /^Фильтры/ }).click();
+  await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
   await page.getByRole('button', { name: 'Показать скрытые' }).click();
   // На 390 лист фильтров закрывает кнопка «Показать N» в его шапке.
   await page.locator('.vt-sheet-go').click();
@@ -400,7 +400,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
   test('390: лист фильтров — диалог, Esc закрывает', async ({ page }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), 'только телефон');
     await openCabinet(page, '/app/vacancies');
-    await page.getByRole('button', { name: /^Фильтры · / }).click();
+    await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Фильтры' });
     await expect(sheet).toBeVisible();
     await expect(sheet).toHaveAttribute('aria-modal', 'true');
@@ -413,7 +413,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
   }, testInfo) => {
     test.skip(!isMobile(testInfo.project.name), 'только телефон');
     await openCabinet(page, '/app/vacancies');
-    await page.getByRole('button', { name: /^Фильтры · / }).click();
+    await page.getByRole('button', { name: 'Все фильтры', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'Фильтры' });
     await expect(
       sheet.getByRole('link', { name: 'Зарплата от — в условиях поиска' }),
@@ -478,7 +478,8 @@ test.describe('B654: раздел «Вакансии», подборка и со
     // Гибридная каждая вторая: в первой порции их 10, список дочитывает до 20.
     await expect(page.locator(ROWS)).toHaveCount(20);
     await expect(page.locator('.vl-count')).toHaveCount(0);
-    expect(await right()).toBe(edge);
+    // На 390 действия стоят в ленте чипов и сдвигаются вместе с ней (макет B821).
+    if (page.viewportSize()!.width >= 768) expect(await right()).toBe(edge);
     await page.getByRole('button', { name: /^Показать ещё/ }).click();
     await expect(page.locator(ROWS)).toHaveCount(30);
     await expect(page.locator('#list-title')).toContainText('30 вакансий');
@@ -543,12 +544,11 @@ test.describe('B654: раздел «Вакансии», подборка и со
   });
 
   test('раскрытая строка: сводка и кнопки, одна раскрытая за раз', async ({ page }, testInfo) => {
-    const mobile = isMobile(testInfo.project.name);
+    test.skip(isMobile(testInfo.project.name), 'на 390 вакансия — отдельный экран (макет B821)');
     await openCabinet(page, '/app/vacancies');
-    const toggles = page.locator(`${ROWS} ${mobile ? '.vt-toggle' : '.vw-toggle'}`);
-    const open = page.locator(mobile ? '.vt-detail-row .vs' : '.vt-detail-row .vw-more');
+    const toggles = page.locator(`${ROWS} .vw-toggle`);
+    const open = page.locator('.vt-detail-row .vw-more');
     // На 1440 первая строка раскрыта сразу (макет g14).
-    if (mobile) await toggles.nth(0).click();
     await expect(open).toHaveCount(1);
     // Макет v06b (M9-2): «Откликнуться» в самой раскрытой строке, без закреплённой полосы.
     await expect(open.getByRole('link', { name: 'Откликнуться' })).toBeVisible();

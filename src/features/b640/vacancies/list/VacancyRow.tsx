@@ -9,6 +9,7 @@ import { appliedOn, isSaved } from '../vacancyLinks';
 import { NO_COMPANY, companyNodePath } from '../companyPath';
 import { RowMenu, type MenuView, type RowMenuActions } from './RowMenu';
 import { useWideList } from './useWideList';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { WideActions, WideDateCell, WideFit, WideGeo, WideRole } from './WideRowCells';
 
 export interface RowEnv {
@@ -128,6 +129,7 @@ export function CompanyCell({ item, application }: { item: MatchedVacancyItem; a
 
 function Actions(props: VacancyRowProps) {
   const { item, application, menuView } = props;
+  const phone = useNarrowScreen();
   const saved = isSaved(application);
   const favLabel = saved ? 'Убрать из сохранённых' : 'Сохранить вакансию';
   const menuId = `va-m-${item.cluster.id}`;
@@ -137,7 +139,7 @@ function Actions(props: VacancyRowProps) {
   return (
     <div className={`va${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${item.cluster.canonicalTitle}, ${item.cluster.canonicalCompany ?? ''}`}>
       <button className={`va-b va-fav${saved ? ' is-on' : ''}`} type="button" title={favLabel} aria-label={favLabel} aria-pressed={saved} onClick={props.onToggleSaved}>
-        <Icon name={saved ? 'starf' : 'star'} />
+        <Icon name={phone ? 'bookmark' : saved ? 'starf' : 'star'} />
       </button>
       <button
         className="va-b va-no"
@@ -161,14 +163,24 @@ function Actions(props: VacancyRowProps) {
 /** Ячейка «Роль»: название, метка «Хочу», в режиме «Помочь выбрать» ещё флажок и причина. */
 function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: VacancyRowProps) {
   const { cluster } = item;
+  const phone = useNarrowScreen();
   return (
     <td className="vt-c vt-role">
       <div className="vt-rl">
         {pick ? <input className="vz-ck" type="checkbox" checked={pick.checked} aria-label={`Скрыть: ${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`} onChange={pick.onToggle} /> : null}
-        <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${cluster.id}` : undefined} title={cluster.canonicalTitle} onClick={onToggleOpen}>
-          <span>{cluster.canonicalTitle}</span>
-          <Icon name="down" className="vt-chev" />
-        </button>
+        {phone ? (
+          // B821: на телефоне вакансия — отдельный экран, а не раскрытие в списке.
+          <h3 className="vt-h">
+            <Link className="vt-toggle" title={cluster.canonicalTitle} to={buildNodePath('v04', { vacancyId: cluster.id })}>
+              <span>{cluster.canonicalTitle}</span>
+            </Link>
+          </h3>
+        ) : (
+          <button className="vt-toggle" type="button" aria-expanded={open} aria-controls={open ? `vacancy-details-${cluster.id}` : undefined} title={cluster.canonicalTitle} onClick={onToggleOpen}>
+            <span>{cluster.canonicalTitle}</span>
+            <Icon name="down" className="vt-chev" />
+          </button>
+        )}
         {pick ? <span className="vz-why">{pick.reason}</span> : null}
         {wanted ? (
           <Link className="tag va-tag vg-want" title="Хочу в компанию" to={buildNodePath('o08')}>
@@ -179,6 +191,9 @@ function RoleCell({ item, application, wanted, open, pick, onToggleOpen }: Vacan
       </div>
       <div className="vt-co-u">
         <CompanyCell item={item} application={application} />
+        <span className="vt-geo-u">
+          <NarrowGeo item={item} geo={rowGeo(item)} />
+        </span>
       </div>
     </td>
   );
@@ -190,7 +205,7 @@ function NarrowGeo({ item, geo }: { item: MatchedVacancyItem; geo: string }) {
   return (
     <>
       {geo}
-      {format && format.toLowerCase() !== geo.toLowerCase() ? <small className="vt-fmt-u">{format}</small> : null}
+      {format && !geo.toLowerCase().includes(format.toLowerCase()) ? <small className="vt-fmt-u">{format}</small> : null}
     </>
   );
 }
