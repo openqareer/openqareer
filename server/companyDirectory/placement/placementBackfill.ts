@@ -238,7 +238,7 @@ export class PlacementBackfill {
 }
 
 /** Бюджет одного такта и пауза между проходами. */
-export const PLACEMENT_TICK_BUDGET_MS = 300;
+export const PLACEMENT_TICK_BUDGET_MS = 100;
 export const PLACEMENT_PASS_PAUSE_MS = 6 * 60 * 60_000;
 /** Проход, заведший компании, повторяется скоро: остаток досок ждёт своей очереди. */
 export const PLACEMENT_ADOPT_PAUSE_MS = 5 * 60_000;

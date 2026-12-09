@@ -25,7 +25,7 @@ export interface AggregatorBackfillReport {
 
 const DIRECTORY_PAGE = 5_000;
 const DEFAULT_CHUNK = 200;
-export const AGGREGATOR_TICK_BUDGET_MS = 300;
+export const AGGREGATOR_TICK_BUDGET_MS = 100;
 export const AGGREGATOR_PASS_PAUSE_MS = 6 * 60 * 60_000;
 
 interface PoolRow { id: string; source_id: string; company: string | null; person: number | null; employer: string | number | null; site: string | null }

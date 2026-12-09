@@ -17,6 +17,7 @@ import {
   type RequestedSourceSync,
   type SourceSyncOutcome,
 } from '../vacancies/multiSourceVacancyEngine';
+import { nextPlacementPart } from './placementParts';
 import { timedStep } from './stepTiming';
 import { nextStorePassDelayMs, runStorePass, STORE_PASS_DELAY_MS } from './storePass';
 import { guardStep } from './guardStep';
@@ -123,8 +124,8 @@ export interface TitleParseStep {
 }
 
 const ROLE_LINK_INTERVAL_MS = 60_000;
-/** B643-3: размещения компаний — такт раз в 5 с, пока идёт проход. */
-const PLACEMENT_INTERVAL_MS = 5_000;
+/** B643-3, B761: часть размещений за вызов (бюджеты частей не складываются в стоянку 1,3 с), каждая раз в 1,65 с. */
+const PLACEMENT_INTERVAL_MS = 550;
 
 export interface TitleModelStep {
   run(): Promise<{
@@ -232,6 +233,7 @@ export class MaintenanceWorker {
   private readonly roleLink?: RoleLinkStep;
   private readonly placements?: PlacementBackfillTicker;
   private readonly aggregatorCompanies?: AggregatorCompanyTicker;
+  private placementTurn = 0;
   private readonly careersPrune?: CareersPruneTicker;
   private readonly linkedinPoolExecutor?: MaintenanceLinkedinPoolExecutor;
   /** B626: последний статус пропуска — пишем в журнал только смену причины. */
@@ -674,14 +676,10 @@ export class MaintenanceWorker {
   runPlacementStep(): void {
     if (this.stopped || (!this.placements && !this.careersPrune)) return;
     try {
-      const report = this.placements?.tick();
-      if (report) this.log.info({ ...report }, 'company-placement-pass');
-      // B643-8: компания для строк агрегаторов, тот же бюджет такта следом.
-      const aggregator = this.aggregatorCompanies?.tick();
-      if (aggregator) this.log.info({ ...aggregator }, 'aggregator-company-pass');
-      // B643: wrong or closed careers pages leave the directory, same tick budget.
-      const pruned = this.careersPrune?.tick();
-      if (pruned) this.log.info({ ...pruned }, 'careers-prune-pass');
+      const tickers = [this.placements, this.aggregatorCompanies, this.careersPrune] as const;
+      const part = nextPlacementPart(tickers, this.placementTurn++);
+      const report = part?.ticker.tick();
+      if (report && part) this.log.info({ ...(report as object) }, part.message);
     } catch (error: unknown) {
       this.log.error(
         { errorName: errorName(error), errorMessage: errorMessage(error) },

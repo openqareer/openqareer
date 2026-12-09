@@ -159,8 +159,8 @@ describe('PlacementBackfillTicker', () => {
     let calls = 0;
     const step = () => {
       calls += 1;
-      clock += 100;
-      return { done: calls === 5, processed: 1, changed: 1, changedTotal: calls, duplicateSources: 0, adoptedCompanies: 0, ms: 100 };
+      clock += 40;
+      return { done: calls === 5, processed: 1, changed: 1, changedTotal: calls, duplicateSources: 0, adoptedCompanies: 0, ms: 40 };
     };
     const ticker = new PlacementBackfillTicker({ step }, () => clock);
     expect(ticker.tick()).toBeUndefined();

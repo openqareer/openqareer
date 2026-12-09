@@ -218,7 +218,7 @@ export class CareersPrune {
   }
 }
 
-export const CAREERS_PRUNE_TICK_BUDGET_MS = 300;
+export const CAREERS_PRUNE_TICK_BUDGET_MS = 100;
 export const CAREERS_PRUNE_PASS_PAUSE_MS = 6 * 60 * 60_000;
 
 /** Maintenance tick: chunks within 300 ms, then a 6 h pause after a pass. */
