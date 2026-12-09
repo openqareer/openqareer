@@ -62,6 +62,7 @@ for (const key of keys) {
   const ctx = await browser.newContext({
     viewport: { width: WIDTH, height: 844 },
     deviceScaleFactor: 1,
+    colorScheme: 'dark',
   });
   const p = await ctx.newPage();
   try {
