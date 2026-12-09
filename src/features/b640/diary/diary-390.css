@@ -47,19 +47,6 @@
       align-items: center;
     }
 
-    /* Поля всех экранов раздела: боковые 16 px, растягивания на телефоне нет. */
-    div.b640
-      .page:is([data-b640-section='diary'], [data-b640-section='adaptation'])
-      :is(input:not([type='checkbox'], [type='radio'], .fld-mic > *), select, textarea) {
-      padding-inline-start: var(--career-space-4);
-      padding-inline-end: var(--career-space-4);
-    }
-    div.b640
-      .page:is([data-b640-section='diary'], [data-b640-section='adaptation'])
-      textarea {
-      resize: none;
-    }
-
     /* Тост встаёт над закреплённой кнопкой, а не на неё. */
     div.b640:has(
         .page:is(.dn-page, .dn-start) .btn.is-primary,
@@ -307,6 +294,10 @@
     }
     .b640 .dn-page .dn-more {
       padding-inline-start: 0;
+    }
+    /* Макет: «Изменить» и «Удалить» только в раскрытой записи, в закрытой строке их нет. */
+    .b640 .dn-page .dn-e:not([open]) > .dn-more {
+      display: none;
     }
 
     /* «Показать ещё» — отдельная строка-карточка. */

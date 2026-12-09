@@ -8,6 +8,7 @@ import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { AutomationBar, useAutomationLoad } from './AutomationBar';
 import { useResponseMarks } from './data/responseSummaryApi';
 import { useManualQueue } from './data/manualQueue';
+import { useClosedUnsent } from './data/closedVacancies';
 import { useHhChats, type HhChats } from './data/chatForms';
 import { useAsync, type AsyncState } from './data/useAsync';
 import {
@@ -85,19 +86,21 @@ function useResponsesList(): ListState {
     [setData],
   );
   const chats = useHhChats(state.data, onChanged);
+  const closed = useClosedUnsent(state.data);
   const all = useMemo<readonly ListedResponse[]>(() => {
     const now = new Date();
     const rows = (state.data ?? []).map((application) => ({
       application,
       row: buildResponseRow(application, now, {
         letterApproved: marks.approvedLetters.has(application.id),
+        vacancyClosed: closed.has(application.id),
         manual: manual.get(application.id),
         chatForm: chats.forms.get(application.id),
         chat: chats.marks.get(application.id),
       }),
     }));
     return markAuto(rows, marks.auto);
-  }, [state.data, marks, manual, chats.forms, chats.marks]);
+  }, [state.data, marks, manual, closed, chats.forms, chats.marks]);
   useOnReveal(reload);
   // Отклик, открытый из строки, называет вакансию с первого кадра.
   useEffect(() => {
@@ -308,6 +311,24 @@ function useScrollToOpened(openId: string | null, mobile: boolean): void {
   }, [openId, mobile]);
 }
 
+interface TopProps {
+  readonly items: readonly ListedResponse[];
+  readonly automation: ReturnType<typeof useAutomationLoad>;
+  readonly mobile: boolean;
+  readonly opened: boolean;
+}
+
+/** «Автоотклики» и цифры: на 390 они под списком (макет g20w), от 768 px над ним. */
+function ListTop({ items, automation, mobile, opened }: TopProps) {
+  const early = mobile && isEarly(items);
+  return (
+    <>
+      {early ? null : <AutomationBar {...automation} />}
+      {early || (opened && !mobile) ? null : <ListStrips items={items} />}
+    </>
+  );
+}
+
 function pageClass(opened: boolean, early: boolean): string {
   return ['page two', opened ? 'ot-open' : '', early ? 'ot-early' : ''].filter(Boolean).join(' ');
 }
@@ -332,8 +353,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
     <div className={pageClass(Boolean(opened), early)} data-b640-node={nodeCode} data-b640-section="responses">
       <MobileHead opened={opened} />
       <section className="col-wide ot-wrap" aria-labelledby={titleId}>
-        {early ? null : <AutomationBar {...automation} />}
-        {early || (opened && !mobile) ? null : <ListStrips items={list.all} />}
+        {mobile ? null : <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} />}
         <ListHead
           titleId={titleId}
           total={list.all.length}
@@ -357,6 +377,7 @@ function ListBody({ nodeCode, openId, list, opened, automation }: BodyProps) {
           onShowAll={() => pickChips([])}
         />
         <ListFoot view={view} missing={Boolean(openId) && !opened} onMore={() => setShown(view.limit + PAGE_SIZE)} />
+        {mobile ? <ListTop items={list.all} automation={automation} mobile={mobile} opened={Boolean(opened)} /> : null}
         {early ? <OverviewCard items={list.all} automation={automation} /> : null}
       </section>
     </div>

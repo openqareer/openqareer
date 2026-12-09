@@ -346,9 +346,8 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
     const selected = { id: 'a', title: resumes[0]!.title, text: 'x', sections: SECTIONS };
     const prepared = await openHh(page, { resumes, selected, readAt: 'x' });
     const select = page.getByLabel('Резюме hh.ru');
-    if (!phone(page)) {
-      await page.getByRole('button', { name: 'Выбрать другое' }).click({ timeout: 15_000 });
-    }
+    // v2: и на 390, и на 1440 выбор резюме hh.ru открывается через «Выбрать другое».
+    await page.getByRole('button', { name: 'Выбрать другое' }).click({ timeout: 15_000 });
     await expect(select).toHaveValue('a', { timeout: 15_000 });
     await expect(page.getByRole('heading', { name: '1 правка под эту вакансию' })).toBeVisible();
     await expect(page.getByText('Вёл платформу.')).toBeVisible();
@@ -372,8 +371,9 @@ test.describe('отклик на hh.ru: шаг «Резюме»', () => {
 
   test('резюме hh.ru не читали — выбора нет, путь дальше к письму', async ({ page }) => {
     const prepared = await openHh(page, null);
-    const next = phone(page) ? 'К письму' : 'Одобрить резюме';
-    await expect(page.getByRole('button', { name: next })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('button', { name: 'Одобрить резюме' })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByLabel('Резюме hh.ru')).toHaveCount(0);
     expect(prepared).toEqual([]);
     await expectGates(page);

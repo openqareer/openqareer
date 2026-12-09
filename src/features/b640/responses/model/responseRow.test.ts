@@ -25,6 +25,18 @@ describe('B656: строка отклика', () => {
     expect(view.yours).toBe(true);
   });
 
+  it('B787: вакансию сняли с площадки — «Отправить» не зовёт, строка говорит о закрытии', () => {
+    const view = buildResponseRow(
+      application({ stage: 'saved', updatedAt: '2026-11-11T10:00:00.000Z' }),
+      NOW,
+      { vacancyClosed: true },
+    );
+    expect(view.tag).toEqual({ tone: '', label: 'вакансия закрыта' });
+    expect(view.action).toBeNull();
+    expect(view.yours).toBe(false);
+    expect(view.sent).toBe('не отправлен');
+  });
+
   it('черновик зовёт проверить письмо', () => {
     const view = row({
       stage: 'saved',

@@ -1,0 +1,67 @@
+/*
+ * 390: лист «Резюме под эту вакансию» для hh.ru собран как карточка v2 (apply.html .cvp-c):
+ * строка «На основе резюме · Выбрать другое», превью листа, «Одобрить резюме» и «Открыть»,
+ * флажок «Изменить основное резюме вместо нового». Правки, выбор и «Открыть» остаются на месте.
+ */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .ap-hh-sheet .cv-lead {
+      display: grid;
+      gap: var(--career-space-3);
+    }
+    .b640 .ap-hh-sheet .ap-base {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-1) var(--career-space-3);
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .ap-hh-sheet .ap-base p {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+      gap: var(--career-space-1);
+      min-inline-size: 0;
+    }
+    .b640 .ap-hh-sheet .ap-base span {
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-hh-sheet .ap-peek,
+    .b640 .ap-hh-sheet .ap-peek .cv-stage {
+      max-block-size: 480px;
+      overflow: hidden;
+    }
+    .b640 .ap-hh-sheet .ap-peek:not(:has(.cv-stage)) {
+      padding: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-space-1);
+      background: var(--career-bg-elevated);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-hh-sheet .cv-lead .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--career-space-2);
+      margin-block-start: var(--career-space-2);
+    }
+    .b640 .ap-hh-sheet .cv-lead .actions > .actions {
+      flex-basis: 100%;
+      margin: 0;
+    }
+    .b640 .ap-hh-sheet .ap-check {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .ap-hh-sheet .ap-check input {
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
+      accent-color: var(--career-accent);
+    }
+  }
+}

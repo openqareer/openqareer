@@ -380,10 +380,18 @@ function useHhPeek(selected: NonNullable<HhResumesState['snapshot']>['selected']
 
 /** Шаг «Резюме» отклика на hh.ru: отклик уходит резюме hh.ru, своё резюме не готовится. */
 export function HhResumeStep(props: HhResumeStepProps) {
-  return (
+  const view = useContext(WideApplyView);
+  const step = (
     <WithHhResumes vacancyId={props.vacancyId}>
       {(resumes) => <HhResume {...props} resumes={resumes} />}
     </WithHhResumes>
+  );
+  if (view !== null) return step;
+  // 390 (v2 g06): лист резюме собран как карточка v2 — «На основе резюме», превью, «Одобрить».
+  return (
+    <WideApplyView.Provider value="hh">
+      <div className="ap-hh-sheet">{step}</div>
+    </WideApplyView.Provider>
   );
 }
 

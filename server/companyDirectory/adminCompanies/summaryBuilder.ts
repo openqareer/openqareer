@@ -253,7 +253,7 @@ export class CompanySummaryBuilder {
 }
 
 /** Same shape as `PlacementBackfillTicker`: a tick never runs past its budget, passes are spaced out. */
-export const SUMMARY_TICK_BUDGET_MS = 300;
+export const SUMMARY_TICK_BUDGET_MS = 100;
 export const SUMMARY_PASS_PAUSE_MS = 20 * 60_000;
 
 export class CompanySummaryTicker {

@@ -1,0 +1,33 @@
+/* B843: «Отклики» от 768 px по макету responses.html: «Автоотклики» плашкой справа в строке
+   вкладок, заголовок списка 20/700. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-section='responses']:not(.ot-open) .ot-wrap {
+      position: relative;
+    }
+    /* Строка вкладок стоит над страницей: плашка поднята к ней на высоту вкладки и отступа. */
+    .b640 .page[data-b640-section='responses']:not(.ot-open) .ot-wrap > .ot-auto {
+      position: absolute;
+      inset-block-start: calc(
+        -1 * (var(--career-space-4) + var(--career-target-min) + var(--career-border-width))
+      );
+      inset-inline-end: 0;
+      flex-wrap: nowrap;
+      gap: var(--career-space-3);
+      min-block-size: var(--career-target-min);
+      padding: 0;
+      border: 0;
+      background: transparent;
+    }
+    .b640 .ot-wrap > .ot-auto .ot-auto-b {
+      margin-inline-start: 0;
+      margin-inline-end: calc(-1 * var(--career-space-3));
+      border-color: transparent;
+      background: transparent;
+    }
+    .b640 .page:not(.ot-open) .ot-wrap > .list-head.ot-head > h2 {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+  }
+}

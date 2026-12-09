@@ -80,6 +80,10 @@ async function render(): Promise<string> {
   await act(async () => undefined);
   return view.container.textContent ?? '';
 }
+const mainResumeCheck = () =>
+  [...document.querySelectorAll('label.ap-check')]
+    .find((label) => label.textContent?.includes('Изменить основное резюме'))!
+    .querySelector('input')!;
 const button = (text: string) =>
   [...document.querySelectorAll('button')].find((item) => item.textContent?.includes(text))!;
 
@@ -100,6 +104,8 @@ it('выбор хранится за вакансией', async () => {
     selected: { ...READ.selected, id: 'coo', title: 'COO' },
   });
   await render();
+  // v2: выбранное резюме названо строкой, список открывается по «Выбрать другое».
+  click(button('Выбрать другое'));
   const select = document.querySelector('select')!;
   await act(async () => {
     select.value = 'coo';
@@ -158,7 +164,7 @@ it('в браузере без прочитанных резюме — без в
   api.getHhResumes.mockResolvedValue(null);
   await render();
   expect(document.querySelector('select')).toBeNull();
-  expect(button('К письму')).toBeTruthy();
+  expect(button('Одобрить резюме')).toBeTruthy();
   view?.unmount();
   bridge.isTauriEnvironment.mockReturnValue(true);
   await render();
@@ -175,10 +181,8 @@ it('B787: резюме подходит, правки есть — по умол
   bridge.isTauriEnvironment.mockReturnValue(true);
   api.getHhResumeEdits.mockResolvedValue(EDITS);
   await render();
-  const group = document.querySelector('[role="radiogroup"][aria-label="Куда внести правки"]')!;
-  expect(group.querySelector('input:checked')!.closest('label')!.textContent).toBe(
-    'Копия под вакансию',
-  );
+  // v2: по умолчанию флажок «Изменить основное резюме вместо нового» выключен.
+  expect(mainResumeCheck().checked).toBe(false);
   expect(button('Создать резюме под вакансию')).toBeDefined();
   expect(button('Применить все на hh.ru')).toBeUndefined();
   expect(button('Применить')).toBeUndefined();
@@ -302,13 +306,9 @@ it('B787: выбор «Правки в текущее» — без копии, �
   api.getHhResumeEdits.mockResolvedValue(EDITS);
   desktop.readHhResumes.mockResolvedValue({ kind: 'ready', resumes: RESUMES });
   await render();
-  const group = document.querySelector('[role="radiogroup"][aria-label="Куда внести правки"]')!;
-  expect(group.textContent).toContain('Копия под вакансию');
+  expect(mainResumeCheck().checked).toBe(false);
   expect(button('Создать резюме под вакансию')).toBeDefined();
-  const current = [...group.querySelectorAll('label')].find(
-    (label) => label.textContent === 'Правки в текущее',
-  )!;
-  click(current.querySelector('input')!);
+  click(mainResumeCheck());
   await act(async () => undefined);
   expect(button('Создать резюме под вакансию')).toBeUndefined();
   expect(button('Применить')).toBeDefined();

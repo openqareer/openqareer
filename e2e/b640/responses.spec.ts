@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { expectGates } from './gates';
+import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import {
   mockResponses,
   RESUME_ASK,
@@ -44,7 +44,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await expect(page.locator('tr.ot-row')).toHaveCount(2);
     await page.getByRole('button', { name: 'Архив · 2' }).click();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
-    await expectGates(page);
+    await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });
   });
 
   test('«не отправлен» не рвётся по буквам при окне 1176 (B678)', async ({ page }, info) => {

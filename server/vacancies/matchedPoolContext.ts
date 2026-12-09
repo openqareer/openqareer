@@ -147,9 +147,32 @@ function snapshotsOf(engine: RouteDeps['multiSourceEngine']): MatchedPoolSnapsho
   return created;
 }
 
+/** `JSON.stringify` escapes every newline, so a raw one only ever separates two items. */
+const ITEM_SEPARATOR = ',\n';
+
+/**
+ * B770: the text of a snapshot, parsed in slices of the loop. An old seal has no separator and
+ * parses whole, as before.
+ */
+async function parseItemsYielding(text: string): Promise<unknown[] | null> {
+  if (!text.includes('\n')) {
+    const whole = JSON.parse(text) as unknown;
+    return Array.isArray(whole) ? whole : null;
+  }
+  if (!text.startsWith('[') || !text.endsWith(']')) return null;
+  return mapYielding(
+    text.slice(1, -1).split(ITEM_SEPARATOR),
+    (item) => JSON.parse(item) as unknown,
+  );
+}
+
 /** What the candidate store keeps between processes: text in, text out. */
 interface SealedSnapshotText {
   read(candidateId: string, profileKey: string): { builtAt: number; text: string } | null;
+  readAsync?(
+    candidateId: string,
+    profileKey: string,
+  ): Promise<{ builtAt: number; text: string } | null>;
   write(
     candidateId: string,
     profileKey: string,
@@ -175,9 +198,18 @@ export function setMatchedSnapshotStore(
         ? { items: items as MatchedVacancyItem[], storedAt: row.builtAt }
         : null;
     },
+    async readAsync(candidateId, profileKey) {
+      const row = sealed.readAsync
+        ? await sealed.readAsync(candidateId, profileKey)
+        : sealed.read(candidateId, profileKey);
+      if (!row) return null;
+      const items = await parseItemsYielding(row.text);
+      return items ? { items: items as MatchedVacancyItem[], storedAt: row.builtAt } : null;
+    },
     async write(candidateId, profileKey, snapshot, isWanted) {
       const items = await mapYielding(snapshot.items, (item) => JSON.stringify(item));
-      const text = `[${items.join(',')}]`;
+      // One item per line: the reader parses them in slices (a JSON text holds no raw newline).
+      const text = `[${items.join(ITEM_SEPARATOR)}]`;
       await sealed.write(candidateId, profileKey, snapshot.storedAt, text, isWanted);
     },
     delete: (candidateId) => sealed.delete(candidateId),

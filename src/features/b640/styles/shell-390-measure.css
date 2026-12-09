@@ -1,0 +1,44 @@
+/* B834: оболочка 390 по замеру прода против B821 (g2-m.css). Только до 768 px. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Нижнее меню: подпись 13/15.6, рамка line-strong, тень без внутренней подсветки. */
+    div.b640.b640 .bottomnav {
+      border-color: var(--career-line-strong);
+      box-shadow: 0 8px 24px oklch(20% 0.02 var(--hue) / 0.1);
+    }
+    div.b640.b640 .bottomnav a,
+    div.b640.b640 .bottomnav .more-btn {
+      line-height: 1.2;
+    }
+    /* Стеклянная пара кнопок шапки. */
+    div.b640.b640 .mob-acts {
+      border-color: var(--career-line);
+      background: color-mix(in oklab, var(--career-bg-elevated) 72%, transparent);
+      box-shadow: 0 4px 16px oklch(20% 0.02 var(--hue) / 0.08);
+    }
+    /* Заголовок шапки: строка 1.5 в корнях и в разделах с «назад». */
+    div.b640.b640 .topbar h1 {
+      line-height: 1.5;
+    }
+    /* «К содержанию»: светлая плашка 14 px. */
+    div.b640.b640 .skip {
+      font-size: var(--career-text-sm);
+      line-height: 1.5;
+      border-radius: 12px;
+      background: var(--career-bg-elevated);
+      color: var(--career-accent);
+    }
+    /* Напоминание об интервью: на 8 px под шапкой, рамка и тень как в макете. */
+    div.b640.b640 .iv-toast {
+      margin-block-start: var(--career-space-2);
+      border-color: var(--career-line-strong);
+      box-shadow: 0 12px 28px -12px oklch(20% 0.02 var(--hue) / 0.35);
+    }
+    /* Закреплённая кнопка над меню: 50 px, поля 16. */
+    div.b640.b640 .td-acts > .btn.is-primary.is-lg,
+    div.b640.b640 .act-dock .btn.is-primary {
+      min-block-size: 50px;
+      padding-inline: var(--career-space-4);
+    }
+  }
+}

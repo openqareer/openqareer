@@ -62,6 +62,8 @@ export interface PersistedMatchedSnapshot {
 /** The last snapshot of a candidate, kept past the process: a deploy no longer starts cold. */
 export interface MatchedSnapshotStore {
   read(candidateId: string, profileKey: string): PersistedMatchedSnapshot | null;
+  /** B770: the same read with the unpacking off the event loop; used when the store has it. */
+  readAsync?(candidateId: string, profileKey: string): Promise<PersistedMatchedSnapshot | null>;
   /** `isWanted` turns false when the snapshot is dropped or replaced before it is written. */
   write(
     candidateId: string,
@@ -123,6 +125,8 @@ export interface MatchedPoolReadOptions {
 export class MatchedPoolSnapshots {
   private readonly entries = new Map<string, Snapshot>();
   private readonly pending = new Map<string, Promise<MatchedVacancyItem[]>>();
+  /** Stored snapshots being read, one per key. */
+  private readonly loading = new Map<string, Promise<Snapshot | undefined>>();
   /** The key last answered for a candidate and scope (B702). */
   private readonly lastOfScope = new Map<string, string>();
   private poolWrites = 0;
@@ -180,6 +184,9 @@ export class MatchedPoolSnapshots {
     }
     for (const key of this.pending.keys()) {
       if (key.startsWith(prefix)) this.pending.delete(key);
+    }
+    for (const key of this.loading.keys()) {
+      if (key.startsWith(prefix)) this.loading.delete(key);
     }
     this.guard(() => this.store?.delete(candidateId));
   }
@@ -245,7 +252,9 @@ export class MatchedPoolSnapshots {
     options: MatchedPoolReadOptions = {},
   ): Promise<MatchedVacancyItem[]> {
     const key = this.key(candidateId, profileKey);
-    const stored = this.entries.get(key) ?? this.loadStored(candidateId, profileKey, key);
+    const stored =
+      this.entries.get(key) ??
+      (this.store ? await this.loadStored(candidateId, profileKey, key) : undefined);
     const age = stored ? this.clock() - stored.storedAt : Number.POSITIVE_INFINITY;
     const scopeKey = options.scope === undefined ? undefined : this.key(candidateId, options.scope);
     if (stored && scopeKey !== undefined) this.lastOfScope.set(scopeKey, key);
@@ -281,12 +290,52 @@ export class MatchedPoolSnapshots {
     this.onMiss({ candidateId, keyInStore: keys.includes(profileKey), seals: keys.length });
   }
 
-  /** A snapshot of the previous process: it counts as read after the current pool writes. */
-  private loadStored(candidateId: string, profileKey: string, key: string): Snapshot | undefined {
-    const persisted = syncSection('snapshot:load', () =>
-      this.guard(() => this.store?.read(candidateId, profileKey)),
-    );
-    if (!persisted) return undefined;
+  /**
+   * A snapshot of the previous process: it counts as read after the current pool writes. Readers
+   * of one key share one load; the unpacking runs off the event loop (B770).
+   */
+  private loadStored(
+    candidateId: string,
+    profileKey: string,
+    key: string,
+  ): Promise<Snapshot | undefined> {
+    const running = this.loading.get(key);
+    if (running) return running;
+    // A candidate dropped while the seal is read (a changed campaign) must not get it back.
+    const wanted = () => this.loading.get(key) === load;
+    const load: Promise<Snapshot | undefined> = this.readStored(
+      candidateId,
+      profileKey,
+      key,
+      wanted,
+    ).finally(() => {
+      if (wanted()) this.loading.delete(key);
+    });
+    this.loading.set(key, load);
+    return load;
+  }
+
+  private async readStored(
+    candidateId: string,
+    profileKey: string,
+    key: string,
+    wanted: () => boolean,
+  ): Promise<Snapshot | undefined> {
+    const store = this.store;
+    if (!store) return undefined;
+    let persisted: PersistedMatchedSnapshot | null | undefined;
+    try {
+      persisted = await (store.readAsync
+        ? store.readAsync(candidateId, profileKey)
+        : syncSection('snapshot:load', () => store.read(candidateId, profileKey)));
+    } catch (error) {
+      this.onRebuildFailed?.(error);
+      return undefined;
+    }
+    if (!persisted || !wanted()) return undefined;
+    // A newer snapshot may have been written while this one was read.
+    const known = this.entries.get(key);
+    if (known) return known;
     const snapshot = {
       items: persisted.items,
       storedAt: persisted.storedAt,
@@ -306,7 +355,7 @@ export class MatchedPoolSnapshots {
       for (const profileKey of this.guard(() => this.store?.keys(candidateId)) ?? []) {
         const key = this.key(candidateId, profileKey);
         if (this.entries.has(key)) continue;
-        if (this.loadStored(candidateId, profileKey, key)) loaded += 1;
+        if (await this.loadStored(candidateId, profileKey, key)) loaded += 1;
         await new Promise((resolve) => setImmediate(resolve));
       }
     }

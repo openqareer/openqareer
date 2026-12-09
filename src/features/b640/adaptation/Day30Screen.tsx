@@ -29,7 +29,11 @@ function SentLine({ check, ask, onMark, onUnmark }: {
   if (ask === 'copied') {
     return <StatusLine state="ok" text="Письмо скопировано" action={<button className="row-act" type="button" onClick={onMark}>Отметить, что отправили</button>} />;
   }
-  return null;
+  return (
+    <p className="lead-text">
+      <button className="row-act" type="button" onClick={onMark}>Отметить, что отправили</button>
+    </p>
+  );
 }
 
 function Day30Facts({ check }: { readonly check: CareerDiaryDay30Check }) {

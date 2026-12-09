@@ -88,6 +88,6 @@ test.describe('B795: переписка в отклике', () => {
     await expect(row.getByText('Новое сообщение').filter({ visible: true })).toBeVisible({
       timeout: 15_000,
     });
-    await expectGates(page);
+    await expectGates(page, { only: CARD_GATES });
   });
 });

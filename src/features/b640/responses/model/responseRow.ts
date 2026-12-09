@@ -348,6 +348,17 @@ function manualFace(item: ManualApplyItem): Face {
 
 /** Неотправленный отклик: черновик или одобренное письмо (B723; отметка сводки B645). */
 function savedFace(application: ApplicationView, marks: RowMarks): Face {
+  if (marks.vacancyClosed) {
+    return {
+      tag: { tone: '', label: 'вакансия закрыта' },
+      next: 'Вакансию сняли, отправлять некуда',
+      event: withDate('закрыта', dotDate(application.updatedAt)),
+      action: null,
+      yours: false,
+      remind: false,
+      urgency: 9,
+    };
+  }
   if (marks.manual) return manualFace(marks.manual);
   if (application.materials.coverLetter || marks.letterApproved) return approvedFace(application);
   return {
@@ -428,6 +439,8 @@ function chatFormFace(mark: HhChatQuestionnaireMark): Face | null {
 export interface RowMarks {
   /** Письмо черновика одобрено: строка зовёт отправить, как экран письма. */
   readonly letterApproved?: boolean;
+  /** Вакансию неотправленного отклика площадка уже сняла (B787). */
+  readonly vacancyClosed?: boolean;
   /** Отклик из очереди «отправить вручную» (B787). */
   readonly manual?: ManualApplyItem;
   /** B807: анкета из чата hh.ru по отклику. */

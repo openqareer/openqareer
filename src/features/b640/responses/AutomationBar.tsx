@@ -89,9 +89,9 @@ function BarRow({ id, view, toggle, onSetup }: BarRowProps) {
       </label>
       {view.on ? (
         <span className="ot-auto-n num">{`${view.sentToday} сегодня из ${view.dayLimit}`}</span>
-      ) : mobile ? (
+      ) : (
         <span className="ot-auto-n">выключены</span>
-      ) : null}
+      )}
       <button className="btn is-sm ot-auto-b" type="button" onClick={onSetup}>
         <Icon name="sliders" />
         <span className="ot-auto-bt">Настроить</span>

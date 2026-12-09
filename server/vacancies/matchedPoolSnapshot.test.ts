@@ -477,3 +477,51 @@ describe('MatchedPoolSnapshots: a shared text write marks snapshots stale', () =
     expect(snapshots.peek('one', 'profile')?.[0]?.cluster.id).toBe('old');
   });
 });
+
+/**
+ * B770 (prod 09.12): `snapshot:load` held the event loop 300-650 ms per profile. The stored
+ * snapshot is read through `readAsync` (unpacking in the thread pool), once per key.
+ */
+describe('MatchedPoolSnapshots: a stored snapshot is read off the loop', () => {
+  const item = (id: string) => ({ cluster: { id } }) as unknown as MatchedVacancyItem;
+  const persisted = { items: [item('stored')], storedAt: 1_000 };
+
+  function withStore(readAsync: () => Promise<typeof persisted | null>) {
+    const read = vi.fn(() => {
+      throw new Error('the loop read');
+    });
+    const snapshots = new MatchedPoolSnapshots({ clock: () => 1_000 });
+    snapshots.setStore({ read, readAsync, write: vi.fn(), delete: vi.fn(), keys: () => [] });
+    return { snapshots, read };
+  }
+
+  it('answers from the stored snapshot without the sync read, and shares one load', async () => {
+    const readAsync = vi.fn(async () => persisted);
+    const { snapshots, read } = withStore(readAsync);
+    const compute = vi.fn(async () => [item('built')]);
+
+    const [one, two] = await Promise.all([
+      snapshots.readAsync('one', 'profile', compute),
+      snapshots.readAsync('one', 'profile', compute),
+    ]);
+
+    expect(one[0]?.cluster.id).toBe('stored');
+    expect(two).toBe(one);
+    expect(readAsync).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+    expect(compute).not.toHaveBeenCalled();
+  });
+
+  it('a candidate dropped while its seal is read does not get the old snapshot back', async () => {
+    let open!: (value: typeof persisted) => void;
+    const readAsync = vi.fn(() => new Promise<typeof persisted>((resolve) => (open = resolve)));
+    const { snapshots } = withStore(readAsync);
+    const compute = vi.fn(async () => [item('built')]);
+
+    const reading = snapshots.readAsync('one', 'profile', compute);
+    snapshots.deleteCandidate('one');
+    open(persisted);
+
+    expect((await reading)[0]?.cluster.id).toBe('built');
+  });
+});

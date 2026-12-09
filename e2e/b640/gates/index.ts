@@ -66,6 +66,11 @@ export async function runGates(page: Page, options: RunGatesOptions = {}): Promi
   return reports;
 }
 
+/** Перечень гейтов без первого экрана: на 390 список откликов идёт первым, а заголовок «N откликов» скрыт (макет g20w). */
+export const GATES_WITHOUT_FIRST_SCREEN: readonly GateName[] = GATES.map(
+  (gate) => gate.name,
+).filter((name) => name !== 'first_screen');
+
 /** То же и падает одним понятным сообщением: гейт, размер, что не так. */
 export async function expectGates(page: Page, options: RunGatesOptions = {}): Promise<void> {
   const reports = await runGates(page, options);

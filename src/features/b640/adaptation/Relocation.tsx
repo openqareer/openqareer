@@ -49,14 +49,12 @@ export function Relocation({
         onChange={(next) => void answer(next)}
       />
       {failed ? <StatusLine state="err" text="Ответ не сохранился" /> : null}
-      {relocated || mobile ? (
-        <p className="lead-text">
-          <Link className="row-act" to={buildNodePath('c06')}>
-            {mobile ? <Icon name="plane" /> : null}
-            Открыть релокацию
-          </Link>
-        </p>
-      ) : null}
+      <p className="lead-text">
+        <Link className="row-act" to={buildNodePath('c06')}>
+          {mobile ? <Icon name="plane" /> : null}
+          Открыть релокацию
+        </Link>
+      </p>
     </div>
   );
 }
