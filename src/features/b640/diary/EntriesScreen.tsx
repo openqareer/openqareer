@@ -13,7 +13,7 @@ import { Link } from '../shell/Link';
 import { useShell } from '../shell/ShellContext';
 import { createEntry, deleteEntry } from './diaryApi';
 import { KINDS, groupByWeek, longDate, nearestDue, today, weekNumber, weekdayDate } from './model';
-import { RetryButton } from './parts';
+import { LoadState, RetryButton } from './parts';
 import { DiarySideStart, DiaryStart, WRITE_PARAM } from './EntriesStart';
 import { QUICK_ENTRY_INPUT_ID, QuickEntry } from './QuickEntry';
 import { useDiaryContext } from './useDiaryContext';
@@ -218,13 +218,9 @@ export function EntriesScreen({ node }: { readonly node: B640Node }) {
         <QuickEntry kind={kind ?? 'note'} onCreated={feed.put} />
         <NextMobile goal={next} />
         {blank ? null : <KindChips kind={kind} onPick={setKind} />}
-        {state.state === 'loading' ? <StatusLine state="wait" text="Загружаем записи" /> : null}
+        {state.state === 'loading' ? <LoadState text="Загружаем записи" /> : null}
         {state.state === 'error' ? (
-          <StatusLine
-            state="err"
-            text="Записи не загрузились"
-            action={<RetryButton onClick={retry} />}
-          />
+          <LoadState text="Записи не загрузились" retry={<RetryButton onClick={retry} />} />
         ) : null}
         {state.state === 'ready' ? (
           <FeedView

@@ -52,6 +52,8 @@ describe('buildDay30Check', () => {
       { area: 'plan', label: 'План', value: 'Задачи первого месяца: 2 из 2' },
     ]);
     expect(check.signal).toBeNull();
+    expect(check.letter).toContain('; задачи: 2 из 2.');
+    expect(check.letter).not.toContain('первого месяца: задачи первого месяца');
     expect(check.letter).toContain('Как вы оцениваете мой старт?');
   });
 

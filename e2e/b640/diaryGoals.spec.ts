@@ -54,13 +54,9 @@ test.describe('B662: «Дневник» — цели и показатели', (
     });
     await page.goto('/app/diary/goals', { waitUntil: 'domcontentloaded' });
     const ghost = page.locator('[data-b640-node="d02"] .ghost');
-    const phone = (page.viewportSize()?.width ?? 0) < 768;
     await expect(ghost.getByRole('status')).toHaveText('Загружаем примеры', { timeout: 15_000 });
     await expect(ghost.locator('.gc-ex')).toHaveCount(0);
-    await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS(
-      'padding-top',
-      phone ? '12px' : '16px',
-    );
+    await expect(page.locator('[data-b640-node="d02"]')).toHaveCSS('padding-top', '16px');
     await expect(ghost.locator('.ghost-cap')).toHaveText('Пример для роли «Коммерческий директор»');
     await expectGates(page);
     answer();

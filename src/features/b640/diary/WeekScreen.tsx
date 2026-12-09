@@ -18,7 +18,7 @@ import {
   type WeekForm,
 } from './weekModel';
 import { useDiaryContext } from './useDiaryContext';
-import { RetryButton } from './parts';
+import { LoadState, RetryButton } from './parts';
 import { WeekAchieved } from './WeekAchieved';
 import { BlockersStep, MetersStep, PlanStep } from './WeekSteps';
 import './diary.css';
@@ -74,13 +74,9 @@ export function WeekScreen({ node }: { readonly node: B640Node }) {
             Итог недели
           </h2>
           <p className="lead-sub">{`${number ? `Неделя ${number}` : 'Неделя'} · ${weekRangeLong(weekStart)}`}</p>
-          {loaded.state === 'loading' ? <StatusLine state="wait" text="Собираем неделю" /> : null}
+          {loaded.state === 'loading' ? <LoadState text="Собираем неделю" /> : null}
           {loaded.state === 'error' ? (
-            <StatusLine
-              state="err"
-              text="Неделя не загрузилась"
-              action={<RetryButton onClick={retry} />}
-            />
+            <LoadState text="Неделя не загрузилась" retry={<RetryButton onClick={retry} />} />
           ) : null}
           {loaded.state === 'ready' ? <WeekFormView key={weekStart} data={loaded.data} /> : null}
         </section>

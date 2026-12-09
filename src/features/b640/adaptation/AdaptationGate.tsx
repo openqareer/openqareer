@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
-import { StatusLine } from '../kit/ResultLine';
 import { buildNodePath, type B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { StartTemplate, StartWorkplace } from './StartPlan';
 import { useAdaptation, type AdaptationData } from './useAdaptation';
 import './adaptation.css';
+import { LoadState } from '../diary/parts';
 
 export type AdaptationActions = ReturnType<typeof useAdaptation>;
 
@@ -55,12 +55,11 @@ export function AdaptationGate({
   return (
     <div className="page two" data-b640-node={node.code} data-b640-section={node.section}>
       <div className="col">
-        {data.state === 'loading' ? <StatusLine state="wait" text="Загружаем план адаптации" /> : null}
+        {data.state === 'loading' ? <LoadState text="Загружаем план адаптации" /> : null}
         {data.state === 'error' ? (
-          <StatusLine
-            state="err"
+          <LoadState
             text="План адаптации не загрузился"
-            action={
+            retry={
               <button className="row-act" type="button" onClick={adaptation.reload}>
                 Повторить
               </button>

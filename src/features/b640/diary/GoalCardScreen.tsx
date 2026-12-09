@@ -3,7 +3,6 @@ import type { CareerDiaryGoalSummary } from '../../../../shared/careerDiary';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { Icon } from '../kit/Icon';
 import { InfoTip } from '../kit/InfoTip';
-import { StatusLine } from '../kit/ResultLine';
 import type { B640Node } from '../routes';
 import { useScreenChrome } from '../shell/ShellContext';
 import { listGoalCards } from './diaryApi';
@@ -14,7 +13,7 @@ import { SETTERS, indicatorsOf, longDate, riskTag, valueWithTarget } from './goa
 import { GoalTasks } from './GoalTasks';
 import { MeasureDialog } from './MeasureDialog';
 import { today } from './model';
-import { RetryButton } from './parts';
+import { LoadState, RetryButton } from './parts';
 import './diary.css';
 
 type Loaded =
@@ -189,13 +188,9 @@ export function GoalCardScreen({
         <GoalCardView card={loaded.card} version={version} onChanged={changed} />
       ) : (
         <div className="col">
-          {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем цель" /> : null}
+          {loaded.state === 'loading' ? <LoadState text="Загружаем цель" /> : null}
           {loaded.state === 'error' ? (
-            <StatusLine
-              state="err"
-              text="Цель не загрузилась"
-              action={<RetryButton onClick={retry} />}
-            />
+            <LoadState text="Цель не загрузилась" retry={<RetryButton onClick={retry} />} />
           ) : null}
           {loaded.state === 'missing' ? (
             <p className="vl-empty">Такой цели нет: возможно, её удалили.</p>

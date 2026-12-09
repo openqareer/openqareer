@@ -1,6 +1,5 @@
 import type { CareerDiaryResults90 } from '../../../../shared/careerDiaryCheckpoints';
 import { Icon } from '../kit';
-import { StatusLine } from '../kit/ResultLine';
 import { useIsMobile } from '../kit/useMediaQuery';
 import { buildNodePath, type B640Node } from '../routes';
 import { Link } from '../shell/Link';
@@ -12,6 +11,7 @@ import { CopyText } from './CopyText';
 import { ResultRows } from './ResultRows';
 import { TransferBar, useAchievedCards, useRowPick } from './ResultsTransfer';
 import { useCheckpoint } from './useCheckpoint';
+import { LoadState } from '../diary/parts';
 
 /** День итогов — 91-й день на новом месте, с годом: «1 марта 2027». */
 function summaryDay(periodTo: string): string {
@@ -102,16 +102,15 @@ function ResultsBody({ workplaceId }: { readonly workplaceId: string }) {
   if (data.state === 'loading')
     return (
       <div className="col">
-        <StatusLine state="wait" text="Собираем итоги" />
+        <LoadState text="Собираем итоги" />
       </div>
     );
   if (data.state === 'error') {
     return (
       <div className="col">
-        <StatusLine
-          state="err"
+        <LoadState
           text="Итоги не загрузились"
-          action={
+          retry={
             <button className="row-act" type="button" onClick={reload}>
               Повторить
             </button>

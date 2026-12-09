@@ -55,14 +55,14 @@
       align-items: center;
       padding: 2px;
       border: 0;
-      border-radius: calc(var(--career-radius-ctl) + 2px);
+      border-radius: var(--career-radius-ctl);
       background: var(--career-surface-raised);
     }
     .b640 .gl-page .dn-seg .seg-i {
       flex: 1 1 0;
       min-block-size: var(--career-target-min);
       border: 0;
-      border-radius: var(--career-radius-ctl);
+      border-radius: calc(var(--career-radius-ctl) - 2px);
       justify-content: center;
       background: transparent;
       font-size: var(--career-text-sm);
@@ -179,12 +179,10 @@
       );
     }
 
-    /* d02c: целей нет — одна карточка с примерами по центру экрана. */
-    .b640 .page.dn-nogoals > .col {
-      align-content: center;
-      min-block-size: calc(
-        100dvh - var(--career-mobile-nav-height) - env(safe-area-inset-bottom, 0px) - 220px
-      );
+    /* d02c: целей нет — карточка под вкладками, как в макете (верх на 126 px). */
+    .b640 .sec-tabs + .page.dn-nogoals,
+    .b640 .sec-tabs + :where(.kept-slot) > :where(.kept) > .page.dn-nogoals {
+      padding-block-start: var(--career-space-4);
     }
     .b640 #career-main .page.dn-nogoals .lead {
       display: grid;
@@ -596,6 +594,11 @@
     .b640 .page[data-b640-node='d02b'] .sec-seg input:checked + span {
       background: var(--career-bg-elevated);
       box-shadow: 0 1px 3px oklch(20% 0.02 var(--hue) / 0.16);
+    }
+
+    /* В макете между вариантами нет разделителей. */
+    div.b640 .page[data-b640-node='d02b'] .sec-seg label + label::before {
+      display: none;
     }
 
     /* d02k и d02l: одна карточка по центру, главная кнопка капсулой. */

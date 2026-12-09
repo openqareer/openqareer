@@ -38,6 +38,40 @@
       background: transparent;
       font-size: var(--career-text-md);
     }
+    /* Общий слой прячет микрофон на телефоне, в макете дневника он внутри капсулы. */
+    .b640 .dn-page .dn-quick .mic-btn {
+      display: inline-flex;
+      position: static;
+      flex: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Поля всех экранов раздела: боковые 16 px, растягивания на телефоне нет. */
+    div.b640
+      .page:is([data-b640-section='diary'], [data-b640-section='adaptation'])
+      :is(input:not([type='checkbox'], [type='radio'], .fld-mic > *), select, textarea) {
+      padding-inline-start: var(--career-space-4);
+      padding-inline-end: var(--career-space-4);
+    }
+    div.b640
+      .page:is([data-b640-section='diary'], [data-b640-section='adaptation'])
+      textarea {
+      resize: none;
+    }
+
+    /* Тост встаёт над закреплённой кнопкой, а не на неё. */
+    div.b640:has(
+        .page:is(.dn-page, .dn-start) .btn.is-primary,
+        .page.gl-page .lead .btn.is-primary,
+        .page:is([data-b640-section='diary'], [data-b640-section='adaptation']) .m-commit
+      )
+      .va-snack {
+      inset-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-8)
+      );
+    }
 
     /* Главная кнопка экрана закреплена над таб-баром. */
     .b640 .dn-page .dn-quick .btn.is-primary,
@@ -304,13 +338,6 @@
       background: var(--career-bg-elevated);
     }
 
-    /* d00 без записей: карточка по центру между вкладками и кнопкой. */
-    .b640 .page.dn-start > .col {
-      align-content: center;
-      min-block-size: calc(
-        100dvh - var(--career-mobile-nav-height) - env(safe-area-inset-bottom, 0px) - 228px
-      );
-    }
     .b640 #career-main .page.dn-start .lead {
       gap: var(--career-space-2);
       padding: var(--career-space-4);

@@ -1,6 +1,75 @@
 /* B821: общие части «Дневника» и «Адаптации» на 390: вкладки раздела и шапка. */
 @layer b640.sections {
+  .b640 .dn-load {
+    display: contents;
+  }
+  .b640 .dn-skel {
+    display: none;
+  }
   @media (max-width: 767px) {
+    /* Загрузка и сбой экрана — карточка; внутри лида своей карточки нет. */
+    .b640 .dn-load {
+      display: grid;
+      justify-items: start;
+      gap: var(--career-space-3);
+      padding: var(--career-space-4);
+      border-radius: var(--career-radius-md);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .lead .dn-load {
+      padding: 0;
+      background: transparent;
+    }
+    div.b640 .page .dn-load > .re-line {
+      flex-wrap: wrap;
+      justify-self: stretch;
+      gap: var(--career-space-3);
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--career-text-soft);
+      font-size: var(--career-text-xs);
+    }
+    div.b640 .page .dn-load > .re-line:not(.is-err) > .ico {
+      display: none;
+    }
+    div.b640 .page .dn-load > .re-line > :is(button, a) {
+      display: inline-flex;
+      flex-basis: auto;
+      justify-content: center;
+      align-items: center;
+      min-block-size: var(--career-target-min);
+      margin: 0 100% 0 0;
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: transparent;
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 700;
+    }
+    div.b640 .page .dn-load > .re-line > button > .ico {
+      display: none;
+    }
+    .b640 .dn-skel {
+      display: grid;
+      justify-self: stretch;
+      gap: var(--career-space-2);
+    }
+    .b640 .dn-skel i {
+      display: block;
+      block-size: 12px;
+      border-radius: 6px;
+      background: var(--career-surface);
+    }
+    .b640 .dn-skel i:nth-child(2) {
+      inline-size: 70%;
+    }
+    .b640 .dn-skel i:nth-child(3) {
+      inline-size: 85%;
+    }
+
     /* Вкладки раздела — сегменты в одной капсуле, ряд прокручивается. */
     .b640
       .app:has(.page:is([data-b640-section='diary'], [data-b640-section='adaptation']))

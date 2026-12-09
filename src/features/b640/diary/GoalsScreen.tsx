@@ -18,7 +18,7 @@ import { GoalsHeadActions } from './GoalsHeadActions';
 import { GoalsMeeting } from './GoalsMeeting';
 import { HORIZONS, archiveNote, goalsLead, quarterLabel } from './goalsModel';
 import { today } from './model';
-import { RetryButton } from './parts';
+import { LoadState, RetryButton } from './parts';
 import './diary.css';
 import './goalsList.css';
 
@@ -293,13 +293,9 @@ export function GoalsScreen({ node }: { readonly node: B640Node }) {
       data-b640-section={node.section}
     >
       <div className="col">
-        {loaded.state === 'loading' ? <StatusLine state="wait" text="Загружаем цели" /> : null}
+        {loaded.state === 'loading' ? <LoadState text="Загружаем цели" /> : null}
         {loaded.state === 'error' ? (
-          <StatusLine
-            state="err"
-            text="Цели не загрузились"
-            action={<RetryButton onClick={retry} />}
-          />
+          <LoadState text="Цели не загрузились" retry={<RetryButton onClick={retry} />} />
         ) : null}
         {empty ? <NoGoals /> : null}
         {loaded.state === 'ready' && !empty ? (

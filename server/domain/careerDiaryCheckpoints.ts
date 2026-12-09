@@ -111,13 +111,19 @@ function signalOf(input: Day30Input, main: GoalTrack | null, dueOn: string): Car
   return open > 0 && input.asOf > dueOn ? { area: 'plan', text: `Не закрыто задач первого месяца — ${open}` } : null;
 }
 
+/** В письме «первый месяц» уже назван во вступлении — строка плана его не повторяет. */
+function letterFact(fact: CareerDiaryDay30Fact): string {
+  const value = lowerFirst(fact.value);
+  return fact.area === 'plan' ? value.replace(' первого месяца', '') : value;
+}
+
 /** Свод первого месяца: команда, результат, план, один сигнал и черновик письма руководителю. */
 export function buildDay30Check(input: Day30Input): CareerDiaryDay30Check {
   const dueOn = addDays(input.workplace.startDate, 29);
   const main = mainGoal(input.goals);
   const list = facts(input, main);
   const signal = signalOf(input, main, dueOn);
-  const summary = list.length > 0 ? `Подвожу итоги первого месяца: ${list.map((fact) => lowerFirst(fact.value)).join('; ')}. ` : '';
+  const summary = list.length > 0 ? `Подвожу итоги первого месяца: ${list.map(letterFact).join('; ')}. ` : '';
   const ask = signal ? `Нужен ваш совет: ${lowerFirst(signal.text)}. ` : '';
   return {
     workplaceId: input.workplace.id,

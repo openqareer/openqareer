@@ -9,6 +9,7 @@ import { AdaptationGate } from './AdaptationGate';
 import { getDay30, markDay30Sent, unmarkDay30Sent } from './checkpointsApi';
 import { CopyText, copyText } from './CopyText';
 import { useCheckpoint } from './useCheckpoint';
+import { LoadState } from '../diary/parts';
 
 type Ask = 'idle' | 'copied' | 'copy_failed' | 'busy' | 'save_failed';
 const today = (): string => new Date().toISOString().slice(0, 10);
@@ -95,11 +96,11 @@ function Letter({ check }: { readonly check: CareerDiaryDay30Check }) {
 
 function Day30Body({ workplaceId }: { readonly workplaceId: string }) {
   const { data, reload, replace } = useCheckpoint(workplaceId, getDay30);
-  if (data.state === 'loading') return <div className="col"><StatusLine state="wait" text="Собираем проверку" /></div>;
+  if (data.state === 'loading') return <div className="col"><LoadState text="Собираем проверку" /></div>;
   if (data.state === 'error') {
     return (
       <div className="col">
-        <StatusLine state="err" text="Проверка не загрузилась" action={<button className="row-act" type="button" onClick={reload}>Повторить</button>} />
+        <LoadState text="Проверка не загрузилась" retry={<button className="row-act" type="button" onClick={reload}>Повторить</button>} />
       </div>
     );
   }
