@@ -23,6 +23,18 @@
     .b640 .td-page .td-acts > .btn.is-quiet {
       justify-self: start;
     }
+    /* Макет w1–w4 на 390: «Помочь выбрать» и «Пропустить» в одну строку, зазор 4×8, поля кнопок 8
+       (g2-m: .btn.is-quiet padding 0 8px, .form-act gap 4px 8px). Главная кнопка закреплена и места не занимает. */
+    .b640 [data-b640-node='s03'] .td-page .td-form .td-acts:has(> .btn.is-primary) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-1) var(--career-space-2);
+      align-items: center;
+      margin-block-start: var(--career-space-4);
+    }
+    .b640 .td-page .td-form .td-acts > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
 
     .b640 .td-page .td-sec-h {
       flex-wrap: nowrap;
