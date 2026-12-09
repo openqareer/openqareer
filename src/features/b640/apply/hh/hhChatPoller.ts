@@ -9,6 +9,7 @@ import {
   reportChatRequest,
   saveApplicationChat,
 } from '../data/applicationChatApi';
+import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { withHhWindow } from './hhWindowTurn';
 
 /** B795: как часто настольное приложение спрашивает, не нажал ли кандидат «Отправить» с телефона. */
@@ -32,9 +33,11 @@ const windowDriver: HhChatDriver = {
     return (await invokeDesktopCommand<boolean>('hh_chat_window_free', {})) === true;
   },
   async ready() {
-    // Код окна грузится только под задание, чтобы не утяжелять кабинет.
-    const { ensureSettledHhWindow } = await import('./hhWindow');
-    return (await ensureSettledHhWindow()) === 'ready';
+    // Код окна грузится только под задание, чтобы не утяжелять кабинет. Вход здесь не проверяется
+    // по странице: после чтения окно стоит на chatik.hh.ru, где метки соискателя нет. Отправка сама
+    // грузит список откликов и отвечает `logged_out`, если входа нет.
+    const { ensureHhWindow } = await import('./hhWindow');
+    return (await ensureHhWindow()) === 'ready';
   },
   async send(task) {
     const report = await invokeDesktopCommand<{ outcome: string }>('run_hh_chat_send', {
@@ -62,13 +65,37 @@ async function perform(
   driver: HhChatDriver,
 ): Promise<ChatRequestOutcome | 'unclear'> {
   if (!(await driver.free())) return 'busy';
-  if (!(await driver.ready())) return 'failed';
-  if (task.kind === 'open') return (await driver.open(task)) ? 'done' : 'failed';
+  if (!(await driver.ready())) return refused(task, 'window_not_ready');
+  if (task.kind === 'open') {
+    return (await driver.open(task)) ? 'done' : refused(task, 'chat_not_read');
+  }
   const outcome = await driver.send(task);
   // Окно занято откликом: просьба вернётся в очередь, ничего не отправлено.
   if (outcome === 'busy') return 'busy';
-  if (outcome === 'unknown') return 'unclear';
-  return outcome === 'sent' ? 'done' : 'failed';
+  if (outcome === 'unknown') {
+    logStep(task, 'unclear');
+    return 'unclear';
+  }
+  return outcome === 'sent' ? 'done' : refused(task, outcome);
+}
+
+/** Одна строка без текста и адресов в журнал приложения: по ней видно, где просьба остановилась. */
+function logStep(task: ChatRequestTask, code: string): void {
+  logConnectorDiagnostic(
+    'hh-chat-request',
+    task.kind,
+    code.replace(/[^a-z0-9_]/giu, '_').slice(0, 48),
+  );
+}
+
+function thrownCode(error: unknown): string {
+  if (typeof error === 'string') return error;
+  return error instanceof Error ? error.message : 'unknown';
+}
+
+function refused(task: ChatRequestTask, code: string): 'failed' {
+  logStep(task, code);
+  return 'failed';
 }
 
 async function execute(task: ChatRequestTask, driver: HhChatDriver): Promise<ChatRequestOutcome> {
@@ -91,7 +118,8 @@ export async function runHhChatRequestsOnce(driver: HhChatDriver = windowDriver)
     const task = await claimChatRequest(queued.id);
     if (!task) continue;
     const outcome = await withHhWindow(() => execute(task, driver)).catch(
-      async (): Promise<ChatRequestOutcome> => {
+      async (error: unknown): Promise<ChatRequestOutcome> => {
+        logStep(task, `threw_${thrownCode(error)}`);
         await reportChatRequest(task.id, 'failed');
         return 'failed';
       },

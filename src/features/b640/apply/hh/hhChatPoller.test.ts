@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatRequestTask } from '../../../../../shared/applicationChat';
 import { claimChatRequest, listChatRequests, reportChatRequest } from '../data/applicationChatApi';
+import { logConnectorDiagnostic } from '../../../connections/connectorSession';
 import { runHhChatRequestsOnce, type HhChatDriver } from './hhChatPoller';
 
 vi.mock('../data/applicationChatApi', () => ({
@@ -10,6 +11,9 @@ vi.mock('../data/applicationChatApi', () => ({
   saveApplicationChat: vi.fn(),
 }));
 
+vi.mock('../../../connections/connectorSession', () => ({ logConnectorDiagnostic: vi.fn() }));
+
+const diagnostic = vi.mocked(logConnectorDiagnostic);
 const list = vi.mocked(listChatRequests);
 const claim = vi.mocked(claimChatRequest);
 const report = vi.mocked(reportChatRequest);
@@ -35,6 +39,7 @@ beforeEach(() => {
   list.mockReset();
   claim.mockReset();
   report.mockClear();
+  diagnostic.mockClear();
 });
 
 describe('B795 hhChatPoller', () => {
@@ -122,5 +127,34 @@ describe('B795 hhChatPoller', () => {
     await runHhChatRequestsOnce(window);
     expect(window.open).toHaveBeenCalled();
     expect(window.send).not.toHaveBeenCalled();
+  });
+
+  it('writes the reason of each refusal to the diagnostics log, without any text', async () => {
+    queued('r-1');
+    claim.mockResolvedValue(task('r-1'));
+    await runHhChatRequestsOnce(driver('captcha'));
+    expect(diagnostic).toHaveBeenCalledWith('hh-chat-request', 'reply', 'captcha');
+    expect(JSON.stringify(diagnostic.mock.calls)).not.toContain('В четверг');
+  });
+
+  it('logs a window that is not ready as the reason', async () => {
+    queued('r-1');
+    claim.mockResolvedValue(task('r-1'));
+    await runHhChatRequestsOnce(driver('sent', false));
+    expect(diagnostic).toHaveBeenCalledWith('hh-chat-request', 'reply', 'window_not_ready');
+  });
+
+  it('logs a step that threw, with a code-only detail', async () => {
+    queued('r-1');
+    claim.mockResolvedValue(task('r-1'));
+    const window = driver();
+    window.send = vi.fn(() => Promise.reject('hh_window: not loaded'));
+    await runHhChatRequestsOnce(window);
+    expect(diagnostic).toHaveBeenCalledWith(
+      'hh-chat-request',
+      'reply',
+      'threw_hh_window__not_loaded',
+    );
+    expect(report).toHaveBeenCalledWith('r-1', 'failed');
   });
 });
