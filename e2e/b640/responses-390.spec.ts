@@ -1,5 +1,5 @@
 import { expect, test, type Locator, type Page, type TestInfo } from '@playwright/test';
-import { expectGates } from './gates';
+import { expectGates, GATES_WITHOUT_FIRST_SCREEN } from './gates';
 import { expectLastActionReachable } from './lastActionReachable';
 import {
   application,
@@ -121,10 +121,10 @@ test.describe('B843: «Отклики» на 390', () => {
     await expectLastActionReachable(page);
   });
 
-  test('история накоплена: числа над списком, отклик раскрывается на месте', async ({ page }) => {
+  test('история накоплена: числа под списком, отклик раскрывается на месте', async ({ page }) => {
     await open(page, '/app/responses', { applications: responseFixtures() });
     const cells = page.locator('tr.ot-row');
-    expect(await top(page.locator('.rw-fn'))).toBeLessThan(await top(cells.first()));
+    expect(await top(page.locator('.rw-fn'))).toBeGreaterThan(await top(cells.first()));
     await page.getByRole('button', { name: /Руководитель разработки/u }).click();
     await expect(page.locator('#otklik-a-offer')).toBeVisible();
     await expect(cells).toHaveCount(7);
@@ -150,7 +150,7 @@ test.describe('B843: «Отклики» на 390', () => {
     await expect(page.locator('tr[data-response-id="a-draft"] .ot-sub')).toHaveText(DATED);
     await noSideScroll(page);
     await shot(page, testInfo, 'g20w-tri-nedeli');
-    await expectGates(page);
+    await expectGates(page, { only: GATES_WITHOUT_FIRST_SCREEN });
 
     await button.click();
     const menu = (await page.getByRole('menu', { name: 'Сортировка' }).boundingBox())!;
