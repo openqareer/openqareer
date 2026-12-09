@@ -46,7 +46,8 @@ test('не подключён: флажок импорта стоит над «�
   expect(row!.y + row!.height).toBeLessThanOrEqual(button!.y);
   await box.click();
   await expect(box).not.toBeChecked();
-  expect(saved).toEqual([{ linkedinImportProfile: false }]);
+  // Флажок снимается сразу, запрос уходит следом: ждём его, а не читаем список вслепую.
+  await expect.poll(() => saved).toEqual([{ linkedinImportProfile: false }]);
   await expectGates(page);
   await page.screenshot({ path: test.info().outputPath('linkedin-off.png') });
 });
