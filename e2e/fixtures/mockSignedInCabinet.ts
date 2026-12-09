@@ -39,6 +39,10 @@ export interface MockCareerDiaryFixture {
   profileExperience?: Record<string, unknown> & { id: string };
   /** Several places at once (B640): replaces `profileExperience` when set. */
   profileExperiences?: Array<Record<string, unknown> & { id: string }>;
+  /** Поля черновика резюме поверх общей фикстуры: имя, навыки, образование (сверка с макетами). */
+  profileDraft?: Record<string, unknown>;
+  /** Факты памяти, на которые ссылаются места работы и навыки; добавляются к общим. */
+  profileMemories?: Array<Record<string, unknown>>;
   createdByIdempotencyKey?: Record<string, string>;
 }
 
@@ -175,6 +179,12 @@ export function mockProfileSnapshot(fixture?: MockCareerDiaryFixture) {
     Object.assign(draft, {
       experience: experience as unknown as ResumeDraft['experience'],
     });
+  }
+  if (fixture?.profileDraft && snapshot.resume) {
+    Object.assign(snapshot.resume.draft as ResumeDraft, fixture.profileDraft);
+  }
+  if (fixture?.profileMemories) {
+    (snapshot.memory as Array<Record<string, unknown>>).push(...fixture.profileMemories);
   }
   return snapshot;
 }

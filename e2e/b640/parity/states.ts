@@ -10,6 +10,7 @@ import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { openCabinet } from '../todayFixture';
+import { OLEG_PROFILE, OLEG_ROLES } from './olegProfile';
 import { application, mockResponses, responseFixtures } from '../responsesFixture';
 
 export interface ParityState {
@@ -59,12 +60,12 @@ async function offers(
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
 async function profile(page: Page): Promise<void> {
-  await mockSignedInCabinet(page, { cabinetB640: true });
+  await mockSignedInCabinet(page, { cabinetB640: true, careerDiary: OLEG_PROFILE });
   await page.route('**/api/v1/candidate/campaign', (route) =>
     route.fulfill({
       json: {
         data: {
-          roles: { value: ['Руководитель разработки'], origin: 'explicit' },
+          roles: { value: OLEG_ROLES, origin: 'explicit' },
           regions: { value: [], origin: 'default' },
         },
       },
