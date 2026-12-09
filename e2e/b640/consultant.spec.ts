@@ -95,7 +95,9 @@ async function openConsultant(page: Page, path: string, mocks: ConsultantMocks =
 async function expectTodayUnderPanel(page: Page) {
   const today = page.locator('[data-b640-node="s03"]');
   await expect(today).toBeVisible();
-  if ((page.viewportSize()?.width ?? 0) >= 1100) {
+  const width = page.viewportSize()?.width ?? 0;
+  // Состав макета v2 (от 1100 и на телефоне) строку статуса не показывает.
+  if (width >= 1100 || width < 768) {
     await expect(today.getByRole('heading', { level: 2 }).first()).toBeVisible();
   } else {
     await expect(today).toContainText('Ищу работу');

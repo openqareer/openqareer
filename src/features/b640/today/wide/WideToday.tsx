@@ -19,6 +19,7 @@ import { VacanciesBlock } from './VacanciesBlock';
 import { loadWorkingDay, WorkingCards, type WorkingDay } from './WorkingCards';
 import { manualRow, offerNotice, promptFor, wideLead, wideRow } from './wideModel';
 import './today-wide.css';
+import './today-wide-390.css';
 
 export interface WideTodayProps {
   readonly status: CandidateStatusToday;

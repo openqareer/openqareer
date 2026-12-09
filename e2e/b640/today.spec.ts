@@ -11,9 +11,14 @@ const SHOTS = process.env.B640_SHOTS;
 const today = (page: Page) => page.locator('[data-b640-node="s03"]');
 const feed = (page: Page) => page.locator('[data-b640-node="n01b"]');
 
-/** Эти проверки — раскладка уже 1100 px; от 1100 «Сегодня» проверяет today-wide.spec.ts. */
-const narrowOnly = () =>
-  test.skip(({ viewport }) => (viewport?.width ?? 0) >= 1100, 'Раскладка уже 1100 px');
+/** Модули по статусу живут от 768 до 1099 px; 390 и от 1100 — состав макета v2 (today-390, today-wide). */
+const narrowOnly = () => {
+  test.use({ viewport: { width: 900, height: 900 } });
+  // eslint-disable-next-line no-empty-pattern
+  test.beforeEach(({}, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile-390', 'один прогон на 900 px');
+  });
+};
 
 test.describe('B650: «Сегодня» нового кабинета', () => {
   narrowOnly();
@@ -217,78 +222,6 @@ test.describe('B691: сигналы на «Сегодня»', () => {
     await card(page).getByRole('button', { name: 'Отменить ответ' }).click();
     await expect(card(page).locator('.why-q')).toBeVisible();
     expect(calls.answers).toEqual(['no', 'undo']);
-  });
-
-  test('390: ответы «Присматриваюсь» в нижней полосе по макету s04, содержимое не закрыто', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-390', 'полоса только на телефоне');
-    await openCabinet(page, '/app/today', { status: 'looking', signal: 'started_search' });
-    const box = async (name: string) =>
-      (await card(page).getByRole('button', { name, exact: true }).boundingBox())!;
-    const [yes, no, later] = [await box('Верно'), await box('Нет'), await box('Не сейчас')];
-    const width = page.viewportSize()!.width;
-    // Макет s04 на 390: «Нет» слева, «Верно» справа на полширины, «Не сейчас» строкой выше справа.
-    expect(Math.round(no.x)).toBe(16);
-    expect(Math.round(yes.x + yes.width)).toBe(width - 16);
-    expect(Math.round(yes.width)).toBe((width - 32) / 2);
-    expect(Math.round(yes.y)).toBe(Math.round(no.y));
-    expect(Math.round(later.x + later.width)).toBe(width - 16);
-    expect(Math.round(later.y + later.height)).toBe(Math.round(yes.y));
-    expect(yes.height).toBe(44);
-    // B801: отступ полосы 8/16, фон и линия как в макете (--career-surface, --career-line-strong).
-    const bar = page.locator('.route.why .why-body > .actions');
-    await expect(bar).toHaveCSS('padding', '8px 16px');
-    const tokens = await bar.evaluate((el) => {
-      const probe = document.createElement('i');
-      probe.style.cssText = 'color:var(--career-surface);outline-color:var(--career-line-strong)';
-      el.append(probe);
-      const { color, outlineColor } = getComputedStyle(probe);
-      probe.remove();
-      const { backgroundColor, borderTopColor } = getComputedStyle(el);
-      return { color, outlineColor, backgroundColor, borderTopColor };
-    });
-    expect(tokens.backgroundColor).toBe(tokens.color);
-    expect(tokens.borderTopColor).toBe(tokens.outlineColor);
-    // Макет s04: «Верно» залитая.
-    await expect(card(page).getByRole('button', { name: 'Верно' })).toHaveClass(/is-primary/u);
-    // Полоса над нижней навигацией и при полной прокрутке не закрывает содержимое (урок s03).
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-    const covered = await page.evaluate(() => {
-      const bar = document
-        .querySelector('.route.why .why-body > .actions')!
-        .getBoundingClientRect();
-      const blocks = [...document.querySelectorAll('#career-main .page > *:not(.route.why)')];
-      const last = blocks.at(-1)!.getBoundingClientRect();
-      return last.bottom > bar.top + 0.5;
-    });
-    expect(covered).toBe(false);
-  });
-
-  test('390: при полосе сигнала главная кнопка экрана в потоке, полоса её не закрывает (B645-2)', async ({
-    page,
-  }, testInfo) => {
-    test.skip(testInfo.project.name !== 'mobile-390', 'полоса только на телефоне');
-    await openCabinet(page, '/app/today', { status: 'looking', signal: 'started_search' });
-    await expect(card(page).getByRole('button', { name: 'Верно' })).toBeVisible();
-    const lead = page.locator('#career-main .lead > .actions > .btn').first();
-    await expect(lead).toBeVisible();
-    // Макет s04 на 390: кнопка ведущего блока контурная, под списком на всю ширину, не в своей полосе.
-    await expect(lead).not.toHaveClass(/is-primary/u);
-    expect(await lead.evaluate((el) => getComputedStyle(el.parentElement!).position)).toBe(
-      'static',
-    );
-    const width = page.viewportSize()!.width;
-    const btn = (await lead.boundingBox())!;
-    // B838: ведущий блок — карточка с полями 16 внутри страницы с полями 16.
-    expect(Math.round(btn.x)).toBe(32);
-    expect(Math.round(btn.width)).toBe(width - 64);
-    await lead.scrollIntoViewIfNeeded();
-    const reachable = await lead.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
-    });
-    expect(reachable).toBe(true);
   });
 
   test('«Верно» ведёт к выбору статуса с предложением, сам статус не меняет', async ({ page }) => {

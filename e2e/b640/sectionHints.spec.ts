@@ -146,12 +146,19 @@ test.describe('B594: подсказки разделов', () => {
     const window_ = hint(page);
     await expect(window_).toBeVisible({ timeout: 15_000 });
     await expect(window_.getByRole('button', { name: 'Далее' })).toBeFocused();
-    const before = await page.locator('#career-main').evaluate((main) => main.scrollHeight);
+    // На 390 при подсказке кнопка главного дела стоит в карточке, после закрытия уходит в
+    // закреплённую (макет B821, today-podskazki): сверяем, что не сдвинулся заголовок дела.
+    const phone = page.viewportSize()!.width < 768;
+    const measure = () =>
+      phone
+        ? page.locator('.td-next h2').evaluate((el) => Math.round(el.getBoundingClientRect().top))
+        : page.locator('#career-main').evaluate((main) => main.scrollHeight);
+    if (phone) await expect(page.locator('.td-next h2')).toBeVisible();
+    const before = await measure();
     expect(before).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
     await expect(window_).toHaveCount(0);
-    const after = await page.locator('#career-main').evaluate((main) => main.scrollHeight);
-    expect(after).toBe(before);
+    expect(await measure()).toBe(before);
   });
 
   test('«Скрыть» закрывает окно на первом шаге', async ({ page }) => {

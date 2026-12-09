@@ -92,11 +92,13 @@
 
     /* Главная кнопка: «таблетка» 366×50 с зазором 10 px над меню, не перекрывает его. */
     .b640 [data-b640-node='s03'] .lead > .actions:has(> .btn.is-primary),
+    .b640 [data-b640-node='s03'] .td-acts:has(> .btn.is-primary),
     .b640 [data-b640-start] .st-act,
     .b640 [data-b640-start] .st-drop {
       display: contents;
     }
     .b640 [data-b640-node='s03'] .lead > .actions > .btn.is-primary,
+    .b640 [data-b640-node='s03'] .td-acts > .btn.is-primary,
     .b640 [data-b640-start] .st-act > .btn.is-primary,
     .b640 [data-b640-start] .st-drop > .btn.is-primary {
       position: fixed;

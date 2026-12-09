@@ -1,6 +1,6 @@
-/* «Сегодня» от 1100 px по макету B813 v2 (today.html: g07, w1–w4, g07z). */
+/* «Сегодня» по макету B813 v2 (today.html: g07, w1–w4, g07z): от 1100 px и на телефоне (поверх — today-wide-390.css). */
 @layer b640.sections {
-  @media (min-width: 1100px) {
+  @media (min-width: 1100px), (max-width: 767px) {
     .b640 .td-page {
       --td-accent-text: color-mix(in oklch, var(--career-accent-hover), var(--career-accent) 33%);
       display: grid;

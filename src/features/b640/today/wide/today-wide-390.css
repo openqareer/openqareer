@@ -1,0 +1,72 @@
+/* «Сегодня» на 390 по макету B821 (today.html g07): отличия от 1440. Дела — строки с шевроном. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 [data-b640-node='s03'].td-page {
+      gap: var(--career-space-3);
+      max-inline-size: none;
+    }
+    .b640 .td-page .td-card {
+      padding: var(--career-space-4);
+      border: 0;
+      border-radius: var(--career-radius-md);
+      box-shadow: none;
+    }
+    .b640 .td-page .td-next {
+      gap: var(--career-space-2);
+    }
+    .b640 .td-page .td-next h2 {
+      line-height: 1.3;
+    }
+    .b640 .td-page .td-next > p {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .td-page .td-acts > .btn.is-quiet {
+      justify-self: start;
+    }
+
+    .b640 .td-page .td-sec-h {
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: var(--career-space-3);
+    }
+    .b640 .td-page .td-sec-h h2 {
+      font-size: var(--career-text-md);
+      line-height: 1.5;
+    }
+    .b640 .td-page .td-sec-h > .btn {
+      flex: none;
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .td-page .td-todo .td-sec-h h2 {
+      padding-inline-start: var(--career-space-1);
+    }
+    .b640 .td-page .td-line {
+      padding-block: var(--career-space-3);
+    }
+    /* Действие строки — шеврон 44×44; подпись кнопки остаётся для читалки. */
+    .b640 .td-page .td-line > .btn {
+      flex: none;
+      inline-size: var(--career-target-min);
+      margin-inline-end: calc(-1 * var(--career-space-3));
+      padding: 0;
+      overflow: hidden;
+      font-size: 0;
+      color: var(--career-text-dim);
+    }
+    .b640 .td-page .td-line > .btn::after {
+      content: '';
+      inline-size: 8px;
+      block-size: 8px;
+      border-block-start: 2px solid currentColor;
+      border-inline-end: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
+
+    .b640 .td-page .td-vacancies {
+      gap: var(--career-space-3);
+    }
+    .b640 .td-page .td-vacancies > .td-sec-h {
+      padding-inline-start: var(--career-space-1);
+    }
+  }
+}
