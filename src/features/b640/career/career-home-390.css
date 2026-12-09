@@ -57,7 +57,11 @@
       font: inherit;
       cursor: pointer;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-next .cr-form-act > .btn.is-quiet {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-next
+      .cr-form-act
+      > .btn.is-quiet {
       margin-inline-start: 0;
       padding-inline: 0;
       color: var(--career-accent);
@@ -69,15 +73,24 @@
     }
 
     /* Группы: подпись над белым списком. */
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-card:not(.cr-next):not(.cr-m-view .cr-card) {
       gap: 0;
       padding: 0;
       background: transparent;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) > .cr-sec-h {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-card:not(.cr-next):not(.cr-m-view .cr-card)
+      > .cr-sec-h {
       padding: 0 var(--career-space-4) var(--career-space-2);
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .cr-card:not(.cr-next):not(.cr-m-view .cr-card) > .cr-sec-h h2 {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .cr-card:not(.cr-next):not(.cr-m-view .cr-card)
+      > .cr-sec-h
+      h2 {
       font-size: var(--career-text-xs);
       font-weight: 600;
       line-height: 20px;
@@ -128,7 +141,11 @@
       font-size: var(--career-text-md);
       font-weight: 400;
     }
-    .b640 .cr-page[data-b640-node='s09']:not([data-b640-state]) .c9-near > .cr-form-act > .btn.cr-own {
+    .b640
+      .cr-page[data-b640-node='s09']:not([data-b640-state])
+      .c9-near
+      > .cr-form-act
+      > .btn.cr-own {
       justify-content: flex-start;
       gap: var(--career-space-3);
     }
