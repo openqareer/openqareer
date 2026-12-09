@@ -154,7 +154,7 @@ export const DEFAULT_MAINTENANCE_INTERVALS: MaintenanceIntervals = {
   livenessMs: 15 * 60 * 1_000,
   catalogMs: 1_000,
   reportMs: 60 * 1_000,
-  titleParseMs: 5 * 1_000,
+  titleParseMs: 1_000,
   titleModelMs: 30 * 1_000,
   descriptionSkillsMs: 10 * 1_000,
   // Такт дочитывания текста (B535): Workday и др. — до двух запросов на хост
@@ -171,10 +171,10 @@ export const DEFAULT_MAINTENANCE_INTERVALS: MaintenanceIntervals = {
 };
 
 /** Ключей индекса за шаг разметки: окно O(chunk), одна короткая транзакция. */
-export const TITLE_PARSE_STEP_CHUNK = 500;
+export const TITLE_PARSE_STEP_CHUNK = 100;
 const TITLE_PARSE_PROGRESS_INTERVAL_MS = 5 * 60 * 1_000;
 /** Сколько тик может проходить уже размеченные окна подряд. */
-const TITLE_PARSE_IDLE_BUDGET_MS = 300;
+const TITLE_PARSE_IDLE_BUDGET_MS = 100;
 
 /** Как часто таймер проверяет, не пора ли пересчитать итоги каталога (B510). */
 const CATALOG_TOTALS_TICK_MS = 60 * 1_000;
