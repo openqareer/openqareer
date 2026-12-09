@@ -68,7 +68,8 @@ function pickReady(
 ): { readonly title: string; readonly skills: number } | null {
   const index = answers.findIndex((current) => current?.state === 'ready');
   const current = answers[index];
-  if (current?.state === 'ready') return { title: searchTitles[index]!, skills: current.skills.length };
+  if (current?.state === 'ready')
+    return { title: searchTitles[index]!, skills: current.skills.length };
   if (!orChecked) return null;
   // B645 s07: пройденная проверка — не тупик: ссылка ведёт к её результату и повтору,
   // число — частые требования роли, которых нет в профиле (без данных спроса строки нет).

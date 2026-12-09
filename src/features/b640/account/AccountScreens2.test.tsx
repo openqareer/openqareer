@@ -704,24 +704,28 @@ describe('t01 «Тарифы»', () => {
     const root = await open(<TariffsScreen node={node('t01')} />);
     const tiers = [...root.querySelectorAll('.tiers > article.tier')];
     expect(tiers.map((tier) => [n(tier.querySelector('h3')?.firstChild?.textContent), n(tier.querySelector('.price')?.textContent)])).toEqual([
-      ['Free', '0 ₽ в месяц'],
+      ['Free', '0 ₽'],
       ['Standard', '990 ₽ в месяц'],
       ['Pro', '2 400 ₽ в месяц'],
       ['Max', '5 900 ₽ в месяц'],
     ]);
     expect(tiers[0].classList.contains('now')).toBe(true);
-    expect(tiers[0].querySelector('.tag')?.textContent).toBe('Ваш тариф');
+    expect(tiers[0].querySelector('.cur')?.textContent).toBe('Ваш тариф');
     expect(tiers[1].classList.contains('next')).toBe(true);
     expect(root.querySelectorAll('.btn.is-primary')).toHaveLength(1);
     expect(tiers[1].querySelector('a.btn.is-primary')?.getAttribute('href')).toBe('/app/account/billing?pay=basic');
     expect(tiers[3].querySelector('a.btn')?.getAttribute('href')).toBe('/app/account/billing?pay=max');
     expect(tiers[0].querySelector('a.btn')).toBeNull();
-    expect(n(tiers[2].querySelector('li b')?.textContent)).toBe('все роли');
-    expect(n(tiers[1].querySelector('.q li:nth-child(3)')?.textContent)).toBe('Отклики с письмом30 в месяц');
-    expect(n(tiers[0].querySelector('.q li:nth-child(3)')?.textContent)).toBe('Отклики с письмом2 в месяц');
+    expect(tiers.map((tier) => [...tier.querySelectorAll('.q li')].map((item) => n(item.textContent)))).toEqual([
+      ['Отклики2 в месяц', 'Автооткликинет', 'Консультант3 диалога в месяц', 'Тренировкинет', 'LinkedInнет'],
+      ['Отклики30 в месяц', 'Автооткликинет', 'Консультант10 диалогов', 'Тренировки3 в месяц', 'LinkedInнет'],
+      ['Отклики150 в месяц', 'Автооткликинет', 'Консультант40 диалогов', 'Тренировки15 в месяц', 'LinkedInнет'],
+      ['Откликибез лимита', 'Автооткликискоро', 'Консультантбез ограничений', 'Тренировкибез лимита', 'LinkedInесть'],
+    ]);
+    expect(n(root.querySelector('.tf-all')?.textContent)).toContain('Входит в любой тариф');
+    expect(root.querySelectorAll('.tf-chips li').length).toBeGreaterThan(0);
     expect(root.querySelector('.renew')).toBeNull();
     expect(root.textContent).not.toMatch(/Pro Trial|пробн|возврат/iu);
-    expect((root.querySelector('#tr-basic') as HTMLInputElement).checked).toBe(true);
     expect(root.textContent).not.toMatch(/Executive|на сутки|под ключ/iu);
   });
 

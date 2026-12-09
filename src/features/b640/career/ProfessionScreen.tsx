@@ -1,123 +1,18 @@
-import { InfoTip, Link } from '../kit';
+import { Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
-import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
+import { ProfessionDesk } from './ProfessionDesk';
 import { ProfessionMobile } from './ProfessionMobile';
 import { useNarrowScreen } from './useNarrowScreen';
 import { ProfessionMoney } from './ProfessionMoney';
 import { loadProfession, type ProfessionData, type ProfessionPath } from './professionPathApi';
-import { bridgeRole, professionTexts, requirementsMeta } from './professionPathModel';
-import { skillCheckPath } from './skillCheckModel';
+import { bridgeRole, professionTexts } from './professionPathModel';
 
 type Ready = Extract<ProfessionPath, { state: 'ready' }>;
 
 const choosePath = `${buildNodePath('s02')}?status=changing_profession`;
-function Step(props: {
-  readonly cls: string;
-  readonly title: React.ReactNode;
-  readonly tip: string;
-  readonly children?: React.ReactNode;
-}) {
-  return (
-    <li className={`step cr-row-line ${props.cls}`.trim()}>
-      <div className="cr-grow">
-        <b className="step-title">
-          {props.title}
-          <InfoTip label="Как посчитано" text={props.tip} />
-        </b>
-      </div>
-      {props.children}
-    </li>
-  );
-}
-
-function BridgeStep({ title, vacancies }: { readonly title: string; readonly vacancies: number }) {
-  return (
-    <Step
-      cls=""
-      title={
-        <>
-          Вакансии в промежуточной роли · <span className="num">{vacancies}</span>
-        </>
-      }
-      tip={`${title}. Здесь ваш опыт ближе к требованиям, недостающее наберёте в работе`}
-    >
-      <Link className="btn is-quiet" to={buildNodePath('s07')}>
-        Вакансии
-      </Link>
-    </Step>
-  );
-}
-
-function Steps({ path, data }: { readonly path: Ready; readonly data: ProfessionData }) {
-  const { openConsultant } = useShell();
-  const owned = path.requirements.filter((item) => item.inProfile).map((item) => item.name);
-  const bridge = data.roles ? bridgeRole(data.roles.rows, path.target, path.requirements) : null;
-  const texts = professionTexts(path.target, path.forms);
-  return (
-    <ol className="steps cr-lines">
-      <Step
-        cls="done"
-        title={texts.owned}
-        tip={
-          owned.length
-            ? `${owned.join(', ')}. Покажет работодателю, чем вы уже подходите`
-            : 'Пока ни одного частого требования профессии нет в профиле'
-        }
-      >
-        <span className="cr-sec-r num step-meta">{requirementsMeta(path.requirements)}</span>
-      </Step>
-      <Step cls="now is-next" title={texts.check} tip="Подтвердит навыки в профиле">
-        {data.checkReady ? (
-          <Link className="btn is-primary" to={skillCheckPath(path.target)}>
-            Проверить
-          </Link>
-        ) : null}
-      </Step>
-      <Step
-        cls=""
-        title="Пример из вашего опыта"
-        tip="Что решали вы и какое число получили. Одна история для письма и интервью"
-      >
-        <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
-          Рассказать
-        </button>
-      </Step>
-      {bridge ? <BridgeStep title={bridge.label} vacancies={bridge.vacancies ?? 0} /> : null}
-    </ol>
-  );
-}
-
-function PathLead({ path, data }: { readonly path: Ready; readonly data: ProfessionData }) {
-  const bridge = data.roles ? bridgeRole(data.roles.rows, path.target, path.requirements) : null;
-  const texts = professionTexts(path.target, path.forms);
-  return (
-    <>
-      <section className="card cr-card cr-next cr-desk" aria-labelledby="path-title">
-        <p className="cr-kicker">Новая роль</p>
-        <div className="cr-sec-h">
-          <h2 className="cr-h-xl" id="path-title">
-            {texts.path}
-          </h2>
-          <InfoTip
-            label="Как посчитано"
-            text={`Частые требования — из ${path.sampleSize} вакансий профессии за 30 дней.`}
-          />
-        </div>
-        {bridge ? <p className="cr-sum">Через промежуточную роль: {bridge.label}</p> : null}
-      </section>
-      <section className="card cr-card cr-desk" aria-labelledby="steps-title">
-        <div className="cr-sec-h">
-          <h2 id="steps-title">Шаги в профессию</h2>
-        </div>
-        <Steps path={path} data={data} />
-      </section>
-    </>
-  );
-}
-
 function Responses({ path }: { readonly path: Ready }) {
   const texts = professionTexts(path.target, path.forms);
   return (
@@ -172,9 +67,15 @@ function PathBody({ data, retry }: { readonly data: ProfessionData; readonly ret
   return (
     <>
       {narrow ? <ProfessionMobile path={path} data={data} /> : null}
-      <PathLead path={path} data={data} />
+      <ProfessionDesk path={path} data={data} />
       <div className="cr-two cr-top">
-        <ProfessionMoney wage={path.wage} current={data.currentIncome} answer={path.lowerIncome} />
+        <ProfessionMoney
+          wage={path.wage}
+          current={data.currentIncome}
+          answer={path.lowerIncome}
+          bridge={data.roles ? bridgeRole(data.roles.rows, path.target, path.requirements) : null}
+          target={path.target}
+        />
         <Responses path={path} />
       </div>
     </>

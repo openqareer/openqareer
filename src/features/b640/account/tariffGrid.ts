@@ -2,14 +2,13 @@ import type {
   CandidateBillingSummary,
   CandidateCurrentPlanId,
 } from '../../shell/candidateBillingApi';
+import { COMPARE_ROWS } from '../../site/tariffsPageContent';
 
 /** Строка состава тарифа (макет B832 T1/T2). `none` — механика в тариф не входит. */
 export interface TariffRow {
   readonly label: string;
   readonly value: string;
   readonly none?: boolean;
-  /** Пример объёма под значением. */
-  readonly example?: string;
 }
 
 export interface TariffGridTier {
@@ -21,12 +20,44 @@ export interface TariffGridTier {
   readonly rows: readonly TariffRow[];
 }
 
-const row = (label: string, value: string, example?: string): TariffRow => ({
-  label,
-  value,
-  example,
-});
-const no = (label: string): TariffRow => ({ label, value: 'нет', none: true });
+const TIER_ORDER = ['free', 'basic', 'pro', 'max'] as const;
+
+type CompareCells = readonly string[];
+
+/** Пять главных лимитных строк карточки: подпись в кабинете → строка сетки лендинга. */
+const LIMIT_ROWS: readonly (readonly [string, string])[] = [
+  ['Отклики', 'Сопроводительное письмо и резюме под вакансию'],
+  ['Автоотклики', 'Автоотклики'],
+  ['Консультант', 'ИИ карьерный консультант'],
+  ['Тренировки', 'Тренировки собеседований'],
+  ['LinkedIn', 'Ведение аккаунта LinkedIn'],
+];
+
+function compareCells(label: string): CompareCells {
+  for (const item of COMPARE_ROWS) {
+    if ('cells' in item && item.label === label) return item.cells;
+  }
+  throw new Error(`COMPARE_ROWS: нет строки «${label}»`);
+}
+
+function cellRow(label: string, cell: string): TariffRow {
+  if (cell === 'y') return { label, value: 'есть' };
+  if (cell === 'n') return { label, value: 'нет', none: true };
+  return { label, value: cell };
+}
+
+function rowsFor(index: number): readonly TariffRow[] {
+  return LIMIT_ROWS.map(([label, source]) => cellRow(label, compareCells(source)[index] ?? 'n'));
+}
+
+/** Строки сетки лендинга, включённые во все четыре тарифа: «Входит в любой тариф». */
+export const COMMON_FEATURES: readonly string[] = COMPARE_ROWS.flatMap((item) =>
+  'cells' in item &&
+  item.cells.length === TIER_ORDER.length &&
+  item.cells.every((cell) => cell === 'y')
+    ? [item.label]
+    : [],
+);
 
 const NUMBER = new Intl.NumberFormat('ru-RU');
 
@@ -44,54 +75,32 @@ export const TARIFF_GRID: readonly TariffGridTier[] = [
     priceRub: 0,
     name: 'Free',
     lead: 'Находит вакансии по одной роли',
-    rows: [
-      row('Подбор вакансий', '1 роль, раз в месяц'),
-      row('Консультант', '3 диалога в месяц'),
-      row('Отклики с письмом', '2 в месяц'),
-      no('Тренировки собеседований'),
-      no('LinkedIn'),
-    ],
+    rows: rowsFor(0),
   },
   {
     id: 'basic',
     priceRub: 990,
     name: 'Standard',
     lead: 'Подбирает по трём ролям, готовит отклики, тренирует интервью',
-    rows: [
-      row('Подбор вакансий', 'до 3 ролей'),
-      row('Консультант', '10 диалогов в месяц'),
-      row('Отклики с письмом', '30 в месяц'),
-      row('Тренировки собеседований', '3 в месяц'),
-      no('LinkedIn'),
-    ],
+    rows: rowsFor(1),
   },
   {
     id: 'pro',
     priceRub: 2400,
     name: 'Pro',
     lead: 'Работает по всем ролям, больше откликов и тренировок',
-    rows: [
-      row('Подбор вакансий', 'все роли'),
-      row('Консультант', '40 диалогов в месяц'),
-      row('Отклики с письмом', '150 в месяц'),
-      row('Тренировки собеседований', '15 в месяц'),
-      no('LinkedIn'),
-    ],
+    rows: rowsFor(2),
   },
   {
     id: 'max',
     priceRub: 5900,
     name: 'Max',
     lead: 'Без лимитов и автоотклики (скоро)',
-    rows: [
-      row('Подбор вакансий', 'все роли'),
-      row('Консультант', 'без ограничений'),
-      row('Отклики с письмом', 'без лимита'),
-      row('Тренировки собеседований', 'без лимита'),
-      row('LinkedIn', 'да'),
-    ],
+    rows: rowsFor(3),
   },
 ];
+
+export const TARIFF_TITLE = 'Сколько работы openqareer берёт на себя';
 
 export const TARIFF_NOTE =
   'Диалог — один разговор с консультантом. Он идёт, пока вы не начнёте новый, не смените раздел или не замолчите на полчаса.';

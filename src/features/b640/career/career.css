@@ -740,6 +740,26 @@
   }
 }
 @layer b640.sections {
+  /* s11 на 1440 (макет career#smena): новая роль — 20/700, сумма, «Сначала», кнопки 52/44. */
+  .b640 .cr-card.cr-next.cr-desk .cr-h-xl {
+    font-size: var(--career-text-lg);
+    line-height: 1.5;
+  }
+  .b640 .cr-d-money {
+    display: grid;
+    gap: var(--career-space-1);
+    margin-block-start: var(--career-space-4);
+  }
+  .b640 .cr-d-step {
+    padding: var(--career-space-4);
+    border-radius: var(--career-radius-md);
+    background: var(--career-bg);
+  }
+  .b640 .cr-lines > .cr-row-line:not(:last-child) {
+    border-block-end: var(--career-border-width) solid var(--career-line);
+  }
+}
+@layer b640.sections {
   /* g11: блоки только для широкого экрана (cr-d-only) и только для 390 (cr-m-only). */
   @media (max-width: 767px) {
     .b640 .cr-d-only.cr-d-only {
@@ -780,5 +800,8 @@
   }
   .b640 .cr-more .btn {
     margin-inline-start: calc(var(--career-space-3) * -1);
+  }
+  .b640 .cr-d-money {
+    margin-block-start: 0;
   }
 }

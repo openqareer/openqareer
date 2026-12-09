@@ -30,13 +30,13 @@ export function professionTexts(
       path: `Путь в профессию «${target}»`,
       owned: 'Что уже есть для новой профессии',
       check: 'Проверка навыков профессии',
-      responses: 'Отклики в новой профессии',
+      responses: 'Отклики в новой роли',
     };
   return {
     path: `Путь в ${forms.toBecome}`,
     owned: `Что уже есть для ${forms.genitive}`,
     check: `Проверка навыков ${forms.genitive}`,
-    responses: `Отклики ${forms.instrumental}`,
+    responses: 'Отклики в новой роли',
   };
 }
 
@@ -113,4 +113,44 @@ export function incomeShift(min: number, max: number, current: number): IncomeSh
   if (max < current) return { kind: 'lower', from: pct(max), to: pct(min) };
   if (min > current) return { kind: 'higher', from: pct(min), to: pct(max) };
   return { kind: 'same' };
+}
+
+function plural(count: number, one: string, many: string): string {
+  return count % 10 === 1 && count % 100 !== 11 ? one : many;
+}
+
+/** «118 вакансий», «41 вакансия»: число и слово в одной строке. */
+export function vacanciesCount(count: number): string {
+  const mod10 = count % 10;
+  const mod100 = count % 100;
+  const word =
+    mod10 === 1 && mod100 !== 11
+      ? 'вакансия'
+      : mod10 >= 2 && mod10 <= 4 && (mod100 < 12 || mod100 > 14)
+        ? 'вакансии'
+        : 'вакансий';
+  return `${count} ${word}`;
+}
+
+/** «Не хватает 2 навыков и одной истории.» — навыки профессии плюс пример из опыта. */
+export function missingLine(missing: number): string {
+  if (missing <= 0) return 'Не хватает одной истории.';
+  return `Не хватает ${missing} ${plural(missing, 'навыка', 'навыков')} и одной истории.`;
+}
+
+/** Разбор «220–280 тыс. ₽» из строки роли; `null`, если вилки нет. */
+export function parseWage(
+  wage: string | null,
+): { readonly min: number; readonly max: number } | null {
+  const match = wage?.match(/(\d+)\s*[–-]\s*(\d+)\s*тыс/u);
+  return match ? { min: Number(match[1]) * 1000, max: Number(match[2]) * 1000 } : null;
+}
+
+/** «от 8 % меньше до 17 % больше, чем сейчас»: вилка относительно нынешнего дохода. */
+export function shiftPhrase(min: number, max: number, current: number): string {
+  const low = Math.round(((min - current) / current) * 100);
+  const high = Math.round(((max - current) / current) * 100);
+  if (low >= 0) return `от ${low} % до ${high} % больше, чем сейчас`;
+  if (high <= 0) return `от ${-high} % до ${-low} % меньше, чем сейчас`;
+  return `от ${-low} % меньше до ${high} % больше, чем сейчас`;
 }

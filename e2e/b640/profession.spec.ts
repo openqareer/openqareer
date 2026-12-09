@@ -44,24 +44,19 @@ test.describe('B669: «Карьера» при «Меняю профессию»
     );
     const calls = await openCareer(page, '/app/career', CHANGING);
     const screen = node(page, 's11');
-    await expect(screen.getByRole('heading', { name: 'Путь в продакт-менеджеры' })).toBeVisible();
-    await expect(screen.getByText('Что уже есть для продакта')).toBeVisible();
-    await expect(screen.getByText('Проверка навыков продакта')).toBeVisible();
-    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики продактом');
-    await expect(
-      screen.getByText('Через промежуточную роль: Руководитель разработки'),
-    ).toBeVisible();
-    await expect(screen.getByText('2 из 4 требований')).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Проверить' })).toHaveAttribute(
+    await expect(screen.getByRole('heading', { name: 'Продакт-менеджер' })).toBeVisible();
+    await expect(screen.getByText('Чего не хватает')).toBeVisible();
+    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики в новой роли');
+    await expect(screen.getByText('Сначала: Руководитель разработки')).toBeVisible();
+    await expect(screen.getByText(/2 из 4 требований уже есть/u)).toBeVisible();
+    await expect(screen.getByRole('link', { name: 'Проверить навык' }).first()).toHaveAttribute(
       'href',
       `/app/career/skills?role=${encodeURIComponent('Продакт-менеджер')}`,
     );
-    await expect(screen.getByText(/Вакансии в промежуточной роли · 64/u)).toBeVisible();
+    await expect(screen.getByText(/64 вакансии/u)).toBeVisible();
     await expect(screen.locator('.s11-resp-n')).toHaveText('Отправлено 3, приглашений 0');
-    await expect(screen.locator('.s11-metric')).toHaveText('350–420 тыс. ₽');
-    await expect(
-      screen.getByText('Это на 5–20 % меньше, чем сейчас: 440 тыс. ₽ на руки'),
-    ).toBeVisible();
+    await expect(screen.getByText('350–420 тыс. ₽').first()).toBeVisible();
+    await expect(screen.getByText('от 5 % до 20 % меньше, чем сейчас').first()).toBeVisible();
     await expectGates(page);
     await page.mouse.move(0, 0);
     await screen.getByRole('button', { name: 'Зависит' }).click();
@@ -109,9 +104,8 @@ test.describe('B669: «Карьера» при «Меняю профессию»
       assessmentState: 'insufficient_requirements',
     });
     const screen = node(page, 's11');
-    await expect(screen.getByText('Проверка навыков продакта')).toBeVisible();
-    await expect(screen.getByText('2 из 4 требований')).toBeVisible();
-    await expect(screen.getByRole('link', { name: 'Проверить' })).toHaveCount(0);
+    await expect(screen.getByText(/2 из 4 требований уже есть/u)).toBeVisible();
+    await expect(screen.getByRole('link', { name: 'Проверить навык' })).toHaveCount(0);
   });
 
   test('профессия без форм в словаре — общие тексты с её названием', async ({ page }) => {
@@ -124,10 +118,8 @@ test.describe('B669: «Карьера» при «Меняю профессию»
       professionPath: { ...PATH, target: 'Сомелье', forms: null },
     });
     const screen = node(page, 's11');
-    await expect(screen.getByRole('heading', { name: 'Путь в профессию «Сомелье»' })).toBeVisible();
-    await expect(screen.getByText('Что уже есть для новой профессии')).toBeVisible();
-    await expect(screen.getByText('Проверка навыков профессии')).toBeVisible();
-    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики в новой профессии');
+    await expect(screen.getByRole('heading', { name: 'Сомелье' })).toBeVisible();
+    await expect(screen.locator('.s11-resp-t')).toHaveText('Отклики в новой роли');
   });
 
   test('профессия не выбрана — ведёт к выбору статуса', async ({ page }) => {
