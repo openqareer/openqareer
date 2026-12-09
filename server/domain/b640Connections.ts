@@ -82,6 +82,7 @@ function directRows(input: B640ConnectionInput, selection: Selection): B640Conne
       companyName: names.get(key) ?? '',
       inSelection: company !== undefined,
       vacancyId: vacancyIds[0] ?? null,
+      company: company ? { key, vacancies: vacancyIds.length } : null,
       circle: 1,
       via: null,
       message: { kind: 'known_contact', target: contactTarget(contact.id, vacancyIds) },
@@ -115,7 +116,8 @@ function introductionRows(
   const known = new Set(direct.map((row) => identity(row.companyName, row.fullName)));
   const rows: B640Connection[] = [];
   for (const recruiter of input.recruiters) {
-    const company = selection.get(companyOf.get(recruiter.vacancyId) ?? '');
+    const key = companyOf.get(recruiter.vacancyId) ?? '';
+    const company = selection.get(key);
     const via = introducers.get(recruiter.id);
     if (!company || !via) continue;
     const fullName = personName(recruiter.fullName);
@@ -128,6 +130,7 @@ function introductionRows(
       companyName: company.name,
       inSelection: true,
       vacancyId: recruiter.vacancyId,
+      company: { key, vacancies: company.vacancyIds.length },
       circle: 2,
       via: personName(via.fullName),
       message: { kind: 'ask_introduction', target: contactTarget(via.id, [recruiter.vacancyId]) },

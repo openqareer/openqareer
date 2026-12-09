@@ -3,11 +3,11 @@ import {
   B640_CONNECTION_SEARCH_MAX,
   type B640ConnectionList,
 } from '../../../../shared/b640Connections';
-import { Button, Icon, InfoTip, Link } from '../kit';
+import { Button, Icon, InfoTip, Link, useIsMobile } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { ConnectionRows } from './ConnectionRows';
-import { connectionGroups, connectionsHeading } from './connectionsModel';
+import { connectionGroups, connectionsHeading, connectionsSummary } from './connectionsModel';
 import { CONNECTIONS_STEP, useConnections } from './useConnections';
 import './profile.css';
 
@@ -19,6 +19,34 @@ interface ToolsProps {
   readonly onQuery: (value: string) => void;
   readonly pool: boolean;
   readonly onPool: (value: boolean) => void;
+}
+
+/** На 390 отметка подборки — чип под поиском, на широком окне — флажок рядом с ним. */
+function PoolFilter({ pool, onPool }: Pick<ToolsProps, 'pool' | 'onPool'>) {
+  const mobile = useIsMobile();
+  if (mobile) {
+    return (
+      <button
+        className="chip ln-chip-pool"
+        type="button"
+        aria-pressed={pool}
+        onClick={() => onPool(!pool)}
+      >
+        Только компании из подборки
+      </button>
+    );
+  }
+  return (
+    <div className="check ln-only">
+      <input
+        id="ln-pool"
+        type="checkbox"
+        checked={pool}
+        onChange={(event) => onPool(event.target.checked)}
+      />
+      <label htmlFor="ln-pool">Только компании из подборки</label>
+    </div>
+  );
 }
 
 function Tools({ query, onQuery, pool, onPool }: ToolsProps) {
@@ -38,23 +66,7 @@ function Tools({ query, onQuery, pool, onPool }: ToolsProps) {
           onChange={(event) => onQuery(event.target.value)}
         />
       </div>
-      <div className="check ln-only">
-        <input
-          id="ln-pool"
-          type="checkbox"
-          checked={pool}
-          onChange={(event) => onPool(event.target.checked)}
-        />
-        <label htmlFor="ln-pool">Только компании из подборки</label>
-      </div>
-      <button
-        className="chip ln-chip-pool"
-        type="button"
-        aria-pressed={pool}
-        onClick={() => onPool(!pool)}
-      >
-        Из подборки
-      </button>
+      <PoolFilter pool={pool} onPool={onPool} />
     </div>
   );
 }
@@ -107,27 +119,36 @@ function Found({ list, feed }: FoundProps) {
   );
 }
 
-function Head({ id, list }: { readonly id: string; readonly list: B640ConnectionList | null }) {
-  const heading = list
-    ? connectionsHeading(list.connections, list.selectionCompanies)
-    : { full: 'Связи', short: 'Связи' };
-  const imported = list?.linkedinImport.state === 'imported';
+interface HeadProps {
+  readonly id: string;
+  readonly list: B640ConnectionList | null;
+}
+
+/** 390: «Мои связи», подсказка про круги и счёт строкой ниже. */
+function MobileHead({ id, list }: HeadProps) {
+  return (
+    <div className="lead-head ln-head-m">
+      <h2 className="lead-title" id={id}>
+        Мои связи
+      </h2>
+      <InfoTip label="Круги" text={CIRCLES_TIP} />
+      {list ? (
+        <p className="ln-sum num">
+          {connectionsSummary(list.connections, list.selectionCompanies)}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Head({ id, list }: HeadProps) {
+  const mobile = useIsMobile();
+  // Без связей считать нечего: на обеих ширинах «Связи ещё не подключены».
+  if (mobile && list?.connections !== 0) return <MobileHead id={id} list={list} />;
   return (
     <div className="lead-head">
       <h2 className="lead-title is-long" id={id}>
-        {heading.full === heading.short ? (
-          heading.full
-        ) : (
-          <>
-            <span className="ln-h-d">{heading.full}</span>
-            <span className="ln-h-m">{heading.short}</span>
-          </>
-        )}
-        {imported ? (
-          <span className="ln-tip-m">
-            <InfoTip label="Круги" text={CIRCLES_TIP} />
-          </span>
-        ) : null}
+        {list ? connectionsHeading(list.connections, list.selectionCompanies) : 'Связи'}
       </h2>
     </div>
   );

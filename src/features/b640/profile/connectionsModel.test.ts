@@ -5,6 +5,7 @@ import {
   connectionGroups,
   connectionNote,
   connectionsHeading,
+  connectionsSummary,
 } from './connectionsModel';
 
 const person = (id: string, companyName: string, extra: Partial<B640Connection> = {}) =>
@@ -15,6 +16,7 @@ const person = (id: string, companyName: string, extra: Partial<B640Connection> 
     companyName,
     inSelection: false,
     vacancyId: null,
+    company: null,
     circle: 1,
     via: null,
     message: { kind: 'known_contact', target: { contactId: id } },
@@ -39,13 +41,13 @@ describe('b640 profile: связи (p11)', () => {
     expect(connectionNote(person('a', 'Л', { via: 'Роман Ефимов' }))).toBe(
       'инженер · общий знакомый: Роман Ефимов',
     );
-    expect(connectionsHeading(512, 4)).toEqual({
-      full: 'Знакомые есть в 4 компаниях из подборки',
-      short: 'Знакомые в 4 компаниях',
-    });
-    expect(connectionsHeading(512, 21).short).toBe('Знакомые в 21 компании');
-    expect(connectionsHeading(512, 0).full).toBe('512 связей');
-    expect(connectionsHeading(0, 0).full).toBe('Связи ещё не подключены');
+    expect(connectionsHeading(512, 4)).toBe('Знакомые есть в 4 компаниях из подборки');
+    expect(connectionsHeading(512, 0)).toBe('512 связей');
+    expect(connectionsHeading(0, 0)).toBe('Связи ещё не подключены');
+    // B842: подпись под «Мои связи» на 390.
+    expect(connectionsSummary(512, 3)).toBe('512 связей · 3 в компаниях из подборки');
+    expect(connectionsSummary(512, 21)).toBe('512 связей · 21 в компании из подборки');
+    expect(connectionsSummary(512, 0)).toBe('512 связей');
   });
 
   it('повторная порция не дублирует людей', () => {

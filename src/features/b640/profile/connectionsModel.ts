@@ -4,6 +4,7 @@ import { pluralRu, pluralWordRu } from '../../../../shared/pluralRu';
 export interface ConnectionGroup {
   readonly company: string;
   readonly inSelection: boolean;
+  readonly page: B640Connection['company'];
   readonly people: readonly B640Connection[];
 }
 
@@ -15,7 +16,12 @@ export function connectionGroups(items: readonly B640Connection[]): ConnectionGr
   for (const item of items) {
     const company = item.companyName || NO_COMPANY;
     const people = groups.get(company)?.people ?? [];
-    groups.set(company, { company, inSelection: item.inSelection, people: [...people, item] });
+    groups.set(company, {
+      company,
+      inSelection: item.inSelection,
+      page: item.company,
+      people: [...people, item],
+    });
   }
   return [...groups.values()];
 }
@@ -26,20 +32,25 @@ export function connectionNote(person: B640Connection): string {
   return [person.roleTitle, path].filter(Boolean).join(' · ');
 }
 
-export interface ConnectionsHeading {
-  readonly full: string;
-  readonly short: string;
-}
+const companiesWord = (count: number): string =>
+  pluralWordRu(count, ['компании', 'компаниях', 'компаниях']);
+
+const connectionsCount = (connections: number): string =>
+  connections > 0 ? pluralRu(connections, ['связь', 'связи', 'связей']) : 'Связи ещё не подключены';
 
 /** Счёт компаний подборки; пока их нет или подборка считается — счёт связей. */
-export function connectionsHeading(connections: number, companies: number): ConnectionsHeading {
-  if (companies > 0) {
-    const where = `${companies} ${pluralWordRu(companies, ['компании', 'компаниях', 'компаниях'])}`;
-    return { full: `Знакомые есть в ${where} из подборки`, short: `Знакомые в ${where}` };
-  }
-  const text =
-    connections > 0 ? pluralRu(connections, ['связь', 'связи', 'связей']) : 'Связи ещё не подключены';
-  return { full: text, short: text };
+export function connectionsHeading(connections: number, companies: number): string {
+  return companies > 0
+    ? `Знакомые есть в ${companies} ${companiesWord(companies)} из подборки`
+    : connectionsCount(connections);
+}
+
+/** 390 (макет profile-links): «512 связей · 3 в компаниях из подборки». */
+export function connectionsSummary(connections: number, companies: number): string {
+  const total = connectionsCount(connections);
+  return companies > 0
+    ? `${total} · ${companies} в ${companiesWord(companies)} из подборки`
+    : total;
 }
 
 export function appendConnections(

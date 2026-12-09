@@ -14,6 +14,8 @@ export interface B640Connection {
   readonly inSelection: boolean;
   /** Вакансия этой компании из подборки: к её письму ведёт строка. */
   readonly vacancyId: string | null;
+  /** Страница компании подборки и сколько в ней вакансий; вне подборки — null. */
+  readonly company: { readonly key: string; readonly vacancies: number } | null;
   readonly circle: 1 | 2;
   /** 2-й круг: имя знакомого, который может представить; 1-й — null. */
   readonly via: string | null;

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { buildB640Connections, type B640ConnectionInput } from './b640Connections';
 import type { B640ContactSource } from './b640Contacts';
+import { candidateCompanyKey } from './candidateCompanies';
 
 const contact = (
   id: string,
@@ -60,7 +61,13 @@ describe('B651 p11: связи по компаниям', () => {
         target: { contactId: 'c1', vacancyId: 'v1', alsoVacancyId: 'v2' },
       },
     });
-    expect(list.items[2]).toMatchObject({ inSelection: false, vacancyId: null });
+    expect(list.items[2]).toMatchObject({ inSelection: false, vacancyId: null, company: null });
+    // B842: «N вакансии» у компании подборки ведёт на её страницу.
+    expect(list.items[0]?.company).toEqual({ key: candidateCompanyKey('Гринкод'), vacancies: 1 });
+    expect(list.items[1]?.company).toEqual({
+      key: candidateCompanyKey('Ладога Банк'),
+      vacancies: 2,
+    });
     expect(list.items[2]?.message.target).toEqual({ contactId: 'c2' });
     expect(list).toMatchObject({ total: 4, connections: 3, selectionCompanies: 2 });
   });
