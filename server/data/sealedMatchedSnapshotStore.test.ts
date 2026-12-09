@@ -95,3 +95,14 @@ describe('SealedMatchedSnapshotStore', () => {
     expect(store.read('one', 'profile')).toBeNull();
   });
 });
+
+describe('SealedMatchedSnapshotStore.readAsync (B770)', () => {
+  it('returns what read returns, unpacked in the thread pool', async () => {
+    const { store } = open();
+    const text = JSON.stringify([{ cluster: { id: 'a' } }]);
+    await store.write('one', 'profile', 100, text);
+
+    expect(await store.readAsync('one', 'profile')).toEqual(store.read('one', 'profile'));
+    expect(await store.readAsync('one', 'other-profile')).toBeNull();
+  });
+});

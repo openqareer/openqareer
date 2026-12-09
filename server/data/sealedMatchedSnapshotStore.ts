@@ -1,6 +1,6 @@
 import type { DatabaseSync } from 'node:sqlite';
 import { promisify } from 'node:util';
-import { gunzipSync, gzip } from 'node:zlib';
+import { gunzip, gunzipSync, gzip } from 'node:zlib';
 import { syncSection } from '../observability/syncSections';
 import { beginImmediateBriefly } from './sqliteBriefLock';
 import { retryOnSqliteBusy } from './sqliteBusyRetry';
@@ -38,6 +38,7 @@ const SNAPSHOT_BUSY_TIMEOUT_MS = 50;
 const SNAPSHOT_BUSY_RETRY_MS: readonly number[] = [250, 1_000, 3_000, 5_000, 10_000];
 
 const gzipInPool = promisify(gzip);
+const gunzipInPool = promisify(gunzip);
 
 export interface SealedMatchedSnapshotRow {
   readonly builtAt: number;
@@ -72,6 +73,22 @@ export class SealedMatchedSnapshotStore {
     if (!row) return null;
     const packed = this.sealedText.open(row.cipher, associatedData(candidateId, profileKey));
     return { builtAt: row.builtAt, text: gunzipSync(Buffer.from(packed, 'base64')).toString('utf8') };
+  }
+
+  /**
+   * B770 (prod 09.12): `snapshot:load` held the loop for 300-650 ms per profile, and a deploy opened
+   * a dozen of them. The unpacking runs in the thread pool, as the packing does.
+   */
+  async readAsync(candidateId: string, profileKey: string): Promise<SealedMatchedSnapshotRow | null> {
+    const row = this.database
+      .prepare(
+        'SELECT built_at AS builtAt, cipher FROM matched_snapshot_seals WHERE candidate_id = ? AND profile_key = ?',
+      )
+      .get(candidateId, profileKey) as { builtAt: number; cipher: string } | undefined;
+    if (!row) return null;
+    const packed = this.sealedText.open(row.cipher, associatedData(candidateId, profileKey));
+    const text = (await gunzipInPool(Buffer.from(packed, 'base64'))).toString('utf8');
+    return { builtAt: row.builtAt, text };
   }
 
   /** Sealed before the write; an older build that finished late does not replace a newer one. */
