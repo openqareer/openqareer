@@ -9,6 +9,7 @@
  * a copy in memory, so the HTTP path never reads it from disk.
  */
 import type { DatabaseSync } from 'node:sqlite';
+import { syncSection } from '../observability/syncSections';
 import { readRowsChunked } from '../data/chunkedRows';
 import { writeInPortions } from '../data/writePortions';
 import { MIN_LISTING_SIZE } from '../vacancies/vacancyCatalogFacets';
@@ -119,16 +120,18 @@ export async function readListingHistory(
         ),
       )
     : [];
-  const history = new Map<string, ListingIndexHistory>(
-    [...impressions].map(([key, lastImpressionAt]) => [key, { lastImpressionAt }]),
-  );
-  for (const row of rows) {
-    const key = listingHistoryKey(row.place_slug, row.role_slug || undefined);
-    history.set(key, {
-      ...(row.first_qualified_at ? { firstQualifiedAt: row.first_qualified_at } : {}),
-      ...(row.last_qualified_at ? { lastQualifiedAt: row.last_qualified_at } : {}),
-      ...history.get(key),
-    });
-  }
-  return history;
+  return syncSection('sitemap-refresh:history', () => {
+    const history = new Map<string, ListingIndexHistory>(
+      [...impressions].map(([key, lastImpressionAt]) => [key, { lastImpressionAt }]),
+    );
+    for (const row of rows) {
+      const key = listingHistoryKey(row.place_slug, row.role_slug || undefined);
+      history.set(key, {
+        ...(row.first_qualified_at ? { firstQualifiedAt: row.first_qualified_at } : {}),
+        ...(row.last_qualified_at ? { lastQualifiedAt: row.last_qualified_at } : {}),
+        ...history.get(key),
+      });
+    }
+    return history;
+  });
 }

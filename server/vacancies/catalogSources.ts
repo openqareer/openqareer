@@ -8,6 +8,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import { syncSection } from '../observability/syncSections';
 import { nextTurn, readRowsChunked } from '../data/chunkedRows';
 import { readInWindows, type WindowedReadOptions } from '../data/windowedRead';
+import { mapYielding } from './mapYielding';
 
 export interface CatalogSourceCount {
   readonly sourceId: string;
@@ -114,7 +115,10 @@ export async function readCatalogSources(database: DatabaseSync): Promise<Catalo
     ),
   );
   await nextTurn();
-  const sources = rows.map((row) => ({ sourceId: row.source_id, count: Number(row.vacancy_count) }));
+  const sources = await mapYielding(rows, (row) => ({
+    sourceId: row.source_id,
+    count: Number(row.vacancy_count),
+  }));
   return syncSection('catalog-sources:sort', () => sources.sort(compareCatalogSources));
 }
 
