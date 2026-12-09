@@ -10,6 +10,7 @@ import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
 import { openCabinet } from '../todayFixture';
+import { openWideToday, type WideMocks } from '../todayWideFixture';
 import { OLEG_PROFILE, OLEG_ROLES } from './olegProfile';
 import { application, mockResponses, responseFixtures } from '../responsesFixture';
 
@@ -190,6 +191,14 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['prilozhenie', '/app/account/app'],
 ];
 
+/** «Сегодня»: вопросы статуса; открываются сменой статуса и пустыми ролями поиска. */
+const TODAY_PROMPTS: readonly (readonly [string, WideMocks])[] = [
+  ['znayu-rol', { searchRoles: [] }],
+  ['ne-znayu', { status: 'choosing_role', searchRoles: [] }],
+  ['smena', { status: 'changing_profession' }],
+  ['rastu', { status: 'working' }],
+];
+
 export const PARITY_STATES: readonly ParityState[] = [
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
@@ -222,6 +231,14 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
+  ...TODAY_PROMPTS.map(([name, mocks]): ParityState => ({
+    id: `today#${name}`,
+    root: 'main',
+    open: async (p) => {
+      await openWideToday(p, mocks);
+      await settle(p, '[data-b640-node="s03"] h2');
+    },
+  })),
   { id: 'profile#obychnyj', root: 'main', open: profile },
   {
     id: 'career#rol-ne-vybrana',
