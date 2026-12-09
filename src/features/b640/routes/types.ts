@@ -73,6 +73,8 @@ export interface B640Tab {
   readonly code: string;
   /** Параметры адреса, если вкладка ведёт на узел с параметром. */
   readonly params?: Readonly<Record<string, string>>;
+  /** Вкладки нет в полосе макета: она появляется, только когда открыт её экран. */
+  readonly onlyWhenCurrent?: boolean;
 }
 
 export interface B640TabSet {

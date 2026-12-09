@@ -27,7 +27,7 @@ export function desktopTotalYears(experience: readonly ResumeExperienceInput[], 
   return length > 0 ? pluralRu(length, YEARS) : '';
 }
 
-/** Предложный падеж известных городов; для остальных строка остаётся «Город: …». */
+/** Предложный падеж известных городов; для остальных остаётся как введён. */
 const CITY_IN: Readonly<Record<string, string>> = {
   Москва: 'Москве',
   'Санкт-Петербург': 'Санкт-Петербурге',
@@ -76,6 +76,11 @@ const CITY_IN: Readonly<Record<string, string>> = {
 
 export function cityIn(city: string): string | null {
   return CITY_IN[city] ?? null;
+}
+
+/** «Живу в Москве»; город вне списка остаётся как есть: «Живу в Dubai». */
+export function livesIn(city: string): string {
+  return `Живу в ${cityIn(city) ?? city}`;
 }
 
 const CEFR_RU: Readonly<Record<string, string>> = {

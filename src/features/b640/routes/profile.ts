@@ -221,7 +221,7 @@ export const PROFILE_TABS: B640TabSet = {
     { label: 'Мой опыт', code: 's01' },
     { label: 'Мои связи', code: 'p11' },
     { label: 'Что о вас в сети', code: 'p02' },
-    { label: 'LinkedIn', code: 'a03' },
+    { label: 'LinkedIn', code: 'a03', onlyWhenCurrent: true },
     { label: 'История', code: 'p10' },
   ],
 };

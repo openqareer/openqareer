@@ -73,6 +73,7 @@ function tabsOf(
     const path = pathOrNull(tab.code, { ...match.params, ...tab.params });
     const current = tab.code === currentCode;
     const count = counts[tab.code];
+    if (tab.onlyWhenCurrent && !current) return [];
     return path ? [{ label: tab.label, path, current, count }] : [];
   });
   return { label: tabSet.label, className: tabSet.className, tabs };

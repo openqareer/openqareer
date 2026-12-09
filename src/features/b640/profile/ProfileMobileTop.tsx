@@ -62,11 +62,13 @@ export function Identity({ draft, status }: IdentityProps) {
 
 /** Вкладки раздела стоят под личностью (макет G8); полосу оболочки на этом экране прячет CSS. */
 export function ProfileTabsInline() {
-  const tabs = PROFILE_TABS.tabs.map((tab) => ({
-    label: tab.label,
-    path: buildNodePath(tab.code),
-    current: tab.code === 's01',
-  }));
+  const tabs = PROFILE_TABS.tabs
+    .filter((tab) => !tab.onlyWhenCurrent)
+    .map((tab) => ({
+      label: tab.label,
+      path: buildNodePath(tab.code),
+      current: tab.code === 's01',
+    }));
   return <SecTabs label={PROFILE_TABS.label} tabs={tabs} className="pf-m-tabs" />;
 }
 

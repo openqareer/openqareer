@@ -76,13 +76,9 @@ export function DesktopCity({ draft }: { readonly draft: ResumeDraft }) {
   const declined = city ? cityIn(city) : null;
   return (
     <div className="who-rows">
-      {declined ? (
+      {city ? (
         <span>
-          Живу в <b>{declined}</b>
-        </span>
-      ) : city ? (
-        <span>
-          Город: <b>{city}</b>
+          Живу в <b>{declined ?? city}</b>
         </span>
       ) : (
         <span>Город не указан</span>

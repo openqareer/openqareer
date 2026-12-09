@@ -27,9 +27,9 @@ const withCity = {
   },
 } as ResumeDraft;
 
-it('B641 s01g: «Город: …» и «Изменить» без пометки источника', () => {
+it('B641 s01g: «Живу в …» и «Изменить» без пометки источника', () => {
   view = mount(<CityRow draft={withCity} />);
-  expect(view.container.textContent).toBe('Город: DubaiИзменить');
+  expect(view.container.textContent).toBe('Живу в DubaiИзменить');
   expect(view.container.querySelector('button')?.className).toBe('row-act');
 });
 
