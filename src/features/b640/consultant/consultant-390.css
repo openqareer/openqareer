@@ -30,8 +30,10 @@
       margin-inline-start: auto;
       gap: var(--career-space-2);
     }
+    /* Кегль 14, как у кнопки макета: общий `.btn.is-sm` в 390 даёт 13. */
     .b640 .panel-col .ph2 .ph-new {
       color: var(--career-accent);
+      font-size: var(--career-text-sm);
     }
 
     .b640 .panel-col .pend {
