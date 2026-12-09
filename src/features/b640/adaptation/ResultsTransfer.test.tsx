@@ -12,6 +12,7 @@ const adaptation = vi.hoisted(() => ({
   getOverview: vi.fn(),
   getWorkplace: vi.fn(),
   getAdaptation: vi.fn(),
+  ensureStepTasks: vi.fn(),
   getPeople: vi.fn(),
 }));
 vi.mock('./adaptationApi', () => adaptation);
@@ -156,6 +157,7 @@ beforeEach(() => {
   adaptation.getOverview.mockResolvedValue({ primaryWorkplace: WORKPLACE });
   adaptation.getWorkplace.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
   adaptation.getAdaptation.mockResolvedValue(VIEW);
+  adaptation.ensureStepTasks.mockResolvedValue({ added: 0 });
   adaptation.getPeople.mockResolvedValue({ nextMeeting: null, groups: [] });
   checks.getResults90.mockResolvedValue(RESULTS);
   diary.listGoalCards.mockResolvedValue({ items: [RELEASE, HIRING], archived: [] });

@@ -10,6 +10,7 @@ import {
   type CareerDiaryWorkplaceWithPlanning,
 } from '../../diary/careerDiaryPlanning';
 import {
+  ensureStepTasks,
   getAdaptation,
   getOverview,
   getPeople,
@@ -36,6 +37,9 @@ async function load(): Promise<AdaptationState> {
   const overview = await getOverview();
   const primary = overview.primaryWorkplace;
   if (!primary) return { state: 'empty' };
+  // До чтения плана: иначе отметка задачи записала бы прежний список без новых задач.
+  // Не вышло — экран открывается как есть, догон повторится при следующем открытии.
+  await ensureStepTasks(primary.id).catch(() => null);
   const [workplace, view, people] = await Promise.all([
     getWorkplace(primary.id),
     getAdaptation(primary.id),
@@ -83,10 +87,12 @@ export function useAdaptation() {
     write((plan) => (plan ? setCareerDiaryAdaptationTaskCompleted(plan, taskId, completed) : plan));
   const addTask = (input: CareerDiaryNewAdaptationTask) =>
     write((plan) => (plan ? addCareerDiaryAdaptationTask(plan, input) : plan));
-  const startPlan = () =>
-    write((plan) =>
+  const startPlan = async () => {
+    await write((plan) =>
       plan ?? (data.state === 'ready' ? createCareerDiaryAdaptationPlan(data.workplace, `${today()}T12:00:00.000Z`) : plan),
     );
+    reload();
+  };
   const patchDetails = async (patch: AdaptationPatch) => {
     if (data.state !== 'ready') return;
     const view = await patchAdaptation(data.workplace.id, patch);

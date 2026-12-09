@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import {
@@ -24,6 +25,7 @@ import { SqliteDiaryCheckpointRepository } from '../data/sqliteDiaryCheckpointRe
 import { SqliteDiaryDetailsRepository } from '../data/sqliteDiaryDetailsRepository';
 import { SqliteGoalTaskSuggestionRepository } from '../data/sqliteGoalTaskSuggestionRepository';
 import { SqliteKpiImportRepository } from '../data/sqliteKpiImportRepository';
+import { addStepTasks } from '../domain/adaptationStepTasks';
 import { careerDiaryPlanningSchema } from '../domain/careerDiaryAdaptation';
 import { buildAdaptationView } from '../domain/careerDiaryAdaptationView';
 import { cardRisk } from '../domain/careerDiaryCardRisk';
@@ -476,6 +478,38 @@ const patchAdaptation: Handler = async (deps, request, reply) => {
   return { data: adaptationView(deps, candidate, workplaceId), meta: { requestId: request.id } };
 };
 
+/** B821: группы задач шагов — новому плану и догоном старому; повторный вызов ничего не меняет. */
+const postStepTasks: Handler = async (deps, request, reply) => {
+  const candidate = candidateId(deps, request, reply);
+  if (!candidate) return undefined;
+  const workplaceId = routeId(request, reply, 'workplaceId');
+  if (!workplaceId) return undefined;
+  const repo = deps.candidateStore.careerDiaryRepo;
+  const workplace = repo.getWorkplace(candidate, workplaceId);
+  if (!workplace) return missing(reply, request);
+  const done = (added: number) => ({ data: { added }, meta: { requestId: request.id } });
+  const planning = careerDiaryPlanningSchema.safeParse(
+    (workplace as { planning?: unknown }).planning,
+  );
+  const plan = planning.success ? planning.data.adaptationPlan : null;
+  if (!plan || plan.status !== 'active' || workplace.status === 'archived') return done(0);
+  const result = addStepTasks(
+    plan.tasks,
+    deps.details().adaptationDetails(candidate, workplaceId),
+    workplace.startDate,
+    today(),
+    randomUUID,
+  );
+  if (!result) return done(0);
+  // Сначала детали: задача без деталей встала бы в шаг без группы.
+  deps.details().saveAdaptationDetails(candidate, workplaceId, result.details);
+  repo.updateWorkplace(candidate, workplaceId, {
+    startDate: workplace.startDate,
+    planning: { adaptationPlan: { ...plan, tasks: result.tasks } },
+  } as Parameters<typeof repo.updateWorkplace>[2]);
+  return done(result.added);
+};
+
 export function registerCareerDiaryCardRoutes(
   app: FastifyInstance,
   deps: CareerDiaryCardRouteDeps,
@@ -505,8 +539,7 @@ export function registerCareerDiaryCardRoutes(
   app.patch(`${BASE}/goal-cards/:goalId`, write, withDeps(bound, patchCard));
   app.put(`${BASE}/goal-cards/:goalId/archive`, write, withDeps(bound, archiveCard));
   app.delete(`${BASE}/goal-cards/:goalId/archive`, write, withDeps(bound, restoreCard));
-  app.get(`${BASE}/workplaces/:workplaceId/adaptation`, read, withDeps(bound, getAdaptation));
-  app.patch(`${BASE}/workplaces/:workplaceId/adaptation`, write, withDeps(bound, patchAdaptation));
+  registerAdaptation(app, bound, read, write);
   registerKpiRoutes(app, deps, bound);
   registerCareerDiaryTaskSuggestionRoutes(app, {
     ...deps,
@@ -524,6 +557,22 @@ export function registerCareerDiaryCardRoutes(
   });
   registerResultLine(app, deps, bound, write);
   registerCareerDiaryGoalHintRoutes(app, deps);
+}
+
+type RouteLimit = { config: { rateLimit: { max: number; timeWindow: string } } };
+
+function registerAdaptation(
+  app: FastifyInstance,
+  bound: BoundDeps,
+  read: RouteLimit,
+  write: RouteLimit,
+): void {
+  const path = `${BASE}/workplaces/:workplaceId/adaptation`;
+  app.get(path, read, withDeps(bound, getAdaptation));
+  app.patch(path, write, withDeps(bound, patchAdaptation));
+  // Зовётся при каждом открытии плана и почти всегда ничего не пишет — предел выше обычного.
+  const often = { config: { rateLimit: { max: 600, timeWindow: '1 hour' } } };
+  app.post(`${path}/step-tasks`, often, withDeps(bound, postStepTasks));
 }
 
 /** s03d: «В профиль: результат» — маршрут рядом с переносом цели. */

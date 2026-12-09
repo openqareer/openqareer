@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   getOverview: vi.fn(),
   getWorkplace: vi.fn(),
   getAdaptation: vi.fn(),
+  ensureStepTasks: vi.fn(),
   getPeople: vi.fn(),
   addPerson: vi.fn(),
 }));
@@ -105,6 +106,7 @@ beforeEach(() => {
   api.getOverview.mockResolvedValue({ primaryWorkplace: WORKPLACE });
   api.getWorkplace.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
   api.getAdaptation.mockResolvedValue(VIEW);
+  api.ensureStepTasks.mockResolvedValue({ added: 0 });
   api.getPeople.mockResolvedValue(PEOPLE);
   diary.listGoalCards.mockResolvedValue({ items: [], archived: [] });
   diary.listEntries.mockResolvedValue({ items: [] });

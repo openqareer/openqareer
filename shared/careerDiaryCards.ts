@@ -127,7 +127,10 @@ export interface CareerDiaryStageGoal {
  * Детали задачи как они хранятся: названо только то, что кандидат задал сам.
  * Шаг не назван — задача встаёт в шаг по этапу и виду; `step: null` — «ни в одном шаге».
  */
-export type CareerDiaryStoredTaskDetails = Partial<CareerDiaryTaskDetails>;
+export type CareerDiaryStoredTaskDetails = Partial<CareerDiaryTaskDetails> & {
+  /** B821: добавлена, когда дни шага уже прошли, — открытой не держит шаг. */
+  readonly optional?: boolean;
+};
 
 /** Всё, что хранится сверх прежнего плана адаптации. */
 export interface CareerDiaryAdaptationDetails {

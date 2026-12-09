@@ -1,3 +1,5 @@
+import { isStepTask } from './adaptationStepTasks';
+
 /**
  * B670: цель роста у нынешнего места работы («Работаю») и шаги к ней. Шаги и
  * доводы берутся из того, что кандидат уже ведёт: плана 30-60-90 и дневника;
@@ -10,7 +12,7 @@ export type GrowthGoalKind = (typeof GROWTH_GOALS)[number];
 export interface GrowthPlan {
   readonly status: 'active' | 'closed';
   readonly closedAt: string | null;
-  readonly tasks: readonly { readonly completed: boolean }[];
+  readonly tasks: readonly { readonly id?: string; readonly completed: boolean }[];
 }
 
 export interface GrowthDiaryGoal {
@@ -70,8 +72,10 @@ function planStep(plan: GrowthPlan): GrowthStep {
       state: 'done',
       source: PLAN_SOURCE,
     };
-  const done = plan.tasks.filter((task) => task.completed).length;
-  const total = plan.tasks.length;
+  // Задачи шагов адаптации (B821) — памятка, а не план 90 дней.
+  const own = plan.tasks.filter((task) => !isStepTask(task));
+  const done = own.filter((task) => task.completed).length;
+  const total = own.length;
   return {
     title: 'План 90 дней',
     sub: `выполнено ${done} из ${total} ${tasksWord(total)}`,

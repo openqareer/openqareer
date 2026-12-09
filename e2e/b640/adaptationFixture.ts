@@ -374,6 +374,8 @@ function handle(route: Route, calls: AdaptationCalls) {
     if (method !== 'GET') calls.people.push({ method, path, body });
     return route.fulfill({ status: method === 'POST' ? 201 : 200, json: { data: PEOPLE } });
   }
+  if (path.endsWith('/adaptation/step-tasks'))
+    return route.fulfill({ json: { data: { added: 0 } } });
   return route.fulfill({ status: 404, json: { error: { code: 'not_found', message: 'Нет' } } });
 }
 

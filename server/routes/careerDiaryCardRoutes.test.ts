@@ -169,6 +169,7 @@ const NEW_ROUTES: ReadonlyArray<[Method, string, unknown?]> = [
   ['DELETE', `${DIARY}/goal-cards/${SOME_ID}/archive`],
   ['GET', `${DIARY}/workplaces/${SOME_ID}/adaptation`],
   ['PATCH', `${DIARY}/workplaces/${SOME_ID}/adaptation`, { relocated: false }],
+  ['POST', `${DIARY}/workplaces/${SOME_ID}/adaptation/step-tasks`],
 ];
 
 describe('B684: без флага B640', () => {
@@ -515,6 +516,32 @@ describe('B684: цель с показателями под флагом', () =>
 });
 
 describe('B684: план адаптации под флагом', () => {
+  it('B821: группы шагов создаются один раз и не трогают этапы 30-60-90', async () => {
+    const { app } = await setup();
+    const workplaceId = await workplaceWithPlan(app, flagged, [
+      task('c', { stage: 'days_1_30', category: 'delivery' }),
+    ]);
+    const url = `${DIARY}/workplaces/${workplaceId}/adaptation`;
+    const first = await call(app, 'POST', `${url}/step-tasks`, flagged);
+    expect(first.statusCode, first.body).toBe(200);
+    expect(first.json().data.added).toBeGreaterThan(0);
+    const second = await call(app, 'POST', `${url}/step-tasks`, flagged);
+    expect(second.json().data.added).toBe(0);
+    const view = (await call(app, 'GET', url, flagged)).json().data;
+    const step = view.steps.find((item: { id: string }) => item.id === 'first_two_weeks');
+    expect(step.groups.map((group: { name: string }) => group.name)).toContain('Доступы');
+    expect(view.stages.map((stage: { tasksTotal: number }) => stage.tasksTotal).slice(1)).toEqual([
+      1, 0, 0,
+    ]);
+  });
+
+  it('B821: без плана группы шагов не создаются', async () => {
+    const { app } = await setup();
+    const workplaceId = await workplaceWithPlan(app, flagged, null);
+    const url = `${DIARY}/workplaces/${workplaceId}/adaptation/step-tasks`;
+    expect((await call(app, 'POST', url, flagged)).json().data.added).toBe(0);
+  });
+
   it('отдаёт шесть шагов со сводкой и этапы; старый план читается без потерь', async () => {
     const { app } = await setup();
     const workplaceId = await workplaceWithPlan(app, flagged, [

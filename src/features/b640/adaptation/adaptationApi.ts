@@ -73,6 +73,11 @@ export function patchAdaptation(id: string, patch: AdaptationPatch): Promise<Car
   return read(`${place(id)}/adaptation`, send('PATCH', patch));
 }
 
+/** B821: группы задач шагов — новому плану и догоном старому; повторный вызов ничего не меняет. */
+export function ensureStepTasks(id: string): Promise<{ readonly added: number }> {
+  return read(`${place(id)}/adaptation/step-tasks`, send('POST'));
+}
+
 export function getPeople(id: string): Promise<CareerDiaryPeopleMap> {
   return read(`${place(id)}/people`);
 }

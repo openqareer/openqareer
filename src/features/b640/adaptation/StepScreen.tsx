@@ -25,6 +25,15 @@ const NEXT: Readonly<Partial<Record<CareerDiaryAdaptationStepId, string>>> = {
 };
 const VISIBLE = 3;
 
+/** Макет 390 называет, что именно свёрнуто под вопросами к HR. */
+function moreLabel(group: string | null, count: number, mobile: boolean): string {
+  if (!mobile || group !== 'Уточнить у HR') return `Ещё ${count}`;
+  const one = count % 10 === 1 && count % 100 !== 11;
+  const few = count % 10 >= 2 && count % 10 <= 4 && (count % 100 < 10 || count % 100 >= 20);
+  const word = one ? 'вопрос' : few ? 'вопроса' : 'вопросов';
+  return `Ещё ${count} ${word} к HR о роли и испытательном сроке`;
+}
+
 function Group({ group, onToggle, readOnly }: {
   readonly group: CareerDiaryAdaptationGroup;
   readonly onToggle: ToggleTask;
@@ -32,6 +41,7 @@ function Group({ group, onToggle, readOnly }: {
 }) {
   const shown = group.tasks.slice(0, VISIBLE);
   const rest = group.tasks.slice(VISIBLE);
+  const mobile = useIsMobile();
   return (
     <div className="dn-fs">
       {group.name ? <h3>{group.name}</h3> : null}
@@ -40,7 +50,7 @@ function Group({ group, onToggle, readOnly }: {
         <details className="more-n">
           <summary>
             <Icon name="down" />
-            {`Ещё ${rest.length}`}
+            {moreLabel(group.name, rest.length, mobile)}
           </summary>
           <TaskChecks tasks={rest} onToggle={onToggle} readOnly={readOnly} />
         </details>

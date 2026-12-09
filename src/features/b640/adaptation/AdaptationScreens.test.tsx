@@ -14,6 +14,7 @@ const api = vi.hoisted(() => ({
   getOverview: vi.fn(),
   getWorkplace: vi.fn(),
   getAdaptation: vi.fn(),
+  ensureStepTasks: vi.fn(),
   getPeople: vi.fn(),
   savePlan: vi.fn(),
   createWorkplace: vi.fn(),
@@ -88,6 +89,7 @@ beforeEach(() => {
   api.getOverview.mockResolvedValue({ primaryWorkplace: WORKPLACE });
   api.getWorkplace.mockResolvedValue({ ...WORKPLACE, planning: { adaptationPlan: PLAN } });
   api.getAdaptation.mockResolvedValue(VIEW);
+  api.ensureStepTasks.mockResolvedValue({ added: 0 });
   api.getPeople.mockResolvedValue(PEOPLE);
   responsesApi.listApplicationsPool.mockResolvedValue({ items: RESPONSES, meta: { total: 2, offset: 0 } });
   responsesApi.fetchVacancyDetail.mockResolvedValue({ id: 'cl-bank', description: '', truncated: false, skills: [], responsibilities: ['Руководить командой из 25 человек', 'Выстроить поставку'] });
@@ -108,6 +110,15 @@ describe('d01 план адаптации', () => {
     click(page.querySelector('[aria-label="Готово: Доступы к почте"]'));
     await settle();
     expect(api.savePlan).toHaveBeenCalledWith('w1', expect.objectContaining({ tasks: [expect.objectContaining({ id: 't1', completed: true })] }));
+  });
+
+  it('B821: группы шагов догоняются до чтения плана; сбой догона не прячет план', async () => {
+    api.ensureStepTasks.mockRejectedValue(new Error('down'));
+    const page = await open(<PlanScreen node={nodeByCode('d01')!} />);
+    expect(page.querySelector('#pl-title')).not.toBeNull();
+    expect(api.ensureStepTasks.mock.invocationCallOrder[0]!).toBeLessThan(
+      api.getWorkplace.mock.invocationCallOrder[0]!,
+    );
   });
 
   it('d01g: нет места работы — фраза-лид, четыре поля без подсказок, ошибки на месте, затем место и план', async () => {

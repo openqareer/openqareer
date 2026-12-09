@@ -27,7 +27,7 @@ const STAGE_FIRST_DAY: Readonly<Record<CareerDiaryAdaptationStageId, number>> = 
  * Дни шага на новом месте (день выхода — 1), как в плане d01: «До выхода» и «Первые две недели»
  * совпадают с `STEP_SPAN` экрана; карта людей ведётся весь срок адаптации.
  */
-const STEP_DAYS: Readonly<Record<CareerDiaryAdaptationStepId, readonly [number, number]>> = {
+export const STEP_DAYS: Readonly<Record<CareerDiaryAdaptationStepId, readonly [number, number]>> = {
   before_start: [Number.NEGATIVE_INFINITY, 0],
   first_two_weeks: [1, 13],
   first_meeting: [1, 7],
@@ -46,6 +46,7 @@ function stepProgress(
   day: number,
   tasks: readonly CareerDiaryAdaptationTask[],
   day30Sent: boolean,
+  optional: ReadonlySet<string>,
 ): CareerDiaryProgress {
   // Проверка на 30-й день — действие кандидата (B687), а не задачи: «пройдено» только с её
   // сохранённым итогом; без него после 28-го дня шаг «идёт» и ведёт на проверку d01e.
@@ -53,7 +54,7 @@ function stepProgress(
     if (day30Sent) return 'done';
     return day < STEP_DAYS[id][0] ? 'ahead' : 'active';
   }
-  const open = tasks.some((task) => !task.completed);
+  const open = tasks.some((task) => !task.completed && !optional.has(task.id));
   if (tasks.length > 0 && !open) return 'done';
   const [from, to] = STEP_DAYS[id];
   if (day < from) return 'ahead';
@@ -85,9 +86,11 @@ function counted(tasks: readonly CareerDiaryAdaptationTask[], started: boolean) 
   return { tasksTotal: tasks.length, tasksDone, status: progress(tasks.length, tasksDone, started) };
 }
 
-/** Группы шага в порядке появления задач; задачи без группы идут одной группой без имени. */
+/** Группы шага в порядке появления задач; задачи без группы — одной группой без имени в конце. */
 function groupsOf(tasks: readonly CareerDiaryAdaptationTask[]): CareerDiaryAdaptationGroup[] {
-  const names = [...new Set(tasks.map((task) => task.group))];
+  const names = [...new Set(tasks.map((task) => task.group))].sort(
+    (a, b) => Number(a === null) - Number(b === null),
+  );
   return names.map((name) => ({ name, tasks: tasks.filter((task) => task.group === name) }));
 }
 
@@ -120,6 +123,11 @@ export function buildAdaptationView(input: AdaptationViewInput): CareerDiaryAdap
       goalId: own?.goalId ?? null,
     };
   });
+  const optional = new Set(
+    Object.entries(details.tasks)
+      .filter(([, task]) => task.optional)
+      .map(([id]) => id),
+  );
   return {
     workplaceId: workplace.id,
     hasPlan: input.tasks !== null,
@@ -133,7 +141,7 @@ export function buildAdaptationView(input: AdaptationViewInput): CareerDiaryAdap
     steps: ADAPTATION_STEPS.map((id) => {
       const own = tasks.filter((task) => task.step === id);
       const summary = counted(own, own.some((task) => task.completed));
-      return { id, groups: groupsOf(own), ...summary, status: stepProgress(id, day, own, input.day30Sent === true) };
+      return { id, groups: groupsOf(own), ...summary, status: stepProgress(id, day, own, input.day30Sent === true, optional) };
     }),
     probation: details.probation,
     firstMeeting: details.firstMeeting,
