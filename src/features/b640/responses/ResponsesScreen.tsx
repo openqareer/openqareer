@@ -29,6 +29,7 @@ import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
 import { SortMenu } from './SortMenu';
+import { ResponsesTabs } from './ResponsesTabs';
 import { RejectionFocus } from './RejectionFocus';
 
 const PAGE_SIZE = 20;
@@ -266,13 +267,18 @@ function ListStrips({ items }: { readonly items: readonly ListedResponse[] }) {
   );
 }
 
+/** Шапка раскрытого отклика; на телефоне над ней остаются вкладки раздела. */
 function MobileHead({ opened }: { readonly opened: ListedResponse | null }) {
+  const mobile = useIsMobile();
   if (!opened) return null;
   return (
-    <header className="ot-mhead">
-      <h2>{opened.row.role}</h2>
-      <p>{opened.row.company}</p>
-    </header>
+    <>
+      {mobile ? <ResponsesTabs /> : null}
+      <header className="ot-mhead">
+        <h2>{opened.row.role}</h2>
+        <p>{opened.row.company}</p>
+      </header>
+    </>
   );
 }
 

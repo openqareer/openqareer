@@ -77,6 +77,13 @@ async function expectPinned(page: Page, button: Locator): Promise<void> {
   expect(free).toBe(true);
 }
 
+/** Макет: вкладки раздела остаются над раскрытым откликом и «Причиной отказа», одной строкой. */
+async function expectSectionTabs(page: Page): Promise<void> {
+  const tabs = page.locator('nav[aria-label="Разделы откликов"]:visible');
+  await expect(tabs).toHaveCount(1);
+  await expect(tabs.locator('[aria-current="page"]')).toContainText('Отклики');
+}
+
 test.describe('B843: «Отклики» на 390', () => {
   test.beforeEach(({ page }) => {
     test.skip((page.viewportSize()?.width ?? 0) >= 768, 'только 390');
@@ -175,6 +182,7 @@ test.describe('B843: «Отклики» на 390', () => {
     const cell = page.locator('tr[data-response-id="a-interview"]');
     expect(await top(detail)).toBeGreaterThan(await top(cell));
     expect(await top(note)).toBeGreaterThan(await top(detail));
+    await expectSectionTabs(page);
     await noSideScroll(page);
     await shot(page, testInfo, 'otklik-karta-zametka');
     await expectGates(page);
@@ -233,6 +241,7 @@ test.describe('B843: «Отклики» на 390', () => {
     await expect(page.getByRole('link', { name: 'К разбору' })).toBeVisible();
     await expect(page.locator('tr.ot-row')).toHaveCount(0);
     await expect(page.getByText('Как думаете, чего не хватило?')).toBeVisible();
+    await expectSectionTabs(page);
     await shot(page, testInfo, 'otkaz');
     await expectPinned(page, page.getByRole('button', { name: 'Отметить, чего не хватило' }));
     await expectGates(page);

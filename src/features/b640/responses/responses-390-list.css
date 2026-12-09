@@ -7,6 +7,11 @@
     .b640 .sec-tabs[aria-label='Разделы откликов'] {
       padding: var(--career-space-1) var(--career-space-4) 0;
     }
+    /* У раскрытого отклика и «Причины отказа» вкладки внутри страницы: поля уже даёт она. */
+    .b640 .page > .sec-tabs[aria-label='Разделы откликов'] {
+      margin: 0;
+      padding-inline: 0;
+    }
     .b640 .sec-tabs[aria-label='Разделы откликов'] .sec-tabs-in {
       gap: 0;
       padding: 2px;
@@ -135,6 +140,23 @@
     }
     .b640 .ot-wrap .ot-m-src .rw-fn-d[open] .rw-fn-chev {
       transform: rotate(180deg);
+    }
+
+    /* Раскрытый отклик под вкладками: главное действие закреплено над меню, иначе оно уходит
+       за первый экран. */
+    .b640 .ot-open .ot-wrap .od .actions > .btn.is-primary:first-child {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: calc(var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px));
+      min-block-size: 50px;
+      border-radius: 25px;
+    }
+    div.b640:has(.page.ot-open .od .actions > .btn.is-primary:first-child) #career-main {
+      padding-block-end: calc(
+        var(--career-mobile-nav-height) + env(safe-area-inset-bottom, 0px) +
+          var(--career-target-min) + var(--career-space-6)
+      );
     }
   }
 }

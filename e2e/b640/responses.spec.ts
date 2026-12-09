@@ -29,7 +29,7 @@ test.describe('B656: «Отклики» нового кабинета', () => {
     await open(page, '/app/responses', 'o01');
     await expect(page.getByRole('heading', { name: '7 откликов' })).toBeAttached();
     await expect(page.locator('tr.ot-row')).toHaveCount(7);
-    await expect(row(page, 'a-draft').locator('.tag')).toHaveText('Черновик');
+    await expect(row(page, 'a-draft').locator('.tag')).toHaveText('черновик');
     // B843: на 390 строка — ячейка, действие открывается в раскрытом отклике.
     if (!phone(page)) {
       await expect(

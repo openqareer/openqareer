@@ -31,7 +31,7 @@ describe('B656: строка отклика', () => {
       updatedAt: '2026-11-11T10:00:00.000Z',
       materials: { coverLetter: false, resume: false },
     });
-    expect(view.tag).toEqual({ tone: 'part', label: 'Черновик' });
+    expect(view.tag).toEqual({ tone: 'part', label: 'черновик' });
     expect(view.next).toBe('Проверьте и отправьте');
     expect(view.event).toBe('черновик сохранён 11.11');
     expect(view.sent).toBe('черновик');
@@ -60,6 +60,16 @@ describe('B656: строка отклика', () => {
       icon: 'send',
     });
     expect(view.yours).toBe(true);
+  });
+
+  it('одобренное письмо к вакансии с сайта компании зовёт отправить там (макет responses)', () => {
+    const base = application({ stage: 'saved' });
+    const view = buildResponseRow(
+      { ...base, vacancy: { ...base.vacancy!, source: 'ats-ashby-snowflake' } },
+      NOW,
+      { letterApproved: true },
+    );
+    expect(view.next).toBe('Отправьте на сайте компании');
   });
 
   it('недоставленный отклик зовёт повторить', () => {
