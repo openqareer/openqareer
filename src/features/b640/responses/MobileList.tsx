@@ -14,13 +14,12 @@ export function OwnResponseLink({ manual = false }: { readonly manual?: boolean 
   );
 }
 
-/** e04 на 390: что здесь будет, ручное добавление и закреплённый путь к вакансиям. */
+/** e04 на 390: пусто, ручное добавление и закреплённый путь к вакансиям. */
 export function EmptyResponsesMobile({ nodeCode }: { readonly nodeCode: string }) {
   return (
     <div className="page ot-empty" data-b640-node={nodeCode} data-b640-section="responses">
       <section className="ot-m-card" aria-labelledby="oe-title">
         <h2 id="oe-title">Откликов пока нет</h2>
-        <p>Здесь будут все ваши отклики и ответы компаний.</p>
         <OwnResponseLink manual />
       </section>
       <ActionDock
@@ -60,7 +59,7 @@ export function OverviewCard({ items, automation }: OverviewProps) {
         <AutomationBar {...automation} />
       </section>
       <div className="rw-fn ot-m-src">
-        <Sources summary={summary} />
+        <Sources summary={summary} icon />
       </div>
     </>
   );

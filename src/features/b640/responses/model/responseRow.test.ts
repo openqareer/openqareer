@@ -245,3 +245,31 @@ describe('B807: анкета из чата hh.ru в строке отклика'
     expect(closed.tag.label).not.toBe('нужна анкета');
   });
 });
+
+describe('B839: дата в ячейке списка на 390', () => {
+  it('у отправленного — день отправки', () => {
+    expect(row({}).date).toBe('4 нояб.');
+  });
+
+  it('у черновика и одобренного письма — день последнего события', () => {
+    const updatedAt = '2026-11-11T10:00:00.000Z';
+    const draft = { coverLetter: false, resume: false };
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt, materials: draft }).date).toBe('11 нояб.');
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt }).date).toBe('11 нояб.');
+  });
+
+  it('у неотправленного в архиве — день архива', () => {
+    const view = row({
+      stage: 'archived',
+      appliedAt: null,
+      archivePreviousStage: 'saved',
+      stageChangedAt: '2026-11-09T10:00:00.000Z',
+    });
+    expect(view.sent).toBe('не отправлен');
+    expect(view.date).toBe('9 нояб.');
+  });
+
+  it('без даты события дата не выдумывается', () => {
+    expect(row({ stage: 'saved', appliedAt: null, updatedAt: '' }).date).toBeNull();
+  });
+});

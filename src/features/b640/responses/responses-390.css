@@ -384,7 +384,7 @@
       line-height: 1.1;
       color: var(--career-text-dim);
     }
-    .b640 .ot-wrap .ot-m-ov .rw-fn-n > div:has(dd:not(:empty)):first-child dd {
+    .b640 .ot-wrap .ot-m-ov .rw-fn-n > div.is-on dd {
       color: var(--career-accent);
     }
     .b640 .ot-wrap .ot-m-ov .ot-auto {

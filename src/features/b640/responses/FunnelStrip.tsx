@@ -1,4 +1,4 @@
-import { InfoTip, Link, useIsMobile } from '../kit';
+import { Icon, InfoTip, Link, useIsMobile } from '../kit';
 import { buildNodePath } from '../routes';
 import { funnelSummary, type FunnelSummary, type ListedResponse } from './model/responseList';
 import { pluralRu } from './model/responseRow';
@@ -8,24 +8,20 @@ const REJECTED_NAMES = 3;
 
 export function Numbers({ summary }: { readonly summary: FunnelSummary }) {
   const offers = pluralRu(summary.offer, ['оффер', 'оффера', 'офферов']);
+  const numbers = [
+    ['Отправлено', summary.sent],
+    ['Ответили', summary.responded],
+    ['Интервью', summary.interview],
+    [offers.charAt(0).toUpperCase() + offers.slice(1), summary.offer],
+  ] as const;
   return (
     <dl className="rw-fn-n">
-      <div>
-        <dt>Отправлено</dt>
-        <dd className="num">{summary.sent}</dd>
-      </div>
-      <div>
-        <dt>Ответили</dt>
-        <dd className="num">{summary.responded}</dd>
-      </div>
-      <div>
-        <dt>Интервью</dt>
-        <dd className="num">{summary.interview}</dd>
-      </div>
-      <div>
-        <dt>{offers.charAt(0).toUpperCase() + offers.slice(1)}</dt>
-        <dd className="num">{summary.offer}</dd>
-      </div>
+      {numbers.map(([label, value]) => (
+        <div key={label} className={value > 0 ? 'is-on' : undefined}>
+          <dt>{label}</dt>
+          <dd className="num">{value}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
@@ -36,12 +32,22 @@ const SOURCE_COLUMNS = [
   ['Интервью', 'Инт.'],
 ] as const;
 
-export function Sources({ summary }: { readonly summary: FunnelSummary }) {
+interface SourcesProps {
+  readonly summary: FunnelSummary;
+  /** 390, первые дни: «По площадкам» — своя строка со значком (макет g20). */
+  readonly icon?: boolean;
+}
+
+export function Sources({ summary, icon = false }: SourcesProps) {
   const mobile = useIsMobile();
   if (summary.sources.length === 0) return null;
   return (
     <details className="rw-fn-d">
-      <summary>По площадкам</summary>
+      <summary>
+        {icon ? <Icon name="chartbar" className="rw-fn-i" /> : null}
+        По площадкам
+        {icon ? <Icon name="down" className="rw-fn-chev" /> : null}
+      </summary>
       <div className="rw-fn-pop" role="group" aria-label="Отклики по площадкам">
         <table className="fv-table">
           <thead>

@@ -139,10 +139,10 @@ function TableRow({ row, open, next, detailId, onToggle }: RowProps) {
         <span className="ot-sub">
           {row.company}
           {/* На 390 в строке только дата: «черновик» и «не отправлен» уже говорит плашка. */}
-          {/\d/u.test(row.sent) ? (
+          {row.date ? (
             <>
               {' · '}
-              <span className="num">{row.sent}</span>
+              <span className="num">{row.date}</span>
             </>
           ) : null}
         </span>

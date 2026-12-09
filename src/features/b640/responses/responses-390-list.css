@@ -1,0 +1,140 @@
+/* B839: «Отклики» на 390 по макетам responses.html (g20, g20w): вкладки-сегменты с числами,
+   сортировка и строка «По площадкам». От 768 px не действует. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    /* Вкладки раздела — сегменты в одной капсуле. Отбор по подписи: список остаётся в дереве
+       и под другими разделами. */
+    .b640 .sec-tabs[aria-label='Разделы откликов'] {
+      padding: var(--career-space-1) var(--career-space-4) 0;
+    }
+    .b640 .sec-tabs[aria-label='Разделы откликов'] .sec-tabs-in {
+      gap: 0;
+      padding: 2px;
+      border: var(--career-border-width) solid var(--career-m-rim);
+      border-radius: calc(var(--career-radius-ctl) + 2px);
+      background: var(--career-surface);
+    }
+    .b640 .sec-tabs[aria-label='Разделы откликов'] a {
+      flex: 1 1 0;
+      justify-content: center;
+      gap: var(--career-space-1);
+      margin: 0;
+      padding-inline: calc(var(--career-space-2) + 2px);
+      border: 0;
+      border-radius: var(--career-radius-ctl);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+      white-space: nowrap;
+    }
+    .b640 .sec-tabs[aria-label='Разделы откликов'] a[aria-current='page'] {
+      background: var(--career-bg-elevated);
+      color: var(--career-text);
+      box-shadow:
+        0 1px 3px oklch(20% 0.02 var(--hue) / 0.16),
+        inset 0 0 0 var(--career-border-width) var(--career-m-rim);
+    }
+    .b640 .sec-tabs[aria-label='Разделы откликов'] a .n.only-desk {
+      display: inline;
+      margin: 0;
+    }
+
+    /* g20w: стадии строкой, под ними кнопка «Сортировка». */
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .list-head.ot-head {
+      flex-wrap: wrap;
+      row-gap: var(--career-space-2);
+    }
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head > .chips {
+      flex-basis: 100%;
+    }
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head .ot-sortm {
+      margin-inline-start: 0;
+    }
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head .ot-sortbtn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: var(--career-space-2);
+      inline-size: auto;
+      block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line-strong);
+      border-radius: var(--career-radius-ctl);
+      background: none;
+      color: var(--career-text);
+      font-size: var(--career-text-sm);
+      font-weight: 600;
+    }
+    .b640 :where(.page:not(.ot-open)) .ot-wrap > .ot-head .ot-sort-menu {
+      inset-inline: 0 auto;
+    }
+
+    /* С раскрытым откликом сортировка остаётся значком в ряду стадий: главная кнопка отклика
+       не уезжает за первый экран. */
+    .b640 .ot-open .ot-wrap > .ot-head .ot-sortbtn-t {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    /* g20, первые дни: значок сортировки справа от «N откликов». */
+    .b640 .page[data-b640-section='responses'].ot-early {
+      padding-block-start: var(--career-space-6);
+    }
+    .b640 .ot-early .ot-wrap > .list-head.ot-head {
+      row-gap: var(--career-space-5);
+    }
+    .b640 .ot-early .ot-wrap > .ot-head > .chips {
+      flex-basis: 100%;
+    }
+    .b640 .ot-early .ot-wrap > .ot-head .ot-sortm {
+      margin-block: calc(-1 * var(--career-space-2));
+      margin-inline-start: auto;
+    }
+    .b640 .ot-early .ot-wrap > .ot-head .ot-sortbtn {
+      inline-size: var(--career-target-min);
+      padding: 0;
+      border: 0;
+      border-radius: var(--career-radius-pill);
+      color: var(--career-accent);
+    }
+    .b640 .ot-early .ot-wrap > .ot-head .ot-sortbtn-t {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .b640 .ot-early .ot-wrap > .ot-head .ot-sort-menu {
+      inset-inline: auto 0;
+    }
+    /* Между блоками под списком — 20 px, как в макете. */
+    .b640 .ot-early .ot-wrap .ot-own,
+    .b640 .ot-early .ot-wrap .ot-m-src {
+      margin-block-start: var(--career-space-3);
+    }
+
+    /* «По площадкам»: значок, название, стрелка раскрытия. */
+    .b640 .ot-wrap .ot-m-src .rw-fn-d > summary {
+      display: flex;
+      gap: var(--career-space-3);
+      list-style: none;
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-d > summary::-webkit-details-marker {
+      display: none;
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-i {
+      flex: none;
+      color: var(--career-accent);
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-chev {
+      flex: none;
+      margin-inline-start: auto;
+      color: var(--career-text-dim);
+    }
+    .b640 .ot-wrap .ot-m-src .rw-fn-d[open] .rw-fn-chev {
+      transform: rotate(180deg);
+    }
+  }
+}

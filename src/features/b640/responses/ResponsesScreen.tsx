@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useId, useMemo, useState } from 'react';
 import { listApplicationsPool, type ApplicationView } from '../../applications/applicationsApi';
 import { Button, Icon, Link, StatusLine, useIsMobile } from '../kit';
 import { useOnReveal } from '../kit/screenActive';
@@ -28,15 +28,10 @@ import { FunnelStrip, RejectionStrip } from './FunnelStrip';
 import { ResponseDetail } from './ResponseDetail';
 import { ResponsesTable } from './ResponsesTable';
 import { EmptyResponsesMobile, OwnResponseLink, OverviewCard } from './MobileList';
+import { SortMenu } from './SortMenu';
 import { RejectionFocus } from './RejectionFocus';
 
 const PAGE_SIZE = 20;
-
-const SORT_MENU: readonly { readonly label: string; readonly sort: SortState }[] = [
-  { label: 'По сроку действия', sort: DEFAULT_SORT },
-  { label: 'По дате отклика', sort: { key: 'sent', direction: 'desc' } },
-  { label: 'По компании', sort: { key: 'company', direction: 'asc' } },
-];
 
 export async function loadResponses(signal: AbortSignal): Promise<readonly ApplicationView[]> {
   return (await listApplicationsPool({}, signal)).items;
@@ -45,61 +40,6 @@ export async function loadResponses(signal: AbortSignal): Promise<readonly Appli
 function nextSort(current: SortState, key: SortKey): SortState {
   if (current.key !== key) return { key, direction: key === 'sent' ? 'desc' : 'asc' };
   return { key, direction: current.direction === 'asc' ? 'desc' : 'asc' };
-}
-
-interface SortMenuProps {
-  readonly sort: SortState;
-  readonly onPick: (sort: SortState) => void;
-}
-
-/** Сортировка для 390: на компьютере сортируют заголовки столбцов. */
-function SortMenu({ sort, onPick }: SortMenuProps) {
-  const id = useId();
-  const [open, setOpen] = useState(false);
-  const closeOnEscape = (event: ReactKeyboardEvent<HTMLElement>) => {
-    if (event.key === 'Escape') setOpen(false);
-  };
-  return (
-    <div className="ot-sortm">
-      <button
-        className="icon-btn ot-sortbtn"
-        type="button"
-        aria-label="Сортировка"
-        aria-haspopup="menu"
-        aria-expanded={open}
-        aria-controls={id}
-        onClick={() => setOpen((value) => !value)}
-        onKeyDown={closeOnEscape}
-      >
-        <Icon name="sortasc" />
-      </button>
-      <ul
-        className="ot-sort-menu"
-        id={id}
-        role="menu"
-        aria-label="Сортировка"
-        hidden={!open}
-        onKeyDown={closeOnEscape}
-      >
-        {SORT_MENU.map((item) => (
-          <li role="none" key={item.label}>
-            <button
-              className="ot-sort-i"
-              type="button"
-              role="menuitemradio"
-              aria-checked={item.sort.key === sort.key && item.sort.direction === sort.direction}
-              onClick={() => {
-                onPick(item.sort);
-                setOpen(false);
-              }}
-            >
-              {item.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
 }
 
 function EmptyResponses({ nodeCode }: { readonly nodeCode: string }) {
