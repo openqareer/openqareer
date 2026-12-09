@@ -51,7 +51,7 @@ function WayButton({ way, vacancyId, onCompose }: WayButtonProps) {
   );
 }
 
-function Ways(props: {
+export function Ways(props: {
   readonly ways: readonly DeskWay[];
   readonly vacancyId: string;
   readonly onCompose: (action: ComposeAction) => void;
@@ -110,6 +110,8 @@ export interface HeadCardProps {
   readonly applied: ApplicationView | undefined;
   readonly risk: string | undefined;
   readonly onCompose: (action: ComposeAction) => void;
+  /** Телефон (B821): сумма в шапке, а «Как откликнуться» стоит отдельным блоком ниже. */
+  readonly phoneMoney?: { readonly big: string; readonly sub: string } | null;
 }
 
 function Tools({ item, vacancyId, save }: Pick<HeadCardProps, 'item' | 'vacancyId' | 'save'>) {
@@ -151,6 +153,11 @@ export function HeadCard(props: HeadCardProps) {
         </div>
         <Tools item={item} vacancyId={props.vacancyId} save={save} />
       </div>
+      {props.phoneMoney ? (
+        <p className="vc2-pay">
+          <b>{props.phoneMoney.big}</b> {props.phoneMoney.sub}
+        </p>
+      ) : null}
       {risk ? (
         <p className="vc2-gap-row">
           <Icon name="warn" />
@@ -160,12 +167,12 @@ export function HeadCard(props: HeadCardProps) {
       {save.failed ? <ErrorRow text="Не удалось сохранить." onRetry={save.retry} /> : null}
       {applied ? (
         <Applied application={applied} />
-      ) : (
+      ) : props.phoneMoney === undefined ? (
         <>
           <Ways ways={props.ways} vacancyId={props.vacancyId} onCompose={props.onCompose} />
           <Quota view={props.quota} />
         </>
-      )}
+      ) : null}
     </section>
   );
 }

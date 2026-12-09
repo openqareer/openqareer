@@ -1,3 +1,4 @@
+import { useNarrowScreen } from '../../../career/useNarrowScreen';
 import { useId } from 'react';
 import type { VacancyFitView } from '../../../../../../shared/vacancyFit';
 import { vacancyFitPercent } from '../../../../../../shared/vacancyFitPercent';
@@ -26,7 +27,52 @@ const ICONS: Readonly<Record<ReqLine['kind'], IconName>> = {
   unk: 'question',
 };
 
+/** Телефон (B821): строка требования раскрывается до пояснения; «нет» и «проверить» — сразу. */
+function PhoneLine({ line }: { readonly line: ReqLine }) {
+  if (line.check) {
+    return (
+      <Link className="vc2-rq" to={buildNodePath('c04')} aria-label={`Проверить: ${line.text}`}>
+        <Icon name={ICONS[line.kind]} />
+        <span className="vc2-grow">{line.text}</span>
+        <span className="vc2-s">{line.note}</span>
+        <Icon name="right" />
+      </Link>
+    );
+  }
+  if (line.kind === 'no') {
+    return (
+      <div className="vc2-rq">
+        <Icon name={ICONS[line.kind]} />
+        <span className="vc2-grow">{line.text}</span>
+        <span className="vc2-s">{line.note}</span>
+      </div>
+    );
+  }
+  return (
+    <details>
+      <summary className="vc2-rq">
+        <Icon name={ICONS[line.kind]} />
+        <span className="vc2-grow">{line.text}</span>
+        <Icon name="down" />
+      </summary>
+      <p className="vc2-s">{line.note}</p>
+    </details>
+  );
+}
+
 function Lines({ lines }: { readonly lines: readonly ReqLine[] }) {
+  const phone = useNarrowScreen();
+  if (phone) {
+    return (
+      <ul className="vc2-req is-phone">
+        {lines.map((line) => (
+          <li key={line.id} className={`is-${line.kind}`}>
+            <PhoneLine line={line} />
+          </li>
+        ))}
+      </ul>
+    );
+  }
   return (
     <ul className="vc2-req">
       {lines.map((line) => (
@@ -54,6 +100,14 @@ function Lines({ lines }: { readonly lines: readonly ReqLine[] }) {
 /** «86 %», «6 из 7 требований…», совет и «Как посчитано». */
 function Summary({ view, titleId }: { readonly view: VacancyFitView; readonly titleId: string }) {
   const caveat = caveatText(view);
+  const phone = useNarrowScreen();
+  // На телефоне совет прячется под «Как посчитано»: сверху только число и вывод.
+  const advice = caveat ? null : (
+    <p className="vc2-advice">
+      <Icon name="sparkle" />
+      <span>{adviceText(view)}</span>
+    </p>
+  );
   return (
     <div className="vc2-pct">
       <div className="vc2-big">
@@ -62,14 +116,10 @@ function Summary({ view, titleId }: { readonly view: VacancyFitView; readonly ti
       </div>
       <div>
         <h2 id={titleId}>{fitTitle(view)}</h2>
-        {caveat ? null : (
-          <p className="vc2-advice">
-            <Icon name="sparkle" />
-            <span>{adviceText(view)}</span>
-          </p>
-        )}
+        {phone ? null : advice}
         <details className="vc2-how">
           <summary>Как посчитано</summary>
+          {phone ? advice : null}
           <p>{howText(view)}</p>
         </details>
       </div>
@@ -141,6 +191,8 @@ export function FitCard({
   readonly vacancyId: string;
 }) {
   const state = fitBlockState(fit.view, fit.failed);
+  // Макет B821: на телефоне пояснения к состояниям короче.
+  const phone = useNarrowScreen();
   if (state === 'busy') {
     return (
       <section className="vc2-card vc2-busy" role="status" aria-busy="true">
@@ -148,7 +200,7 @@ export function FitCard({
           <div className="vc2-big">…</div>
           <div>
             <b>Считаем совпадение</b>
-            <p className="vc2-sub">Появится через минуту</p>
+            {phone ? null : <p className="vc2-sub">Появится через минуту</p>}
           </div>
         </div>
       </section>
@@ -163,7 +215,10 @@ export function FitCard({
   }
   if (state === 'none') {
     return (
-      <Notice title="Нет профиля" text="Загрузите резюме, и посчитаем совпадение с этой вакансией.">
+      <Notice
+        title="Нет профиля"
+        text={phone ? '' : 'Загрузите резюме, и посчитаем совпадение с этой вакансией.'}
+      >
         <Link className="btn vc2-line" to={buildNodePath('p04')}>
           Добавить опыт
         </Link>
@@ -174,7 +229,7 @@ export function FitCard({
     return <Notice title="Расчёты на месяц закончились" text={limitText(fit.view.resetsAt)} />;
   }
   if (state === 'few' || !fit.view) {
-    return <Notice title="Мало требований для расчёта" text={fewText(fit.view)} />;
+    return <Notice title="Мало требований для расчёта" text={fewText(fit.view, phone)} />;
   }
   return <Ready view={fit.view} vacancyId={vacancyId} onAnswered={fit.retry} />;
 }

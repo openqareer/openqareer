@@ -1,0 +1,164 @@
+/* B821 (390): та же карточка в одну колонку; «Все вакансии» заменяет «Назад» в шапке. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .main .page.vc2 {
+      --career-dock-h: 50px;
+      gap: var(--career-space-3);
+      padding-block-start: var(--career-space-2);
+    }
+    .b640 .vc2-crumb {
+      display: none;
+    }
+    .b640 .vc2-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--career-space-3);
+    }
+    .b640 .vc2-col {
+      gap: var(--career-space-3);
+    }
+    .b640 .vc2-card {
+      padding: var(--career-space-4);
+    }
+    .b640 .vc2 .vc2-head {
+      padding: 0 var(--career-space-1);
+      border: 0;
+      background: none;
+    }
+    .b640 .vc2-pay {
+      margin-block-start: var(--career-space-2);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vc2-pay b {
+      color: var(--career-text);
+      font-size: var(--career-text-lg);
+    }
+    .b640 .vc2-apply {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .vc2-apply .vc2-ways {
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+
+    /* Совпадение: число с выводом, требования и «Будет плюсом» — отдельными карточками. */
+    .b640 .vc2 .vc2-fit {
+      display: grid;
+      gap: var(--career-space-3);
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+    .b640 .vc2 .vc2-fit > :is(.vc2-pct, .vc2-req) {
+      margin: 0;
+      padding: var(--career-space-1) var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vc2 .vc2-fit > .vc2-pct {
+      align-items: flex-start;
+      gap: var(--career-space-3);
+      padding-block: var(--career-space-3) var(--career-space-1);
+    }
+    .b640 .vc2 .vc2-pct h2 {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .vc2 .vc2-fit > h3 {
+      margin: 0;
+      padding-inline: var(--career-space-4);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vc2 .vc2-req.is-phone li {
+      display: block;
+      padding: 0;
+      border-block-end: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .vc2 .vc2-req.is-phone li:last-child {
+      border-block-end: 0;
+    }
+    .b640 .vc2 .vc2-rq {
+      display: flex;
+      align-items: center;
+      gap: var(--career-space-3);
+      min-block-size: 52px;
+      padding-block: var(--career-space-2);
+      color: var(--career-text);
+      text-decoration: none;
+      list-style: none;
+    }
+    .b640 .vc2 summary.vc2-rq::-webkit-details-marker {
+      display: none;
+    }
+    .b640 .vc2 .vc2-rq .ico {
+      flex: none;
+      inline-size: 20px;
+      block-size: 20px;
+    }
+    .b640 .vc2 .vc2-req.is-phone details > p {
+      padding: 0 0 var(--career-space-3) calc(20px + var(--career-space-3));
+    }
+
+    /* «Как откликнуться»: главная кнопка закреплена над меню, остальные способы — строки. */
+    .b640 .vc2-apply h3 {
+      padding-inline: var(--career-space-4);
+      color: var(--career-text-dim);
+      font-size: var(--career-text-xs);
+    }
+    .b640 .vc2-apply .vc2-ways ul {
+      padding-inline: var(--career-space-4);
+      border: var(--career-border-width) solid var(--career-line);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+    }
+    .b640 .vc2-apply .vc2-ways li {
+      position: relative;
+      flex-wrap: nowrap;
+      min-block-size: 52px;
+    }
+    .b640 .vc2-apply .vc2-ways li > .vc2-grow {
+      flex: 1 1 0;
+    }
+    .b640 .vc2-apply .vc2-quota {
+      margin: 0;
+      padding-inline: var(--career-space-4);
+    }
+    .b640 .vc2 .vc2-apply li:not(.is-next) .btn {
+      position: absolute;
+      inset: 0;
+      justify-content: flex-end;
+      inline-size: 100%;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      font-size: 0;
+    }
+    .b640 .vc2 .vc2-apply li:not(.is-next) .btn::after {
+      content: '›';
+      color: var(--career-text-dim);
+      font-size: var(--career-text-lg);
+    }
+    .b640 .vc2 .vc2-apply li:not(.is-next) > .vc2-grow {
+      padding-inline-end: var(--career-space-6);
+    }
+    .b640 .vc2 .vc2-apply .vc2-ways li.is-next .btn.is-primary {
+      position: fixed;
+      z-index: 11;
+      inset-inline: var(--career-space-3);
+      inset-block-end: var(--career-mobile-nav-height);
+      min-inline-size: 0;
+      block-size: var(--career-dock-h);
+      min-block-size: var(--career-dock-h);
+      border-radius: calc(var(--career-dock-h) / 2);
+      justify-content: center;
+      font-size: var(--career-text-md);
+    }
+    .b640 .main .page.vc2:has(.vc2-ways .btn.is-primary) {
+      padding-block-end: calc(var(--career-dock-h) + var(--career-space-6));
+    }
+  }
+}

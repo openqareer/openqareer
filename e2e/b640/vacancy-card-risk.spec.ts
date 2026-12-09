@@ -48,17 +48,12 @@ async function openCard(page: Page): Promise<void> {
   await expect(page.locator('[data-b640-node="v04"]')).toBeVisible({ timeout: 15_000 });
 }
 
-test('v04f: риск страны стоит строкой на карточке, шапка — «только EMEA»', async ({
-  page,
-}, testInfo) => {
+test('v04f: риск страны стоит строкой на карточке, шапка — «только EMEA»', async ({ page }) => {
   await openCard(page);
-  const wide = testInfo.project.name === 'desktop-1440';
-  const line = page.locator(wide ? '.vc2-gap-row' : '.v4-head2 .v4-ask .vg-ask');
+  const line = page.locator('.vc2-gap-row');
   await expect(line).toHaveText(RISK);
   await expect(line).toBeVisible();
-  await expect(page.locator(wide ? '.vc2-co' : '.v4-co-sub')).toContainText(
-    'Удалённо · только EMEA',
-  );
+  await expect(page.locator('.vc2-co')).toContainText('Удалённо · только EMEA');
   // Строка внутри колонки и не наезжает на «Откликнуться».
   const lineBox = await line.boundingBox();
   const apply = await page.getByRole('link', { name: 'Откликнуться' }).first().boundingBox();
@@ -76,5 +71,5 @@ test('v04f: без ограничения страны строки риска �
   await mockSignedInCabinet(page, { cabinetB640: true, vacancyTotal: TOTAL });
   await page.goto(`/app/vacancies/${CARD_ID}`, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('[data-b640-node="v04"]')).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('.v4-head2 .v4-ask, .vc2-gap-row')).toHaveCount(0);
+  await expect(page.locator('.vc2-gap-row')).toHaveCount(0);
 });

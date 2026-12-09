@@ -95,11 +95,12 @@ export function caveatText(view: VacancyFitView): string | null {
 }
 
 /** «В вакансии 2 требования. Сравните текст с опытом сами.» */
-export function fewText(view: VacancyFitView | undefined): string {
+export function fewText(view: VacancyFitView | undefined, phone = false): string {
   const count = fitRows(view).length;
   const head =
     count > 0
       ? `В вакансии ${count} ${pluralRu(count, 'требование', 'требования', 'требований')}. `
       : '';
-  return `${head}Сравните текст с опытом сами.`;
+  // Макет 390 оставляет только число требований.
+  return phone && head ? head.trim() : `${head}Сравните текст с опытом сами.`;
 }

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link } from '../../../kit';
 import { buildNodePath } from '../../../routes';
+import { useNarrowScreen } from '../../../career/useNarrowScreen';
 import { rememberClusters } from '../../../shell/vacancyNames';
 import { appliedOn } from '../../vacancyLinks';
 import { isoRowDate } from '../../format';
@@ -11,14 +12,15 @@ import { sourceLinkOf, type ApplyWay, type ComposeAction } from '../waysModel';
 import { BackLink } from './BackLink';
 import { CompanyCard } from './CompanyCard';
 import { FitCard } from './FitCard';
-import { HeadCard } from './HeadCard';
-import { MoneyCard } from './MoneyCard';
-import { useQuotaView } from './Quota';
+import { HeadCard, Ways } from './HeadCard';
+import { MoneyCard, useCardMoney } from './MoneyCard';
+import { Quota, useQuotaView } from './Quota';
 import { scopeRiskText } from './scopeRisk';
 import { ErrorRow, Notice, Skeleton } from './parts';
 import { TextCard } from './TextCard';
 import { deskWays } from './waysView';
 import './desktop.css';
+import './desktop-390.css';
 
 type LoadedItem = NonNullable<CardData['item']>;
 
@@ -34,6 +36,26 @@ function footerOf(item: LoadedItem, data: CardData): string {
 /** Площадка вакансии для ссылки под текстом: она нужна и когда есть кнопка отклика. */
 function sourceOf(item: LoadedItem) {
   return sourceLinkOf(item.cluster, []);
+}
+
+/** Телефон (B821): «Как откликнуться» стоит после совпадения, а не в шапке. */
+function PhoneApply({
+  ways,
+  quota,
+  vacancyId,
+  onCompose,
+}: {
+  readonly ways: ReturnType<typeof useDeskRows>['rows'];
+  readonly quota: ReturnType<typeof useDeskRows>['quota'];
+  readonly vacancyId: string;
+  readonly onCompose: (action: ComposeAction) => void;
+}) {
+  return (
+    <div className="vc2-apply">
+      <Ways ways={ways} vacancyId={vacancyId} onCompose={onCompose} />
+      <Quota view={quota} />
+    </div>
+  );
 }
 
 export interface DesktopCardProps {
@@ -54,10 +76,11 @@ function useDeskRows(item: LoadedItem, data: CardData, ways: readonly ApplyWay[]
     resumeTitle: data.hhResumeTitle,
     resumeFit: data.hhResumeFit,
   };
-  return { quota, application, rows: deskWays(ways, hh, quota?.kind === 'out') };
+  const applied = appliedOn(application) ? application : undefined;
+  return { quota, applied, rows: deskWays(ways, hh, quota?.kind === 'out') };
 }
 
-/** Карточка вакансии на широком экране по макету v2 `vacancy.html` (g16). */
+/** Карточка вакансии по макету v2 `vacancy.html` (g16); на телефоне — тот же состав в колонку. */
 export function DesktopCard({
   vacancyId,
   item,
@@ -69,7 +92,9 @@ export function DesktopCard({
   useEffect(() => rememberClusters([item]), [item]);
   const fit = useVacancyFit(vacancyId);
   const save = useSave(item, data.links);
-  const { quota, application, rows } = useDeskRows(item, data, ways);
+  const { quota, applied, rows } = useDeskRows(item, data, ways);
+  const money = useCardMoney({ vacancyId, item, data });
+  const phone = useNarrowScreen();
   return (
     <>
       <BackLink />
@@ -82,11 +107,15 @@ export function DesktopCard({
             ways={rows}
             quota={quota}
             save={save}
-            applied={appliedOn(application) ? application : undefined}
+            applied={applied}
+            phoneMoney={phone ? money.model : undefined}
             risk={scopeRiskText(item.cluster.remoteScope)}
             onCompose={onCompose}
           />
           {fit.view?.textHidden ? null : <FitCard fit={fit} vacancyId={vacancyId} />}
+          {phone && !applied ? (
+            <PhoneApply ways={rows} quota={quota} vacancyId={vacancyId} onCompose={onCompose} />
+          ) : null}
           <TextCard
             clusterId={vacancyId}
             fit={fit.view}
@@ -95,7 +124,7 @@ export function DesktopCard({
           />
         </div>
         <div className="vc2-col">
-          <MoneyCard vacancyId={vacancyId} item={item} data={data} />
+          <MoneyCard {...money} />
           <CompanyCard item={item} data={data} companyPath={companyPath} />
         </div>
       </div>
@@ -103,13 +132,15 @@ export function DesktopCard({
   );
 }
 
-function closedText(closedAt: string | undefined): string {
+function closedText(closedAt: string | undefined, phone: boolean): string {
   const day = closedAt ? isoRowDate(closedAt) : '';
-  return `Работодатель снял её${day ? ` ${day}` : ''}. Похожие есть в подборке.`;
+  const gone = `Работодатель снял её${day ? ` ${day}` : ''}.`;
+  return phone ? gone : `${gone} Похожие есть в подборке.`;
 }
 
 /** Вакансии на экране ещё нет: загрузка, сбой, снята или не найдена. */
 export function DesktopNotice({ data }: { readonly data: CardData }) {
+  const phone = useNarrowScreen();
   const back = (
     <Link className="btn vc2-line" to={buildNodePath('s07')}>
       Смотреть вакансии
@@ -127,7 +158,7 @@ export function DesktopNotice({ data }: { readonly data: CardData }) {
               <ErrorRow text="Не удалось загрузить вакансию." onRetry={data.reload} />
             </section>
           ) : data.load === 'closed' ? (
-            <Notice title="Вакансия закрыта" text={closedText(data.closedAt)}>
+            <Notice title="Вакансия закрыта" text={closedText(data.closedAt, phone)}>
               {back}
             </Notice>
           ) : (

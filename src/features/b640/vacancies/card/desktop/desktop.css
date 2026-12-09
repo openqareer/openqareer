@@ -1,6 +1,6 @@
-/* C5: карточка вакансии от 768 px по макету v2 `vacancy.html` + g2.css. Телефон — card-m.css. */
+/* C5: карточка вакансии по макету v2 `vacancy.html` + g2.css. Отличия телефона — desktop-390.css. */
 @layer b640.sections {
-  @media (min-width: 768px) {
+  @media (min-width: 768px), (max-width: 767px) {
     .b640 .page.vc2 {
       max-inline-size: calc(1040px + var(--career-space-10) * 2);
       gap: var(--career-space-6);

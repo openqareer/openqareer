@@ -91,14 +91,13 @@ test.describe('B801: пустой профиль и роль не выбрана
     );
     await page.goto('/app/vacancies/cluster-0', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-b640-node="v04"]')).toBeVisible({ timeout: 15_000 });
-    // От 768 px строка из макета v2 `vacancy.html`, на телефоне — из B821.
-    const wide = testInfo.project.name === 'desktop-1440';
-    const note = page.locator(wide ? '.vc2-notice' : '.v4-none').first();
+    // Макет B821: на телефоне только заголовок и действие, без пояснения.
+    const note = page.locator('.vc2-notice').first();
     await expect(note).toContainText('Нет профиля');
-    await expect(note).toContainText(
-      wide
-        ? 'Загрузите резюме, и посчитаем совпадение с этой вакансией.'
-        : 'Загрузите резюме — посчитаем совпадение.',
-    );
+    if (testInfo.project.name === 'desktop-1440') {
+      await expect(note).toContainText(
+        'Загрузите резюме, и посчитаем совпадение с этой вакансией.',
+      );
+    }
   });
 });

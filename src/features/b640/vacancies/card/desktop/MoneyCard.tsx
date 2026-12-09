@@ -71,9 +71,8 @@ export interface MoneyCardProps {
   readonly data: CardData;
 }
 
-/** «Деньги»: сумма, пересчёт, шкала «рынок — вакансия — ожидания» и сколько просить. */
-export function MoneyCard({ vacancyId, item, data }: MoneyCardProps) {
-  const titleId = useId();
+/** Деньги вакансии с рынком роли: одна модель для шапки на телефоне и карточки «Деньги». */
+export function useCardMoney({ vacancyId, item, data }: MoneyCardProps) {
   const own = item.explanation.marketSalary;
   const market = useRoleMarket(vacancyId) ?? own;
   const currency = targetMoneyCurrency(usePreferredMoneyCurrency(), data.campaign?.salaryCurrency);
@@ -84,14 +83,20 @@ export function MoneyCard({ vacancyId, item, data }: MoneyCardProps) {
     currency,
     expectation: data.expectation,
   });
-  if (!model) return null;
   const withMarket = { ...item, explanation: { ...item.explanation, marketSalary: market } };
+  return { model, tip: moneyTip(withMarket, data.expectation) };
+}
+
+/** «Деньги»: сумма, пересчёт, шкала «рынок — вакансия — ожидания» и сколько просить. */
+export function MoneyCard({ model, tip }: ReturnType<typeof useCardMoney>) {
+  const titleId = useId();
+  if (!model) return null;
   return (
     <section className="vc2-card vc2-money" aria-labelledby={titleId}>
       <h2 id={titleId}>{model.big}</h2>
       <p className="vc2-sub">{model.sub}</p>
       <span className="vc2-tip">
-        <SrcTip label="Откуда это число" text={moneyTip(withMarket, data.expectation)} />
+        <SrcTip label="Откуда это число" text={tip} />
       </span>
       {model.converted ? <p className="vc2-sub vc2-conv">{model.converted}</p> : null}
       {model.scale ? <Scale scale={model.scale} /> : null}

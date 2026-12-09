@@ -16,6 +16,7 @@ import { fitBlockState } from './fitRows';
 import { countryRiskText } from './countryRisk';
 import { DesktopCard, DesktopNotice } from './desktop/DesktopCard';
 import { useDesktopWidth } from '../../account/useDesktopWidth';
+import { useNarrowScreen } from '../../career/useNarrowScreen';
 import { FitBlock } from './FitBlock';
 import { Head } from './Head';
 import { LetterBlock } from './LetterBlock';
@@ -283,10 +284,11 @@ interface LoadedCardProps {
 function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
   const [compose, setCompose] = useState<ComposeAction | null>(null);
   const wide = useDesktopWidth();
+  const phone = useNarrowScreen();
   const company = item.cluster.canonicalCompany;
   const companyPath = companyNodePath(company);
   const back = () => setCompose(null);
-  if (wide && !compose) {
+  if ((wide || phone) && !compose) {
     return (
       <Page wide>
         <DesktopCard
@@ -333,6 +335,7 @@ function LoadedCard({ vacancyId, item, data }: LoadedCardProps) {
 export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
   const data = useCardData(vacancyId);
   const wide = useDesktopWidth();
+  const phone = useNarrowScreen();
   useScreenChrome({
     crumb: data.item?.cluster.canonicalTitle,
     ...(wide ? { title: 'Вакансии' } : {}),
@@ -340,7 +343,7 @@ export function CardScreen({ vacancyId }: { readonly vacancyId: string }) {
   if (data.item) {
     return <LoadedCard key={vacancyId} vacancyId={vacancyId} item={data.item} data={data} />;
   }
-  if (wide) {
+  if (wide || phone) {
     return (
       <Page wide>
         <DesktopNotice data={data} />
