@@ -4,6 +4,8 @@ import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { openCareer } from '../careerFixture';
+import { openV2Card } from '../vacancyV2Fixture';
 import { openCabinet } from '../todayFixture';
 import { application, mockResponses, responseFixtures } from '../responsesFixture';
 
@@ -115,6 +117,22 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   },
   { id: 'profile#obychnyj', root: 'main', open: profile },
+  {
+    id: 'career#rol-ne-vybrana',
+    root: 'main',
+    open: async (p) => {
+      await openCareer(p, '/app/career');
+      await settle(p, 'main h1');
+    },
+  },
+  {
+    id: 'vacancy#vakansiya',
+    root: 'main',
+    open: async (p) => {
+      await openV2Card(p);
+      await settle(p, '.vc2-head');
+    },
+  },
   { id: 'responses#spisok', root: 'main', open: (p) => responses(p, { applications: FIRST_DAY }) },
   {
     id: 'responses#tri-nedeli',
