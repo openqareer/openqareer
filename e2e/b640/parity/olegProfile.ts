@@ -145,6 +145,7 @@ export const OLEG_PROFILE: MockCareerDiaryFixture = {
   profileDraft: DRAFT,
   profileExperiences: EXPERIENCE,
   profileMemories: MEMORIES,
+  profileReader: { method: 'rules', model: null, promptRevision: null, readAt: AT },
 };
 
 export const OLEG_ROLES = ['Руководитель проектного офиса', 'Операционный директор'];
@@ -191,11 +192,3 @@ export const OLEG_CONNECTIONS = [
     status: 'disconnected',
   },
 ] as const;
-
-export const OLEG_READER = { method: 'rules', model: null, promptRevision: null, readAt: NOW };
-
-export const OLEG_EVIDENCE = MEMORIES.map((item) => ({
-  memoryId: item.id,
-  statement: item.statement,
-  sourceMessageIds: [] as string[],
-}));

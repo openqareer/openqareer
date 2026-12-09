@@ -9,14 +9,11 @@ import { openCareer, type CareerOptions } from '../careerFixture';
 import { CHANGING, WORKING } from '../careerStates';
 import { openCabinet as openVacancies } from '../vacanciesFixture';
 import { openV2Card } from '../vacancyV2Fixture';
-import { openCabinet } from '../todayFixture';
 import { openWideToday, type WideMocks } from '../todayWideFixture';
 import {
   OLEG_CONNECTIONS,
-  OLEG_EVIDENCE,
   OLEG_INCOME,
   OLEG_PROFILE,
-  OLEG_READER,
   OLEG_ROLES,
   OLEG_VERSIONS,
 } from './olegProfile';
@@ -86,15 +83,6 @@ async function mockOlegExtras(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/resume/versions**', (route) =>
     route.fulfill(json(OLEG_VERSIONS)),
   );
-  await page.route(/\/api\/v1\/candidate\/resume$/u, async (route) => {
-    const response = await route.fetch();
-    const body = (await response.json()) as {
-      data: Record<string, unknown> & { projection: Record<string, unknown> };
-    };
-    body.data.reader = OLEG_READER;
-    body.data.projection.evidenceSnapshot = OLEG_EVIDENCE;
-    await route.fulfill({ response, json: body });
-  });
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
@@ -235,13 +223,50 @@ const ACCOUNT_PAGES: readonly (readonly [string, string])[] = [
   ['prilozhenie', '/app/account/app'],
 ];
 
+/** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
+const TODAY_EXPERIENCE = [
+  {
+    id: 'te-1',
+    chronologyMemoryId: 'o-r1',
+    title: 'Проектный офис',
+    employer: 'Норд Строй',
+    startDate: '2018-01',
+    current: true,
+    bulletMemoryIds: [],
+  },
+  {
+    id: 'te-2',
+    chronologyMemoryId: 'o-r2',
+    title: 'Закупки',
+    employer: 'Сфера Ритейл',
+    startDate: '2011-01',
+    endDate: '2018-01',
+    current: false,
+    bulletMemoryIds: [],
+  },
+];
+
+/** Резюме с этими местами и 140 вакансий по названной роли: данные макета w1–w2. */
+const TODAY_CABINET = {
+  vacancyTotal: 140,
+  careerDiary: { overview: {}, goals: [], workplace: null, profileExperiences: TODAY_EXPERIENCE },
+};
+
 /** «Сегодня»: вопросы статуса; открываются сменой статуса и пустыми ролями поиска. */
 const TODAY_PROMPTS: readonly (readonly [string, WideMocks])[] = [
-  ['znayu-rol', { searchRoles: [] }],
-  ['ne-znayu', { status: 'choosing_role', searchRoles: [] }],
-  ['smena', { status: 'changing_profession' }],
-  ['rastu', { status: 'working' }],
+  ['znayu-rol', { searchRoles: [], cabinet: TODAY_CABINET }],
+  ['ne-znayu', { status: 'choosing_role', searchRoles: [], cabinet: TODAY_CABINET }],
+  ['smena', { status: 'changing_profession', cabinet: TODAY_CABINET }],
+  ['rastu', { status: 'working', cabinet: TODAY_CABINET }],
 ];
+
+/** В макете w1 роль уже названа и кнопка показывает число вакансий. */
+async function fillRole(page: Page): Promise<void> {
+  const field = page.locator('#td-role');
+  if ((await field.count()) === 0) return;
+  await field.fill('Руководитель проектного офиса');
+  await page.getByRole('button', { name: /Показать 140 вакансий/u }).waitFor();
+}
 
 export const PARITY_STATES: readonly ParityState[] = [
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
@@ -271,7 +296,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'today#posle-otklika',
     root: 'main',
     open: async (p) => {
-      await openCabinet(p, '/app/today', { responses: FIRST_DAY });
+      await openWideToday(p, {});
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
@@ -281,6 +306,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     open: async (p) => {
       await openWideToday(p, mocks);
       await settle(p, '[data-b640-node="s03"] h2');
+      await fillRole(p);
     },
   })),
   { id: 'profile#obychnyj', root: 'main', open: profile },

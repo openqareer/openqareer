@@ -43,6 +43,8 @@ export interface MockCareerDiaryFixture {
   profileDraft?: Record<string, unknown>;
   /** Факты памяти, на которые ссылаются места работы и навыки; добавляются к общим. */
   profileMemories?: Array<Record<string, unknown>>;
+  /** Откуда прочитано резюме (файл): без него «Файл резюме» в профиле не отмечен прочитанным. */
+  profileReader?: Record<string, unknown> | null;
   createdByIdempotencyKey?: Record<string, string>;
 }
 
@@ -2541,10 +2543,15 @@ export async function mockSignedInCabinet(
             projection: {
               master: emptyDocument,
               germanyVariant: { ...emptyDocument, kind: 'country-role' },
-              evidenceSnapshot: [],
+              evidenceSnapshot: (careerDiary?.profileMemories ?? []).map((item) => ({
+                memoryId: item.id,
+                statement: item.statement,
+                sourceMessageIds: [],
+              })),
               excludedEvidenceIds: [],
             },
             evidenceFreshness: { valid: true, stale: [] },
+            reader: careerDiary?.profileReader ?? null,
           },
         },
       });

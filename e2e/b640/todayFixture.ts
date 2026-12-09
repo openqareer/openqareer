@@ -205,6 +205,8 @@ export interface Mocks {
   readonly responses?: readonly Record<string, unknown>[];
   /** Свои маршруты поверх общих: регистрируются перед открытием страницы. */
   readonly routes?: (page: Page) => Promise<void>;
+  /** Дополнение к общему мокам кабинета: резюме, число вакансий (сверка с макетами). */
+  readonly cabinet?: Partial<Parameters<typeof mockSignedInCabinet>[1]>;
 }
 
 /** Отклик, который не дошёл: нужен вход в hh.ru (макет s05b). */
@@ -246,7 +248,7 @@ export async function openCabinet(page: Page, path: string, mocks: Mocks = {}): 
   let revert = mocks.revert ? REVERT : null;
   let failures = mocks.statusFailures ?? 0;
   let notes = mocks.notes ?? firstPage();
-  await mockSignedInCabinet(page, { cabinetB640: true });
+  await mockSignedInCabinet(page, { cabinetB640: true, ...mocks.cabinet });
   const responses = mocks.responses ?? [];
   await page.route(`${API}/applications?**`, (route) =>
     route.fulfill({
