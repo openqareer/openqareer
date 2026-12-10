@@ -577,7 +577,7 @@ function savedApplicationFixtures(
     return {
       id: `saved-fixture-${sequence}`,
       candidateId: 'candidate-fixture',
-      clusterId: `saved-cluster-${sequence}`,
+      clusterId: names.length > 0 ? `cluster-${index}` : `saved-cluster-${sequence}`,
       stage: 'saved',
       starred: true,
       archivePreviousStage: null,
@@ -611,7 +611,7 @@ function savedVacancyStateFixtures(ids: readonly string[], plain = false): Recor
   };
   return Object.fromEntries(
     ids
-      .filter((id) => id.startsWith('saved-cluster-'))
+      .filter((id) => plain || id.startsWith('saved-cluster-'))
       .map((id) => {
         const sequence = Number(id.slice('saved-cluster-'.length));
         if (plain) return [id, { ...inCatalog, closed: false }];
