@@ -19,7 +19,13 @@ import {
   OLEG_ROLES,
   OLEG_VERSIONS,
 } from './olegProfile';
-import { mockResponses, type ResponsesMockOptions } from '../responsesFixture';
+import { mockApply } from '../applyFixture';
+import {
+  mockResponses,
+  responseFixtures,
+  siteDraft,
+  type ResponsesMockOptions,
+} from '../responsesFixture';
 import {
   RESPONSES_NOW,
   REVIEW_LOW_DATA,
@@ -72,6 +78,54 @@ async function openList(page: Page, setup: ListSetup): Promise<void> {
   const path = setup.open && wide ? `/app/responses/${setup.open}` : '/app/responses';
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-section]');
+}
+
+/** Окно отклика (макет apply.html): черновик «Руководитель проектного офиса» в «Ладога Логистик». */
+const LADOGA_LETTER =
+  'Здравствуйте! Восемь лет руковожу проектным офисом в «Норд Строй»: команда 40 человек, запустил учётную систему в трёх филиалах. У вас похожая задача: выстроить проектный офис в логистике. Готов рассказать, как мы это сделали.';
+
+function ladoga(list: ReturnType<typeof responseFixtures>) {
+  return list.map((item) =>
+    item.id === 'a-draft'
+      ? {
+          ...item,
+          vacancy: {
+            ...(item.vacancy as object),
+            title: 'Руководитель проектного офиса',
+            company: 'Ладога Логистик',
+          },
+        }
+      : item,
+  );
+}
+
+async function openApply(page: Page, site: boolean): Promise<void> {
+  await page.clock.setFixedTime(RESPONSES_NOW);
+  await mockApply(page, {
+    questionnaire: true,
+    withPath: !site,
+    applications: ladoga(site ? siteDraft() : responseFixtures()),
+  });
+  await page.route('**/api/v1/candidate/vacancies/*/pitch', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          vacancyId: 'cluster-a-draft',
+          emailPitch: { subject: 'Отклик', body: LADOGA_LETTER },
+          linkedInNote: LADOGA_LETTER,
+          contactMessage: LADOGA_LETTER,
+          atsCoverLetter: LADOGA_LETTER,
+          usedEvidenceIds: [],
+          language: 'ru',
+          resumeAvailable: true,
+          resumeKind: 'master',
+          generatedAt: RESPONSES_NOW.toISOString(),
+        },
+      },
+    }),
+  );
+  await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
+  await settle(page, '[data-b640-node="o02"]');
 }
 
 function openThreeWeeks(page: Page): Promise<void> {
@@ -434,6 +488,8 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-section]');
     },
   },
+  { id: 'apply#hh', root: 'main', open: (p) => openApply(p, false) },
+  { id: 'apply#sajt', root: 'main', open: (p) => openApply(p, true) },
   {
     id: 'interview#podgotovka',
     root: 'main',

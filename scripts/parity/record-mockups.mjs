@@ -1,6 +1,7 @@
 // Переснимает эталоны макетов v2 для одной ширины (по умолчанию 390) воспроизводимо:
 // на каждое состояние новая страница, окно задаётся ДО goto, поэтому g2-m.js строит нужную раскладку.
 //   node scripts/parity/record-mockups.mjs <папка-v2> [ширина=390] [--dry]
+// --add=page#state,...: снять и добавить новые эталоны (страница.html из папки v2).
 // --dry: только сравнить с mockups.json и напечатать, сколько эталонов изменилось, без записи.
 import { chromium } from 'playwright';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -55,7 +56,14 @@ const out = { ...base };
 let changed = 0,
   same = 0,
   failed = [];
-const keys = Object.keys(base).filter((k) => k.endsWith(`@${WIDTH}`));
+const added = (process.argv.find((a) => a.startsWith('--add=')) ?? '')
+  .slice(6)
+  .split(',')
+  .filter(Boolean)
+  .map((k) => `${k}@${WIDTH}`);
+const keys = [
+  ...new Set([...Object.keys(base).filter((k) => k.endsWith(`@${WIDTH}`)), ...added]),
+];
 for (const key of keys) {
   const [page, rest] = key.split('#');
   const state = rest.split('@')[0];
