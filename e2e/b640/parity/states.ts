@@ -522,14 +522,22 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
     itemsMap: (items) =>
       items.map((item, index) => {
         const row = MOCK_VACANCIES[index];
-        if (!row) return item;
-        const [title, company, from, to, city, day, matched, total] = row;
+        const [title, company, from, to, city, day, matched, total] = row ?? [
+          roles[index % roles.length]!,
+          item.cluster.canonicalCompany,
+          300,
+          380,
+          'Москва',
+          '2026-11-20',
+          5,
+          8,
+        ];
         const at = `${day}T09:00:00.000Z`;
         return {
           ...item,
           cluster: {
             ...item.cluster,
-            canonicalTitle: title,
+            canonicalTitle: row ? title : `${title} · ${index + 1}`,
             canonicalCompany: company,
             canonicalLocation: city,
             isRemote: true,

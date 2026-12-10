@@ -2570,7 +2570,12 @@ export async function mockSignedInCabinet(
       }));
       return route.fulfill({
         json: {
-          data: { state: 'ready', roles: [{ roleTitle: 'Руководитель разработки', skills }] },
+          data: {
+            state: 'ready',
+            roles: (options.vacancyCampaignRoles ?? ['Руководитель разработки']).map(
+              (roleTitle) => ({ roleTitle, skills }),
+            ),
+          },
         },
       });
     }
@@ -2594,7 +2599,7 @@ export async function mockSignedInCabinet(
           ...(offset === 0 && options.vacancyInitialFilters
             ? { data: seedInitialVacancyItems(page.data) }
             : {}),
-          ...(offset === 0 && options.vacancyItemsMap
+          ...(options.vacancyItemsMap
             ? {
                 data: options.vacancyItemsMap(
                   options.vacancyInitialFilters ? seedInitialVacancyItems(page.data) : page.data,
