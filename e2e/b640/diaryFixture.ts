@@ -218,7 +218,7 @@ async function handle(route: Route, calls: DiaryCalls, state: HandleState) {
         // (с «−30 дней» в понедельник и вторник выходила «Неделя 6»).
         data: {
           asOf: state.mockup ? '2027-02-14' : TODAY,
-          platformStartedAt: state.mockup ? '2027-01-18' : monday(isoDay(-28)),
+          platformStartedAt: state.mockup ? '2027-01-11' : monday(isoDay(-28)),
           primaryWorkplace: null,
           summary: {},
         },
