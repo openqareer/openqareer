@@ -64,22 +64,10 @@ function geometryMatches(key, mock, built) {
   return ok ? 'slack' : null;
 }
 
-/** 13,3333px в макете — размер кнопки браузера по умолчанию, в макете не задан; в сборке это токен шкалы 13 или 14. */
-const BROWSER_BUTTON_FS = '13.3333px';
-const BUTTON_FS_TOKENS = new Set(['13px', '14px']);
-
-function sameStyle(key, mock, built) {
-  if (key === 'br') return radius(mock[key]) === radius(built[key]);
-  if (key === 'fs' && mock.fs === BROWSER_BUTTON_FS && mock.r === 'btn') {
-    return BUTTON_FS_TOKENS.has(built.fs);
-  }
-  return mock[key] === built[key];
-}
-
 function diffPair(mock, built) {
-  const found = STYLE_KEYS.filter((key) => !sameStyle(key, mock, built)).map(
-    (key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`,
-  );
+  const found = STYLE_KEYS.filter((key) =>
+    key === 'br' ? radius(mock[key]) !== radius(built[key]) : mock[key] !== built[key],
+  ).map((key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
   let slack = 0;
   for (const key of GEOMETRY_KEYS) {
     const verdict = geometryMatches(key, mock, built);
@@ -92,7 +80,12 @@ function diffPair(mock, built) {
 }
 
 /** Итог одного состояния: покрытие подписей макета и расхождения у совпавших элементов. */
-export function compareState(mockItems, builtItems) {
+export function compareState(allMock, builtItems, appOnly = []) {
+  // Блоки, которые есть только в приложении (.app): в веб-замер не входят, печатаются отдельно.
+  const isAppOnly = (item) =>
+    appOnly.some((label) => item.t === label || item.t.startsWith(`${label} `));
+  const mockItems = allMock.filter((item) => !isAppOnly(item));
+  const onlyApp = allMock.filter(isAppOnly).filter((item) => TEXT_ROLES.has(item.r));
   const pool = builtItems.filter(comparable);
   const matched = [];
   for (const mock of mockItems.filter(comparable)) {
@@ -111,7 +104,14 @@ export function compareState(mockItems, builtItems) {
   const missing = labelled
     .filter((item) => !matched.some(([mock]) => mock === item))
     .map((item) => `${item.r} «${item.t}»`);
-  return { verdict, coverage, diffs, missing, slack };
+  return {
+    verdict,
+    coverage,
+    diffs,
+    missing,
+    slack,
+    onlyApp: onlyApp.map((item) => `${item.r} «${item.t}»`),
+  };
 }
 
 function row(key, width, result) {
@@ -120,6 +120,9 @@ function row(key, width, result) {
     ...result.diffs.slice(0, MAX_SHOWN),
     ...result.missing.slice(0, MAX_SHOWN).map((m) => `нет: ${m}`),
     ...(result.slack > 0 ? [`запас на шрифт применён: ${result.slack}`] : []),
+    ...(result.onlyApp?.length > 0
+      ? [`только .app (не в веб-замере): ${result.onlyApp.join(', ')}`]
+      : []),
   ];
   return `| ${key} | ${width} | ${result.verdict} | ${cover} | ${notes.join('; ') || '—'} |`;
 }
@@ -130,12 +133,17 @@ function readBuilt(dir, key, width) {
   return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : null;
 }
 
+function loadAppOnly() {
+  const path = join(process.cwd(), 'e2e/b640/parity/appOnly.json');
+  return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : {};
+}
+
 function verdictOf(mockups, dir, entry) {
   const [key, width] = entry.split('@');
   const built = readBuilt(dir, key, width);
   if (!built) return 'нет фикстуры';
   if (built.error) return 'ошибка сборки';
-  return compareState(mockups[entry], built.items ?? []).verdict;
+  return compareState(mockups[entry], built.items ?? [], loadAppOnly()[entry]).verdict;
 }
 
 function sectionTable(mockups, dir) {
@@ -156,7 +164,7 @@ function sectionTable(mockups, dir) {
   return lines;
 }
 
-export function buildReport(mockups, dir, reasons = {}) {
+export function buildReport(mockups, dir, reasons = {}, appOnly = {}) {
   const rows = [];
   const counts = { совпадает: 0, 'не совпадает': 0, 'нет фикстуры': 0, 'ошибка сборки': 0 };
   for (const entry of Object.keys(mockups).sort()) {
@@ -169,7 +177,7 @@ export function buildReport(mockups, dir, reasons = {}) {
       counts['ошибка сборки'] += 1;
       rows.push(`| ${key} | ${width} | ошибка сборки | — | ${built.error} |`);
     } else {
-      const result = compareState(mockups[entry], built.items ?? []);
+      const result = compareState(mockups[entry], built.items ?? [], appOnly[entry]);
       counts[result.verdict] += 1;
       rows.push(row(key, width, result));
     }
@@ -198,7 +206,7 @@ function main() {
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const reasonsPath = join(root, 'e2e/b640/parity/reasons.json');
   const reasons = existsSync(reasonsPath) ? JSON.parse(readFileSync(reasonsPath, 'utf8')) : {};
-  const report = buildReport(mockups, dir, reasons);
+  const report = buildReport(mockups, dir, reasons, loadAppOnly());
   const out = join(root, 'parity-report');
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'parity.md'), report.markdown);
