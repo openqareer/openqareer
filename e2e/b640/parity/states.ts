@@ -368,6 +368,10 @@ async function mockOlegExtras(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/resume/versions**', (route) =>
     route.fulfill(json(OLEG_VERSIONS)),
   );
+  // Число страниц PDF под роль приходит отдельным запросом и дописывает строку резюме.
+  await page.route('**/api/v1/candidate/resume-builder/pages', (route) =>
+    route.fulfill(json({ pages: 2 })),
+  );
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
@@ -395,6 +399,42 @@ async function profile(
   );
   await prepare?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await settle(page, '[data-testid="cabinet-b640"] h1');
+}
+
+/** «Профиль», «Опыта нет» (e01): резюме без мест работы, учёбы и навыков. */
+async function profileEmpty(page: Page): Promise<void> {
+  await mockSignedInCabinet(page, {
+    cabinetB640: true,
+    careerDiary: {
+      ...OLEG_PROFILE,
+      profileExperiences: [],
+      profileDraft: {
+        ...OLEG_PROFILE.profileDraft,
+        skills: [],
+        education: [],
+        courses: [],
+        projects: [],
+        recommendations: [],
+        achievements: [],
+        languages: [],
+      },
+    },
+    vacancyTotal: 260,
+    accountConnections: OLEG_CONNECTIONS as never,
+  });
+  await mockOlegExtras(page);
+  await page.route('**/api/v1/candidate/campaign', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          roles: { value: [], origin: 'explicit' },
+          regions: { value: [], origin: 'default' },
+        },
+      },
+    }),
+  );
+  await page.goto('/app/profile', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
 }
 
@@ -740,6 +780,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   })),
   { id: 'profile#obychnyj', root: 'main', open: profile },
+  { id: 'profile#opyta-net', root: 'main', open: profileEmpty },
   {
     id: 'profile#status',
     root: 'main',
