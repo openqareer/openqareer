@@ -305,6 +305,9 @@
       color: var(--career-text-dim);
       font-size: var(--career-text-xs);
     }
+    .b640 .ap-wide .var-sw .icon-btn {
+      border-radius: var(--career-radius-ctl);
+    }
     .b640 .ap-wide .ap-seg {
       display: flex;
       flex-wrap: wrap;
