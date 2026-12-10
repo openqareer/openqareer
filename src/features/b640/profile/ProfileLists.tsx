@@ -124,7 +124,8 @@ export function ProfileLists({ draft, compact = false }: ListsProps) {
       <RecordSection id="sec-recs" title="Рекомендации" rows={rows.recommendations} always />
       <GroupSection id="sec-awards" title="Награды и публикации" groups={extras.awards} />
       <GroupSection id="sec-orgs" title="Организации и волонтёрство" groups={extras.orgs} />
-      <AddMore kinds={missingAchievementKinds(draft)} />
+      {/* Макет 390 строки «Ещё можно добавить» не рисует: виды записей добавляются с экрана «Откуда опыт». */}
+      {compact ? null : <AddMore kinds={missingAchievementKinds(draft)} />}
     </>
   );
 }

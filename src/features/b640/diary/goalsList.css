@@ -98,3 +98,15 @@
     }
   }
 }
+
+/* B795: шапка-карточка целей на 1440 по макету: на 7 px выше, заголовок 26 px. */
+@layer b640.sections {
+  @media (min-width: 768px) {
+    div.b640.b640 .gl-top {
+      margin-block-start: -7px;
+    }
+    div.b640.b640 .gl-top .lead-title {
+      line-height: 1.3;
+    }
+  }
+}

@@ -92,6 +92,12 @@
     .b640 .cow-count h2 {
       font-size: var(--career-text-lg);
     }
+    /* Макет g18 на 1440: строка «N компаний · порядок» стоит на 13 под чипами и на 16 над списком. */
+    @media (min-width: 1100px) {
+      .b640 .cow-count {
+        margin-block: var(--career-border-width) calc(var(--career-border-width) * 3);
+      }
+    }
     .b640 .cow-count > span,
     .b640 .cow-sort > span {
       color: var(--career-text-dim);

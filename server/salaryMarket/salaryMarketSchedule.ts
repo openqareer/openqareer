@@ -8,6 +8,8 @@ interface SnapshotLog {
   error(details: Record<string, unknown>, message: string): void;
 }
 
+export const SALARY_SNAPSHOT_UTC_MINUTE = 30;
+
 /** Run only inside maintenance. Refresh daily so the rolling 90-day window stays current. */
 export function scheduleSalaryMarketSnapshots(
   database: DatabaseSync,
@@ -32,6 +34,9 @@ export function scheduleSalaryMarketSnapshots(
     job: 'salary-market-snapshots',
     firstRunMs: 4 * 60_000,
     intervalMs: 24 * 60 * 60_000,
+    // Прод 10.12: расчёт читает базу 79 минут; идёт ночью, в 03:30 МСК (00:30 UTC), а не после каждого старта.
+    dailyAtUtcMinute: SALARY_SNAPSHOT_UTC_MINUTE,
+    dailyCatchUpMs: 2 * 60 * 60_000,
     run,
   });
 }
