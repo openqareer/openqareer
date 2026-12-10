@@ -50,12 +50,14 @@ const ENTRIES = [
     label: 'Статус поиска',
     previousText: 'Ищу, кем работать',
     appliedText: 'Ищу работу',
+    revertable: true,
   }),
   edit('e5', {
     section: 'income',
     label: 'Доход сейчас',
     appliedText: '240 000 ₽ в месяц',
     createdAt: AT(30, 8),
+    revertable: true,
   }),
   edit('e6', {
     section: 'languages',
