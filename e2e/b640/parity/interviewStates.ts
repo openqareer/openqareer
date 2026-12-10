@@ -1,5 +1,6 @@
 // Сверка «Интервью» с макетом interview.html: шаги, до которых нужен путь по экранам или отдельный мок.
-// Данные те же, что у e2e интервью (Арка Холдинг); тексты отличаются от макета, сверяется геометрия.
+// Названия, даты и цифры разбора — как в макете (mockup north/ladoga). Число вопросов «Подготовки» как у продукта:
+// движок даёт 10 вопросов и строку зарплаты вместо 5 макета, это известное расхождение, мок движка не делаем.
 import type { Page } from '@playwright/test';
 import { mockInterview } from '../mockInterviewFixture';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
@@ -98,16 +99,43 @@ const LINES = [
 const FINDINGS = {
   questions: [
     {
-      atMs: 0,
-      question: 'Как снижали затраты на инфраструктуру',
-      summary: 'Рассказали про перенос кластеров',
+      atMs: 252_000,
+      question: 'Как вы запускали учётную систему в трёх филиалах?',
+      summary: 'Ответили примером запуска',
       prepared: true,
-      quote: 'сократили счёт на тридцать процентов',
+      quote: 'запуск учётной системы занял четыре месяца',
+      fix: null,
+    },
+    {
+      atMs: 1_145_000,
+      question: 'Как вы работали с командой складов?',
+      summary: 'Ответили общими словами, примера не было',
+      prepared: false,
+      quote: 'работали с командой складов',
+      fix: 'добавить один пример работы с командой складов',
+    },
+    {
+      atMs: 2_000_000,
+      question: 'Почему уходите из «Норд Строй»?',
+      summary: 'Ответили про рост до управления операциями',
+      prepared: true,
+      quote: 'рост до управления операциями',
       fix: null,
     },
   ],
-  agreements: [{ atMs: 9_000, text: 'Ответ до пятницы', quote: 'перенесли кластеры' }],
-  nextPrep: ['Цифры по команде'],
+  agreements: [
+    {
+      atMs: 1_120_000,
+      text: 'Обсуждали вилку 260–300 тыс. ₽: на руки или до налога, не названо, уточните. Ваша планка от 250 000 ₽ на руки',
+      quote: 'вилку для этой роли мы видим 260–300 тысяч',
+    },
+    {
+      atMs: 2_825_000,
+      text: 'Следующий шаг: встреча с директором по операциям',
+      quote: 'встреча с директором по операциям',
+    },
+  ],
+  nextPrep: ['Пример работы с командой складов'],
 };
 
 const VOICES_NONE = { status: 'none', candidate: null, items: [] };
@@ -127,11 +155,11 @@ function debriefView(ready: boolean) {
     },
     transcript: LINES,
     metrics: {
-      durationMs: 30_000,
-      candidateShare: null,
-      interviewerShare: null,
-      wordsPerMinute: 120,
-      longPauses: 1,
+      durationMs: 3_120_000,
+      candidateShare: 0.58,
+      interviewerShare: 0.42,
+      wordsPerMinute: 135,
+      longPauses: 3,
     },
     analysis: ready
       ? { status: 'ready', findings: FINDINGS, answeredBy: 'openrouter z-ai/glm' }
@@ -176,7 +204,7 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
     root: 'main',
     open: async (p) => {
       await p.clock.setFixedTime(new Date(PREP_NOW));
-      await mockInterview(p, {});
+      await mockInterview(p, { mockup: true });
       await p.goto(`${BASE}/interview/mock`, { waitUntil: 'domcontentloaded' });
       await settle(p, 'i02');
     },
@@ -187,7 +215,7 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
     open: async (p) => {
       await speechStub(p);
       await p.clock.setFixedTime(new Date(PREP_NOW));
-      await mockPractice(p, {});
+      await mockPractice(p, { mockup: true });
       await p.goto(`${BASE}/interview/practice`, { waitUntil: 'domcontentloaded' });
       await settle(p, 'i03');
     },

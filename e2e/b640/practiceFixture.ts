@@ -12,12 +12,30 @@ export interface PracticeOptions {
   readonly answered?: string;
   /** Тренировку заменили в другой вкладке: первый ответ получает 404, текущей тренировки нет. */
   readonly replaced?: boolean;
+  /** Данные макета v2 (g24t): «Запуск складов в трёх городах за квартал». */
+  readonly mockup?: boolean;
 }
 
 export interface PracticeState {
   readonly calls: string[];
   readonly schemas: Json[];
 }
+
+export const MOCKUP_TASK = {
+  title: 'Запуск складов в трёх городах за квартал',
+  prompt: 'Опишите, как запустить склады в трёх городах за квартал.',
+  points: [
+    'Три площадки с общей командой закупок',
+    'Срок квартал, бюджет без запаса',
+    'Понятная отчётность для директора по операциям',
+  ],
+  hint: 'Начните с вопросов о сроках.',
+  timeLimitMinutes: 45,
+  basis: 'vacancy',
+  domain: 'logistics',
+  stack: [],
+  origin: 'model',
+};
 
 export const PRACTICE_ANSWER =
   'Требования: 2 000 платежей в секунду, пики нагрузки. Приложение шлёт запрос в шлюз API, ' +
@@ -188,7 +206,7 @@ export async function mockPractice(
   page: Page,
   options: PracticeOptions = {},
 ): Promise<PracticeState> {
-  await mockPrep(page);
+  await mockPrep(page, options.mockup ? { mockup: 'north' } : {});
   const state: PracticeState = { calls: [], schemas: [] };
   const ref: { session: Session | null } = {
     session: options.answered
@@ -224,7 +242,9 @@ export async function mockPractice(
   );
   // B750: задача по отклику — с сервера, четыре пункта, как в макете i03a.
   await page.route('**/api/v1/candidate/b640/interview-tasks', (route) =>
-    route.fulfill({ json: { data: PRACTICE_TASK, meta: { requestId: 'e2e-task' } } }),
+    route.fulfill({
+      json: { data: options.mockup ? MOCKUP_TASK : PRACTICE_TASK, meta: { requestId: 'e2e-task' } },
+    }),
   );
   return state;
 }
