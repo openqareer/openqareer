@@ -553,11 +553,6 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
         };
       }),
   });
-  await page
-    .locator('h2', { hasText: /вакансий|вакансия|вакансии/u })
-    .first()
-    .waitFor({ state: 'visible', timeout: 40_000 })
-    .catch(() => undefined);
   await settle(page, '[data-b640-node]');
 }
 
@@ -582,11 +577,6 @@ async function pickMockFilters(page: Page): Promise<void> {
     .locator('input.vw-input')
     .last()
     .fill('250000', { timeout: 4000 })
-    .catch(() => undefined);
-  await page
-    .locator('h2', { hasText: /вакансий|вакансия|вакансии/u })
-    .first()
-    .waitFor({ state: 'visible', timeout: 40_000 })
     .catch(() => undefined);
   await page.waitForTimeout(400);
 }
