@@ -1,5 +1,6 @@
 // Данные «Истории» и «Моих связей» для сверки: набор макетов profile-history.html и profile-links.html.
 import type { Page } from '@playwright/test';
+import { CANDIDATE_STATUS_OPTIONS } from '../../../shared/candidateStatus';
 
 const API = '**/api/v1/candidate';
 const AT = (day: number, hour = 9) => new Date(Date.UTC(2026, 10, day, hour)).toISOString();
@@ -171,5 +172,76 @@ export async function mockConnections(page: Page): Promise<void> {
         },
       },
     }),
+  );
+}
+
+const STATUS_LABELS = new Map(CANDIDATE_STATUS_OPTIONS.map((option) => [option.id, option.label]));
+
+/** Статус «Ищу работу»; выбор «Работаю» показывает «Что изменится» (g08s). */
+export async function mockStatus(page: Page): Promise<void> {
+  await page.route(`${API}/status`, (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          current: {
+            status: 'job_search',
+            label: 'Ищу работу',
+            title: 'Ищу работу',
+            targetProfession: null,
+            since: null,
+            chosen: true,
+          },
+          statuses: CANDIDATE_STATUS_OPTIONS.map(({ id, label, caption }) => ({
+            id,
+            label,
+            caption,
+          })),
+          history: [
+            { id: 'h2', status: 'job_search', title: 'Ищу работу', since: AT(30) },
+            { id: 'h1', status: 'choosing_role', title: 'Ищу, кем работать', since: AT(26) },
+          ],
+          revert: null,
+        },
+      },
+    }),
+  );
+  await page.route(`${API}/status/preview`, (route) => {
+    const body = route.request().postDataJSON() as { status: string };
+    return route.fulfill({
+      json: {
+        data: {
+          preview: {
+            from: 'job_search',
+            to: body.status,
+            title: STATUS_LABELS.get(body.status as never) ?? body.status,
+            unchanged: body.status === 'job_search',
+            appears: ['План на первые 90 дней', 'Ближайшая встреча', 'Запись результата в профиль'],
+            leaves: ['Подборка новых вакансий по ролям', 'Следующий шаг по откликам'],
+            stays: ['Резюме и письма', 'Отправленные отклики'],
+            options: [
+              {
+                key: 'pauseAutoApply',
+                label: 'Поставить автоотклики на паузу',
+                hint: '',
+                checked: true,
+              },
+              {
+                key: 'weeklySelection',
+                label: 'До выхода: план в «Дневнике»',
+                hint: '',
+                checked: false,
+              },
+            ],
+          },
+        },
+      },
+    });
+  });
+}
+
+/** Фото ещё нет: окно показывает только «Загрузить фото» (g08p). */
+export async function mockPhoto(page: Page): Promise<void> {
+  await page.route(`${API}/profile/photo/resume`, (route) =>
+    route.fulfill({ json: { data: { inResume: true } } }),
   );
 }

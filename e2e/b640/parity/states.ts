@@ -2,7 +2,13 @@
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
 import { openFootprint } from '../footprintFixture';
-import { HISTORY_NOW, mockConnections, mockProfileHistory } from './profilePages';
+import {
+  HISTORY_NOW,
+  mockConnections,
+  mockPhoto,
+  mockProfileHistory,
+  mockStatus,
+} from './profilePages';
 import { installDesktopApiTestBridge } from '../../../scripts/desktop-api-test-bridge.mjs';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
@@ -365,7 +371,11 @@ async function mockOlegExtras(page: Page): Promise<void> {
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
-async function profile(page: Page, path = '/app/profile'): Promise<void> {
+async function profile(
+  page: Page,
+  path = '/app/profile',
+  prepare?: (page: Page) => Promise<void>,
+): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     careerDiary: OLEG_PROFILE,
@@ -383,6 +393,7 @@ async function profile(page: Page, path = '/app/profile'): Promise<void> {
       },
     }),
   );
+  await prepare?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
 }
@@ -615,24 +626,30 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   })),
   { id: 'profile#obychnyj', root: 'main', open: profile },
-  { id: 'profile#status', root: 'main', open: (p) => profile(p, '/app/profile/status') },
-  { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo') },
+  {
+    id: 'profile#status',
+    root: 'main',
+    open: async (p) => {
+      await profile(p, '/app/profile/status', mockStatus);
+      await p.getByRole('dialog').getByText('Работаю', { exact: true }).click();
+      await p.waitForTimeout(800);
+    },
+  },
+  { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo', mockPhoto) },
   { id: 'profile#mesto', root: 'main', open: (p) => profile(p, '/app/profile/experience/exp-1') },
   {
     id: 'profile-history#istoriya',
     root: 'main',
     open: async (p) => {
       await p.clock.setFixedTime(HISTORY_NOW);
-      await mockProfileHistory(p);
-      await profile(p, '/app/profile/history');
+      await profile(p, '/app/profile/history', mockProfileHistory);
     },
   },
   {
     id: 'profile-links#svyazi',
     root: 'main',
     open: async (p) => {
-      await mockConnections(p);
-      await profile(p, '/app/profile/connections');
+      await profile(p, '/app/profile/connections', mockConnections);
       await p.getByRole('button', { name: 'Написать' }).first().click();
       await p.waitForTimeout(500);
     },
