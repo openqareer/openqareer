@@ -59,7 +59,8 @@
     .b640 .vt-row > .vt-acts {
       grid-area: act;
       justify-self: end;
-      margin-inline-end: calc(var(--career-space-2) * -1);
+      padding-inline-end: 0;
+      margin-inline-end: calc(var(--career-space-3) * -1);
     }
     .b640 .vt-row > .vt-company,
     .b640 .vt-row > .vt-format {

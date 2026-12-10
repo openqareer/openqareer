@@ -26,9 +26,9 @@ export function connectionGroups(items: readonly B640Connection[]): ConnectionGr
   return [...groups.values()];
 }
 
-/** «руководитель группы · ваша связь»; у 2-го круга — кто может представить. */
+/** «руководитель группы»; у 2-го круга — кто может представить. Первый круг говорит чип. */
 export function connectionNote(person: B640Connection): string {
-  const path = person.via ? `общий знакомый: ${person.via}` : 'ваша связь';
+  const path = person.via ? `общий знакомый: ${person.via}` : '';
   return [person.roleTitle, path].filter(Boolean).join(' · ');
 }
 

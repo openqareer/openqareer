@@ -167,3 +167,13 @@ export const LANGUAGE_SCALE_STEPS = CEFR_STEPS.length;
 export function splitVisible<T>(items: readonly T[], visible: number): { shown: T[]; rest: T[] } {
   return { shown: items.slice(0, visible), rest: items.slice(visible) };
 }
+
+/** «Русский и английский»: языки из профиля одной строкой. */
+export function languagesLine(draft: ResumeDraft): string | null {
+  const names = (draft.languages ?? [])
+    .map(languageRow)
+    .flatMap((row) => (row ? [row.name.toLocaleLowerCase('ru')] : []));
+  if (names.length === 0) return null;
+  const line = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
+  return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);
+}

@@ -7,7 +7,8 @@ import { SqliteResumePhotoRepository } from '../candidate/sqliteResumePhotoRepos
 import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { UnifiedVacancy } from '../domain/unifiedVacancy';
 import { renderResumeDocx } from '../resumeBuilder/resumeDocx';
-import { renderResumePdf } from '../resumeBuilder/resumePdf';
+import { PageCountCache, pageCountKey } from '../resumeBuilder/pageCountCache';
+import { countPdfPages, renderResumePdf } from '../resumeBuilder/resumePdf';
 import { extractVacancyKeywords } from '../resumeBuilder/vacancyKeywords';
 import { poolIdFromVacancyLink } from '../resumeBuilder/vacancyLink';
 import type { RouteDeps } from './deps';
@@ -38,6 +39,8 @@ const exportSchema = z
     profilePhoto: z.boolean().optional(),
   })
   .strict();
+
+const pagesSchema = exportSchema.omit({ format: true });
 
 /** Below this the pool holds a search snippet, not the vacancy text. */
 const THIN_DESCRIPTION = 400;
@@ -113,7 +116,10 @@ const CONTENT_TYPES = {
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
 } as const;
 
-type ExportDeps = RouteDeps & { readonly resumePhoto: ResumePhotoDeps };
+type ExportDeps = RouteDeps & {
+  readonly resumePhoto: ResumePhotoDeps;
+  readonly pageCache: PageCountCache;
+};
 
 const handleExport = async (deps: ExportDeps, request: FastifyRequest, reply: FastifyReply) => {
   const { authService, candidateStore, config } = deps;
@@ -156,6 +162,46 @@ const handleExport = async (deps: ExportDeps, request: FastifyRequest, reply: Fa
   }
 };
 
+/** Профиль: сколько страниц будет в PDF под роль, чтобы сказать об этом до скачивания. */
+const handlePages = async (deps: ExportDeps, request: FastifyRequest, reply: FastifyReply) => {
+  const { authService, candidateStore, config } = deps;
+  if (!hasSafeMutationOrigin(request, config)) return csrfError(request, reply);
+  const candidate = authenticateCandidate(request, reply, candidateStore, authService, config);
+  if (!candidate) return undefined;
+  const parsed = pagesSchema.safeParse(request.body);
+  if (!parsed.success) {
+    return sendError(
+      reply,
+      request,
+      400,
+      'invalid_resume',
+      'Резюме не прошло проверку полей.',
+      false,
+    );
+  }
+  const { template, resume, profilePhoto } = parsed.data;
+  try {
+    const photo = profilePhoto ? resumePhotoForExport(deps.resumePhoto, candidate.id) : null;
+    const key = pageCountKey(candidate.id, template, resume, photo);
+    let pages = deps.pageCache.get(key);
+    if (pages === undefined) {
+      pages = countPdfPages(await renderResumePdf(resume, template, photo));
+      deps.pageCache.set(key, pages);
+    }
+    return reply.header('cache-control', 'no-store').send({ data: { pages } });
+  } catch (error) {
+    request.log.error({ error, template }, 'resume_builder_pages_failed');
+    return sendError(
+      reply,
+      request,
+      500,
+      'resume_export_failed',
+      'Не удалось посчитать страницы.',
+      true,
+    );
+  }
+};
+
 /** B567: the public builder's vacancy keywords and the signed-in file export. */
 export function registerResumeBuilderRoutes(app: FastifyInstance, deps: RouteDeps): void {
   const database = new DatabaseSync(deps.config.databasePath);
@@ -165,6 +211,7 @@ export function registerResumeBuilderRoutes(app: FastifyInstance, deps: RouteDep
   const exportDeps: ExportDeps = {
     ...deps,
     resumePhoto: { store: deps.candidateStore, setting: new SqliteResumePhotoRepository(database) },
+    pageCache: new PageCountCache(),
   };
   app.post(
     '/api/v1/resume-builder/keywords',
@@ -176,5 +223,10 @@ export function registerResumeBuilderRoutes(app: FastifyInstance, deps: RouteDep
     // Signed in: no request limit inside the product (owner, 23.10).
     { bodyLimit: 128 * 1024 },
     withDeps(exportDeps, handleExport),
+  );
+  app.post(
+    '/api/v1/candidate/resume-builder/pages',
+    { bodyLimit: 128 * 1024 },
+    withDeps(exportDeps, handlePages),
   );
 }

@@ -158,6 +158,28 @@
     outline-offset: 2px;
   }
 
+  /* Строки всех разделов «Аккаунта» на 1440 по account.html v2: поля 12, строка из двух текстов через 4,
+     список через 8, кнопка строки с полями 20 (замер B843: «Изменить» 112 вместо 96, карточка 238 вместо 209). */
+  @media (min-width: 768px) {
+    .b640 .acc-main .set-row {
+      min-block-size: 0;
+      padding-block: var(--career-space-3);
+    }
+    .b640 .acc-main .set-l {
+      gap: var(--career-space-1);
+    }
+    .b640 .acc-main > .set-group > .set-h {
+      margin-block-end: var(--career-space-1);
+    }
+    .b640 .acc-main .set-list {
+      display: grid;
+      gap: var(--career-space-2);
+    }
+    .b640 .acc-main .set-r > .btn.is-sm:not(.is-quiet, .is-danger, .cn-off) {
+      padding-inline: var(--career-space-5);
+    }
+  }
+
   /* n05 «Согласия и данные» по account.html. */
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n05'] .acc-main .set-row {

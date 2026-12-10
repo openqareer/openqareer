@@ -15,3 +15,17 @@ export async function roleResumePdf(resume: BuilderResume): Promise<Blob> {
 }
 
 export const ROLE_RESUME_FAILED = FAILED;
+
+/** Сколько страниц выйдет в PDF под роль; без ответа сервера строки о страницах нет. */
+export async function roleResumePages(resume: BuilderResume): Promise<number> {
+  const response = await apiFetch('/api/v1/candidate/resume-builder/pages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ template: 'strict', resume, profilePhoto: true }),
+  });
+  if (!response.ok) throw new Error(FAILED);
+  const body: unknown = await response.json();
+  const pages = (body as { data?: { pages?: unknown } }).data?.pages;
+  if (typeof pages !== 'number' || !Number.isInteger(pages) || pages < 1) throw new Error(FAILED);
+  return pages;
+}

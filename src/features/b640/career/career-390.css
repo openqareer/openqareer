@@ -11,6 +11,9 @@
     .b640 .cr-page {
       gap: var(--career-space-3);
     }
+    .b640 .page.cr-page:has(> .cr-m-view) {
+      padding-block-start: var(--career-space-2);
+    }
     /* Карточки без рамки, как «inset grouped» макета. */
     .b640 .cr-page .cr-card {
       gap: var(--career-space-2);
@@ -26,7 +29,7 @@
     .b640 .cr-page .cr-card > .cr-sec-h h2 {
       font-size: var(--career-text-md);
       font-weight: 700;
-      line-height: 1.3;
+      line-height: 1.5;
     }
     .b640 .cr-page .cr-card > .cr-sec-h {
       padding-inline: var(--career-space-1);
@@ -168,6 +171,15 @@
       padding-inline: 0;
       color: var(--career-accent);
       font-weight: 600;
+    }
+    /* career#smena 390: название роли 20 px, «Сменить роль» по центру (замер макета свежей загрузкой). */
+    .b640 .cr-m-hero .cr-h-xl {
+      font-size: var(--career-text-lg);
+      line-height: 1.3;
+    }
+    .b640 .cr-m-hero .cr-m-link {
+      justify-self: center;
+      padding-inline: var(--career-space-2);
     }
     .b640 .cr-m-cells {
       margin: 0;

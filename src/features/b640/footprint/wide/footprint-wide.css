@@ -238,6 +238,26 @@
   }
 
   @media (max-width: 767px) {
+    /* Макет v2: подпись категории 14 px, правая часть 13. */
+    .b640 .page.fp-wide .fp-w-cats li {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page.fp-wide .fp-w-cats .fp-w-r {
+      font-size: var(--career-text-xs);
+    }
+    .b640 .page.fp-wide .fp-w-rows li {
+      font-size: var(--career-text-sm);
+    }
+    .b640 .page.fp-wide :is(.fp-w-cats, .fp-w-rows) li > .ico {
+      inline-size: 20px;
+      block-size: 20px;
+    }
+    .b640 .page.fp-wide .fp-w-h {
+      padding-inline: var(--career-space-1);
+    }
+    .b640 .page.fp-wide .fp-w-rows .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
     .b640 .page.fp-wide {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--career-space-3);

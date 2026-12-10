@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buildApp } from './app';
 import type { SessionAuth } from './auth/authService';
 import type { ServerConfig } from './config';
@@ -7,6 +7,19 @@ import type { CoachProvider } from './providers/coachProvider';
 import type { MultiSourceVacancyEngine } from './vacancies/multiSourceVacancyEngine';
 import { SAMPLE_BUILDER_RESUME } from '../shared/resumeBuilder/model';
 import { builderResumeText } from '../shared/resumeBuilder/text';
+
+const renderCalls = vi.hoisted(() => ({ pdf: 0 }));
+
+vi.mock('./resumeBuilder/resumePdf', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('./resumeBuilder/resumePdf')>();
+  return {
+    ...actual,
+    renderResumePdf: (...args: Parameters<typeof actual.renderResumePdf>) => {
+      renderCalls.pdf += 1;
+      return actual.renderResumePdf(...args);
+    },
+  };
+});
 
 const config: ServerConfig = {
   host: '127.0.0.1',
@@ -197,6 +210,61 @@ describe('POST /api/v1/candidate/resume-builder/export (B567)', () => {
       url: '/api/v1/candidate/resume-builder/export',
       headers: { authorization },
       payload: { format: 'pdf', template: 'photo', resume: SAMPLE_BUILDER_RESUME },
+    });
+    expect(response.statusCode).toBe(400);
+  });
+});
+
+describe('POST /api/v1/candidate/resume-builder/pages', () => {
+  it('needs a session', async () => {
+    const { app } = await createApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume-builder/pages',
+      headers: ORIGIN,
+      payload: { template: 'strict', resume: SAMPLE_BUILDER_RESUME },
+    });
+    expect(response.statusCode).toBe(401);
+  });
+
+  it('counts the pages of the PDF it would build', async () => {
+    const { app, authorization } = await createApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume-builder/pages',
+      headers: { authorization },
+      payload: { template: 'strict', resume: SAMPLE_BUILDER_RESUME },
+    });
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual({ data: { pages: 1 } });
+  });
+
+  it('rebuilds only when the resume changes: the second open costs no PDF', async () => {
+    const { app, authorization } = await createApp();
+    const ask = (resume: typeof SAMPLE_BUILDER_RESUME) =>
+      app.inject({
+        method: 'POST',
+        url: '/api/v1/candidate/resume-builder/pages',
+        headers: { authorization },
+        payload: { template: 'strict', resume, profilePhoto: true },
+      });
+    renderCalls.pdf = 0;
+    expect((await ask(SAMPLE_BUILDER_RESUME)).json().data.pages).toBe(1);
+    expect(renderCalls.pdf).toBe(1);
+    await ask(SAMPLE_BUILDER_RESUME);
+    await ask({ ...SAMPLE_BUILDER_RESUME });
+    expect(renderCalls.pdf).toBe(1);
+    await ask({ ...SAMPLE_BUILDER_RESUME, about: 'Другой текст о себе' });
+    expect(renderCalls.pdf).toBe(2);
+  });
+
+  it('rejects a resume that fails the schema', async () => {
+    const { app, authorization } = await createApp();
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/v1/candidate/resume-builder/pages',
+      headers: { authorization },
+      payload: { template: 'photo', resume: SAMPLE_BUILDER_RESUME },
     });
     expect(response.statusCode).toBe(400);
   });

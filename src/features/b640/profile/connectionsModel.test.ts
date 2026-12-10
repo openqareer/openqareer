@@ -37,7 +37,7 @@ describe('b640 profile: связи (p11)', () => {
   });
 
   it('подпись пути и заголовок со счётом компаний', () => {
-    expect(connectionNote(person('a', 'Л'))).toBe('инженер · ваша связь');
+    expect(connectionNote(person('a', 'Л'))).toBe('инженер');
     expect(connectionNote(person('a', 'Л', { via: 'Роман Ефимов' }))).toBe(
       'инженер · общий знакомый: Роман Ефимов',
     );
