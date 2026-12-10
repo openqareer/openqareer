@@ -4,7 +4,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const root = document.querySelector(ROOT);
   if (!root) return null;
   const rb = root.getBoundingClientRect();
-  const SEL = 'h1,h2,h3,button,summary.btn,a.btn,a.row-act,a.ib,a.chip,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a,.td-tags li,.pf-chip,.vw-chip';
+  const SEL = 'h1,h2,h3,button,summary.btn,a.btn,a.row-act,a.ib,a.chip,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a,.td-tags li,.pf-chip,.vw-chip,.next>p,.td-next>p';
   const shown = (e) => {
     if (e.closest('[hidden],[aria-hidden=true],template')) return false;
     const s = getComputedStyle(e);
@@ -19,6 +19,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const role = (e) => e.matches('.ap-hero > h2') ? 'h1'
     : e.matches('h1,h2,h3') ? e.tagName.toLowerCase()
     : e.matches('input,textarea,select') ? 'field'
+    : e.matches('.next>p,.td-next>p') ? 'txt'
     : e.matches('span.vw-chip') ? 'chip'
     : e.matches('button,summary.btn,a.btn,a.row-act,a.ib,a.chip') ? 'btn'
     : e.matches('.card') ? 'card'
@@ -35,7 +36,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
     const b = e.getBoundingClientRect();
     const t = norm(e.innerText || e.value || e.getAttribute('aria-label') || '').slice(0, 48);
     out.push({ r: role(e), t, x: Math.round(b.x - rb.x), y: Math.round(b.y - (e.closest('[role=dialog][aria-modal=true]') ? 0 : rb.y)), w: Math.round(b.width), h: Math.round(b.height),
-      fs: c.fontSize, fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });
+      fs: c.fontSize, ff: c.fontFamily.slice(0, 40), fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });
   }
   return out.slice(0, 120);
 })`;
