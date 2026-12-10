@@ -1,8 +1,8 @@
 <p align="center">
-  <a href="https://openqareer.com"><img src="assets/logo.png" width="88" alt="openqareer"></a>
+  <a href="https://openqareer.com"><img src="assets/logo.png" width="88" alt="OpenQareer"></a>
 </p>
 
-<h1 align="center">openqareer</h1>
+<h1 align="center">OpenQareer</h1>
 
 <p align="center">
   <b>Don't search for a job. Choose one.</b><br>
@@ -27,7 +27,7 @@
   <a href="https://openqareer.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-      <img src="assets/banner-light.png" alt="openqareer">
+      <img src="assets/banner-light.png" alt="OpenQareer">
     </picture>
   </a>
 </p>
@@ -35,9 +35,9 @@
 > [!NOTE]
 > The product interface is in Russian. It covers vacancies in Russia, Kazakhstan, remote roles and jobs abroad.
 
-## Why openqareer
+## Why OpenQareer
 
-Job hunting usually runs backwards: dozens of tabs first, doubts later. **openqareer reverses it: you pick a role first, then get everything you need to apply.**
+Job hunting usually runs backwards: dozens of tabs first, doubts later. **OpenQareer reverses it: you pick a role first, then get everything you need to apply.**
 
 ```
  Résumé  →  Which role  →  Vacancies  →  Apply  →  Interview and offer

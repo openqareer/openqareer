@@ -1,10 +1,10 @@
 <p align="center">
   <a href="https://openqareer.com">
-    <img src="assets/logo.png" width="88" alt="openqareer">
+    <img src="assets/logo.png" width="88" alt="OpenQareer">
   </a>
 </p>
 
-<h1 align="center">openqareer</h1>
+<h1 align="center">OpenQareer</h1>
 
 <p align="center">
   <b>Не ищите работу. Выбирайте.</b><br>
@@ -30,16 +30,16 @@
   <a href="https://openqareer.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="assets/banner-dark.png">
-      <img src="assets/banner-light.png" alt="openqareer: не ищите работу, выбирайте">
+      <img src="assets/banner-light.png" alt="OpenQareer: не ищите работу, выбирайте">
     </picture>
   </a>
 </p>
 
 <br>
 
-## Зачем openqareer
+## Зачем OpenQareer
 
-Обычно поиск работы идёт наоборот: десятки вкладок с вакансиями, а потом сомнения — подхожу ли, сколько платят, что писать в письме. **openqareer разворачивает порядок: сначала вы выбираете роль, потом получаете всё для отклика.**
+Обычно поиск работы идёт наоборот: десятки вкладок с вакансиями, а потом сомнения — подхожу ли, сколько платят, что писать в письме. **OpenQareer разворачивает порядок: сначала вы выбираете роль, потом получаете всё для отклика.**
 
 > [!TIP]
 > Знать свою профессию заранее не нужно. Загрузите резюме или расскажите о себе — сервис покажет должности, на которые вы проходите уже сейчас.
