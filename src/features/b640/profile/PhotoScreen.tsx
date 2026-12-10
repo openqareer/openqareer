@@ -128,13 +128,7 @@ function PhotoActions(props: ActionsProps) {
         </Button>
       )}
       {hasPhoto ? (
-        <button
-          className="btn is-quiet is-danger"
-          type="button"
-          disabled={busy}
-          onClick={draft.remove}
-        >
-          <Icon name="trash" />
+        <button className="btn is-quiet" type="button" disabled={busy} onClick={draft.remove}>
           Убрать фото
         </button>
       ) : null}
@@ -218,14 +212,13 @@ function Footer({ draft, onClose }: { readonly draft: PhotoDraft; readonly onClo
     <>
       <Button
         variant="primary"
-        icon="check"
         busy={draft.work.step === 'saving'}
         disabled={!draft.changed}
         onClick={draft.save}
       >
         {draft.pending?.kind === 'file' ? 'Сохранить фото' : 'Сохранить'}
       </Button>
-      <Button variant="quiet" icon="close" onClick={onClose}>
+      <Button variant="quiet" onClick={onClose}>
         Отмена
       </Button>
     </>
@@ -248,6 +241,9 @@ function PhotoDialog({ onClose }: { readonly onClose: () => void }) {
       open
       title="Фото профиля"
       className="mx-sheet is-photo"
+      subtitle={
+        draft.pending?.kind === 'file' ? 'Передвиньте фото, чтобы лицо было в круге' : undefined
+      }
       onClose={onClose}
       footer={ready && !bare ? <Footer draft={draft} onClose={onClose} /> : undefined}
     >

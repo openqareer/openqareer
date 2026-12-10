@@ -301,7 +301,22 @@
     div.b640 .pf-dialog:has(.ph-m-frame) .pf-df > .btn {
       flex: 0 0 auto;
       justify-content: center;
-      min-block-size: 48px;
+      min-block-size: 52px;
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .ph-m-zoom {
+      margin-block-start: calc(-1 * var(--career-space-2));
+    }
+    div.b640 .pf-dialog.is-photo .ph-acts {
+      justify-content: center;
+      margin-block-start: -3px;
+    }
+    div.b640 .pf-dialog.is-photo .ph-acts .btn,
+    div.b640 .pf-dialog.is-photo .pf-df > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .pf-df > .btn.is-quiet {
+      align-self: center;
+      min-block-size: var(--career-target-min);
     }
   }
 }

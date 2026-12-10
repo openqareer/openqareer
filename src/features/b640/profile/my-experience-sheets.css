@@ -178,6 +178,7 @@
     }
     .b640 .mx-sheet .ph-acts .btn,
     .b640 .mx-sheet .ph-acts .btn.is-danger {
+      padding-inline: var(--career-space-3);
       border-color: transparent;
       background: transparent;
       color: var(--career-accent);

@@ -125,7 +125,7 @@
   .b640 .mx-status .pf-dt h2 {
     min-block-size: 33px;
   }
-  .b640 .mx-status .pf-dsub {
+  .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dsub {
     margin: 2px 0 0;
     font-size: var(--career-text-xs);
     color: var(--career-text-dim);
@@ -182,6 +182,13 @@
   }
   .b640 .is-photo .ph-m-empty p {
     font-size: var(--career-text-sm);
+  }
+  .b640 .is-photo .pf-df .btn.is-primary {
+    min-block-size: 52px;
+    font-size: var(--career-text-md);
+  }
+  .b640 .is-photo .pf-df .btn.is-quiet {
+    min-block-size: var(--career-target-min);
   }
   .b640 .pf-dialog.is-photo .pf-dh .icon-btn {
     inline-size: 44px;
