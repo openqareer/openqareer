@@ -209,6 +209,15 @@
       grid-column: 2;
       justify-self: start;
     }
+    /* Макет g08c: кнопка встаёт под аватаром (на 12 левее текста), поля 16, чип 22. */
+    .b640 [data-b640-node='p11'] .ln-end > .btn.is-line {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      padding-inline: var(--career-space-4);
+    }
+    .b640 [data-b640-node='p11'] .ln-row .ln-chip-m {
+      min-block-size: 0;
+      block-size: 22px;
+    }
   }
 }
 

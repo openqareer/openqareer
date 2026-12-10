@@ -68,7 +68,45 @@ const CONTACTS = [
   ),
 ];
 
+const LADOGA = { company: { key: 'ladoga-logistics', vacancies: 2 }, vacancyId: 'v-1' };
+
+/** Набор макета g08c «Мои связи»: 512 связей, три компании из подборки, четыре человека. */
+const CONTACTS_V2 = [
+  contact(
+    1,
+    'Денис Лавров',
+    'Ладога Логистик',
+    'Руководитель складов · работали вместе в «Норд Строй»',
+    {
+      inSelection: true,
+      ...LADOGA,
+    },
+  ),
+  contact(2, 'Ирина Кольцова', 'Ладога Логистик', 'HR-директор', { inSelection: true, ...LADOGA }),
+  contact(3, 'Олеся Миронова', 'Северный Терминал', 'Руководитель отдела закупок', {
+    inSelection: true,
+    vacancyId: 'v-2',
+    company: { key: 'severny-terminal', vacancies: 1 },
+  }),
+  contact(
+    4,
+    'Артём Соколов',
+    'Гранд Ритейл',
+    'Операционный директор · знакомы через Дениса Лаврова',
+    {
+      inSelection: true,
+      vacancyId: 'v-3',
+      company: { key: 'grand-retail', vacancies: 4 },
+      circle: 2,
+      via: 'Денис Лавров',
+      message: { kind: 'ask_introduction', target: { contactId: 'c-1', vacancyId: 'v-3' } },
+    },
+  ),
+];
+
 interface Mocks {
+  /** Набор макета вместо 1364 знакомых: 512 связей, четыре человека. */
+  readonly contactsV2?: boolean;
   readonly historyTotal?: number;
   readonly noContacts?: boolean;
   /** Сколько первых отмен правки отдать конфликтом. */
@@ -142,7 +180,7 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
   await page.route(`${API}/b640/connections**`, (route) => {
     const params = new URL(route.request().url()).searchParams;
     const needle = (params.get('search') ?? '').toLowerCase();
-    const all = mocks.noContacts ? [] : CONTACTS;
+    const all = mocks.noContacts ? [] : mocks.contactsV2 ? CONTACTS_V2 : CONTACTS;
     const found = all.filter(
       (item) =>
         (params.get('pool') !== 'true' || item.inSelection) &&
@@ -156,8 +194,8 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
         data: {
           items,
           total: found.length,
-          connections: all.length,
-          selectionCompanies: mocks.noContacts ? 0 : 1,
+          connections: mocks.contactsV2 ? 512 : all.length,
+          selectionCompanies: mocks.noContacts ? 0 : mocks.contactsV2 ? 3 : 1,
           selectionPending: false,
           offset,
           nextOffset: shown < found.length ? shown : null,
@@ -166,7 +204,7 @@ async function openCabinet(page: Page, path: string, mocks: Mocks = {}): Promise
             : {
                 state: 'imported',
                 importedAt: '2026-11-10T09:00:00.000Z',
-                importedCount: all.length,
+                importedCount: mocks.contactsV2 ? 512 : all.length,
               },
         },
       },
@@ -415,6 +453,20 @@ test.describe('B651: «Откуда взять опыт» (p04): замена п
     await expect(dialog).toHaveCount(0);
     expect(calls.imports).toHaveLength(0);
     await expect(screen.getByRole('button', { name: 'Выбрать файл' })).toBeEnabled();
+  });
+
+  test('«Мои связи»: набор макета — три компании, люди и круги', async ({ page }, info) => {
+    test.skip(info.project.name !== 'mobile-390', 'сверка 390');
+    await openCabinet(page, '/app/profile/connections', { contactsV2: true });
+    const screen = node(page, 'p11');
+    await expect(screen.locator('.ln-co')).toHaveCount(3);
+    await expect(screen.locator('.ln-co-t')).toHaveText([
+      'Ладога Логистик',
+      'Северный Терминал',
+      'Гранд Ритейл',
+    ]);
+    await expect(screen.locator('.ln-row')).toHaveCount(4);
+    await expect(screen.locator('.ln-row .row-title').last()).toContainText('Артём Соколов');
   });
 
   test('файл не читается: понятная причина без технического текста', async ({ page }) => {
