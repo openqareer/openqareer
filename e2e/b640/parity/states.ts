@@ -20,6 +20,7 @@ import {
 } from './olegProfile';
 import { mockResponses, type ResponsesMockOptions } from '../responsesFixture';
 import {
+  RESPONSES_NOW,
   REVIEW_LOW_DATA,
   SPISOK_APPLICATIONS,
   SPISOK_APPROVED,
@@ -56,6 +57,7 @@ interface ListSetup {
 
 /** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
 async function openList(page: Page, setup: ListSetup): Promise<void> {
+  await page.clock.setFixedTime(RESPONSES_NOW);
   await mockResponses(page, { applications: setup.applications, automation: setup.automation });
   await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
     route.fulfill({
@@ -421,6 +423,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'responses#razbor',
     root: 'main',
     open: async (p) => {
+      await p.clock.setFixedTime(RESPONSES_NOW);
       await mockResponses(p, { applications: THREE_WEEKS_APPLICATIONS });
       await p.route('**/api/v1/candidate/applications/rejection-review', (route) =>
         route.fulfill({ json: { data: REVIEW_LOW_DATA } }),

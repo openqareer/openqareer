@@ -1,10 +1,9 @@
 import { application } from '../responsesFixture';
 
-const DAY = 86_400_000;
-/** «Сейчас» макета responses.html ≈ 22 декабря: день месяца переводим в «сколько дней назад». */
-const MOCK_TODAY = 22;
-const dec = (day: number): string => new Date(Date.now() - (MOCK_TODAY - day) * DAY).toISOString();
-const ahead = (days: number): string => new Date(Date.now() + days * DAY).toISOString();
+/** «Сегодня» макета responses.html: 22 декабря 2026. */
+export const RESPONSES_NOW = new Date('2026-12-22T09:00:00.000Z');
+const dec = (n: number): string => new Date(Date.UTC(2026, 11, n, 9, 0, 0)).toISOString();
+const ahead = (days: number): string => dec(22 + days);
 
 type Stub = ReturnType<typeof application>;
 
@@ -196,7 +195,7 @@ export const REVIEW_LOW_DATA = {
   firstStep: { kind: 'update_statuses', requirement: null, profileFact: null, count: 3, total: 14 },
   recommendations: [],
   checks: {
-    since: new Date(Date.now() - 21 * DAY).toISOString(),
+    since: dec(1),
     unfinished: { count: 3, total: 14 },
     salaryBelow: { count: 3, total: 11, floor: 250000, currency: 'RUB' },
     late: { count: 4, total: 11 },
