@@ -5,14 +5,11 @@
  */
 import { DatabaseSync } from 'node:sqlite';
 import { labelledTimer } from '../observability/backgroundSteps';
-import { nextTurn } from '../data/chunkedRows';
-import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { setLandingStats } from './landingStatsCache';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
-import { readCatalogSources, setCatalogSources } from '../vacancies/catalogSources';
-import { readLandingStats } from './landingStatsJob';
-import { syncSection } from '../observability/syncSections';
+import { setCatalogSources, type CatalogSourceCount } from '../vacancies/catalogSources';
+import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 
 interface StatsLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -62,26 +59,33 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
   });
 }
 
-/** Web server: one row and the sources list (57 thousand rows, B776: read in portions). */
-export function scheduleLandingStatsRefresh(databasePath: string, log: StatsLog): () => void {
+/**
+ * Web server: one row and the sources list (57 thousand rows). Прод 10.12: чтение — в потоке
+ * (`web-refresh-worker.mjs`), главный поток принимает готовые части по 2 тысячи строк.
+ */
+export function scheduleLandingStatsRefresh(
+  databasePath: string,
+  log: StatsLog,
+  options: RunWebRefreshOptions = {},
+): () => void {
   let running = false;
   const read = async () => {
     if (running) return;
     running = true;
-    let database: DatabaseSync | undefined;
     try {
-      await nextTurn();
-      database = new DatabaseSync(databasePath, { readOnly: true });
-      applySqliteBusyTimeout(database);
-      const opened = database;
-      const stats = syncSection('landing-refresh:stats', () => readLandingStats(opened));
-      if (stats) setLandingStats(stats);
-      await nextTurn();
-      setCatalogSources(await readCatalogSources(database));
+      const sources: CatalogSourceCount[] = [];
+      await runWebRefresh(
+        { path: databasePath, job: 'landing', sitemapSeen: null },
+        (part) => {
+          if (part.kind === 'landing' && part.stats) setLandingStats(part.stats);
+          else if (part.kind === 'sources') sources.push(...part.rows);
+        },
+        options,
+      );
+      setCatalogSources(sources);
     } catch (error: unknown) {
       log.error({ errorName: errorName(error) }, 'landing-stats-refresh-failed');
     } finally {
-      database?.close();
       running = false;
     }
   };
