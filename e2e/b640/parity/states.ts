@@ -532,7 +532,7 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
             canonicalTitle: title,
             canonicalCompany: company,
             canonicalLocation: city,
-            isRemote: false,
+            isRemote: true,
             salary: { from: from * 1000, to: to * 1000, currency: '₽' },
             firstObservedAt: at,
             lastSeenAt: at,
