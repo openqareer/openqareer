@@ -10,13 +10,13 @@
       max-block-size: none;
     }
     .b640 .pf-dialog.mx-sheet .pf-dh {
-      padding-block: var(--career-space-4);
+      padding: var(--career-space-6) var(--career-space-6) var(--career-space-4);
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
     .b640 .pf-dialog.mx-sheet .pf-db {
       align-content: start;
-      gap: var(--career-space-5);
-      padding-block: var(--career-space-5);
+      gap: var(--career-space-6);
+      padding: var(--career-space-5) var(--career-space-6);
     }
     .b640 .pf-dialog.mx-sheet .pf-df.pf-df {
       display: grid;

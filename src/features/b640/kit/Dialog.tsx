@@ -9,6 +9,8 @@ export interface DialogProps {
   readonly title: string;
   /** Значок рядом с заголовком («ⓘ»). */
   readonly titleExtra?: ReactNode;
+  /** Строка под заголовком в шапке (g08s). */
+  readonly subtitle?: ReactNode;
   readonly children: ReactNode;
   /** Подвал: главная и вторая кнопка. */
   readonly footer?: ReactNode;
@@ -16,12 +18,39 @@ export interface DialogProps {
   readonly className?: string;
 }
 
+interface HeadProps {
+  readonly id: string;
+  readonly title: string;
+  readonly titleExtra: ReactNode;
+  readonly subtitle: ReactNode;
+  readonly onClose: () => void;
+}
+
+function DialogHead({ id, title, titleExtra, subtitle, onClose }: HeadProps) {
+  return (
+    <div className="pf-dh">
+      {subtitle ? (
+        <div className="pf-dt">
+          <h2 id={id}>{title}</h2>
+          <p className="pf-dsub">{subtitle}</p>
+        </div>
+      ) : (
+        <h2 id={id}>{title}</h2>
+      )}
+      {titleExtra}
+      <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
+        <Icon name="close" />
+      </button>
+    </div>
+  );
+}
+
 /**
  * Окно на 1440/1176 и нижний лист на 390. Рисуется внутри корня `.b640`:
  * стили действуют только под ним. Фокус уходит в окно и возвращается на открывшую кнопку.
  */
 export function Dialog(props: DialogProps) {
-  const { open, onClose, title, titleExtra, children, footer, className } = props;
+  const { open, onClose, title, titleExtra, subtitle, children, footer, className } = props;
   const titleId = useId();
   const anchor = useRef<HTMLSpanElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -51,13 +80,13 @@ export function Dialog(props: DialogProps) {
                 tabIndex={-1}
               >
                 <span className="grab" aria-hidden="true" />
-                <div className="pf-dh">
-                  <h2 id={titleId}>{title}</h2>
-                  {titleExtra}
-                  <button className="icon-btn" type="button" aria-label="Закрыть" onClick={onClose}>
-                    <Icon name="close" />
-                  </button>
-                </div>
+                <DialogHead
+                  id={titleId}
+                  title={title}
+                  titleExtra={titleExtra}
+                  subtitle={subtitle}
+                  onClose={onClose}
+                />
                 <div className="pf-db">{children}</div>
                 {footer ? <div className="pf-df">{footer}</div> : null}
               </div>

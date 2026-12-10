@@ -3,7 +3,7 @@ import type {
   CandidateStatusState,
   StatusChangeOption,
 } from '../../../../shared/candidateStatus';
-import { Button, Dialog, Icon, InfoTip, Link, useIsMobile } from '../kit';
+import { Button, Dialog, Icon, InfoTip, Link } from '../kit';
 import { buildNodePath, type B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
@@ -27,7 +27,7 @@ function Options({ state, choice, onPick }: PickProps) {
     <fieldset className="mx-opts">
       <legend className="vh">Статус</legend>
       {state.statuses.map((option) => (
-        <label key={option.id} className="mx-opt">
+        <label key={option.id} className="mx-opt" data-status={option.id}>
           <input
             type="radio"
             name="status"
@@ -127,13 +127,9 @@ function Changes({ preview, ...rest }: { readonly preview: Preview } & Omit<NowP
 const whoSees = <InfoTip label="Кто видит статус" text="Ваш статус видите только вы" />;
 
 function History({ state }: { readonly state: CandidateStatusState }) {
-  const mobile = useIsMobile();
   return (
     <section className="mx-blk" aria-labelledby="mx-st-hist">
-      <h3 id="mx-st-hist">
-        История статуса
-        {mobile ? null : whoSees}
-      </h3>
+      <h3 id="mx-st-hist">История статуса</h3>
       <ul className="mx-hist">
         {statusHistoryLines(state.history).map((line) => (
           <li key={line.id}>
@@ -186,14 +182,14 @@ function Ready({ state, onClose }: SheetProps) {
     search,
   );
   const preview = usePreview(choice);
-  const mobile = useIsMobile();
   const shown = preview.state === 'ready' ? preview.preview : null;
   const canSave = shown !== null && !sameChoice(choice, state);
   return (
     <Dialog
       open
       title="Статус поиска"
-      titleExtra={mobile ? whoSees : undefined}
+      titleExtra={whoSees}
+      subtitle="Подстроим «Сегодня» и «Карьеру» под вашу задачу"
       className="mx-sheet mx-status"
       onClose={onClose}
       footer={
@@ -208,7 +204,6 @@ function Ready({ state, onClose }: SheetProps) {
         ) : undefined
       }
     >
-      <p className="mx-lead">Подстроим «Сегодня» и «Карьеру» под вашу задачу</p>
       <Options state={state} choice={choice} onPick={pick} />
       <ProfessionField choice={choice} onPick={pick} />
       <Changes
