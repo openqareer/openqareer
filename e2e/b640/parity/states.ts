@@ -711,6 +711,15 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => account(p, path),
   })),
+  {
+    id: 'tariffs#tarify',
+    root: 'main',
+    open: async (p) => {
+      await mockSignedInCabinet(p, { cabinetB640: true, billing: { initialPlan: 'basic' } });
+      await p.goto('/app/tariffs', { waitUntil: 'domcontentloaded' });
+      await settle(p, '.b640 [data-b640-node="t01"]');
+    },
+  },
   { id: 'career#smena', root: 'main', open: (p) => career(p, CHANGING) },
   { id: 'career#rost', root: 'main', open: (p) => career(p, WORKING) },
   {

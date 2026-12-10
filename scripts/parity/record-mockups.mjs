@@ -61,9 +61,7 @@ const added = (process.argv.find((a) => a.startsWith('--add=')) ?? '')
   .split(',')
   .filter(Boolean)
   .map((k) => `${k}@${WIDTH}`);
-const keys = [
-  ...new Set([...Object.keys(base).filter((k) => k.endsWith(`@${WIDTH}`)), ...added]),
-];
+const keys = [...new Set([...Object.keys(base).filter((k) => k.endsWith(`@${WIDTH}`)), ...added])];
 for (const key of keys) {
   const [page, rest] = key.split('#');
   const state = rest.split('@')[0];
