@@ -2657,20 +2657,39 @@ export class SqliteVacancyPoolStore implements VacancyPoolStore {
 
   private prepareClusterKeyStatements() {
     return {
-      clear: this.database.prepare('DELETE FROM vacancy_cluster_keys WHERE cluster_id = ?'),
+      existing: this.database.prepare(
+        'SELECT kind, key FROM vacancy_cluster_keys WHERE cluster_id = ?',
+      ),
+      remove: this.database.prepare(
+        'DELETE FROM vacancy_cluster_keys WHERE cluster_id = ? AND kind = ? AND key = ?',
+      ),
       insert: this.database.prepare(
         'INSERT OR IGNORE INTO vacancy_cluster_keys (kind, key, cluster_id) VALUES (?, ?, ?)',
       ),
     };
   }
 
-  /** Ключи следуют за кластером: каждая запись кластера переписывает их целиком. */
+  /**
+   * Ключи следуют за кластером. Прод 10.12: кластеры в 4–10 тысяч ключей переписывались целиком
+   * при каждой записи (29–33 тысячи записей, блокировка 1,3–5 с, 522 раза за сутки; сосед по базе
+   * ждал её в цикле событий). Теперь пишется только разность: итоговый набор ключей тот же.
+   */
   private writeClusterKeys(
     cluster: VacancyCluster,
     statements = this.prepareClusterKeyStatements(),
   ): void {
-    statements.clear.run(cluster.id);
-    for (const { kind, key } of clusterKeys(cluster)) statements.insert.run(kind, key, cluster.id);
+    const wanted = new Map<string, { kind: string; key: string }>();
+    for (const { kind, key } of clusterKeys(cluster))
+      wanted.set(`${kind}\u0000${key}`, { kind, key });
+    const stored = statements.existing.all(cluster.id) as Array<{ kind: string; key: string }>;
+    const kept = new Set<string>();
+    for (const { kind, key } of stored) {
+      const id = `${kind}\u0000${key}`;
+      if (wanted.has(id)) kept.add(id);
+      else statements.remove.run(cluster.id, kind, key);
+    }
+    for (const [id, { kind, key }] of wanted)
+      if (!kept.has(id)) statements.insert.run(kind, key, cluster.id);
   }
 
   private deleteClusterKeys(clusterId: string): void {
