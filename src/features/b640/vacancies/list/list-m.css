@@ -193,6 +193,7 @@
 
     /* Название целиком, под ним «Компания · город · формат». */
     .b640 .vt-toggle span {
+      color: var(--career-text);
       font-size: var(--career-text-md);
       font-weight: 600;
       line-height: 1.25;

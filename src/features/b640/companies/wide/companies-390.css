@@ -96,9 +96,14 @@
     .b640 .cow-head {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
-      align-items: start;
-      gap: var(--career-space-3);
+      align-items: center;
+      gap: var(--career-space-3) var(--career-space-4);
       padding: var(--career-space-4);
+    }
+    /* Макет g19: «Вакансии по вашим ролям» в 12 под шапкой и с полем 4. */
+    .b640 .cow #co-vac {
+      margin-block-start: calc(var(--career-space-3) * -1);
+      padding-inline: var(--career-space-1);
     }
     .b640 .cow-head-acts {
       grid-column: 1 / -1;
