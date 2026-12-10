@@ -240,7 +240,7 @@ function DeviceRow({ session, busy, onRevoke }: DeviceRowProps) {
       {session.current ? null : (
         <div className="set-r">
           <button
-            className={isMobile ? 'btn is-sm is-danger' : 'btn is-sm'}
+            className={isMobile ? 'btn is-sm is-danger' : 'btn is-sm is-quiet is-danger'}
             type="button"
             aria-label={`Завершить сеанс: ${deviceName(session).toLowerCase()}, ${deviceLine(session)}`}
             disabled={busy}
