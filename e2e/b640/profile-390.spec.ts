@@ -63,6 +63,10 @@ test.describe('B842: «Профиль» на 390', () => {
     expect(await overflow(page)).toBeLessThanOrEqual(0);
     expect(await covered(page, '.pf-m-wide')).toBe(false);
     expect(await covered(page, '.pf-m-grp[aria-label="Откуда опыт"] a')).toBe(false);
+    // g08: подсказка — рамка 44 px с заголовком, строки «Ещё можно добавить» на 390 нет.
+    const nudge = await screen.locator('.pf-m-card.is-tint > h2').boundingBox();
+    expect(nudge?.height).toBe(44);
+    await expect(screen.getByText('Ещё можно добавить')).toHaveCount(0);
   });
 
   test('s01: две роли и «Ещё N», между разделами резюме одна линия', async ({ page }) => {
