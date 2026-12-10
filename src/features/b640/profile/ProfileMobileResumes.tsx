@@ -11,9 +11,10 @@ import { Cell, MobileGroup, MoreCell } from './MobileCells';
 import { loadVersions, type ProfileTerms } from './profileAsideApi';
 import { versionDate } from './profileAsideModel';
 import { foldList, MOBILE_SHOWN } from './profileMobileModel';
-import { headLine } from './profileModel';
+import { headLine, languagesLine } from './profileModel';
 import { ProfileLists } from './ProfileLists';
 import { RoleResumeActions } from './RoleResumeActions';
+import { ResumeMeta } from './RoleResumeMeta';
 
 interface ReadyProps {
   readonly draft: ResumeDraft;
@@ -24,6 +25,7 @@ interface ReadyProps {
 function ReadyResumes({ draft, terms }: ReadyProps) {
   const roles = terms.state === 'ready' ? terms.data.roles : [];
   const titles = roles.length > 0 ? roles : [headLine(draft) || 'Резюме'];
+  const languages = languagesLine(draft);
   const [open, setOpen] = useState(false);
   const { shown, rest } = foldList(titles, open);
   return (
@@ -34,6 +36,7 @@ function ReadyResumes({ draft, terms }: ReadyProps) {
             <Icon name="file" className="pf-m-ci" />
             <span className="pf-m-ct">
               <b>{title}</b>
+              <ResumeMeta title={title} languages={languages} as="small" />
             </span>
             <RoleResumeActions title={title} openIcon="eye" />
           </li>

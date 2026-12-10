@@ -8,20 +8,12 @@ import { useLoad, type Load } from '../today/useLoad';
 import { shortDay } from './desktopModel';
 import { importedDay } from './importedDay';
 import { loadVersions, type ProfileTerms, type ProfileVersions } from './profileAsideApi';
-import { headLine, languageRow } from './profileModel';
+import { headLine, languagesLine } from './profileModel';
 import { RoleResumeActions } from './RoleResumeActions';
+import { ResumeMeta } from './RoleResumeMeta';
 
 const VERSIONS_ON_DESKTOP = 2;
 const THUMB_LINES = 6;
-
-function languagesLine(draft: ResumeDraft): string | null {
-  const names = draft.languages
-    .map(languageRow)
-    .flatMap((row) => (row ? [row.name.toLocaleLowerCase('ru')] : []));
-  if (names.length === 0) return null;
-  const line = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} и ${names.at(-1)}`;
-  return line.charAt(0).toLocaleUpperCase('ru') + line.slice(1);
-}
 
 function VersionRows({ versions }: { readonly versions: ProfileVersions }) {
   if (versions.total === 0) return null;
@@ -85,7 +77,7 @@ function Resumes({ draft, terms }: ResumesProps) {
           </span>
           <div>
             <b>{title}</b>
-            {languages ? <p className="s">{languages}</p> : null}
+            <ResumeMeta title={title} languages={languages} as="p" className="s" />
             <div className="act">
               <RoleResumeActions title={title} labeled />
             </div>

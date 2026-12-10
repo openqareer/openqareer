@@ -2,11 +2,9 @@ import { unzipSync, strFromU8 } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { RESUME_TEMPLATES, SAMPLE_BUILDER_RESUME } from '../../shared/resumeBuilder/model';
 import { renderResumeDocx } from './resumeDocx';
-import { renderResumePdf } from './resumePdf';
+import { countPdfPages, renderResumePdf } from './resumePdf';
 
-function pageCount(pdf: Buffer): number {
-  return (pdf.toString('latin1').match(/\/Type \/Page\b/gu) ?? []).length;
-}
+const pageCount = countPdfPages;
 
 const PROFILE_RESUME = {
   ...SAMPLE_BUILDER_RESUME,
