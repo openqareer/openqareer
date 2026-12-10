@@ -18,7 +18,15 @@ import {
   OLEG_ROLES,
   OLEG_VERSIONS,
 } from './olegProfile';
-import { application, mockResponses, responseFixtures } from '../responsesFixture';
+import { mockResponses, responseFixtures, type ResponsesMockOptions } from '../responsesFixture';
+import {
+  SPISOK_APPLICATIONS,
+  SPISOK_APPROVED,
+  SPISOK_FORMS,
+  THREE_WEEKS_APPLICATIONS,
+  THREE_WEEKS_AUTO,
+  THREE_WEEKS_FORMS,
+} from './responsesData';
 
 export interface ParityState {
   /** Ключ эталона: файл макета и состояние. */
@@ -35,14 +43,43 @@ async function settle(page: Page, ready: string): Promise<void> {
   await page.waitForTimeout(SETTLE_MS);
 }
 
-const FIRST_DAY = [
-  application('f-sent', 'Руководитель проектного офиса', 'Ладога Логистик', {}),
-  application('f-draft', 'Операционный директор', 'Северный Терминал', {
-    stage: 'saved',
-    appliedAt: null,
-    materials: { coverLetter: false, resume: false },
-  }),
-];
+interface ListSetup {
+  readonly applications: NonNullable<ResponsesMockOptions['applications']>;
+  readonly auto: readonly string[];
+  readonly approved: readonly string[];
+  readonly forms: readonly object[];
+  readonly automation: boolean;
+  /** Раскрытый отклик: на 1440 макет показывает первую строку раскрытой. */
+  readonly open?: string;
+}
+
+/** Список «Отклики» с отметками строк: авто, одобренное письмо, анкета в чате hh.ru. */
+async function openList(page: Page, setup: ListSetup): Promise<void> {
+  await mockResponses(page, { applications: setup.applications, automation: setup.automation });
+  await page.route('**/api/v1/candidate/b640/responses/summary', (route) =>
+    route.fulfill({
+      json: { data: { autoApplicationIds: setup.auto, approvedLetterIds: setup.approved } },
+    }),
+  );
+  await page.route('**/api/v1/candidate/hh-chat-questionnaires', (route) =>
+    route.fulfill({ json: { data: setup.forms } }),
+  );
+  const wide = (page.viewportSize()?.width ?? 0) >= 768;
+  const path = setup.open && wide ? `/app/responses/${setup.open}` : '/app/responses';
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
+  await settle(page, '[data-b640-section]');
+}
+
+function openThreeWeeks(page: Page): Promise<void> {
+  return openList(page, {
+    applications: THREE_WEEKS_APPLICATIONS,
+    auto: THREE_WEEKS_AUTO,
+    approved: [],
+    forms: THREE_WEEKS_FORMS,
+    automation: true,
+    open: 'w-ladoga',
+  });
+}
 
 async function responses(
   page: Page,
@@ -351,17 +388,29 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '.vc2-head');
     },
   },
-  { id: 'responses#spisok', root: 'main', open: (p) => responses(p, { applications: FIRST_DAY }) },
+  {
+    id: 'responses#spisok',
+    root: 'main',
+    open: (p) =>
+      openList(p, {
+        applications: SPISOK_APPLICATIONS,
+        auto: [],
+        approved: SPISOK_APPROVED,
+        forms: SPISOK_FORMS,
+        automation: false,
+        open: 'r-ladoga',
+      }),
+  },
   {
     id: 'responses#tri-nedeli',
     root: 'main',
-    open: (p) => responses(p, { applications: responseFixtures() }),
+    open: (p) => openThreeWeeks(p),
   },
   {
     id: 'responses#po-ploshchadkam',
     root: 'main',
     open: async (p) => {
-      await responses(p, { applications: responseFixtures() });
+      await openThreeWeeks(p);
       const sources = p.getByText('По площадкам').first();
       if (await sources.isVisible()) await sources.click();
     },
