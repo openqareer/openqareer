@@ -10,7 +10,13 @@ export default defineConfig({
   workers: 2,
   retries: 0,
   reporter: 'line',
-  use: { baseURL: `http://127.0.0.1:${port}`, reducedMotion: 'reduce' },
+  use: {
+    baseURL: `http://127.0.0.1:${port}`,
+    reducedMotion: 'reduce',
+    // Linux-хром округляет ширину глифов до целых (hinting), Mac считает дробно: «0000000000» даёт 110 против 106,4.
+    // Отключаем hinting, чтобы эталон с Mac и замер раннера совпадали.
+    launchOptions: { args: ['--font-render-hinting=none', '--enable-font-subpixel-positioning'] },
+  },
   projects: [
     {
       name: 'desktop-1440',
