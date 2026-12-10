@@ -32,6 +32,8 @@ const EVENTS = [
 
 export interface AccountMocks {
   readonly telegram?: 'off' | 'on';
+  /** Сверка с макетом: дополнительные моды до открытия страницы (последний route важнее). */
+  readonly before?: (page: Page) => Promise<void>;
 }
 
 export interface Calls {
@@ -147,6 +149,7 @@ export async function openAccount(
       },
     });
   });
+  await mocks.before?.(page);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.b640 .page.set-page')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.b640 .page.set-page')).not.toHaveAttribute('aria-busy', 'true');

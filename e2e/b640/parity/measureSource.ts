@@ -24,6 +24,12 @@ export const MEASURE_SOURCE = `((ROOT) => {
     : e.matches('button,summary.btn,a.btn,a.row-act,a.ib,a.chip') ? 'btn'
     : e.matches('.card') ? 'card'
     : e.matches('.chip,.tag,.pill,.td-tags li,.pf-chip') ? 'chip' : 'tab';
+  const textBox = (e) => {
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const r = range.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 ? r : e.getBoundingClientRect();
+  };
   const out = [];
   // Вкладки раздела оболочка рисует над страницей, в макете они внутри неё: меряем и их, от той же точки.
   const outer = [...document.querySelectorAll('.sec-tabs a')].filter((e) => !root.contains(e));
@@ -33,7 +39,8 @@ export const MEASURE_SOURCE = `((ROOT) => {
   for (const e of [...outer, ...root.querySelectorAll(SEL), ...inDialogs]) {
     if (!shown(e)) continue;
     const c = getComputedStyle(e);
-    const b = e.getBoundingClientRect();
+    // Заголовок меряем по тексту: в сборке h2 — полоса карточки с отступами, в макете — сам текст.
+    const b = e.matches('h1,h2,h3') ? textBox(e) : e.getBoundingClientRect();
     const t = norm(e.innerText || e.value || e.getAttribute('aria-label') || '').slice(0, 48);
     out.push({ r: role(e), t, x: Math.round(b.x - rb.x), y: Math.round(b.y - (e.closest('[role=dialog][aria-modal=true]') ? 0 : rb.y)), w: Math.round(b.width), h: Math.round(b.height),
       fs: c.fontSize, ff: c.fontFamily.slice(0, 40), fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });

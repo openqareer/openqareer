@@ -621,8 +621,68 @@ async function pickMockFilters(page: Page): Promise<void> {
   await page.waitForTimeout(400);
 }
 
+const json = (data: unknown) => ({ json: { data } });
+const SESSION_BASE = {
+  createdAt: '2026-11-20T09:00:00.000Z',
+  expiresAt: '2027-01-10T09:00:00.000Z',
+};
+
+/** Аккаунт Олега из макета account.html: 2FA, Touch ID, два устройства, подключено, обновления, валюта. */
+async function mockOlegAccount(page: Page): Promise<void> {
+  const account = {
+    username: 'oleg.smirnov',
+    email: 'oleg.smirnov@mail.ru',
+    displayName: 'Олег Смирнов',
+    profile: {
+      headline: null,
+      location: 'Москва',
+      workMode: 'remote',
+      timezone: 'Europe/Moscow',
+      updatedAt: '2026-11-20T09:00:00.000Z',
+    },
+    sessions: [
+      {
+        id: '0123456789abcdef',
+        current: true,
+        deviceLabel: 'MacBook · приложение openqareer',
+        lastSeenAt: new Date().toISOString(),
+        ...SESSION_BASE,
+      },
+      {
+        id: 'fedcba9876543210',
+        current: false,
+        deviceLabel: 'iPhone · Safari',
+        lastSeenAt: '2026-12-09T21:40:00.000Z',
+        ...SESSION_BASE,
+      },
+    ],
+  };
+  await page.route('**/api/v1/account', (route) => route.fulfill(json(account)));
+  await page.route('**/api/v1/account/two-factor', (route) =>
+    route.fulfill(json({ enabled: true, backupCodesLeft: 8 })),
+  );
+  await page.route('**/api/v1/account/passkeys', (route) =>
+    route.fulfill(
+      json({
+        passkeys: [
+          {
+            id: 'pk-1',
+            deviceLabel: 'MacBook · приложение openqareer',
+            createdAt: '2026-11-21T09:00:00.000Z',
+            lastUsedAt: null,
+          },
+        ],
+      }),
+    ),
+  );
+  await page.route('**/api/v1/candidate/b640/app-preferences', (route) =>
+    route.fulfill(json({ theme: 'system', moneyCurrency: 'RUB', linkedinImportProfile: true })),
+  );
+  await page.route('**/api/v1/candidate/account/deletion', (route) => route.fulfill(json(null)));
+}
+
 async function account(page: Page, path: string): Promise<void> {
-  await openAccount(page, path);
+  await openAccount(page, path, { before: mockOlegAccount });
   await settle(page, '.b640 .page.set-page');
 }
 
