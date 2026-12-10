@@ -430,6 +430,10 @@ export interface MockSignedInCabinetOptions extends MockRoleSkillAssessmentOptio
   /** B552: fit analysis of the first matched vacancy, also served by its /fit route. */
   readonly firstVacancyFitView?: VacancyFitView;
   readonly vacancyInitialFilters?: VacanciesScreenState;
+  /** Сверка с макетами: первая порция подборки с нужными названиями, ценами и совпадением. */
+  readonly vacancyItemsMap?: (
+    items: ReturnType<typeof matchedVacancyPage>['data'],
+  ) => ReturnType<typeof matchedVacancyPage>['data'];
   /** B645: роли поиска из «Карьеры» в meta.campaign списка подборки. */
   readonly vacancyCampaignRoles?: readonly string[];
   /** B726: русские названия ролей поиска в meta.campaign (`titlesRu`). */
@@ -2589,6 +2593,13 @@ export async function mockSignedInCabinet(
           ...page,
           ...(offset === 0 && options.vacancyInitialFilters
             ? { data: seedInitialVacancyItems(page.data) }
+            : {}),
+          ...(offset === 0 && options.vacancyItemsMap
+            ? {
+                data: options.vacancyItemsMap(
+                  options.vacancyInitialFilters ? seedInitialVacancyItems(page.data) : page.data,
+                ),
+              }
             : {}),
           meta: {
             ...page.meta,

@@ -1,5 +1,9 @@
 import { expect, type Page } from '@playwright/test';
-import { mockSignedInCabinet } from '../fixtures/mockSignedInCabinet';
+import type { VacanciesScreenState } from '../../src/features/vacancies/vacanciesScreenState';
+import {
+  mockSignedInCabinet,
+  type MockSignedInCabinetOptions,
+} from '../fixtures/mockSignedInCabinet';
 
 /** Кабинет «Вакансий» с моками: общий для специй и сверки с макетами. */
 export async function openCabinet(
@@ -12,11 +16,15 @@ export async function openCabinet(
     readonly campaignRoles?: readonly string[];
     readonly titlesRu?: Readonly<Record<string, string>>;
     readonly skillGap?: number;
+    readonly initialFilters?: VacanciesScreenState;
+    readonly itemsMap?: MockSignedInCabinetOptions['vacancyItemsMap'];
   } = {},
 ): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     vacancyTotal: options.total ?? 45,
+    ...(options.initialFilters ? { vacancyInitialFilters: options.initialFilters } : {}),
+    ...(options.itemsMap ? { vacancyItemsMap: options.itemsMap } : {}),
     ...(options.campaignRoles ? { vacancyCampaignRoles: options.campaignRoles } : {}),
     ...(options.titlesRu ? { vacancyCampaignTitlesRu: options.titlesRu } : {}),
     ...(options.skillGap !== undefined ? { roleSkillGap: options.skillGap } : {}),

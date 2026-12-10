@@ -497,6 +497,56 @@ async function vacancies(page: Page, path: string): Promise<void> {
   await settle(page, '[data-b640-node]');
 }
 
+const MOCK_VACANCIES = [
+  ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
+  ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
+  ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
+] as const;
+
+/** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
+async function vacanciesV2(page: Page, path: string): Promise<void> {
+  const roles = ['Руководитель проектного офиса', 'Операционный директор'];
+  await openVacancies(page, path, {
+    total: 260,
+    campaignRoles: roles,
+    initialFilters: {
+      roles,
+      regions: [],
+      remoteOnly: false,
+      selectedLocations: ['Москва'],
+      locationRemote: false,
+      salaryMinimum: 250_000,
+      salaryCurrency: 'RUB',
+    },
+    itemsMap: (items) =>
+      items.map((item, index) => {
+        const row = MOCK_VACANCIES[index];
+        if (!row) return item;
+        const [title, company, from, to, city, day, matched, total] = row;
+        const at = `${day}T09:00:00.000Z`;
+        return {
+          ...item,
+          cluster: {
+            ...item.cluster,
+            canonicalTitle: title,
+            canonicalCompany: company,
+            canonicalLocation: city,
+            isRemote: false,
+            salary: { from: from * 1000, to: to * 1000, currency: '₽' },
+            firstObservedAt: at,
+            lastSeenAt: at,
+          },
+          explanation: {
+            ...item.explanation,
+            requirements: { matched, total },
+            matchingCount: matched,
+          },
+        };
+      }),
+  });
+  await settle(page, '[data-b640-node]');
+}
+
 async function account(page: Page, path: string): Promise<void> {
   await openAccount(page, path);
   await settle(page, '.b640 .page.set-page');
@@ -602,7 +652,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
   },
-  { id: 'vacancies#podborka', root: 'main', open: (p) => vacancies(p, '/app/vacancies') },
+  { id: 'vacancies#podborka', root: 'main', open: (p) => vacanciesV2(p, '/app/vacancies') },
   {
     id: 'vacancies#filtry',
     root: 'main',
