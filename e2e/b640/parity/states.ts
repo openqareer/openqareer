@@ -631,7 +631,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await profile(p, '/app/profile/status', mockStatus);
-      await p.getByRole('dialog').getByText('Работаю', { exact: true }).click();
+      await p.locator('.mx-opt[data-status="working"]').click();
       await p.waitForTimeout(800);
     },
   },
