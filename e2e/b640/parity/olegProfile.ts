@@ -121,7 +121,6 @@ const EXPERIENCE = [
     startDate: '2011-01',
     endDate: '2018-01',
     current: false,
-    teamSize: 9,
     skills: ['1С:Управление торговлей', 'Excel'],
     bulletMemoryIds: ['o-r2', 'o-o4'],
   },

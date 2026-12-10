@@ -4,7 +4,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const root = document.querySelector(ROOT);
   if (!root) return null;
   const rb = root.getBoundingClientRect();
-  const SEL = 'h1,h2,h3,button,summary.btn,a.btn,a.row-act,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a,.td-tags li';
+  const SEL = 'h1,h2,h3,button,summary.btn,a.btn,a.row-act,a.ib,a.chip,input:not([type=hidden]),textarea,select,[role=tab],.card,.chip,.tag,.pill,.tabs a,.sec-tabs a,.td-tags li,.pf-chip';
   const shown = (e) => {
     if (e.closest('[hidden],[aria-hidden=true],template')) return false;
     const s = getComputedStyle(e);
@@ -19,9 +19,9 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const role = (e) => e.matches('.ap-hero > h2') ? 'h1'
     : e.matches('h1,h2,h3') ? e.tagName.toLowerCase()
     : e.matches('input,textarea,select') ? 'field'
-    : e.matches('button,summary.btn,a.btn,a.row-act') ? 'btn'
+    : e.matches('button,summary.btn,a.btn,a.row-act,a.ib,a.chip') ? 'btn'
     : e.matches('.card') ? 'card'
-    : e.matches('.chip,.tag,.pill,.td-tags li') ? 'chip' : 'tab';
+    : e.matches('.chip,.tag,.pill,.td-tags li,.pf-chip') ? 'chip' : 'tab';
   const out = [];
   // Вкладки раздела оболочка рисует над страницей, в макете они внутри неё: меряем и их, от той же точки.
   const outer = [...document.querySelectorAll('.sec-tabs a')].filter((e) => !root.contains(e));

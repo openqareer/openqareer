@@ -1,6 +1,7 @@
 // Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
+import { openFootprint } from '../footprintFixture';
 import { installDesktopApiTestBridge } from '../../../scripts/desktop-api-test-bridge.mjs';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
@@ -363,7 +364,7 @@ async function mockOlegExtras(page: Page): Promise<void> {
 }
 
 /** «Профиль»: роли ячейками, как в profile-390.spec. */
-async function profile(page: Page): Promise<void> {
+async function profile(page: Page, path = '/app/profile'): Promise<void> {
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     careerDiary: OLEG_PROFILE,
@@ -381,7 +382,7 @@ async function profile(page: Page): Promise<void> {
       },
     }),
   );
-  await page.goto('/app/profile', { waitUntil: 'domcontentloaded' });
+  await page.goto(path, { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-testid="cabinet-b640"] h1');
 }
 
@@ -613,6 +614,19 @@ export const PARITY_STATES: readonly ParityState[] = [
     },
   })),
   { id: 'profile#obychnyj', root: 'main', open: profile },
+  { id: 'profile#status', root: 'main', open: (p) => profile(p, '/app/profile/status') },
+  { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo') },
+  { id: 'profile#mesto', root: 'main', open: (p) => profile(p, '/app/profile/experience/exp-1') },
+  { id: 'profile-history#istoriya', root: 'main', open: (p) => profile(p, '/app/profile/history') },
+  { id: 'profile-links#svyazi', root: 'main', open: (p) => profile(p, '/app/profile/connections') },
+  {
+    id: 'profile-web#obzor',
+    root: 'main',
+    open: async (p) => {
+      await openFootprint(p, '/app/profile/footprint', 'ready');
+      await settle(p, '[data-b640-node]');
+    },
+  },
   {
     id: 'career#rol-ne-vybrana',
     root: 'main',
