@@ -4,6 +4,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, type Page } from '@playwright/test';
+import { applyParityFont } from './parityFont.mjs';
 import { MEASURE_SOURCE } from './measureSource';
 import { PARITY_STATES } from './states';
 
@@ -45,6 +46,7 @@ for (const state of PARITY_STATES) {
     mkdirSync(OUT, { recursive: true });
     try {
       await state.open(page);
+      await applyParityFont(page);
       const measured: unknown = await page.evaluate(
         `${MEASURE_SOURCE}(${JSON.stringify(state.root)})`,
       );

@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyParityFont } from '../../e2e/b640/parity/parityFont.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const V2 = process.argv[2];
@@ -77,6 +78,7 @@ for (const key of keys) {
     });
     await p.evaluate(() => document.fonts.ready);
     await p.waitForTimeout(400);
+    await applyParityFont(p);
     const root = page === 'consultant' ? 'aside.b6-panel' : 'main';
     const m = await p.evaluate(`${MEASURE}(${JSON.stringify(root)})`);
     if (!m) {
