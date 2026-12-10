@@ -493,6 +493,15 @@ test.describe('B651: «Правка места работы» (p07)', () => {
     expect(calls.resumePuts[1].experience.some((entry) => entry.id === 'exp-2')).toBe(true);
   });
 
+  test('390 (g09): вкладки профиля и карточка «Опыт» с формой', async ({ page }) => {
+    test.skip(!isNarrow(page), 'на 390 форма внутри карточки — макет g09');
+    await openCabinet(page, '/app/profile/experience/exp-2');
+    const screen = node(page, 'p07');
+    await expect(screen.getByRole('navigation', { name: 'Разделы профиля' })).toBeVisible();
+    await expect(screen.getByRole('heading', { name: 'Опыт' })).toBeVisible();
+    await expect(screen.getByRole('form', { name: 'Правка места работы' })).toBeVisible();
+  });
+
   test('записи нет: одна строка и путь в профиль', async ({ page }) => {
     await openCabinet(page, '/app/profile/experience/no-such');
     const screen = node(page, 'p07');

@@ -24,6 +24,9 @@ import {
   type FieldsProps,
 } from './ExperienceFields';
 import { ExperienceDelete } from './ExperienceDelete';
+import { totalYears } from './profileMobileModel';
+import { ProfileTabsInline } from './ProfileMobileTop';
+import './profile-390.css';
 import { IncomeField, useCurrentIncome } from './CurrentIncome';
 import {
   applyForm,
@@ -299,6 +302,44 @@ export interface ExperienceEditProps {
   readonly entryId: string;
 }
 
+interface MobileEditProps {
+  readonly node: B640Node;
+  readonly draft: ReturnType<typeof useLoad<Loaded>>;
+  readonly entry: ResumeDraft['experience'][number] | null;
+}
+
+/** g09 на 390: вкладки профиля и карточка «Опыт» с формой на месте записи. */
+function MobileEditPage({ node, draft, entry }: MobileEditProps) {
+  return (
+    <div className="page two" data-b640-node={node.code} data-b640-section={node.section}>
+      <div className="pf-m">
+        <ProfileTabsInline />
+        <section className="pf-m-card pf-m-edit" aria-labelledby="pf-m-exp">
+          <div className="pf-m-eh">
+            <h2 id="pf-m-exp">Опыт</h2>
+            {draft.state === 'ready' && draft.data.draft ? (
+              <span className="num">{totalYears(draft.data.draft.experience, new Date())}</span>
+            ) : null}
+          </div>
+          {draft.state === 'loading' ? <BlockSkeleton label="Загружаем запись" rows={3} /> : null}
+          {draft.state === 'error' ? (
+            <BlockError text="Не удалось загрузить запись." onRetry={draft.retry} />
+          ) : null}
+          {draft.state === 'ready' && entry ? (
+            <Editor
+              entry={entry}
+              initial={formOf(entry, draft.data.statements)}
+              current={draft.data.draft?.experience[0] === entry}
+              key={entry.id}
+            />
+          ) : null}
+          {draft.state === 'ready' && !entry ? <Missing /> : null}
+        </section>
+      </div>
+    </div>
+  );
+}
+
 /** p07 «Правка места работы»: компания, должность, период, город, формат, команда, инструменты. */
 export function ExperienceEditScreen({ node, entryId }: ExperienceEditProps) {
   const draft = useLoad(loadProfile);
@@ -307,6 +348,8 @@ export function ExperienceEditScreen({ node, entryId }: ExperienceEditProps) {
       ? (draft.data.draft?.experience.find((item) => item.id === entryId) ?? null)
       : null;
   useScreenChrome(entry?.employer ? { crumb: entry.employer } : {});
+  const mobile = useIsMobile();
+  if (mobile) return <MobileEditPage node={node} draft={draft} entry={entry} />;
   return (
     <div className="page pf" data-b640-node={node.code} data-b640-section={node.section}>
       <div className="col">
