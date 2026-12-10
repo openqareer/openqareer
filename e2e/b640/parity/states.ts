@@ -1,6 +1,7 @@
 // Сверка с макетами: как открыть в сборке состояние, снятое в макетах v2 (эталон: mockups.json).
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
+import { installDesktopApiTestBridge } from '../../../scripts/desktop-api-test-bridge.mjs';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
@@ -159,7 +160,70 @@ const LADOGA_RESUME = {
   unknowns: [],
 };
 
+/** Окно приложения: сессия hh.ru открыта, список резюме читается со страницы hh.ru. */
+async function installHhApp(page: Page): Promise<void> {
+  await page.addInitScript(installDesktopApiTestBridge);
+  await page.addInitScript(() => {
+    localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
+    const list =
+      '<a href="/resume/abc1">Руководитель проектного офиса</a><a href="/resume/abc2">Операционный директор</a>';
+    (window as unknown as { __TAURI_INTERNALS__: Record<string, unknown> }).__TAURI_INTERNALS__ = {
+      invoke: (command: string, args?: { request?: { url?: string } }) => {
+        if (command === 'is_connector_session_open') return Promise.resolve(true);
+        if (command === 'inspect_connector_session_page')
+          return Promise.resolve({
+            ready: true,
+            url: 'https://hh.ru/applicant/resumes',
+            signedInApplicant: true,
+            login: false,
+            otp: false,
+            captcha: false,
+          });
+        if (command === 'read_connector_session_page')
+          return Promise.resolve({
+            ok: true,
+            url: args?.request?.url,
+            body: args?.request?.url?.includes('/resume/')
+              ? '<div data-qa="resume-block-title-position">Руководитель проектного офиса</div>'
+              : list,
+          });
+        return Promise.resolve(null);
+      },
+    };
+  });
+}
+
+async function mockHhResumes(page: Page): Promise<void> {
+  const selected = {
+    id: 'abc1',
+    title: 'Руководитель проектного офиса',
+    text: 'Опыт',
+    sections: {
+      title: 'Руководитель проектного офиса',
+      about: '',
+      skills: ['Логистика', 'Управление проектами', '1С:ERP', 'Бюджетирование'],
+      places: [
+        {
+          employer: 'Норд Строй',
+          title: 'Руководитель проектного офиса',
+          period: '2018 – сейчас',
+          text: 'Портфель из 14 проектов, бюджет 1,2 млрд ₽.',
+        },
+      ],
+    },
+  };
+  const snapshot = { resumes: [{ id: 'abc1', title: selected.title }], selected, readAt: 'x' };
+  await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
+    route.fulfill({ json: { data: snapshot } }),
+  );
+  await page.route('**/api/v1/candidate/hh/resumes/choice', (route) =>
+    route.fulfill({ json: { data: snapshot } }),
+  );
+}
+
 async function openApply(page: Page, site: boolean): Promise<void> {
+  const wide = (page.viewportSize()?.width ?? 0) >= 768;
+  if (!site && wide) await installHhApp(page);
   await page.clock.setFixedTime(RESPONSES_NOW);
   await mockApply(page, {
     questionnaire: true,
@@ -234,6 +298,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   await page.route('**/api/v1/candidate/text-variants**', (route) =>
     route.fulfill({ json: { data: { variants: [variant(1), variant(2)], remaining: 1 } } }),
   );
+  if (!site && wide) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
 }
