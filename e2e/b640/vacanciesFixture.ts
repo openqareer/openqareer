@@ -18,6 +18,7 @@ export async function openCabinet(
     readonly skillGap?: number;
     readonly initialFilters?: VacanciesScreenState;
     readonly itemsMap?: MockSignedInCabinetOptions['vacancyItemsMap'];
+    readonly savedNames?: MockSignedInCabinetOptions['savedVacancyNames'];
   } = {},
 ): Promise<void> {
   await mockSignedInCabinet(page, {
@@ -25,6 +26,7 @@ export async function openCabinet(
     vacancyTotal: options.total ?? 45,
     ...(options.initialFilters ? { vacancyInitialFilters: options.initialFilters } : {}),
     ...(options.itemsMap ? { vacancyItemsMap: options.itemsMap } : {}),
+    ...(options.savedNames ? { savedVacancyNames: options.savedNames } : {}),
     ...(options.campaignRoles ? { vacancyCampaignRoles: options.campaignRoles } : {}),
     ...(options.titlesRu ? { vacancyCampaignTitlesRu: options.titlesRu } : {}),
     ...(options.skillGap !== undefined ? { roleSkillGap: options.skillGap } : {}),

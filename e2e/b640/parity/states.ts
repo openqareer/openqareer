@@ -532,11 +532,6 @@ async function career(page: Page, options: CareerOptions): Promise<void> {
   await settle(page, '[data-b640-node]');
 }
 
-async function vacancies(page: Page, path: string): Promise<void> {
-  await openVacancies(page, path);
-  await settle(page, '[data-b640-node]');
-}
-
 const MOCK_VACANCIES = [
   ['Руководитель проектного офиса', 'Ладога Логистик', 260, 300, 'Москва', '2026-11-27', 6, 7],
   ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
@@ -841,7 +836,17 @@ export const PARITY_STATES: readonly ParityState[] = [
   {
     id: 'vacancies-saved#sohranennye',
     root: 'main',
-    open: (p) => vacancies(p, '/app/vacancies/saved'),
+    open: async (p) => {
+      await openVacancies(p, '/app/vacancies/saved', {
+        total: 260,
+        savedNames: [
+          { title: 'Операционный директор', company: 'Северный Терминал' },
+          { title: 'Руководитель проектов внедрения', company: 'Сфера Ритейл' },
+          { title: 'Head of PMO', company: 'Медитерра Шиппинг' },
+        ],
+      });
+      await settle(p, '[data-b640-node]');
+    },
   },
   {
     id: 'today#posle-otklika',
