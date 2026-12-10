@@ -604,6 +604,30 @@ export const PARITY_STATES: readonly ParityState[] = [
   },
   { id: 'vacancies#podborka', root: 'main', open: (p) => vacancies(p, '/app/vacancies') },
   {
+    id: 'vacancies#filtry',
+    root: 'main',
+    open: async (p) => {
+      await vacancies(p, '/app/vacancies');
+      await p
+        .getByRole('button', { name: /Все фильтры/u })
+        .first()
+        .click();
+      await settle(p, '[role="dialog"] h2');
+    },
+  },
+  {
+    id: 'vacancies#po-roli',
+    root: 'main',
+    open: async (p) => {
+      await vacancies(p, '/app/vacancies');
+      await p
+        .getByRole('button', { name: /^Раскрыть:/u })
+        .first()
+        .click();
+      await p.waitForTimeout(600);
+    },
+  },
+  {
     id: 'vacancies-saved#sohranennye',
     root: 'main',
     open: (p) => vacancies(p, '/app/vacancies/saved'),
