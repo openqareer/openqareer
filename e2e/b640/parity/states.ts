@@ -644,22 +644,19 @@ const TODAY_VACANCIES = [
   ['Head of PMO', 'Медитерра Шиппинг'],
 ] as const;
 
-async function mockTodayVacancies(page: Page): Promise<void> {
-  await page.route('**/api/v1/candidate/matched-vacancies**', (route) => {
-    const offset = Number(new URL(route.request().url()).searchParams.get('offset') ?? 0);
-    const page260 = matchedVacancyPage(offset, 260, 50);
-    const data = page260.data.map((item, index) => {
-      const named = offset === 0 ? TODAY_VACANCIES[index] : undefined;
+const TODAY_CABINET_VACANCIES = {
+  vacancyTotal: 260,
+  vacancyItemsMap: (items: ReturnType<typeof matchedVacancyPage>['data']) =>
+    items.map((item, index) => {
+      const named = TODAY_VACANCIES[index];
       return named
         ? {
             ...item,
             cluster: { ...item.cluster, canonicalTitle: named[0], canonicalCompany: named[1] },
           }
         : item;
-    });
-    return route.fulfill({ json: { ...page260, data } });
-  });
-}
+    }),
+};
 
 /** Места работы из макета w2: чипы «Проектный офис, «Норд Строй» · 8 лет». */
 const TODAY_EXPERIENCE = [
@@ -766,7 +763,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'today#posle-otklika',
     root: 'main',
     open: async (p) => {
-      await openWideToday(p, { routes: mockTodayVacancies });
+      await openWideToday(p, { cabinet: TODAY_CABINET_VACANCIES });
       await settle(p, '[data-b640-node="s03"] h2');
     },
   },
