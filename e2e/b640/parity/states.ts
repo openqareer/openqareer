@@ -2,6 +2,7 @@
 // Фикстуры те же, что у e2e раздела. Состояния без фикстуры не перечислены: в таблице они «нет фикстуры».
 import type { Page } from '@playwright/test';
 import { openFootprint } from '../footprintFixture';
+import { HISTORY_NOW, mockConnections, mockProfileHistory } from './profilePages';
 import { installDesktopApiTestBridge } from '../../../scripts/desktop-api-test-bridge.mjs';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
@@ -617,8 +618,25 @@ export const PARITY_STATES: readonly ParityState[] = [
   { id: 'profile#status', root: 'main', open: (p) => profile(p, '/app/profile/status') },
   { id: 'profile#foto', root: 'main', open: (p) => profile(p, '/app/profile/photo') },
   { id: 'profile#mesto', root: 'main', open: (p) => profile(p, '/app/profile/experience/exp-1') },
-  { id: 'profile-history#istoriya', root: 'main', open: (p) => profile(p, '/app/profile/history') },
-  { id: 'profile-links#svyazi', root: 'main', open: (p) => profile(p, '/app/profile/connections') },
+  {
+    id: 'profile-history#istoriya',
+    root: 'main',
+    open: async (p) => {
+      await p.clock.setFixedTime(HISTORY_NOW);
+      await mockProfileHistory(p);
+      await profile(p, '/app/profile/history');
+    },
+  },
+  {
+    id: 'profile-links#svyazi',
+    root: 'main',
+    open: async (p) => {
+      await mockConnections(p);
+      await profile(p, '/app/profile/connections');
+      await p.getByRole('button', { name: 'Написать' }).first().click();
+      await p.waitForTimeout(500);
+    },
+  },
   {
     id: 'profile-web#obzor',
     root: 'main',
