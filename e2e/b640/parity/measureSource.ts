@@ -21,7 +21,9 @@ export const MEASURE_SOURCE = `((ROOT) => {
     : e.matches('.card') ? 'card'
     : e.matches('.chip,.tag,.pill,.td-tags li') ? 'chip' : 'tab';
   const out = [];
-  for (const e of root.querySelectorAll(SEL)) {
+  // Вкладки раздела оболочка рисует над страницей, в макете они внутри неё: меряем и их, от той же точки.
+  const outer = [...document.querySelectorAll('.sec-tabs a')].filter((e) => !root.contains(e));
+  for (const e of [...outer, ...root.querySelectorAll(SEL)]) {
     if (!shown(e)) continue;
     const c = getComputedStyle(e);
     const b = e.getBoundingClientRect();
