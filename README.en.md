@@ -99,4 +99,4 @@ Job hunting usually runs backwards: dozens of tabs first, doubts later. **OpenQa
 
 ---
 
-<p align="center"><sub>Texts and images — <a href="LICENSE">CC BY-NC-ND 4.0</a>. The application source code is private.</sub></p>
+<p align="center"><sub>Texts and images — <a href="LICENSE">CC BY-NC-ND 4.0</a>.</sub></p>

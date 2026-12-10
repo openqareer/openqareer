@@ -162,5 +162,5 @@
 <p align="center">
   <a href="https://openqareer.com"><b>Начать бесплатно на openqareer.com</b></a>
   <br><br>
-  <sub>Тексты и изображения — <a href="LICENSE">CC BY-NC-ND 4.0</a>. Исходный код приложения закрыт.</sub>
+  <sub>Тексты и изображения — <a href="LICENSE">CC BY-NC-ND 4.0</a>.</sub>
 </p>
