@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from '../../coach/apiClient';
-import { getApplicationQuota, getHiddenVacancies, getSortedMatchedPage, matchedPageQuery } from './b640Api';
+import {
+  getApplicationQuota,
+  getHiddenVacancies,
+  getSortedMatchedPage,
+  matchedPageQuery,
+} from './b640Api';
 
 vi.mock('../../coach/apiClient', async (original) => ({
   ...(await original<typeof import('../../coach/apiClient')>()),
@@ -10,15 +15,23 @@ vi.mock('../../coach/apiClient', async (original) => ({
 const fetchMock = vi.mocked(apiFetch);
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-const row = (id: string) => ({ cluster: { id }, explanation: {}, hidden: { reasonId: 'stale', at: '2026-11-11T09:00:00Z' } });
+const row = (id: string) => ({
+  cluster: { id },
+  explanation: {},
+  hidden: { reasonId: 'stale', at: '2026-11-11T09:00:00Z' },
+});
 
 beforeEach(() => fetchMock.mockReset());
 
 describe('скрытые вакансии', () => {
   it('читает порцию и границы', async () => {
-    fetchMock.mockResolvedValue(json({ data: [row('a')], meta: { total: 5, offset: 0, limit: 20, nextOffset: 20 } }));
+    fetchMock.mockResolvedValue(
+      json({ data: [row('a')], meta: { total: 5, offset: 0, limit: 20, nextOffset: 20 } }),
+    );
     const page = await getHiddenVacancies(0);
-    expect(fetchMock.mock.calls[0]![0]).toBe('/api/v1/candidate/b640/hidden-vacancies?offset=0&limit=20');
+    expect(fetchMock.mock.calls[0]![0]).toBe(
+      '/api/v1/candidate/b640/hidden-vacancies?offset=0&limit=20',
+    );
     expect(page.rows.map((entry) => entry.cluster.id)).toEqual(['a']);
     expect(page).toMatchObject({ total: 5, nextOffset: 20 });
   });
@@ -36,7 +49,9 @@ describe('скрытые вакансии', () => {
 
 describe('подборка с серверной сортировкой', () => {
   it('столбец «Локация» уходит как location, роли и порция — в запрос', () => {
-    const query = new URLSearchParams(matchedPageQuery({ key: 'geo', dir: 'asc' }, ['CTO', 'CIO'], 40));
+    const query = new URLSearchParams(
+      matchedPageQuery({ key: 'geo', dir: 'asc' }, ['CTO', 'CIO'], 40),
+    );
     expect(query.get('sort')).toBe('location');
     expect(query.get('direction')).toBe('asc');
     expect(query.get('offset')).toBe('40');
@@ -46,7 +61,9 @@ describe('подборка с серверной сортировкой', () => 
   });
 
   it('B726: «Дата» — дни и пояс кандидата; пояс — и столбцу «Дата»', () => {
-    const dated = new URLSearchParams(matchedPageQuery({ key: 'date', dir: 'desc' }, ['COO'], 0, 30));
+    const dated = new URLSearchParams(
+      matchedPageQuery({ key: 'date', dir: 'desc' }, ['COO'], 0, 30),
+    );
     expect(dated.get('days')).toBe('30');
     expect(dated.get('tz')).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone);
     const sorted = new URLSearchParams(matchedPageQuery({ key: 'date', dir: 'desc' }, ['COO'], 0));
@@ -59,7 +76,9 @@ describe('подборка с серверной сортировкой', () => 
 
   it('«Зарплата от» уходит серверу суммой в месяц и валютой (B765)', () => {
     const money = { from: 350_000, currency: 'RUB' } as const;
-    const query = new URLSearchParams(matchedPageQuery({ key: 'fit', dir: 'desc' }, [], 0, null, money));
+    const query = new URLSearchParams(
+      matchedPageQuery({ key: 'fit', dir: 'desc' }, [], 0, null, money),
+    );
     expect(query.get('money')).toBe('350000');
     expect(query.get('moneyCurrency')).toBe('RUB');
     expect(query.has('days')).toBe(false);
@@ -67,8 +86,22 @@ describe('подборка с серверной сортировкой', () => 
     expect(plain.has('money')).toBe(false);
   });
 
+  it('«Где» уходит серверу городами и признаком удалёнки (B850)', () => {
+    const places = { places: ['Москва', 'Казань'], remote: true };
+    const query = new URLSearchParams(
+      matchedPageQuery({ key: 'fit', dir: 'desc' }, [], 0, null, null, places),
+    );
+    expect(query.getAll('place')).toEqual(['Москва', 'Казань']);
+    expect(query.get('placeRemote')).toBe('1');
+    const plain = new URLSearchParams(matchedPageQuery({ key: 'fit', dir: 'desc' }, [], 0));
+    expect(plain.has('place')).toBe(false);
+    expect(plain.has('placeRemote')).toBe(false);
+  });
+
   it('читает строки, всего и следующее смещение', async () => {
-    fetchMock.mockResolvedValue(json({ data: [row('a'), row('b')], meta: { total: 9, nextOffset: null } }));
+    fetchMock.mockResolvedValue(
+      json({ data: [row('a'), row('b')], meta: { total: 9, nextOffset: null } }),
+    );
     const page = await getSortedMatchedPage({ key: 'money', dir: 'desc' }, [], 0);
     expect(fetchMock.mock.calls[0]![0]).toContain('/api/v1/candidate/b640/matched-vacancies?');
     expect(page).toMatchObject({ total: 9, nextOffset: null });
