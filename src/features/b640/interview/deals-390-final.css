@@ -62,8 +62,14 @@
     div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet {
       white-space: nowrap;
     }
+    div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet {
+      gap: var(--career-space-2);
+      padding-inline: var(--career-space-2);
+    }
     div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet > .ico {
       display: block;
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
     }
     div.b640 .page[data-b640-section='interview'] [aria-labelledby='ia-after'] .btn.is-quiet {
       margin-inline-start: calc(-1 * var(--career-space-3));
