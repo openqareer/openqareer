@@ -104,13 +104,14 @@ export function WideActions(props: VacancyRowProps) {
   const name = `${cluster.canonicalTitle}, ${cluster.canonicalCompany ?? ''}`;
   const saved = isSaved(application);
   const menuId = `va-m-${cluster.id}`;
+  const saveName = `${saved ? 'Убрать из сохранённых' : 'Сохранить'}: ${name}`;
   return (
     <div className={`va vw-acts${menuView ? ' has-m' : ''}`} role="group" aria-label={`Действия: ${name}`}>
       <button
         className="vw-ib vw-save"
         type="button"
         aria-pressed={saved}
-        aria-label={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
+        aria-label={saveName}
         title={saved ? 'Убрать из сохранённых' : 'Сохранить вакансию'}
         onClick={props.onToggleSaved}
       >
@@ -119,7 +120,7 @@ export function WideActions(props: VacancyRowProps) {
       <button
         className="vw-ib va-more"
         type="button"
-        aria-label="Ещё действия"
+        aria-label={`Ещё: не подходит, скрыть, поделиться. ${name}`}
         title="Ещё действия"
         aria-expanded={menuView !== null}
         aria-controls={menuView ? menuId : undefined}

@@ -80,7 +80,7 @@ function isMobile(project: string): boolean {
 async function openHide(page: Page, mobile: boolean): Promise<void> {
   const row = page.locator(ROWS).first();
   if (mobile) {
-    await row.getByRole('button', { name: 'Ещё действия' }).click();
+    await row.getByRole('button', { name: /^Ещё(?: действия|: )/u }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Не подходит' }).click();
   } else {
     // На 1440 первая строка раскрыта сразу, «Не подходит» стоит под «Откликнуться».
@@ -509,7 +509,7 @@ test.describe('B654: раздел «Вакансии», подборка и со
     const mobile = isMobile(testInfo.project.name);
     await openCabinet(page, '/app/vacancies');
     const row = page.locator(ROWS).first();
-    await row.getByRole('button', { name: 'Ещё действия' }).click();
+    await row.getByRole('button', { name: /^Ещё(?: действия|: )/u }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Уже откликнулись' }).click();
     const date = page.getByLabel(mobile ? 'Дата' : 'Когда откликнулись, дд.мм', { exact: true });
     const save = page.getByRole('button', { name: mobile ? 'Сохранить' : 'Отметить', exact: true });
@@ -527,16 +527,26 @@ test.describe('B654: раздел «Вакансии», подборка и со
     await expect(page.locator('.sv-empty')).toContainText('Сохранённых вакансий нет');
     await page.getByRole('link', { name: 'Перейти в подборку' }).click();
     await expect(page.locator('[data-b640-node="s07"]')).toBeVisible();
-    const star = page.locator(ROWS).first().getByRole('button', { name: 'Сохранить вакансию' });
+    const star = page
+      .locator(ROWS)
+      .first()
+      .getByRole('button', { name: /^Сохранить(?: вакансию|: )/u });
     await star.click();
     await expect(
-      page.locator(ROWS).first().getByRole('button', { name: 'Убрать из сохранённых' }),
+      page
+        .locator(ROWS)
+        .first()
+        .getByRole('button', { name: /^Убрать из сохранённых/u }),
     ).toHaveAttribute('aria-pressed', 'true');
     await page.goto('/app/vacancies/saved', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('[data-b640-node="v06s"]')).toBeVisible();
     await expect(page.locator(ROWS)).toHaveCount(1);
     await expect(page.locator('.vl-count')).toContainText('1 сохранённая вакансия');
-    await page.locator(ROWS).first().getByRole('button', { name: 'Убрать из сохранённых' }).click();
+    await page
+      .locator(ROWS)
+      .first()
+      .getByRole('button', { name: /^Убрать из сохранённых/u })
+      .click();
     await expect(page.getByText('Убрано из сохранённых')).toBeVisible();
     await page.getByRole('button', { name: 'Отменить', exact: true }).click();
     await expect(page.locator(ROWS)).toHaveCount(1);
@@ -862,7 +872,10 @@ test.describe('B676: своя вакансия', () => {
       deleted.push(route.request().url().split('/').pop() ?? '');
       return route.fulfill({ status: 204 });
     });
-    const more = page.locator(ROWS).first().getByRole('button', { name: 'Ещё действия' });
+    const more = page
+      .locator(ROWS)
+      .first()
+      .getByRole('button', { name: /^Ещё(?: действия|: )/u });
     const hit = await more.evaluate((node) => {
       const box = node.getBoundingClientRect();
       const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
