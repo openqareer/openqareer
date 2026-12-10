@@ -6,9 +6,9 @@
       gap: 0;
       margin-block-start: calc(50dvh - 11rem);
     }
+    /* Пустые «Офферы»: карточка сверху, как в offers.html#net (решение 10.12, правка критика g25n отменена). */
     div.b640 .page[data-b640-section='offers'] .of-empty {
       gap: 0;
-      margin-block-start: calc(50dvh - 12.75rem);
     }
     div.b640 .page[data-b640-section='offers'] .of-empty .of-hint {
       margin-block-start: var(--career-space-2);
