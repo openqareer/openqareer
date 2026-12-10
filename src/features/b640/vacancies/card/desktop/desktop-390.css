@@ -38,6 +38,44 @@
       border: 0;
       background: none;
     }
+    /* Макет g16: «Текст вакансии» — строка-аккордеон 52: значок 22, подпись 16/500, шеврон 16. */
+    .b640 .vc2-text {
+      padding-block: 0;
+    }
+    .b640 .vc2-text > summary {
+      gap: var(--career-space-3);
+      min-block-size: calc(52px - 2 * var(--career-border-width));
+    }
+    .b640 .vc2-text > summary::after {
+      content: none;
+    }
+    .b640 .vc2-text > summary h2 {
+      flex: 1 1 auto;
+      font-size: var(--career-text-md);
+      font-weight: 500;
+      line-height: 1.3;
+    }
+    .b640 .vc2-text .vc2-text-ico {
+      display: block;
+      flex: none;
+      inline-size: 22px;
+      block-size: 22px;
+      margin-inline-end: calc(var(--career-space-1) / 2);
+      color: var(--career-accent);
+    }
+    .b640 .vc2-text .vc2-text-chev {
+      display: block;
+      flex: none;
+      inline-size: var(--career-space-4);
+      block-size: var(--career-space-4);
+      color: var(--career-text-dim);
+    }
+    .b640 .vc2-text[open] .vc2-text-chev {
+      transform: rotate(180deg);
+    }
+    .b640 .vc2-text > div {
+      padding-block-end: var(--career-space-4);
+    }
     .b640 .vc2-pay {
       margin-block-start: var(--career-space-2);
       color: var(--career-text-dim);
@@ -98,7 +136,7 @@
       display: flex;
       align-items: center;
       gap: var(--career-space-3);
-      min-block-size: 52px;
+      min-block-size: calc(52px - 2 * var(--career-border-width));
       padding-block: var(--career-space-2);
       color: var(--career-text);
       text-decoration: none;
@@ -131,7 +169,7 @@
     .b640 .vc2-apply .vc2-ways li {
       position: relative;
       flex-wrap: nowrap;
-      min-block-size: 52px;
+      min-block-size: calc(52px - 2 * var(--career-border-width));
     }
     .b640 .vc2-apply .vc2-ways li > .vc2-grow {
       flex: 1 1 0;

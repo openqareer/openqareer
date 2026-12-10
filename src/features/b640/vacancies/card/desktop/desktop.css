@@ -505,6 +505,9 @@
       cursor: pointer;
       list-style: none;
     }
+    .b640 .vc2-text :is(.vc2-text-ico, .vc2-text-chev) {
+      display: none;
+    }
     .b640 .vc2-text > summary::-webkit-details-marker {
       display: none;
     }
