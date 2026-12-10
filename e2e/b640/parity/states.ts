@@ -562,6 +562,7 @@ async function pickMockFilters(page: Page): Promise<void> {
       .first()
       .click({ timeout: 4000 })
       .catch(() => undefined);
+  await press(/^Москва/u);
   await press(/^Удалённо/u);
   await press(/^Из России/u);
   await sheet
