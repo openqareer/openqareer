@@ -122,34 +122,65 @@ function card(
   dueDate: string,
   status: 'on_track' | 'at_risk',
   setBy: string,
+  shortTitle: string,
   indicators: ReturnType<typeof indicator>[],
 ) {
   return {
     ...indicator(id, title, '', null, null, null),
     dueDate,
     risk: { status, rule: 'linear_progress_v1', explanation: '' },
-    details: { setBy, agreedOn: null, weight: null, archive: null },
+    details: {
+      setBy,
+      agreedOn: null,
+      weight: null,
+      archive: null,
+      quarterTargets: null,
+      transfer: null,
+      shortTitle,
+    },
     indicators,
   };
 }
 
 export const MOCKUP_CARDS = [
-  card('g-turn', 'Сократить оборот контейнера до 30 часов', '2027-02-27', 'on_track', 'manager', [
-    indicator('i-turn', 'Оборот контейнера, часов', 'часов', 42, 30, 34),
-    indicator('i-norm', 'Недель подряд в норме', 'недель', 0, 4, 2),
-    indicator('i-safe', 'Закрытые замечания охраны труда', '', null, null, null),
-  ]),
-  card('g-hire', 'Закрыть 2 вакансии в команду', '2027-03-31', 'at_risk', 'manager', [
+  card(
+    'g-turn',
+    'Сократить оборот контейнера до 30 часов',
+    '2027-02-27',
+    'on_track',
+    'manager',
+    'оборот контейнера',
+    [
+      indicator('i-turn', 'Оборот контейнера, часов', 'часов', 42, 30, 34),
+      indicator('i-norm', 'Недель подряд в норме', 'недель', 0, 4, 2),
+      indicator('i-safe', 'Закрытые замечания охраны труда', '', null, null, null),
+    ],
+  ),
+  card('g-hire', 'Закрыть 2 вакансии в команду', '2027-03-31', 'at_risk', 'manager', 'найм', [
     indicator('i-hire', 'Закрыто вакансий', 'вакансий', 0, 2, 0),
     indicator('i-time', 'Срок найма: до оффера и до выхода', '', null, null, null),
   ]),
-  card('g-idle', 'Простои техники: с 6 до 2 в месяц', '2027-03-31', 'on_track', 'manager', [
-    indicator('i-idle', 'Простоев техники в месяц', 'в месяц', 6, 2, 6, '2027-01-24'),
-    indicator('i-fast', 'Доля срочных простоев и время восстановления', '', null, null, null),
-  ]),
-  card('g-load', 'Погрузки по графику: 95 % за год', '2027-12-31', 'on_track', 'manager', [
-    indicator('i-load', 'Доля погрузок по графику', '%', 70, 95, 82),
-  ]),
+  card(
+    'g-idle',
+    'Простои техники: с 6 до 2 в месяц',
+    '2027-03-31',
+    'on_track',
+    'manager',
+    'простои техники',
+    [
+      indicator('i-idle', 'Простоев техники в месяц', 'в месяц', 6, 2, 6, '2027-01-24'),
+      indicator('i-fast', 'Доля срочных простоев и время восстановления', '', null, null, null),
+    ],
+  ),
+  card(
+    'g-load',
+    'Погрузки по графику: 95 % за год',
+    '2027-12-31',
+    'on_track',
+    'manager',
+    'погрузки по графику',
+    [indicator('i-load', 'Доля погрузок по графику', '%', 70, 95, 82)],
+  ),
 ];
 
 export const MOCKUP_WEEK = {
