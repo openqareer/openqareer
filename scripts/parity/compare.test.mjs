@@ -70,4 +70,11 @@ describe('compareState', () => {
     );
     expect(card.verdict).toBe('не совпадает');
   });
+
+  it('13,3333px кнопки в макете равен токену сборки 13 или 14', () => {
+    const mock = [item('btn', 'сохранить', { fs: '13.3333px' })];
+    expect(compareState(mock, [item('btn', 'сохранить', { fs: '14px' })]).diffs).toEqual([]);
+    expect(compareState(mock, [item('btn', 'сохранить', { fs: '13px' })]).diffs).toEqual([]);
+    expect(compareState(mock, [item('btn', 'сохранить', { fs: '16px' })]).diffs).toHaveLength(1);
+  });
 });
