@@ -1,6 +1,13 @@
 // Сверка с макетами: эталоны (e2e/b640/parity/mockups.json) против замера сборки (parity-out/*.json).
 // Пишет таблицу parity-report/parity.md и parity.json; код выхода всегда 0 (отчёт не блокирует PR).
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -183,6 +190,10 @@ function main() {
   const out = join(root, 'parity-report');
   mkdirSync(out, { recursive: true });
   writeFileSync(join(out, 'parity.md'), report.markdown);
+  // Сырой замер сборки лежит рядом с таблицей: разбор расхождений идёт по числам.
+  const raw = join(out, 'build');
+  mkdirSync(raw, { recursive: true });
+  for (const name of readdirSync(dir)) copyFileSync(join(dir, name), join(raw, name));
   writeFileSync(
     join(out, 'parity.json'),
     JSON.stringify({ counts: report.counts, total: report.total, files: readdirSync(dir).length }),
