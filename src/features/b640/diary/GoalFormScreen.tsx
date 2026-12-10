@@ -1,5 +1,9 @@
 import { useEffect, useState } from 'react';
-import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
+import {
+  GOAL_SHORT_TITLE_MAX,
+  suggestGoalShortTitle,
+  type CareerDiaryGoalCard,
+} from '../../../../shared/careerDiaryCards';
 import { ActionDock } from '../kit/ActionDock';
 import { Button } from '../kit/Button';
 import { StatusLine } from '../kit/ResultLine';
@@ -33,6 +37,10 @@ async function saveEdit(card: CareerDiaryGoalCard, draft: GoalDraft): Promise<vo
     dueDate: draft.dueDate,
   });
   if (draft.setBy !== card.details.setBy) await patchGoalDetails(card.id, { setBy: draft.setBy });
+  const short = draft.shortTitle.trim() || null;
+  if (short !== (card.details.shortTitle ?? null)) {
+    await patchGoalDetails(card.id, { shortTitle: short });
+  }
   const ownIndicator = card.indicators.length === 0;
   await Promise.all(
     draft.indicators
@@ -109,6 +117,24 @@ interface MainFieldsProps {
   readonly change: (patch: Partial<GoalDraft>) => void;
 }
 
+/** Короткое название цели для сводки вкладки; пусто — берутся первые слова названия. */
+function ShortTitleField({ draft, errors, change }: MainFieldsProps) {
+  return (
+    <div className="gb-f gb-short">
+      <label htmlFor="gb-s">Коротко, для заголовка</label>
+      <input
+        id="gb-s"
+        type="text"
+        maxLength={GOAL_SHORT_TITLE_MAX}
+        value={draft.shortTitle}
+        placeholder={suggestGoalShortTitle(draft.title) || 'Например: найм'}
+        onChange={(event) => change({ shortTitle: event.target.value })}
+      />
+      <FieldError text={errors.shortTitle} />
+    </div>
+  );
+}
+
 /** Название, горизонт, срок и кто поставил. */
 function MainFields({ draft, errors, change }: MainFieldsProps) {
   return (
@@ -125,6 +151,7 @@ function MainFields({ draft, errors, change }: MainFieldsProps) {
         />
         <FieldError text={errors.title} />
       </div>
+      <ShortTitleField draft={draft} errors={errors} change={change} />
       <SegField
         label="Горизонт"
         name="gb-hz"

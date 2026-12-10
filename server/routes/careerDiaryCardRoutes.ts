@@ -13,6 +13,8 @@ import {
   DEFAULT_GOAL_DETAILS,
   DIARY_NOTE_MAX,
   GOAL_INDICATORS_MAX,
+  GOAL_SHORT_TITLE_MAX,
+  GOAL_SHORT_TITLE_WORDS,
   GOAL_SETTERS,
   type CareerDiaryAdaptationDetails,
   type CareerDiaryGoalCard,
@@ -79,6 +81,12 @@ const quarterTargetsSchema = z
   .max(4)
   .refine((items) => new Set(items.map((item) => item.quarter)).size === items.length)
   .transform((items) => [...items].sort((a, b) => a.quarter - b.quarter));
+const shortTitleSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(GOAL_SHORT_TITLE_MAX)
+  .refine((value) => value.split(/\s+/u).length <= GOAL_SHORT_TITLE_WORDS);
 const valueSchema = z.union([z.number().finite(), z.boolean(), z.string().trim().min(1).max(500)]);
 const indicatorSchema = z
   .object({
@@ -99,6 +107,7 @@ const cardSchema = z
     agreedOn: dateSchema.nullish(),
     weight: weightSchema.nullish(),
     quarterTargets: quarterTargetsSchema.nullish(),
+    shortTitle: shortTitleSchema.nullish(),
     indicators: z.array(indicatorSchema).min(1).max(GOAL_INDICATORS_MAX),
   })
   .strict()
@@ -109,6 +118,7 @@ const detailsPatchSchema = z
     agreedOn: dateSchema.nullable(),
     weight: weightSchema.nullable(),
     quarterTargets: quarterTargetsSchema.nullable(),
+    shortTitle: shortTitleSchema.nullable(),
   })
   .partial()
   .strict()
@@ -295,6 +305,7 @@ function createCard(
       archive: null,
       quarterTargets: input.quarterTargets ?? null,
       transfer: null,
+      shortTitle: input.shortTitle ?? null,
     };
     deps.details().saveGoalDetail(candidate, goal.id, details);
   }
