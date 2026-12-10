@@ -508,6 +508,7 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
   await openVacancies(page, path, {
     total: 260,
+    skillGap: 0,
     campaignRoles: roles,
     initialFilters: {
       roles,
@@ -545,6 +546,30 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
       }),
   });
   await settle(page, '[data-b640-node]');
+}
+
+/** Фильтры макета «Где: Москва, удалённо из России» и «От 250 тыс. ₽»: ставятся в листе, как их ставит кандидат. */
+async function pickMockFilters(page: Page): Promise<void> {
+  await page
+    .getByRole('button', { name: /Все фильтры/u })
+    .first()
+    .click();
+  const sheet = page.getByRole('dialog');
+  await sheet.waitFor({ state: 'visible', timeout: 15_000 });
+  const press = (name: RegExp) =>
+    sheet
+      .getByRole('button', { name })
+      .first()
+      .click({ timeout: 4000 })
+      .catch(() => undefined);
+  await press(/^Удалённо/u);
+  await press(/^Из России/u);
+  await sheet
+    .locator('input.vw-input')
+    .last()
+    .fill('250000', { timeout: 4000 })
+    .catch(() => undefined);
+  await page.waitForTimeout(400);
 }
 
 async function account(page: Page, path: string): Promise<void> {
@@ -652,16 +677,22 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: (p) => career(p, { status: 'choosing_role', searchRoles: [ROLE] }),
   },
-  { id: 'vacancies#podborka', root: 'main', open: (p) => vacanciesV2(p, '/app/vacancies') },
+  {
+    id: 'vacancies#podborka',
+    root: 'main',
+    open: async (p) => {
+      await vacanciesV2(p, '/app/vacancies');
+      await pickMockFilters(p);
+      await p.getByRole('button', { name: 'Закрыть фильтры' }).click();
+      await p.waitForTimeout(500);
+    },
+  },
   {
     id: 'vacancies#filtry',
     root: 'main',
     open: async (p) => {
-      await vacancies(p, '/app/vacancies');
-      await p
-        .getByRole('button', { name: /Все фильтры/u })
-        .first()
-        .click();
+      await vacanciesV2(p, '/app/vacancies');
+      await pickMockFilters(p);
       await settle(p, '[role="dialog"] h2');
     },
   },
@@ -669,7 +700,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     id: 'vacancies#po-roli',
     root: 'main',
     open: async (p) => {
-      await vacancies(p, '/app/vacancies');
+      await vacanciesV2(p, '/app/vacancies');
       await p
         .getByRole('button', { name: /^Раскрыть:/u })
         .first()
