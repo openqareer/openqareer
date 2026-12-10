@@ -25,7 +25,10 @@ export const MEASURE_SOURCE = `((ROOT) => {
   const out = [];
   // Вкладки раздела оболочка рисует над страницей, в макете они внутри неё: меряем и их, от той же точки.
   const outer = [...document.querySelectorAll('.sec-tabs a')].filter((e) => !root.contains(e));
-  for (const e of [...outer, ...root.querySelectorAll(SEL)]) {
+  // Лист или диалог стоит рядом со страницей, а не в ней (макеты g08p, g08s): меряем и его, от той же точки.
+  const dialogs = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].filter((d) => !root.contains(d));
+  const inDialogs = dialogs.flatMap((d) => [...d.querySelectorAll(SEL)]);
+  for (const e of [...outer, ...root.querySelectorAll(SEL), ...inDialogs]) {
     if (!shown(e)) continue;
     const c = getComputedStyle(e);
     const b = e.getBoundingClientRect();
