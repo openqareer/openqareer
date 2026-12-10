@@ -111,7 +111,9 @@ function ReadText({
   return (
     <details className="vc2-card vc2-text">
       <summary>
+        <Icon name="file" className="vc2-text-ico" />
         <h2>Текст вакансии</h2>
+        <Icon name="down" className="vc2-text-chev" />
       </summary>
       <div>
         <Body detail={state.detail} fit={fit} />

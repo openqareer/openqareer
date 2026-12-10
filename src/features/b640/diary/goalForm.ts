@@ -1,6 +1,8 @@
 import type { CareerDiaryHorizon } from '../../../../shared/careerDiary';
 import {
   GOAL_INDICATORS_MAX,
+  GOAL_SHORT_TITLE_WORDS,
+  suggestGoalShortTitle,
   type CareerDiaryGoalCard,
   type CareerDiaryGoalCardInput,
   type CareerDiaryGoalSetter,
@@ -19,19 +21,22 @@ export interface IndicatorDraft {
 
 export interface GoalDraft {
   readonly title: string;
+  /** Короткое название для сводки; пусто — берётся полное. */
+  readonly shortTitle: string;
   readonly horizon: CareerDiaryHorizon;
   readonly dueDate: string;
   readonly setBy: CareerDiaryGoalSetter;
   readonly indicators: readonly IndicatorDraft[];
 }
 
-export type GoalErrors = Partial<Record<'title' | 'dueDate' | 'indicators', string>>;
+export type GoalErrors = Partial<Record<'title' | 'shortTitle' | 'dueDate' | 'indicators', string>>;
 
 export const EMPTY_INDICATOR: IndicatorDraft = { id: null, title: '', now: '', target: '' };
 
 export function emptyDraft(): GoalDraft {
   return {
     title: '',
+    shortTitle: '',
     horizon: 'quarter',
     dueDate: '',
     setBy: 'self',
@@ -48,6 +53,7 @@ function text(value: unknown): string {
 export function draftOf(card: CareerDiaryGoalCard): GoalDraft {
   return {
     title: card.title,
+    shortTitle: card.details.shortTitle ?? '',
     horizon: card.horizon,
     dueDate: card.dueDate,
     setBy: card.details.setBy,
@@ -83,6 +89,9 @@ export function validate(draft: GoalDraft): GoalErrors {
   const indicators = draft.indicators.filter(filled);
   return {
     ...(draft.title.trim() ? {} : { title: 'Назовите цель' }),
+    ...(draft.shortTitle.trim().split(/\s+/u).filter(Boolean).length <= GOAL_SHORT_TITLE_WORDS
+      ? {}
+      : { shortTitle: 'Не больше трёх слов' }),
     ...(draft.dueDate ? {} : { dueDate: 'Укажите срок' }),
     ...(indicators.length > 0 && indicators.every((item) => item.title.trim() && item.target.trim())
       ? {}
@@ -112,6 +121,7 @@ export function cardInput(draft: GoalDraft, startDate: string): CareerDiaryGoalC
     startDate: startDate < draft.dueDate ? startDate : draft.dueDate,
     dueDate: draft.dueDate,
     setBy: draft.setBy,
+    shortTitle: draft.shortTitle.trim() || suggestGoalShortTitle(draft.title) || null,
     indicators: draft.indicators.filter(filled).map((item) => ({
       title: item.title.trim(),
       unit: unitOf(item.title),

@@ -93,35 +93,71 @@ describe('vacancy_cluster_keys (B230)', () => {
     store.close();
   });
 
-  it('backfill is resumable across reopen and idempotent', () => {
+  it('повторная запись того же кластера ключи не переписывает; сменившийся — только разность (прод 10.12)', () => {
     const path = freshPath();
-    const clusters = clusterVacancies(Array.from({ length: 1_250 }, (_, i) => vacancy(i)));
-    const seed = new SqliteVacancyPoolStore({ databasePath: path });
-    seed.replaceClusters(clusters);
-    seed.close();
-    stripKeys(path);
+    const store = new SqliteVacancyPoolStore({ databasePath: path });
+    const [cluster] = clusterVacancies(Array.from({ length: 40 }, (_, i) => vacancy(i)));
+    const big = cluster!;
+    store.saveClusters([big]);
+    const before = readKeys(path);
+    expect(before.length).toBeGreaterThan(0);
 
-    const first = new SqliteVacancyPoolStore({ databasePath: path });
-    expect(first.clusterKeysReady()).toBe(false);
-    expect(first.backfillClusterKeysStep(500)).toBe(500);
-    expect(first.backfillClusterKeysStep(500)).toBe(500);
-    first.close();
+    // Записи ключей считает триггер: «ничего не изменилось» — ноль вставок и удалений.
+    const counter = new DatabaseSync(path);
+    counter.exec(
+      `CREATE TABLE key_writes (n INTEGER);
+       CREATE TRIGGER key_ins AFTER INSERT ON vacancy_cluster_keys BEGIN INSERT INTO key_writes VALUES (1); END;
+       CREATE TRIGGER key_del AFTER DELETE ON vacancy_cluster_keys BEGIN INSERT INTO key_writes VALUES (1); END;`,
+    );
+    const writes = () =>
+      (counter.prepare('SELECT count(*) AS n FROM key_writes').get() as { n: number }).n;
+    store.saveClusters([big]);
+    expect(readKeys(path)).toEqual(before);
+    expect(writes()).toBe(0);
 
-    // Процесс перезапустился посреди заполнения: курсор пережил перезапуск.
-    const second = new SqliteVacancyPoolStore({ databasePath: path });
-    expect(second.clusterKeysReady()).toBe(false);
-    expect(second.backfillClusterKeysStep(500)).toBe(250);
-    expect(second.backfillClusterKeysStep(500)).toBe(0);
-    expect(second.clusterKeysReady()).toBe(true);
-    expect(second.backfillClusterKeysStep(500)).toBe(0);
-    expect(readKeys(path)).toEqual(expectedKeys(clusters));
-    second.close();
+    const shrunk: VacancyCluster = { ...big, sources: big.sources.slice(0, 1) };
+    store.saveClusters([shrunk]);
+    expect(readKeys(path)).toEqual(expectedKeys([shrunk]));
+    expect(writes()).toBeLessThanOrEqual(before.length);
+    store.saveClusters([big]);
+    expect(readKeys(path)).toEqual(expectedKeys([big]));
+    counter.close();
+    store.close();
+  });
 
-    // Готовность тоже переживает перезапуск.
-    const third = new SqliteVacancyPoolStore({ databasePath: path });
-    expect(third.clusterKeysReady()).toBe(true);
-    third.close();
-  }, timeBudget(15_000));
+  it(
+    'backfill is resumable across reopen and idempotent',
+    () => {
+      const path = freshPath();
+      const clusters = clusterVacancies(Array.from({ length: 1_250 }, (_, i) => vacancy(i)));
+      const seed = new SqliteVacancyPoolStore({ databasePath: path });
+      seed.replaceClusters(clusters);
+      seed.close();
+      stripKeys(path);
+
+      const first = new SqliteVacancyPoolStore({ databasePath: path });
+      expect(first.clusterKeysReady()).toBe(false);
+      expect(first.backfillClusterKeysStep(500)).toBe(500);
+      expect(first.backfillClusterKeysStep(500)).toBe(500);
+      first.close();
+
+      // Процесс перезапустился посреди заполнения: курсор пережил перезапуск.
+      const second = new SqliteVacancyPoolStore({ databasePath: path });
+      expect(second.clusterKeysReady()).toBe(false);
+      expect(second.backfillClusterKeysStep(500)).toBe(250);
+      expect(second.backfillClusterKeysStep(500)).toBe(0);
+      expect(second.clusterKeysReady()).toBe(true);
+      expect(second.backfillClusterKeysStep(500)).toBe(0);
+      expect(readKeys(path)).toEqual(expectedKeys(clusters));
+      second.close();
+
+      // Готовность тоже переживает перезапуск.
+      const third = new SqliteVacancyPoolStore({ databasePath: path });
+      expect(third.clusterKeysReady()).toBe(true);
+      third.close();
+    },
+    timeBudget(15_000),
+  );
 
   it('a fresh database is ready at once: nothing to backfill', () => {
     const store = new SqliteVacancyPoolStore({ databasePath: freshPath() });

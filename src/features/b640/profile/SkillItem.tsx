@@ -50,7 +50,7 @@ export function SkillItem({ name }: { readonly name: string }) {
         {name}
         <button
           type="button"
-          aria-label={`Убрать навык ${name}`}
+          aria-label={`Убрать навык: ${name}`}
           disabled={busy}
           onClick={() => void remove()}
         >

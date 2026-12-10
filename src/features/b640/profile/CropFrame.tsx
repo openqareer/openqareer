@@ -15,9 +15,10 @@ function Zoom({
   readonly onChange: (zoom: number) => void;
 }) {
   return (
-    <label className="ph-m-zoom">
-      Масштаб
+    <div className="ph-m-zoom">
+      <label htmlFor="ph-zoom">Масштаб</label>
       <input
+        id="ph-zoom"
         type="range"
         min={1}
         max={CROP_MAX_ZOOM}
@@ -25,7 +26,7 @@ function Zoom({
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-    </label>
+    </div>
   );
 }
 
@@ -68,7 +69,6 @@ export function CropFrame({ src, view, onChange }: Props) {
 
   return (
     <>
-      <p className="ph-m-hint">Передвиньте фото, чтобы лицо было в круге</p>
       <div
         className="ph-m-frame"
         onPointerDown={(event) => {

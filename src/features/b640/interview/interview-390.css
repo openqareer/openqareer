@@ -310,3 +310,16 @@
     }
   }
 }
+
+/* Замер B795 против макета (interview.html на 390): заголовок шапки у края 16, «Открыть отклик» радиусом 12. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='interview'] > .iv-ctx {
+      padding-inline: 0;
+    }
+    .b640 .iv-open {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      border-radius: var(--career-radius-ctl);
+    }
+  }
+}

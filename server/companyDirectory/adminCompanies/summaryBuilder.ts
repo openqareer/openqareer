@@ -100,7 +100,8 @@ export class CompanySummaryBuilder {
     );
   }
 
-  private write(rows: readonly SummaryRow[]): void {
+  /** Пишет строки с позиции `from`, пока не вышел бюджет; возвращает позицию, с которой продолжать. */
+  private write(rows: readonly SummaryRow[], from: number): number {
     const upsert = this.database.prepare(`INSERT INTO company_admin_summary
       (company_key, name, name_key, aliases, search_text, vacancies, demand, link_types, link_states, ats_providers,
        worst_state, best_state, empty_fields, suspicious, added_by, last_checked_at, computed_at,
@@ -114,7 +115,12 @@ export class CompanySummaryBuilder {
         computed_at=excluded.computed_at, src_site=excluded.src_site, src_ats=excluded.src_ats,
         src_hh=excluded.src_hh, src_linkedin=excluded.src_linkedin, source_vacancies=excluded.source_vacancies,
         is_reviewed=excluded.is_reviewed, has_problem=excluded.has_problem`);
-    for (const r of rows) {
+    const startedAt = this.now();
+    let position = from;
+    while (position < rows.length) {
+      if (position > from && this.now() - startedAt >= SUMMARY_WRITE_BUDGET_MS) break;
+      const r = rows[position]!;
+      position += 1;
       upsert.run(
         r.companyKey,
         r.name,
@@ -142,6 +148,7 @@ export class CompanySummaryBuilder {
         r.hasProblem ? 1 : 0,
       );
     }
+    return position;
   }
 
   /** Duplicate flag of the given name keys, by the name_key index (no whole-table pass). */
@@ -221,20 +228,24 @@ export class CompanySummaryBuilder {
     ).map((r) => r.company_key);
     const rows = keys.length > 0 ? this.safeRows(keys, startedAt) : [];
     let removed = 0;
-    this.database.exec('BEGIN IMMEDIATE');
-    try {
-      this.write(rows);
-      this.refreshDuplicates(rows.map((r) => r.nameKey));
-      if (keys.length === 0 && !this.groupedThisPass) {
-        this.addGroupTotals();
-        this.groupedThisPass = true;
+    let position = 0;
+    do {
+      const from = position;
+      this.database.exec('BEGIN IMMEDIATE');
+      try {
+        position = this.write(rows, from);
+        this.refreshDuplicates(rows.slice(from, position).map((r) => r.nameKey));
+        if (keys.length === 0 && !this.groupedThisPass) {
+          this.addGroupTotals();
+          this.groupedThisPass = true;
+        }
+        if (keys.length === 0) removed = this.removeStale();
+        this.database.exec('COMMIT');
+      } catch (error) {
+        this.database.exec('ROLLBACK');
+        throw error;
       }
-      if (keys.length === 0) removed = this.removeStale();
-      this.database.exec('COMMIT');
-    } catch (error) {
-      this.database.exec('ROLLBACK');
-      throw error;
-    }
+    } while (position < rows.length);
     // After the last key page the pass only drains stale rows, one batch per step.
     const done = keys.length === 0 && removed < DELETE_BATCH;
     this.cursor = keys.length === 0 ? '' : (keys[keys.length - 1] ?? '');
@@ -254,6 +265,12 @@ export class CompanySummaryBuilder {
 
 /** Same shape as `PlacementBackfillTicker`: a tick never runs past its budget, passes are spaced out. */
 export const SUMMARY_TICK_BUDGET_MS = 100;
+/**
+ * Прод 10.12: запись страницы строк одной транзакцией держала блокировку записи до 4,7 с (27 раз за
+ * сутки, ~100 записей). Транзакция закрывается по времени; строки идемпотентны (upsert), курсор
+ * двигается только после последней порции.
+ */
+export const SUMMARY_WRITE_BUDGET_MS = 40;
 export const SUMMARY_PASS_PAUSE_MS = 20 * 60_000;
 
 export class CompanySummaryTicker {

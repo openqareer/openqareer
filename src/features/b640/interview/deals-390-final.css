@@ -2,13 +2,13 @@
 @layer b640.sections {
   @media (max-width: 767px) {
     /* Пустые экраны (g24n, g25n): карточка по центру между вкладками и кнопкой. */
+    /* Пустое «Интервью»: карточка сверху, как в interview.html#net (замер B795). */
     div.b640 .page[data-b640-section='interview'] .iv-none {
       gap: 0;
-      margin-block-start: calc(50dvh - 11rem);
     }
+    /* Пустые «Офферы»: карточка сверху, как в offers.html#net (решение 10.12, правка критика g25n отменена). */
     div.b640 .page[data-b640-section='offers'] .of-empty {
       gap: 0;
-      margin-block-start: calc(50dvh - 12.75rem);
     }
     div.b640 .page[data-b640-section='offers'] .of-empty .of-hint {
       margin-block-start: var(--career-space-2);
@@ -62,8 +62,14 @@
     div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet {
       white-space: nowrap;
     }
+    div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet {
+      gap: var(--career-space-2);
+      padding-inline: var(--career-space-2);
+    }
     div.b640 .page[data-b640-section='interview'] .ir-consent .actions > .btn.is-quiet > .ico {
       display: block;
+      inline-size: var(--career-icon-md);
+      block-size: var(--career-icon-md);
     }
     div.b640 .page[data-b640-section='interview'] [aria-labelledby='ia-after'] .btn.is-quiet {
       margin-inline-start: calc(-1 * var(--career-space-3));

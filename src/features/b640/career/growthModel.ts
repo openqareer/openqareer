@@ -51,7 +51,7 @@ export function wageTip(sampleSize: number): string {
 }
 
 export function stepTag(state: GrowthStep['state']) {
-  if (state === 'done') return { cls: 'step done', tag: 'ok', text: 'есть' } as const;
+  if (state === 'done') return { cls: 'step done', tag: 'ok', text: 'сделано' } as const;
   if (state === 'now') return { cls: 'step now', tag: 'part', text: 'в работе' } as const;
-  return { cls: 'step', tag: 'miss', text: 'дальше' } as const;
+  return { cls: 'step', tag: 'miss', text: 'не начато' } as const;
 }

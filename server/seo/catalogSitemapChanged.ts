@@ -73,7 +73,12 @@ async function readFilesByTurn(database: DatabaseSync): Promise<SitemapFile[] | 
 }
 
 export class CatalogSitemapReader {
-  private seen: string | null = null;
+  constructor(private seen: string | null = null) {}
+
+  /** Подпись последней прочитанной сборки: поток отдаёт её вебу, чтобы тот не читал файлы зря. */
+  get signature(): string | null {
+    return this.seen;
+  }
 
   /** Новые файлы или null, если сборка та же (или таблицы ещё нет). */
   async readIfChanged(database: DatabaseSync): Promise<SitemapFile[] | null> {

@@ -1,12 +1,14 @@
-import { InfoTip, Link } from '../kit';
-import { buildNodePath, type B640Node } from '../routes';
+import { useState } from 'react';
+import { Icon, Link, StatusLine } from '../kit';
+import { B640_HOME_PATH, buildNodePath, type B640Node } from '../routes';
+import { getIncome } from '../profile/profileExtrasApi';
 import { useScreenChrome, useShell } from '../shell/ShellContext';
 import { BlockError, BlockSkeleton } from '../today/parts';
 import { useLoad } from '../today/useLoad';
 import { pageAttrs } from './careerPaths';
-import { loadGrowth, type GrowthData } from './growthApi';
+import { loadGrowth, saveGrowthGoal, type GrowthData, type GrowthGoalKind } from './growthApi';
 import { GrowthGoalPick } from './GrowthGoalPick';
-import { goalChosenTip, goalCopy, stepTag, wageTip } from './growthModel';
+import { goalCopy, stepTag } from './growthModel';
 import { formatFork } from './professionPathModel';
 
 type Ready = Extract<GrowthData, { state: 'ready' }>;
@@ -81,8 +83,80 @@ function Steps({ data }: { readonly data: Ready }) {
   );
 }
 
-/** S12: цель, деньги роли и одна кнопка подготовки разговора (макет g10r). */
-function GrowLead({ data }: { readonly data: Ready }) {
+const loadIncome = (signal: AbortSignal) => getIncome(signal).catch(() => null);
+
+const SEG_LABELS: ReadonlyArray<readonly [GrowthGoalKind, string]> = [
+  ['promotion', 'Повышение'],
+  ['raise', 'Прибавка'],
+  ['other_role', 'Другая роль'],
+  ['stay', 'Остаюсь'],
+];
+
+/** «Чего хотите через год»: смена цели одним нажатием, как в макете g10r. */
+function GoalSeg(props: { readonly current: GrowthGoalKind; readonly onSaved: () => void }) {
+  const [failed, setFailed] = useState(false);
+  const choose = async (kind: GrowthGoalKind) => {
+    setFailed(false);
+    try {
+      await saveGrowthGoal(kind);
+      props.onSaved();
+    } catch {
+      setFailed(true);
+    }
+  };
+  return (
+    <div className="field">
+      <span className="lab" id="goal-seg-lab">
+        Чего хотите через год
+      </span>
+      <div className="cr-seg" role="radiogroup" aria-labelledby="goal-seg-lab">
+        {SEG_LABELS.map(([kind, label]) => (
+          <label key={kind}>
+            <input
+              type="radio"
+              name="goal"
+              checked={props.current === kind}
+              onChange={() => void choose(kind)}
+            />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+      {failed ? <StatusLine state="err" text="Цель не сохранилась. Попробуйте ещё раз." /> : null}
+    </div>
+  );
+}
+
+function chosenOn(chosenAt: string): string {
+  const day = new Date(chosenAt).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return `цель выбрана ${day}`;
+}
+
+function WageBlock({ data }: { readonly data: Ready }) {
+  const income = useLoad(loadIncome);
+  const current = income.state === 'ready' ? income.data?.current : null;
+  const sub = [
+    current ? `Сейчас ${current.toLocaleString('ru-RU')} ₽` : null,
+    chosenOn(data.goal.chosenAt),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <div className="cr-d-money">
+      {data.wage?.state === 'ready' ? (
+        <div className="cr-money num">{formatFork(data.wage.min, data.wage.max)}</div>
+      ) : data.wage ? (
+        <p className="cr-sum">
+          Мало данных, вакансий с зарплатой <span className="num">{data.wage.sampleSize}</span>
+        </p>
+      ) : null}
+      <span className="cr-s num">{sub}</span>
+    </div>
+  );
+}
+
+/** S12: цель, деньги роли, смена цели и подготовка разговора (макет g10r). */
+function GrowLead({ data, reload }: { readonly data: Ready; readonly reload: () => void }) {
   const { openConsultant } = useShell();
   const copy = goalCopy(data.goal.kind, data.company);
   return (
@@ -90,45 +164,31 @@ function GrowLead({ data }: { readonly data: Ready }) {
       <p className="cr-kicker">Цель</p>
       <div className="cr-sec-h">
         <h2 className="cr-h-xl" id="grow-title">
-          {copy.title}
+          {data.title} в «{data.company}»
         </h2>
-        <InfoTip label="Как посчитано" text={goalChosenTip(data.goal.chosenAt)} />
       </div>
-      <WageLine data={data} />
-      {copy.action ? (
-        <div className="cr-form-act">
-          <button className="btn is-primary is-lg" type="button" onClick={() => openConsultant()}>
+      <WageBlock data={data} />
+      <GoalSeg current={data.goal.kind} onSaved={reload} />
+      <div className="cr-form-act">
+        <Link className="btn is-primary is-lg" to={B640_HOME_PATH}>
+          Открыть план
+        </Link>
+        {copy.action ? (
+          <button className="btn is-quiet" type="button" onClick={() => openConsultant()}>
+            <Icon name="chat" />
             {copy.action}
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </div>
     </section>
   );
 }
 
-function WageLine({ data }: { readonly data: Ready }) {
-  if (!data.wage) return null;
-  if (data.wage.state === 'thin')
-    return (
-      <p className="cr-sum">
-        {data.title}: мало данных, вакансий с зарплатой{' '}
-        <span className="num">{data.wage.sampleSize}</span>
-      </p>
-    );
-  return (
-    <p className="cr-sum">
-      {data.title}: <b className="num">{formatFork(data.wage.min, data.wage.max)}</b>
-      <InfoTip label="Как посчитано" text={wageTip(data.wage.sampleSize)} />
-    </p>
-  );
-}
-
 function Arguments({ data }: { readonly data: Ready }) {
-  const copy = goalCopy(data.goal.kind, data.company);
   return (
     <section className="card cr-card" aria-labelledby="arg-title">
       <div className="cr-sec-h">
-        <h2 id="arg-title">{copy.side}</h2>
+        <h2 id="arg-title">Ваши результаты за год</h2>
       </div>
       {data.arguments.length === 0 ? (
         <p className="cr-sum">В дневнике пока нет записанных результатов.</p>
@@ -183,7 +243,7 @@ function GrowthBody({ data, reload }: { readonly data: GrowthData; readonly relo
     );
   return (
     <>
-      <GrowLead data={data} />
+      <GrowLead data={data} reload={reload} />
       <div className="cr-two cr-top">
         <Steps data={data} />
         <Arguments data={data} />

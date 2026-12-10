@@ -366,6 +366,35 @@ describe('B684: цель с показателями под флагом', () =>
     }
   });
 
+  it('короткое название цели: хранится, правится, до трёх слов; без него — null', async () => {
+    const { app } = await setup();
+    const created = await call(app, 'POST', `${DIARY}/goal-cards`, flagged, {
+      ...CARD,
+      shortTitle: 'оборот контейнера',
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    expect(created.json().data.details.shortTitle).toBe('оборот контейнера');
+
+    const plain = await call(app, 'POST', `${DIARY}/goal-cards`, flagged, CARD);
+    expect(plain.json().data.details.shortTitle).toBeNull();
+
+    const id = plain.json().data.id as string;
+    const patched = await call(app, 'PATCH', `${DIARY}/goal-cards/${id}`, flagged, {
+      shortTitle: 'найм',
+    });
+    expect(patched.json().data.details.shortTitle).toBe('найм');
+    const cleared = await call(app, 'PATCH', `${DIARY}/goal-cards/${id}`, flagged, {
+      shortTitle: null,
+    });
+    expect(cleared.json().data.details.shortTitle).toBeNull();
+    for (const bad of ['раз два три четыре', '', 'x'.repeat(41)]) {
+      const response = await call(app, 'PATCH', `${DIARY}/goal-cards/${id}`, flagged, {
+        shortTitle: bad,
+      });
+      expect(response.statusCode).toBe(400);
+    }
+  });
+
   it('старые цели читаются без потерь: без показателей и с деталями по умолчанию', async () => {
     const { app } = await setup();
     const goal = await legacyGoal(app, flagged, 'Встречи один на один');
@@ -405,6 +434,7 @@ describe('B684: цель с показателями под флагом', () =>
       archive: null,
       quarterTargets: null,
       transfer: null,
+      shortTitle: null,
     });
   });
 

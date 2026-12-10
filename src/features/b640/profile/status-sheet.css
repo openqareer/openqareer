@@ -121,31 +121,114 @@
     color: var(--career-text);
   }
 
+  /* g08s, g08p: отступы и начертания окон как в макете v2, на 390 и 1440. */
+  .b640 .mx-status .pf-dt h2 {
+    min-block-size: 33px;
+  }
+  .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dsub {
+    margin: 2px 0 0;
+    font-size: var(--career-text-xs);
+    color: var(--career-text-dim);
+  }
+  .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh h2 {
+    font-weight: 700;
+  }
+  .b640 .mx-status .mx-opt .d {
+    margin-block-start: 2px;
+  }
+  .b640 .mx-status .mx-opt .now {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 22px;
+  }
+  .b640 .mx-status .mx-blk {
+    gap: 0;
+  }
+  .b640 .mx-status .mx-chg {
+    gap: var(--career-space-3);
+  }
+  .b640 .mx-status .mx-chg h4 {
+    margin-block-start: 17.29px;
+    font-weight: 600;
+  }
+  .b640 .mx-status .mx-chg ul {
+    margin-block-start: 17.29px;
+  }
+  .b640 .mx-status .mx-chg li + li {
+    margin-block-start: 4px;
+  }
+  .b640 .mx-status .mx-blk[aria-labelledby='mx-st-hist'] h3 {
+    margin-block-end: var(--career-space-2);
+  }
+  .b640 .mx-status .mx-hist b {
+    font-weight: 600;
+  }
+  .b640 .mx-status .mx-hist li + li {
+    margin-block-start: 4.5px;
+  }
+  .b640 .mx-status .pf-df .btn.is-primary {
+    min-block-size: 52px;
+    font-size: var(--career-text-md);
+  }
+
+  /* g08p: круг, кнопка 52 и подсказка через 24, подсказка 14. */
+  .b640 .is-photo .ph-m-empty {
+    gap: var(--career-space-6);
+  }
+  .b640 .is-photo .ph-m-empty .btn.is-primary {
+    min-block-size: 52px;
+    padding-inline: var(--career-space-6);
+    font-size: var(--career-text-md);
+  }
+  .b640 .is-photo .ph-m-empty p {
+    font-size: var(--career-text-sm);
+  }
+  .b640 .is-photo .pf-df .btn.is-primary {
+    min-block-size: 52px;
+    font-size: var(--career-text-md);
+  }
+  .b640 .is-photo .pf-df .btn.is-quiet {
+    min-block-size: var(--career-target-min);
+  }
+  .b640 .pf-dialog.is-photo .pf-dh .icon-btn {
+    inline-size: 44px;
+    block-size: 44px;
+  }
+  @media (min-width: 768px) {
+    .b640 .mx-status .mx-cbx {
+      align-items: flex-start;
+      padding-block: var(--career-space-2);
+    }
+    .b640 .mx-status .mx-cbx input {
+      margin-block-start: 2px;
+    }
+  }
+
   @media (max-width: 767px) {
-    .b640 .pf-dialog.pf-dialog.mx-status {
+    .b640 .pf-dialog.pf-dialog:is(.mx-status, .is-photo) {
       block-size: auto;
       max-block-size: calc(100dvh - var(--career-space-6));
       background: var(--career-bg-elevated);
       border-radius: var(--career-radius-lg) var(--career-radius-lg) 0 0;
     }
-    .b640 .pf-dialog.mx-status:focus,
-    .b640 .pf-dialog.mx-status:focus-visible {
+    .b640 .pf-dialog:is(.mx-status, .is-photo):focus,
+    .b640 .pf-dialog:is(.mx-status, .is-photo):focus-visible {
       outline: none;
     }
-    .b640 .mx-status .grab {
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .grab {
       display: none;
     }
-    .b640 .pf-dialog.mx-status .pf-dh {
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh {
       display: flex;
       align-items: center;
       gap: var(--career-space-2);
-      padding-block: var(--career-space-5) var(--career-space-4);
+      padding: var(--career-space-6) var(--career-space-4) var(--career-space-4);
       border-block-end: var(--career-border-width) solid var(--career-line);
     }
-    .b640 .mx-status .pf-dh .icon-btn[aria-label='Закрыть'] {
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-dh .icon-btn[aria-label='Закрыть'] {
       margin-inline-start: auto;
     }
-    .b640 .pf-dialog.mx-status .pf-db {
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-db {
       align-content: start;
       gap: var(--career-space-5);
       padding-block: var(--career-space-5);
@@ -153,10 +236,25 @@
     .b640 .mx-status .mx-opts {
       gap: var(--career-space-1);
     }
+    /* g08s на 390: у «Меняю профессию» подписи нет (m-cut), строка 60. */
+    .b640 .mx-status .mx-opt[data-status='changing_profession'] .d {
+      display: none;
+    }
+    /* g08s: блоки через 24, внутри «Что изменится» — отступы списков как в макете. */
+    .b640 .pf-dialog:is(.mx-status, .is-photo) .pf-db {
+      gap: var(--career-space-6);
+    }
     /* На 390 вводной строки и приписки под кнопкой нет. */
-    .b640 .mx-status .mx-lead,
+    .b640 .mx-status .mx-cbx {
+      gap: var(--career-space-2);
+    }
+    .b640 .mx-status .pf-dsub,
     .b640 .mx-status .mx-note {
       display: none;
+    }
+    /* g08p: окно на всю высоту под отступом 24, крестик 44. */
+    .b640 .pf-dialog.pf-dialog.is-photo {
+      block-size: calc(100dvh - var(--career-space-6));
     }
     .b640 .mx-status .pf-df .btn.is-primary {
       justify-content: center;

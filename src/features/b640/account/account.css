@@ -180,6 +180,13 @@
     }
   }
 
+  /* n05 на 1440: ячейка переключателя 40, как метка макета; высота нажатия 44 остаётся. */
+  @media (min-width: 768px) {
+    .b640 .page[data-b640-node='n05'] .set-r > .sw-cell {
+      min-inline-size: 0;
+    }
+  }
+
   /* n05 «Согласия и данные» по account.html. */
   @media (min-width: 768px) {
     .b640 .page[data-b640-node='n05'] .acc-main .set-row {

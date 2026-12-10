@@ -36,6 +36,12 @@ const web = await build({
 });
 await build({ ...shared, entryPoints: ['server/maintenance.ts'], outfile: 'dist/maintenance.mjs' });
 // B643: site render runs on its own event loop; maintenance.mjs spawns it from the same directory.
+// Прод 10.12: чтения веб-таймеров лендинга и карт сайта — в своём потоке, рядом с server.mjs.
+await build({
+  ...shared,
+  entryPoints: ['server/webRefresh/refreshWorker.ts'],
+  outfile: 'dist/web-refresh-worker.mjs',
+});
 await build({
   ...shared,
   entryPoints: ['server/vacancies/siteRenderWorker.ts'],

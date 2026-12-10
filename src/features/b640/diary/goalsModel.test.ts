@@ -1,3 +1,4 @@
+import { suggestGoalShortTitle } from '../../../../shared/careerDiaryCards';
 import { describe, expect, it } from 'vitest';
 import type { CareerDiaryGoalCard } from '../../../../shared/careerDiaryCards';
 import { cardInput, draftOf, emptyDraft, parseTarget, validate } from './goalForm';
@@ -138,6 +139,43 @@ describe('цели: подписи', () => {
     expect(goalsLead([card()]).title).toBe('Цели идут по плану');
     expect(goalsLead([behind, behind]).title).toBe('Отстают 2 цели');
   });
+
+  it('заголовок вкладки по коротким названиям; у старых целей прежнее правило', () => {
+    const named = (extra: Record<string, unknown>, shortTitle: string | null) =>
+      card({
+        ...extra,
+        details: { setBy: 'manager', agreedOn: null, weight: null, archive: null, shortTitle },
+      });
+    const behind = named(
+      { id: 'b', risk: { status: 'at_risk', rule: 'linear_progress_v1', explanation: '' } },
+      'найм',
+    );
+    const onTrack = named(
+      { id: 'o', risk: { status: 'on_track', rule: 'linear_progress_v1', explanation: '' } },
+      'оборот контейнера',
+    );
+    expect(goalsLead([onTrack, behind]).title).toBe(
+      'Найм отстаёт, оборот контейнера идёт по плану',
+    );
+    expect(goalsLead([behind]).title).toBe('Найм отстаёт');
+    const oldGoal = named({ id: 'p', title: 'Закрыть 2 вакансии' }, null);
+    expect(
+      goalsLead([
+        onTrack,
+        { ...oldGoal, risk: { status: 'at_risk', rule: 'linear_progress_v1', explanation: '' } },
+      ] as never).title,
+    ).toBe('Отстаёт «Закрыть 2 вакансии»');
+  });
+});
+
+describe('короткое название цели', () => {
+  it('предлагается из текста: до трёх слов, строчными; в форме больше трёх слов — ошибка', () => {
+    expect(suggestGoalShortTitle('Закрыть 2 вакансии в команду')).toBe('закрыть 2 вакансии');
+    expect(suggestGoalShortTitle('Найм')).toBe('найм');
+    const draft = { ...emptyDraft(), shortTitle: 'раз два три четыре' };
+    expect(validate(draft).shortTitle).toBe('Не больше трёх слов');
+    expect(validate({ ...draft, shortTitle: 'оборот контейнера' }).shortTitle).toBeUndefined();
+  });
 });
 
 describe('форма цели', () => {
@@ -163,6 +201,7 @@ describe('форма цели', () => {
     expect(validate(draft)).toEqual({});
     expect(cardInput(draft, '2026-11-19')).toEqual({
       title: 'Сократить ревью',
+      shortTitle: 'сократить ревью',
       horizon: 'quarter',
       startDate: '2026-11-19',
       dueDate: '2027-03-31',

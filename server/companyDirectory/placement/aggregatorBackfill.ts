@@ -26,6 +26,12 @@ export interface AggregatorBackfillReport {
 const DIRECTORY_PAGE = 5_000;
 const DEFAULT_CHUNK = 200;
 export const AGGREGATOR_TICK_BUDGET_MS = 100;
+/**
+ * Прод 10.12: транзакция на 200 строк держала блокировку записи до 3,6 с (245 раз за сутки, ~1000 записей
+ * в каждой), потому что строка читает холодные страницы внутри блокировки. Транзакция закрывается по
+ * времени; недоработанные строки читаются следующим шагом заново.
+ */
+export const AGGREGATOR_WRITE_BUDGET_MS = 40;
 export const AGGREGATOR_PASS_PAUSE_MS = 6 * 60 * 60_000;
 
 interface PoolRow { id: string; source_id: string; company: string | null; person: number | null; employer: string | number | null; site: string | null }
@@ -70,10 +76,10 @@ export class AggregatorCompanyBackfill {
           WHERE i.id > ? AND i.expired = 0 ORDER BY i.id LIMIT ?`,
       )
       .all(this.cursor, this.chunk) as unknown as PoolRow[];
-    const { linked, unlinked } = this.write(rows);
-    if (rows.length > 0) this.cursor = rows[rows.length - 1]!.id;
-    const done = rows.length < this.chunk;
-    const report = { done, processed: rows.length, linked, unlinked, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, ms: this.now() - startedAt };
+    const { linked, unlinked, processed } = this.write(rows);
+    if (processed > 0) this.cursor = rows[processed - 1]!.id;
+    const done = rows.length < this.chunk && processed === rows.length;
+    const report = { done, processed, linked, unlinked, linkedTotal: this.linkedTotal, changedTotal: this.changedTotal, ms: this.now() - startedAt };
     if (done) this.reset();
     return report;
   }
@@ -156,7 +162,7 @@ export class AggregatorCompanyBackfill {
     return auto;
   }
 
-  private write(rows: readonly PoolRow[]): { linked: number; unlinked: number } {
+  private write(rows: readonly PoolRow[]): { linked: number; unlinked: number; processed: number } {
     const index = this.index!;
     const upsert = this.db.prepare(
       `INSERT INTO vacancy_company (vacancy_id, company_key, match_how, linked_at) VALUES (?, ?, ?, ?)
@@ -167,9 +173,12 @@ export class AggregatorCompanyBackfill {
     const nowMs = this.now();
     let linked = 0;
     let unlinked = 0;
+    let processed = 0;
     this.db.exec('BEGIN IMMEDIATE');
     try {
       for (const row of rows) {
+        if (processed > 0 && this.now() - nowMs >= AGGREGATOR_WRITE_BUDGET_MS) break;
+        processed += 1;
         const employerCompanyKey = row.employer === null ? undefined : this.hhEmployers.get(String(row.employer));
         const link = linkAggregatorRow(
           { sourceId: row.source_id, company: row.company, employerIsPerson: row.person === 1, employerCompanyKey },
@@ -197,7 +206,7 @@ export class AggregatorCompanyBackfill {
       throw error;
     }
     this.linkedTotal += linked;
-    return { linked, unlinked };
+    return { linked, unlinked, processed };
   }
 
   /** The next pass rereads the directory: companies added meanwhile take part. */

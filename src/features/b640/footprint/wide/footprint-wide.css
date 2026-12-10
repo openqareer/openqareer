@@ -59,6 +59,11 @@
     font-weight: 700;
     text-decoration: underline;
   }
+  /* Макет g08b: метки находок — таблетка 28 px с отступом space-3. */
+  .b640 .fp-wide .fp-find .tag {
+    min-block-size: 28px;
+    padding-inline: var(--career-space-3);
+  }
   .b640 .fp-wide .tag.ok {
     background: var(--career-accent-soft);
     color: var(--career-accent);

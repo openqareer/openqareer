@@ -301,7 +301,22 @@
     div.b640 .pf-dialog:has(.ph-m-frame) .pf-df > .btn {
       flex: 0 0 auto;
       justify-content: center;
-      min-block-size: 48px;
+      min-block-size: 52px;
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .ph-m-zoom {
+      margin-block-start: calc(-1 * var(--career-space-2));
+    }
+    div.b640 .pf-dialog.is-photo .ph-acts {
+      justify-content: center;
+      margin-block-start: -3px;
+    }
+    div.b640 .pf-dialog.is-photo .ph-acts .btn,
+    div.b640 .pf-dialog.is-photo .pf-df > .btn.is-quiet {
+      padding-inline: var(--career-space-2);
+    }
+    div.b640 .pf-dialog:has(.ph-m-frame) .pf-df > .btn.is-quiet {
+      align-self: center;
+      min-block-size: var(--career-target-min);
     }
   }
 }
@@ -316,6 +331,62 @@
     .b640 [data-b640-section='profile'] .pf-del > .btn {
       min-block-size: var(--career-target-min);
       color: var(--career-danger);
+    }
+  }
+}
+
+/* g09 на 390: форма места работы внутри карточки «Опыт», рамка акцентом. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .pf-m-card.pf-m-edit {
+      padding: var(--career-space-3);
+    }
+    div.b640 .pf-m-edit .pf-form {
+      border: var(--career-border-width) solid var(--career-accent);
+      border-radius: var(--career-radius-lg);
+      padding: var(--career-space-4) var(--career-space-6);
+    }
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .pf-m-eh {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      padding: 0 var(--career-space-3) var(--career-space-3);
+    }
+    div.b640 .pf-m-eh h2 {
+      margin: 0;
+      font-size: var(--career-text-md);
+      font-weight: 700;
+    }
+    div.b640 .pf-m-eh .num {
+      font-size: var(--career-text-xs);
+      color: var(--career-text-dim);
+    }
+    div.b640 .pf-m-edit .pf-form label,
+    div.b640 .pf-m-edit .pf-form .pf-l {
+      font-size: var(--career-text-xs);
+    }
+  }
+}
+
+@layer b640.sections {
+  @media (max-width: 767px) {
+    div.b640 .pf-m-edit .pf-per {
+      grid-template-columns: 1fr;
+    }
+    div.b640 .pf-m-edit .pf-sw {
+      justify-content: center;
+      gap: var(--career-space-3);
+    }
+    div.b640 .pf-m-edit .pf-form label {
+      font-weight: 600;
+    }
+    div.b640 .pf-m-eh {
+      padding-inline: var(--career-space-2);
     }
   }
 }

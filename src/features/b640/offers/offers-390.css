@@ -314,3 +314,24 @@
     }
   }
 }
+
+/* Замер B795 против макета (offers.html на 390): заголовки карточек во всю ширину, «Открыть отклик» радиусом 12 у левого края,
+   «Оставить заявку» с отступом 8 как тихая кнопка. */
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 .page[data-b640-section='offers'] .lead-title.is-long {
+      max-inline-size: none;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx {
+      padding-inline: 0;
+    }
+    .b640 .page[data-b640-section='offers'] .of-ctx .row-act {
+      margin-inline-start: calc(-1 * var(--career-space-3));
+      border-radius: var(--career-radius-ctl);
+    }
+    .b640 .page[data-b640-section='offers'] .of-cons .btn {
+      padding-block: 0;
+      padding-inline: var(--career-space-2);
+    }
+  }
+}

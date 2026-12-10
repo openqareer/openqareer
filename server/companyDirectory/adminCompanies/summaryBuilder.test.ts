@@ -140,6 +140,33 @@ describe('CompanySummaryBuilder', () => {
     expect(byKey['12jlkfsk'].empty_fields).toContain(',website,');
   });
 
+  it('страницу строк пишет несколькими короткими транзакциями по бюджету времени (прод 10.12)', () => {
+    const db = adminTestDb();
+    seed(db);
+    const begins: number[] = [];
+    const exec = db.exec.bind(db);
+    db.exec = (sql: string) => {
+      if (/^\s*BEGIN\b/iu.test(sql)) begins.push(1);
+      return exec(sql);
+    };
+    // Часы идут на 1000 мс за чтение: бюджет 40 мс выходит после каждой строки.
+    const builder = new CompanySummaryBuilder(db, { chunk: 10, now: () => (clock += 1000) });
+    const first = builder.step();
+    expect(first.written).toBeGreaterThan(1);
+    expect(begins.length).toBe(first.written);
+    while (!builder.step().done) {
+      /* досчитать проход */
+    }
+    const rows = db.prepare('SELECT company_key FROM company_admin_summary ORDER BY 1').all();
+    expect(rows.map((r) => (r as { company_key: string }).company_key)).toEqual([
+      '12jlkfsk',
+      'acme',
+      'acme-inc',
+      'aksioma-soft',
+      'x5-group',
+    ]);
+  });
+
   it('marks possible duplicates and is idempotent', () => {
     const db = adminTestDb();
     seed(db);

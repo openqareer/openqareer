@@ -6,24 +6,22 @@
  */
 import { googleIndexingKey } from './googleIndexingSwitch';
 import { DatabaseSync } from 'node:sqlite';
-import { applySqliteBusyTimeout } from '../data/sqliteBusyTimeout';
 import type { OwnerTelegramConfig } from '../notifications/ownerTelegram';
 import { admitCardRollout, cardRolloutDailyCap } from './catalogCardRollout';
 import { checkIndexCoverage } from './catalogIndexCoverage';
 import { heavyRead } from '../maintenance/heavyReads/runHeavyRead';
 import { decodeSitemapUrls, type SitemapBuildSummary } from './catalogSitemapWrite';
 import { safeMessage } from './safeMessage';
-import { CatalogSitemapReader } from './catalogSitemapChanged';
 import { labelledTimer } from '../observability/backgroundSteps';
-import { nextTurn } from '../data/chunkedRows';
+import { runWebRefresh, type RunWebRefreshOptions } from '../webRefresh/runWebRefresh';
 import type { ListingIndexHistory } from './catalogIndexing';
-import { listingHistoryKey, readListingHistory } from './catalogListingHistory';
+import { listingHistoryKey } from './catalogListingHistory';
 import { createGoogleIndexingNotifier } from './googleIndexing';
 import { createIndexNowNotifier } from './indexNow';
 import type { SitemapFile } from './sitemapXml';
-import { readMarketDashboardExtras, readMarketReports, refreshMarketReports } from './marketReport';
+import { refreshMarketReports } from './marketReport';
+import type { MarketDashboardExtras, MarketReport } from '../../shared/marketReport';
 import { setMarketDashboardExtras, setMarketReports } from './marketReportSnapshot';
-import { syncSection } from '../observability/syncSections';
 
 interface SitemapLog {
   info(details: Record<string, unknown>, message: string): void;
@@ -157,37 +155,46 @@ export function scheduleCatalogSitemapJob(
 }
 
 /**
- * Web server: the in-memory set is replaced from a read-only connection. B776: every read is its
- * own turn of the loop (the history is 11 thousand rows, read in portions), and a slow run is
- * never overlapped by the next timer.
+ * Web server: the in-memory set is replaced from a read in its own thread (`web-refresh-worker.mjs`,
+ * прод 10.12): the main thread only receives the parts — files one by one, history by 2 thousand rows —
+ * and a slow run is never overlapped by the next timer.
  */
-export function scheduleCatalogSitemapRefresh(databasePath: string, log: SitemapLog): () => void {
-  const sitemaps = new CatalogSitemapReader();
+export function scheduleCatalogSitemapRefresh(
+  databasePath: string,
+  log: SitemapLog,
+  options: RunWebRefreshOptions = {},
+): () => void {
   let running = false;
+  let seen: string | null = null;
   const read = async () => {
     if (running) return;
     running = true;
-    let database: DatabaseSync | undefined;
     try {
-      await nextTurn();
-      database = new DatabaseSync(databasePath, { readOnly: true });
-      applySqliteBusyTimeout(database);
-      const opened = database;
-      // Имя получает только синхронное начало чтения: дальше оно само идёт порциями.
-      setCatalogSitemaps(
-        await syncSection('sitemap-refresh:files', () => sitemaps.readIfChanged(opened)),
+      const files: SitemapFile[] = [];
+      const history = new Map<string, ListingIndexHistory>();
+      let reports: MarketReport[] | null = null;
+      let extras: MarketDashboardExtras | null | undefined;
+      let nextSeen = seen;
+      await runWebRefresh(
+        { path: databasePath, job: 'sitemap', sitemapSeen: seen },
+        (part) => {
+          if (part.kind === 'sitemap-file') files.push(part.file);
+          else if (part.kind === 'sitemap-seen') nextSeen = part.seen;
+          else if (part.kind === 'history')
+            for (const [key, value] of part.entries) history.set(key, value);
+          else if (part.kind === 'market-reports') reports = [...part.reports];
+          else if (part.kind === 'extras') extras = part.extras;
+        },
+        options,
       );
-      await nextTurn();
-      setListingHistory(await readListingHistory(database));
-      await nextTurn();
-      setMarketReports(
-        syncSection('sitemap-refresh:market-reports', () => readMarketReports(opened)),
-      );
-      setMarketDashboardExtras(await readMarketDashboardExtras(database));
+      setCatalogSitemaps(files.length > 0 ? files : null);
+      seen = nextSeen;
+      setListingHistory(history);
+      if (reports) setMarketReports(reports);
+      if (extras !== undefined) setMarketDashboardExtras(extras);
     } catch (error: unknown) {
       log.error(sitemapFailure(error), 'catalog-sitemaps-refresh-failed');
     } finally {
-      database?.close();
       running = false;
     }
   };

@@ -131,7 +131,7 @@ export function createGoalCard(input: CareerDiaryGoalCardInput): Promise<CareerD
 
 export function patchGoalDetails(
   goalId: string,
-  patch: Partial<Pick<CareerDiaryGoalDetails, 'setBy' | 'agreedOn' | 'weight'>>,
+  patch: Partial<Pick<CareerDiaryGoalDetails, 'setBy' | 'agreedOn' | 'weight' | 'shortTitle'>>,
 ): Promise<CareerDiaryGoalCard> {
   return read(`${ROOT}/goal-cards/${encodeURIComponent(goalId)}`, json('PATCH', patch));
 }

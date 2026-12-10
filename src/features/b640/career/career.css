@@ -740,6 +740,47 @@
   }
 }
 @layer b640.sections {
+  /* g10r: «Чего хотите через год» — переключатель-сегменты. */
+  .b640 .cr-seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--career-space-1);
+    padding: var(--career-space-1);
+    border-radius: var(--career-radius-ctl);
+    background: var(--career-surface);
+  }
+  .b640 .cr-seg label {
+    position: relative;
+    flex: 1 1 auto;
+  }
+  .b640 .cr-seg input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .b640 .cr-seg span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-block-size: 40px;
+    padding-inline: var(--career-space-3);
+    border-radius: var(--career-radius-sm);
+    font-size: var(--career-text-xs);
+    font-weight: 600;
+    color: var(--career-text-soft);
+    text-align: center;
+  }
+  .b640 .cr-seg input:checked + span {
+    background: var(--career-bg-elevated);
+    color: var(--career-text);
+    box-shadow: inset 0 0 0 1px var(--career-line-strong);
+  }
+  .b640 .cr-seg input:focus-visible + span {
+    outline: 2px solid var(--career-accent);
+    outline-offset: 2px;
+  }
   /* s11 на 1440 (макет career#smena): новая роль — 20/700, сумма, «Сначала», кнопки 52/44. */
   .b640 .cr-card.cr-next.cr-desk .cr-h-xl {
     font-size: var(--career-text-lg);
