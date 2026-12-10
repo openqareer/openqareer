@@ -678,11 +678,26 @@ async function mockOlegAccount(page: Page): Promise<void> {
   await page.route('**/api/v1/candidate/b640/app-preferences', (route) =>
     route.fulfill(json({ theme: 'system', moneyCurrency: 'RUB', linkedinImportProfile: true })),
   );
+  // Макет g34: hh.ru и LinkedIn подключены, Telegram — нет.
+  const linked = (platform: string, factCount: number) => ({
+    platform,
+    available: true,
+    capabilities: [platform === 'hh' ? 'resume_read' : 'profile_read'],
+    importsCareerHistory: true,
+    status: 'connected',
+    accessMode: 'native_session_snapshot',
+    connectedAt: '2026-11-10T09:00:00.000Z',
+    lastImportedAt: '2026-12-10T06:12:00.000Z',
+    factCount,
+  });
+  await page.route('**/api/v1/candidate/connections**', (route) =>
+    route.fulfill(json([linked('hh', 12), linked('linkedin', 8)])),
+  );
   await page.route('**/api/v1/candidate/account/deletion', (route) => route.fulfill(json(null)));
 }
 
 async function account(page: Page, path: string): Promise<void> {
-  await openAccount(page, path, { before: mockOlegAccount });
+  await openAccount(page, path, { before: mockOlegAccount, plan: 'free' });
   await settle(page, '.b640 .page.set-page');
 }
 
