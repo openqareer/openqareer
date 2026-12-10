@@ -15,7 +15,9 @@ export const MEASURE_SOURCE = `((ROOT) => {
     return b.width > 1 && b.height > 1;
   };
   const norm = (s) => s.replace(/\\s+/g, ' ').trim().toLowerCase().replace(/ё/g, 'е');
-  const role = (e) => e.matches('h1,h2,h3') ? e.tagName.toLowerCase()
+  // Видимый заголовок окна отклика в сборке — h2 (h1 страницы один, в оболочке); в макете это h1.
+  const role = (e) => e.matches('.ap-hero > h2') ? 'h1'
+    : e.matches('h1,h2,h3') ? e.tagName.toLowerCase()
     : e.matches('input,textarea,select') ? 'field'
     : e.matches('button,summary.btn,a.btn,a.row-act') ? 'btn'
     : e.matches('.card') ? 'card'

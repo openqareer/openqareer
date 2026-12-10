@@ -100,6 +100,65 @@ function ladoga(list: ReturnType<typeof responseFixtures>) {
   );
 }
 
+const claim = (value: string | boolean) => ({
+  value,
+  memoryId: 'm',
+  sourceMessageIds: [],
+  reviewFlags: [],
+});
+
+function place(
+  id: string,
+  employer: string,
+  title: string,
+  start: string,
+  end: string | null,
+  bullets: string[],
+) {
+  return {
+    id,
+    title: claim(title),
+    employer: claim(employer),
+    location: claim('Москва'),
+    startDate: claim(start),
+    endDate: end ? claim(end) : null,
+    current: claim(!end),
+    description: null,
+    bullets: bullets.map(claim),
+  };
+}
+
+/** Резюме под вакансию из макета apply.html. */
+const LADOGA_RESUME = {
+  kind: 'targeted',
+  targetRole: 'Руководитель проектного офиса',
+  contact: {
+    fullName: 'Олег Смирнов',
+    email: 'oleg@example.test',
+    phone: '+7 900 000-00-00',
+    location: 'Москва',
+    links: [],
+  },
+  about: null,
+  experience: [
+    place('1', 'Норд Строй', 'Руководитель проектного офиса', '2018', null, [
+      'Портфель из 14 проектов, бюджет 1,2 млрд ₽',
+      'Запуск складов и маршрутов: 3 объекта',
+      'Учётная система в трёх филиалах',
+    ]),
+    place('2', 'Сфера Ритейл', 'Руководитель отдела закупок', '2011', '2018', [
+      'Закупки и логистика для 40 магазинов',
+    ]),
+  ],
+  education: [],
+  skills: ['Логистика', 'Управление проектами', '1С:ERP', 'Бюджетирование'].map((name) => ({
+    id: name,
+    name,
+  })),
+  languages: [] as object[],
+  unknowns: [],
+};
+
 async function openApply(page: Page, site: boolean): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
   await mockApply(page, {
@@ -151,6 +210,27 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     createdAt: RESPONSES_NOW.toISOString(),
     payload: { emailPitch: { subject: 'Отклик', body: LADOGA_LETTER }, usedEvidenceIds: [] },
   });
+  await page.route('**/api/v1/candidate/vacancies/*/resume-edits', (route) =>
+    route.fulfill({ json: { data: { edits: [], lang: 'ru' } } }),
+  );
+  await page.route('**/api/v1/candidate/vacancies/*/letter-resume', (route) =>
+    route.fulfill({ json: { data: { ready: true, versionId: 'v-1' } } }),
+  );
+  await page.route('**/api/v1/candidate/resume/versions/v-1', (route) =>
+    route.fulfill({
+      json: {
+        data: {
+          version: {
+            id: 'v-1',
+            title: 'Руководитель проектного офиса',
+            revision: 1,
+            snapshot: { document: LADOGA_RESUME },
+          },
+          currentMasterRevision: 'r',
+        },
+      },
+    }),
+  );
   await page.route('**/api/v1/candidate/text-variants**', (route) =>
     route.fulfill({ json: { data: { variants: [variant(1), variant(2)], remaining: 1 } } }),
   );
