@@ -32,6 +32,7 @@ const EVENTS = [
 
 export interface AccountMocks {
   readonly telegram?: 'off' | 'on';
+  readonly plan?: 'free' | 'pro';
   /** Сверка с макетом: дополнительные моды до открытия страницы (последний route важнее). */
   readonly before?: (page: Page) => Promise<void>;
 }
@@ -114,7 +115,7 @@ export async function openAccount(
   await mockSignedInCabinet(page, {
     cabinetB640: true,
     accountNotificationHandler: notifications,
-    billing: { initialPlan: 'pro' },
+    billing: { initialPlan: mocks.plan ?? 'pro' },
   });
   await page.route('**/api/v1/candidate/b640/notifications/preferences/invitations', (route) => {
     const method = route.request().method();
