@@ -2,11 +2,11 @@
    вкладок, заголовок списка 20/700. */
 @layer b640.sections {
   @media (min-width: 768px) {
-    .b640 .page[data-b640-section='responses']:not(.ot-open) .ot-wrap {
+    .b640 .page[data-b640-section='responses'] .ot-wrap {
       position: relative;
     }
     /* Строка вкладок стоит над страницей: плашка поднята к ней на высоту вкладки и отступа. */
-    .b640 .page[data-b640-section='responses']:not(.ot-open) .ot-wrap > .ot-auto {
+    .b640 .page[data-b640-section='responses'] .ot-wrap > .ot-auto {
       position: absolute;
       inset-block-start: calc(
         -1 * (var(--career-space-4) + var(--career-target-min) + var(--career-border-width))
@@ -25,9 +25,29 @@
       border-color: transparent;
       background: transparent;
     }
-    .b640 .page:not(.ot-open) .ot-wrap > .list-head.ot-head > h2 {
+    .b640 .page .ot-wrap > .list-head.ot-head > h2 {
       font-size: var(--career-text-lg);
       font-weight: 700;
+      margin-inline-end: 0;
+    }
+    /* g20: стадии стоят сразу за заголовком, кнопки 44 и жирность 600, как .chip макета. */
+    .b640 .ot-wrap > .ot-head > .chips .chip {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      border-radius: var(--career-radius-pill);
+      font-weight: 600;
+    }
+    /* Плашка стадии макета: 28 по высоте, поля 12 и 2. */
+    .b640 .ot .ot-c-st .tag {
+      min-block-size: 28px;
+      padding-block: 2px;
+      padding-inline: var(--career-space-3);
+    }
+    /* Кнопка действия строки: 44 по высоте, кегль 14, поля 16. */
+    .b640 .ot .ot-c-act .btn.ev-act {
+      min-block-size: var(--career-target-min);
+      padding-inline: var(--career-space-4);
+      font-size: var(--career-text-sm);
     }
   }
 }

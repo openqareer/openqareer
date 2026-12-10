@@ -319,14 +319,14 @@ interface TopProps {
   readonly where: 'above' | 'below';
 }
 
-/** «Автоотклики» и цифры: на 390 в первые дни и у раскрытого отклика под списком (g20), иначе над ним (g20w). */
+/** «Автоотклики» и цифры: на 390 в первые дни и у раскрытого отклика под списком (g20), иначе над ним (g20w); на 1440 всегда над ним, раскрытая строка стоит в том же списке (v2). */
 function ListTop({ items, automation, mobile, opened, where }: TopProps) {
   const early = mobile && isEarly(items);
   if (where !== (!mobile || (!early && !opened) ? 'above' : 'below')) return null;
   return (
     <>
       {early ? null : <AutomationBar {...automation} />}
-      {early || (opened && !mobile) ? null : <ListStrips items={items} />}
+      {early ? null : <ListStrips items={items} />}
     </>
   );
 }
