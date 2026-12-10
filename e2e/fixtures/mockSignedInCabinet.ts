@@ -39,6 +39,12 @@ export interface MockCareerDiaryFixture {
   profileExperience?: Record<string, unknown> & { id: string };
   /** Several places at once (B640): replaces `profileExperience` when set. */
   profileExperiences?: Array<Record<string, unknown> & { id: string }>;
+  /** Поля черновика резюме поверх общей фикстуры: имя, навыки, образование (сверка с макетами). */
+  profileDraft?: Record<string, unknown>;
+  /** Факты памяти, на которые ссылаются места работы и навыки; добавляются к общим. */
+  profileMemories?: Array<Record<string, unknown>>;
+  /** Откуда прочитано резюме (файл): без него «Файл резюме» в профиле не отмечен прочитанным. */
+  profileReader?: Record<string, unknown> | null;
   createdByIdempotencyKey?: Record<string, string>;
 }
 
@@ -175,6 +181,12 @@ export function mockProfileSnapshot(fixture?: MockCareerDiaryFixture) {
     Object.assign(draft, {
       experience: experience as unknown as ResumeDraft['experience'],
     });
+  }
+  if (fixture?.profileDraft && snapshot.resume) {
+    Object.assign(snapshot.resume.draft as ResumeDraft, fixture.profileDraft);
+  }
+  if (fixture?.profileMemories) {
+    (snapshot.memory as Array<Record<string, unknown>>).push(...fixture.profileMemories);
   }
   return snapshot;
 }
@@ -418,6 +430,10 @@ export interface MockSignedInCabinetOptions extends MockRoleSkillAssessmentOptio
   /** B552: fit analysis of the first matched vacancy, also served by its /fit route. */
   readonly firstVacancyFitView?: VacancyFitView;
   readonly vacancyInitialFilters?: VacanciesScreenState;
+  /** Сверка с макетами: первая порция подборки с нужными названиями, ценами и совпадением. */
+  readonly vacancyItemsMap?: (
+    items: ReturnType<typeof matchedVacancyPage>['data'],
+  ) => ReturnType<typeof matchedVacancyPage>['data'];
   /** B645: роли поиска из «Карьеры» в meta.campaign списка подборки. */
   readonly vacancyCampaignRoles?: readonly string[];
   /** B726: русские названия ролей поиска в meta.campaign (`titlesRu`). */
@@ -425,6 +441,8 @@ export interface MockSignedInCabinetOptions extends MockRoleSkillAssessmentOptio
   /** B645: число частых требований роли поиска, которых нет в профиле (строка «Проверить N навыков»). */
   readonly roleSkillGap?: number;
   readonly savedVacanciesCount?: number;
+  /** Сверка с макетами: сохранённые с названиями и компаниями макета, все открыты и найдены в каталоге. */
+  readonly savedVacancyNames?: readonly { readonly title: string; readonly company: string }[];
   readonly companyCount?: number;
   readonly companyDirectory?: Omit<MockCandidateCompanyOptions, 'companyCount'>;
   readonly billing?: {
@@ -549,7 +567,10 @@ async function mockCandidateNotificationRoutes(
   return mockNotificationRequest(route, path);
 }
 
-function savedApplicationFixtures(count: number): ApplicationStub[] {
+function savedApplicationFixtures(
+  count: number,
+  names: readonly { readonly title: string; readonly company: string }[] = [],
+): ApplicationStub[] {
   const timestamp = '2026-10-10T00:00:00.000Z';
   return Array.from({ length: count }, (_, index) => {
     const sequence = index + 1;
@@ -562,8 +583,8 @@ function savedApplicationFixtures(count: number): ApplicationStub[] {
       archivePreviousStage: null,
       version: 1,
       vacancy: {
-        title: `Saved role ${sequence}`,
-        company: `Saved company ${sequence}`,
+        title: names[index]?.title ?? `Saved role ${sequence}`,
+        company: names[index]?.company ?? `Saved company ${sequence}`,
         url: `https://example.test/saved/${sequence}`,
         source: 'fixture',
       },
@@ -579,7 +600,7 @@ function savedApplicationFixtures(count: number): ApplicationStub[] {
  * B550: первая сохранённая закрылась на площадке, третьей нет в каталоге,
  * у чётных указана вилка; найденные — Head в Москве, совпадают с условиями.
  */
-function savedVacancyStateFixtures(ids: readonly string[]): Record<string, unknown> {
+function savedVacancyStateFixtures(ids: readonly string[], plain = false): Record<string, unknown> {
   const inCatalog = {
     inCatalog: true,
     vacancyLevel: 'head',
@@ -593,6 +614,7 @@ function savedVacancyStateFixtures(ids: readonly string[]): Record<string, unkno
       .filter((id) => id.startsWith('saved-cluster-'))
       .map((id) => {
         const sequence = Number(id.slice('saved-cluster-'.length));
+        if (plain) return [id, { ...inCatalog, closed: false }];
         if (sequence === 1)
           return [id, { ...inCatalog, closed: true, closedAt: '2026-10-06T09:00:00.000Z' }];
         if (sequence === 3) return [id, { closed: false, inCatalog: false }];
@@ -1423,7 +1445,10 @@ export async function mockSignedInCabinet(
             fiscalDate: null,
           },
         ];
-  let applications = savedApplicationFixtures(options.savedVacanciesCount ?? 0);
+  let applications = savedApplicationFixtures(
+    options.savedVacanciesCount ?? options.savedVacancyNames?.length ?? 0,
+    options.savedVacancyNames,
+  );
   let nextApplicationId = 1;
   const connectionState = createMockConnectionState();
 
@@ -1892,7 +1917,9 @@ export async function mockSignedInCabinet(
     if (path === '/api/v1/candidate/saved-vacancy-states' && route.request().method() === 'POST') {
       const body = route.request().postDataJSON() as { items?: { clusterId: string }[] };
       const ids = (body.items ?? []).map((item) => item.clusterId);
-      return route.fulfill({ json: { data: savedVacancyStateFixtures(ids) } });
+      return route.fulfill({
+        json: { data: savedVacancyStateFixtures(ids, options.savedVacancyNames !== undefined) },
+      });
     }
     // Saved vacancies use the same candidate application tracker as the Responses screen.
     if (path === '/api/v1/candidate/applications') {
@@ -2531,10 +2558,15 @@ export async function mockSignedInCabinet(
             projection: {
               master: emptyDocument,
               germanyVariant: { ...emptyDocument, kind: 'country-role' },
-              evidenceSnapshot: [],
+              evidenceSnapshot: (careerDiary?.profileMemories ?? []).map((item) => ({
+                memoryId: item.id,
+                statement: item.statement,
+                sourceMessageIds: [],
+              })),
               excludedEvidenceIds: [],
             },
             evidenceFreshness: { valid: true, stale: [] },
+            reader: careerDiary?.profileReader ?? null,
           },
         },
       });
@@ -2549,7 +2581,12 @@ export async function mockSignedInCabinet(
       }));
       return route.fulfill({
         json: {
-          data: { state: 'ready', roles: [{ roleTitle: 'Руководитель разработки', skills }] },
+          data: {
+            state: 'ready',
+            roles: (options.vacancyCampaignRoles ?? ['Руководитель разработки']).map(
+              (roleTitle) => ({ roleTitle, skills }),
+            ),
+          },
         },
       });
     }
@@ -2572,6 +2609,13 @@ export async function mockSignedInCabinet(
           ...page,
           ...(offset === 0 && options.vacancyInitialFilters
             ? { data: seedInitialVacancyItems(page.data) }
+            : {}),
+          ...(options.vacancyItemsMap
+            ? {
+                data: options.vacancyItemsMap(
+                  options.vacancyInitialFilters ? seedInitialVacancyItems(page.data) : page.data,
+                ),
+              }
             : {}),
           meta: {
             ...page.meta,

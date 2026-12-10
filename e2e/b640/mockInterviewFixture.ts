@@ -13,11 +13,18 @@ export interface MockInterviewOptions {
    * `same` — текущая теперь другая по этому же отклику, `gone` — текущей нет.
    */
   readonly replaced?: 'same' | 'gone';
+  /** Данные макета v2 (g24m): «Северный Терминал», вопросы про бюджет портфеля. */
+  readonly mockup?: boolean;
 }
 
 export interface MockInterviewState {
   readonly calls: string[];
 }
+
+const MOCKUP_QUESTIONS = [
+  { id: 'q-budget', prompt: 'Как вы вели проекты, когда урезали бюджет?' },
+  { id: 'q-team', prompt: 'Как вы работали с командой складов?' },
+];
 
 const QUESTIONS = [
   { id: 'q-release', prompt: 'Расскажите о самом тяжёлом релизе' },
@@ -44,10 +51,11 @@ interface Session {
   vacancyTitle: string;
   index: number;
   answers: Record<string, string>;
+  mockup?: boolean;
 }
 
 function view(session: Session): Json {
-  const questions = QUESTIONS.map((question) => ({
+  const questions = (session.mockup ? MOCKUP_QUESTIONS : QUESTIONS).map((question) => ({
     id: question.id,
     type: 'behavioral',
     topic: 'Опыт',
@@ -116,9 +124,10 @@ async function handle(
       version: 1,
       status: 'active',
       applicationId: 'r-arka',
-      vacancyTitle: 'Руководитель платформы',
+      vacancyTitle: options.mockup ? 'Операционный директор' : 'Руководитель платформы',
       index: 0,
       answers: {},
+      mockup: options.mockup,
     };
     return route.fulfill({ status: 201, json: { data: { session: view(state.session) } } });
   }
@@ -165,7 +174,7 @@ export async function mockInterview(
   options: MockInterviewOptions = {},
 ): Promise<MockInterviewState> {
   const calls: string[] = [];
-  await mockPrep(page);
+  await mockPrep(page, options.mockup ? { mockup: 'north' } : {});
   const state: { session: Session | null; starts: number; replacedDone: boolean } = {
     starts: 0,
     replacedDone: false,

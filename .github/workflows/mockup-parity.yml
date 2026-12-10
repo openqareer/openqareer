@@ -1,0 +1,63 @@
+name: Mockup parity
+
+# Сверка состояний кабинета с макетами v2: отчёт-таблица, не проверка. Не входит в Verify и не красит PR.
+on:
+  pull_request:
+    branches: [main, 'claude/**']
+    paths:
+      - 'src/features/b640/**'
+      - 'e2e/b640/parity/**'
+      - 'scripts/parity/**'
+      - 'playwright.parity.config.ts'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  parity:
+    name: Parity table
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.61.1-noble@sha256:5b8f294aff9041b7191c34a4bab3ac270157a28774d4b0660e9743297b697e48
+    timeout-minutes: 15
+    steps:
+      - name: Check out exact commit
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Use Node.js 24
+        continue-on-error: true
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        continue-on-error: true
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        continue-on-error: true
+        run: npx playwright install chromium
+
+      - name: Build production artifact
+        continue-on-error: true
+        run: npm run build
+
+      - name: Measure cabinet states
+        continue-on-error: true
+        timeout-minutes: 8
+        run: npx playwright test -c playwright.parity.config.ts
+
+      - name: Compare with mockups
+        continue-on-error: true
+        run: node scripts/parity/compare.mjs >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload parity report
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity-report
+          path: |
+            parity-report/
+            parity-out/

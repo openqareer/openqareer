@@ -15,6 +15,40 @@ export interface PrepMockOptions {
   readonly failPrep?: number;
   /** Компании нет в данных платформы — карточка отвечает 404. */
   readonly noCompany?: boolean;
+  /** Названия и дата как в макете v2: «Операционный директор, Северный Терминал», 23 декабря. */
+  readonly mockup?: 'north' | 'ladoga';
+}
+
+interface Identity {
+  readonly title: string;
+  readonly company: string;
+  readonly scheduledAt: string;
+  readonly format: string;
+}
+
+const IDENTITIES: Record<NonNullable<PrepMockOptions['mockup']> | 'default', Identity> = {
+  default: {
+    title: 'Руководитель платформы',
+    company: 'Арка Холдинг',
+    scheduledAt: '2026-11-12T12:00:00.000Z',
+    format: 'видеозвонок с техническим директором',
+  },
+  north: {
+    title: 'Операционный директор',
+    company: 'Северный Терминал',
+    scheduledAt: '2026-12-23T12:00:00.000Z',
+    format: '',
+  },
+  ladoga: {
+    title: 'Руководитель проектного офиса',
+    company: 'Ладога Логистик',
+    scheduledAt: '2026-12-19T12:00:00.000Z',
+    format: '',
+  },
+};
+
+function identityOf(options: PrepMockOptions): Identity {
+  return IDENTITIES[options.mockup ?? 'default'];
 }
 
 export interface PrepMock {
@@ -24,7 +58,7 @@ export interface PrepMock {
 export const PREP_NOW = '2026-11-10T09:00:00.000Z';
 const RESPONSE_ID = 'r-arka';
 
-function response(interview: Json | null): Json {
+function response(interview: Json | null, who: Identity): Json {
   return {
     id: RESPONSE_ID,
     candidateId: 'candidate-fixture',
@@ -34,7 +68,7 @@ function response(interview: Json | null): Json {
     archiveReason: null,
     archivePreviousStage: null,
     processProfile: 'standard',
-    vacancy: { title: 'Руководитель платформы', company: 'Арка Холдинг', url: '', source: 'hh' },
+    vacancy: { title: who.title, company: who.company, url: '', source: 'hh' },
     notes: null,
     followUpDueAt: null,
     stageChangedAt: PREP_NOW,
@@ -107,7 +141,7 @@ async function mockCompany(page: Page, options: PrepMockOptions) {
       : route.fulfill({
           json: {
             data: {
-              company: COMPANY,
+              company: { ...COMPANY, name: identityOf(options).company },
               roleVacancies: [],
               roleTotal: 0,
               roleNextOffset: null,
@@ -135,7 +169,7 @@ async function handleApplications(
 ) {
   const method = route.request().method();
   if (path === '/api/v1/candidate/applications' && method === 'GET') {
-    const items = options.noResponses ? [] : [response(state.interview)];
+    const items = options.noResponses ? [] : [response(state.interview, identityOf(options))];
     await route.fulfill({
       json: { data: items, meta: { total: items.length, offset: 0, limit: 100, stageCounts: {} } },
     });
@@ -186,10 +220,10 @@ export async function mockPrep(page: Page, options: PrepMockOptions = {}): Promi
       ? null
       : {
           id: 'iv-1',
-          scheduledAt: '2026-11-12T12:00:00.000Z',
+          scheduledAt: identityOf(options).scheduledAt,
           prepStatus: 'none',
           round: 1,
-          format: 'видеозвонок с техническим директором',
+          ...(identityOf(options).format ? { format: identityOf(options).format } : {}),
         },
     paragraphs: [],
     prepFails: options.failPrep ?? 0,

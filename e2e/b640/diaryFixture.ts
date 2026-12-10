@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test';
+import { MOCKUP_CARDS, MOCKUP_ENTRIES, MOCKUP_WEEK } from './diaryMockupData';
 
 /** Маршруты дневника B683/B684 для e2e «Дневника» (данные из макета d00). */
 
@@ -199,11 +200,13 @@ function weekDraft(weekStart: string, items: ReturnType<typeof entries>) {
   };
 }
 
-async function handle(
-  route: Route,
-  calls: DiaryCalls,
-  state: { items: ReturnType<typeof entries> },
-) {
+interface HandleState {
+  items: ReturnType<typeof entries>;
+  /** Данные макета v2 вместо относительных к сегодняшнему дню (сверка с макетом). */
+  mockup: boolean;
+}
+
+async function handle(route: Route, calls: DiaryCalls, state: HandleState) {
   const request = route.request();
   const url = new URL(request.url());
   const path = url.pathname.replace('/api/v1/candidate/career-diary', '');
@@ -214,8 +217,8 @@ async function handle(
         // Понедельник за 4 недели до текущей: лента начинается с «Недели 5» в любой день недели
         // (с «−30 дней» в понедельник и вторник выходила «Неделя 6»).
         data: {
-          asOf: TODAY,
-          platformStartedAt: monday(isoDay(-28)),
+          asOf: state.mockup ? '2027-02-14' : TODAY,
+          platformStartedAt: state.mockup ? '2027-01-11' : monday(isoDay(-28)),
           primaryWorkplace: null,
           summary: {},
         },
@@ -233,7 +236,13 @@ async function handle(
   }
   if (suggestion) return route.fulfill({ json: { data: null } });
   if (path === '/goal-cards' && method === 'GET')
-    return route.fulfill({ json: { data: { items: CARDS, archived: ARCHIVED } } });
+    return route.fulfill({
+      json: {
+        data: state.mockup
+          ? { items: MOCKUP_CARDS, archived: [] }
+          : { items: CARDS, archived: ARCHIVED },
+      },
+    });
   if (path === '/goal-cards' && method === 'POST') {
     calls.goals.push(request.postDataJSON());
     return route.fulfill({ status: 201, json: { data: { ...CARDS[0], id: 'goal-new' } } });
@@ -275,7 +284,9 @@ async function handle(
   }
   const week = /^\/weeks\/([^/]+)$/u.exec(path);
   if (week && method === 'GET')
-    return route.fulfill({ json: { data: weekDraft(week[1]!, state.items) } });
+    return route.fulfill({
+      json: { data: state.mockup ? MOCKUP_WEEK : weekDraft(week[1]!, state.items) },
+    });
   if (week && method === 'PUT') {
     calls.weeks.push(request.postDataJSON());
     return route.fulfill({
@@ -297,7 +308,10 @@ async function handle(
 }
 
 /** Ставит маршруты дневника поверх общего фикстура кабинета. */
-export async function mockDiary(page: Page): Promise<DiaryCalls> {
+export async function mockDiary(
+  page: Page,
+  options: { readonly mockup?: boolean } = {},
+): Promise<DiaryCalls> {
   const calls: DiaryCalls = {
     created: [],
     deleted: [],
@@ -308,7 +322,11 @@ export async function mockDiary(page: Page): Promise<DiaryCalls> {
     kpi: [],
     suggestion: [],
   };
-  const state = { items: entries() };
+  const mockup = options.mockup === true;
+  const state: HandleState = {
+    items: mockup ? (MOCKUP_ENTRIES as unknown as ReturnType<typeof entries>) : entries(),
+    mockup,
+  };
   await page.route('**/api/v1/candidate/career-diary**', (route) => handle(route, calls, state));
   return calls;
 }

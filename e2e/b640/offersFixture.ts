@@ -8,6 +8,8 @@ export interface OffersMockOptions {
   readonly empty?: boolean;
   /** Только первый оффер — макет g25 «Оффер и решение». */
   readonly single?: boolean;
+  /** Данные макета offers.html: один оффер (Медитерра Шиппинг) или два (с Северным Терминалом). */
+  readonly mockup?: 'one' | 'two';
   /** Сколько первых записей решения ответить ошибкой 500. */
   readonly failDecision?: number;
   /** Сколько первых сохранений условий ответить ошибкой 500. */
@@ -98,6 +100,50 @@ function seed(): Map<string, OfferState> {
   ]);
 }
 
+/** Офферы макета offers.html: Медитерра Шиппинг (EUR, до налога) и Северный Терминал (₽, на руки). */
+function mockupSeed(): Map<string, OfferState> {
+  return new Map([
+    [
+      'o-med',
+      {
+        terms: {
+          baseSalary: 4_500,
+          salaryPeriod: 'month',
+          currency: 'EUR',
+          bonus: 0,
+          format: 'Офис',
+          startDate: '2027-02-01',
+          probationPeriodMonths: 3,
+          risks: [
+            'Испытательный срок 3 месяца; выплата в евро и валютный контроль, уточните у работодателя',
+          ],
+        },
+        respondBy: '2026-12-26',
+        taxPercent: null,
+        decision: null,
+      },
+    ],
+    [
+      'o-sever',
+      {
+        terms: {
+          baseSalary: 350_000,
+          salaryPeriod: 'month',
+          currency: 'RUB',
+          bonus: 700_000,
+          format: 'Гибрид, 2 дня в офисе',
+          startDate: '2027-01-12',
+          probationPeriodMonths: 3,
+          risks: ['Испытательный срок 3 месяца'],
+        },
+        respondBy: '2027-01-09',
+        taxPercent: 0,
+        decision: null,
+      },
+    ],
+  ]);
+}
+
 function view(id: string, offer: OfferState): Json {
   const amount = typeof offer.terms.baseSalary === 'number' ? offer.terms.baseSalary : null;
   const net =
@@ -142,13 +188,22 @@ async function failOnce(route: Route, left: { n: number }): Promise<boolean> {
 export async function mockOffers(page: Page, options: OffersMockOptions = {}): Promise<OffersMock> {
   const offers = options.empty
     ? new Map<string, OfferState>()
-    : new Map([...seed()].slice(0, options.single ? 1 : undefined));
+    : options.mockup
+      ? new Map([...mockupSeed()].slice(0, options.mockup === 'one' ? 1 : undefined))
+      : new Map([...seed()].slice(0, options.single ? 1 : undefined));
   const applications = options.empty
     ? []
-    : [
-        application('o-vector', 'Руководитель разработки', 'Вектор Банк'),
-        application('o-green', 'Head of Engineering', 'Гринкод'),
-      ];
+    : options.mockup
+      ? [
+          application('o-med', 'Head of PMO', 'Медитерра Шиппинг'),
+          ...(options.mockup === 'two'
+            ? [application('o-sever', 'Операционный директор', 'Северный Терминал')]
+            : []),
+        ]
+      : [
+          application('o-vector', 'Руководитель разработки', 'Вектор Банк'),
+          application('o-green', 'Head of Engineering', 'Гринкод'),
+        ];
   const calls: string[] = [];
   const decisionFails = { n: options.failDecision ?? 0 };
   const saveFails = { n: options.failSave ?? 0 };
@@ -210,7 +265,9 @@ export async function mockOffers(page: Page, options: OffersMockOptions = {}): P
     route.fulfill({ json: { data: { date: '2026-11-10', rubPerUnit: { USD: 90.8, EUR: 98.4 } } } }),
   );
   await page.route('**/api/v1/candidate/decision-profile', (route) =>
-    route.fulfill({ json: { data: { salaryFloor: 400_000, salaryCurrency: 'RUB' } } }),
+    route.fulfill({
+      json: { data: { salaryFloor: options.mockup ? 300_000 : 400_000, salaryCurrency: 'RUB' } },
+    }),
   );
   await page.route('**/api/v1/candidate/b640/offers**', async (route) => {
     const path = new URL(route.request().url()).pathname;
