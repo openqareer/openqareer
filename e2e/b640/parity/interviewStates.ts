@@ -22,10 +22,36 @@ async function settle(page: Page, node: string): Promise<void> {
   await page.waitForTimeout(SETTLE_MS);
 }
 
-/** Окно приложения: запись и загрузка файла разбора есть только там. */
+/** Окно приложения: мост .app отвечает на права записи, запросы к API идёт обычным fetch (как в consultant-field). */
 async function asDesktopApp(page: Page): Promise<void> {
   await page.addInitScript(() => {
-    Object.defineProperty(window, '__TAURI_INTERNALS__', { value: {}, configurable: true });
+    localStorage.setItem('openqareer_session_token', 'desktop-e2e-session');
+    const bridge = {
+      invoke: async (command: string, args: Record<string, unknown>) => {
+        if (command === 'recording_permissions') {
+          return { supported: true, microphone: 'granted', screen: 'granted' };
+        }
+        if (command !== 'desktop_native_fetch') return {};
+        const request = args.request as {
+          url: string;
+          method: string;
+          headers?: Record<string, string>;
+          body?: string;
+        };
+        const response = await fetch(request.url, {
+          method: request.method,
+          headers: request.headers,
+          ...(request.body ? { body: request.body } : {}),
+        });
+        return {
+          status: response.status,
+          ok: response.ok,
+          headers: Object.fromEntries(response.headers.entries()),
+          body: await response.text(),
+        };
+      },
+    };
+    Object.assign(window, { isTauri: true, __TAURI_INTERNALS__: bridge });
   });
 }
 
@@ -173,7 +199,7 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
       await p.clock.setFixedTime(new Date(PREP_NOW));
       await mockPrep(p, { noInterview: true });
       await p.goto(`${BASE}/interview`, { waitUntil: 'domcontentloaded' });
-      await settle(p, 'i01');
+      await settle(p, 'i01d');
     },
   },
   {
@@ -204,6 +230,6 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
   {
     id: 'interview#zagruzka',
     root: 'main',
-    open: (p) => openDebrief(p, `${BASE}/debrief/upload`, 'i04c', true),
+    open: (p) => openDebrief(p, `${BASE}/debrief/upload`, 'i04c', false),
   },
 ];
