@@ -210,26 +210,6 @@ async function openApply(page: Page, site: boolean): Promise<void> {
     createdAt: RESPONSES_NOW.toISOString(),
     payload: { emailPitch: { subject: 'Отклик', body: LADOGA_LETTER }, usedEvidenceIds: [] },
   });
-  if (site) {
-    const item = {
-      vacancyId: 'cluster-a-draft',
-      applicationId: 'a-draft',
-      title: 'Руководитель проектного офиса',
-      company: 'Ладога Логистик',
-      url: 'https://ladoga.example.test/jobs/1',
-      reason: 'account_required',
-      host: 'ladoga.example.test',
-      state: 'ready',
-      preparing: false,
-      missingAnswers: 0,
-      letter: LADOGA_LETTER,
-      createdAt: RESPONSES_NOW.toISOString(),
-    };
-    await page.route('**/api/v1/candidate/manual-applications**', (route) => {
-      const list = new URL(route.request().url()).pathname.endsWith('/manual-applications');
-      return route.fulfill({ json: { data: list ? [item] : item } });
-    });
-  }
   await page.route('**/api/v1/candidate/vacancies/*/resume-edits', (route) =>
     route.fulfill({ json: { data: { edits: [], lang: 'ru' } } }),
   );
