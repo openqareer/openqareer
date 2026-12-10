@@ -16,6 +16,10 @@ import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
+import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_START_PARITY_STATES } from './todayStartStates';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { openAccount } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
 import { CHANGING, WORKING } from '../careerStates';
@@ -798,6 +802,10 @@ async function fillRole(page: Page): Promise<void> {
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
+  ...LINKEDIN_PARITY_STATES,
+  ...CHAT_COMPANY_PARITY_STATES,
+  ...TODAY_START_PARITY_STATES,
+  ...CAREER_VAC_PARITY_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
