@@ -5,6 +5,7 @@ import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { matchedVacancyPage } from '../../fixtures/readabilityWorkspace';
 import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
+import { INTERVIEW_PARITY_STATES } from './interviewStates';
 import { openAccount } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
 import { CHANGING, WORKING } from '../careerStates';
@@ -334,6 +335,7 @@ async function fillRole(page: Page): Promise<void> {
 }
 
 export const PARITY_STATES: readonly ParityState[] = [
+  ...INTERVIEW_PARITY_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
