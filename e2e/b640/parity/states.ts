@@ -16,6 +16,10 @@ import { mockPrep, PREP_NOW } from '../interviewFixture';
 import { mockOffers } from '../offersFixture';
 import { DIARY_PARITY_STATES } from './diaryStates';
 import { INTERVIEW_PARITY_STATES } from './interviewStates';
+import { LINKEDIN_PARITY_STATES } from './linkedinStates';
+import { CHAT_COMPANY_PARITY_STATES } from './chatCompanyStates';
+import { TODAY_START_PARITY_STATES } from './todayStartStates';
+import { CAREER_VAC_PARITY_STATES } from './careerVacanciesStates';
 import { openAccount } from '../accountFixture';
 import { openCareer, type CareerOptions } from '../careerFixture';
 import { CHANGING, WORKING } from '../careerStates';
@@ -538,6 +542,54 @@ const MOCK_VACANCIES = [
   ['Руководитель PMO', 'Альфа Девелопмент', 240, 280, 'Москва', '2026-11-25', 7, 9],
 ] as const;
 
+type MockRow = readonly [string, string, number, number, string, string, number, number, string?];
+
+/** Строки пула из макета: первые по порядку, остальные — «роль · N» с типовой зарплатой. */
+function mockItemsMap(
+  rows: readonly MockRow[],
+  roles: readonly string[],
+): NonNullable<Parameters<typeof openVacancies>[2]>['itemsMap'] {
+  return (items) =>
+    items.map((item, index) => {
+      const row = rows[index];
+      const [title, company, from, to, city, day, matched, total, currency] = row ?? [
+        roles[index % roles.length]!,
+        item.cluster.canonicalCompany,
+        300,
+        380,
+        'Москва',
+        '2026-11-20',
+        5,
+        8,
+      ];
+      const at = `${day}T09:00:00.000Z`;
+      return {
+        ...item,
+        cluster: {
+          ...item.cluster,
+          canonicalTitle: row ? title : `${title} · ${index + 1}`,
+          canonicalCompany: company,
+          canonicalLocation: city,
+          isRemote: true,
+          salary: { from: from * 1000, to: to * 1000, currency: currency ?? '₽' },
+          firstObservedAt: at,
+          lastSeenAt: at,
+        },
+        explanation: {
+          ...item.explanation,
+          requirements: { matched, total },
+          matchingCount: matched,
+        },
+      };
+    });
+}
+
+const SAVED_VACANCIES = [
+  ['Операционный директор', 'Северный Терминал', 350, 420, 'Санкт-Петербург', '2026-11-26', 9, 11],
+  ['Руководитель проектов внедрения', 'Сфера Софт', 220, 260, 'Удалённо', '2026-11-24', 5, 7],
+  ['Head of PMO', 'Медитерра Шиппинг', 4, 5, 'Кипр, Лимасол', '2026-11-23', 6, 9, '€'],
+] as const satisfies readonly MockRow[];
+
 /** «Вакансии» макета: 260 в подборке, «Роли · 2», Москва и удалённо, от 250 тыс. ₽, три первые вакансии v2. */
 async function vacanciesV2(page: Page, path: string): Promise<void> {
   const roles = ['Руководитель проектного офиса', 'Операционный директор'];
@@ -554,40 +606,14 @@ async function vacanciesV2(page: Page, path: string): Promise<void> {
       salaryMinimum: 250_000,
       salaryCurrency: 'RUB',
     },
-    itemsMap: (items) =>
-      items.map((item, index) => {
-        const row = MOCK_VACANCIES[index];
-        const [title, company, from, to, city, day, matched, total] = row ?? [
-          roles[index % roles.length]!,
-          item.cluster.canonicalCompany,
-          300,
-          380,
-          'Москва',
-          '2026-11-20',
-          5,
-          8,
-        ];
-        const at = `${day}T09:00:00.000Z`;
-        return {
-          ...item,
-          cluster: {
-            ...item.cluster,
-            canonicalTitle: row ? title : `${title} · ${index + 1}`,
-            canonicalCompany: company,
-            canonicalLocation: city,
-            isRemote: true,
-            salary: { from: from * 1000, to: to * 1000, currency: '₽' },
-            firstObservedAt: at,
-            lastSeenAt: at,
-          },
-          explanation: {
-            ...item.explanation,
-            requirements: { matched, total },
-            matchingCount: matched,
-          },
-        };
-      }),
+    itemsMap: mockItemsMap(MOCK_VACANCIES, roles),
   });
+  // Число подборки появляется, когда пул дочитан: ждём его, но состояние снимаем и без него.
+  await page
+    .locator('#list-title')
+    .first()
+    .waitFor({ state: 'visible', timeout: 15_000 })
+    .catch(() => undefined);
   await settle(page, '[data-b640-node]');
 }
 
@@ -776,6 +802,10 @@ async function fillRole(page: Page): Promise<void> {
 export const PARITY_STATES: readonly ParityState[] = [
   ...DIARY_PARITY_STATES,
   ...INTERVIEW_PARITY_STATES,
+  ...LINKEDIN_PARITY_STATES,
+  ...CHAT_COMPANY_PARITY_STATES,
+  ...TODAY_START_PARITY_STATES,
+  ...CAREER_VAC_PARITY_STATES,
   ...ACCOUNT_PAGES.map(([name, path]): ParityState => ({
     id: `account#${name}`,
     root: 'main',
@@ -839,13 +869,10 @@ export const PARITY_STATES: readonly ParityState[] = [
     open: async (p) => {
       await openVacancies(p, '/app/vacancies/saved', {
         total: 260,
-        savedNames: [
-          { title: 'Операционный директор', company: 'Северный Терминал' },
-          { title: 'Руководитель проектов внедрения', company: 'Сфера Ритейл' },
-          { title: 'Head of PMO', company: 'Медитерра Шиппинг' },
-        ],
+        savedNames: SAVED_VACANCIES.map(([title, company]) => ({ title, company })),
+        itemsMap: mockItemsMap(SAVED_VACANCIES, []),
       });
-      await settle(p, '[data-b640-node]');
+      await settle(p, '.vt-wrap .vr, .vt-wrap tbody tr, .vt-wrap li');
     },
   },
   {

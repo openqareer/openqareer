@@ -64,10 +64,22 @@ function geometryMatches(key, mock, built) {
   return ok ? 'slack' : null;
 }
 
+/** 13,3333px в макете — размер кнопки браузера по умолчанию, в макете не задан; в сборке это токен шкалы 13 или 14. */
+const BROWSER_BUTTON_FS = '13.3333px';
+const BUTTON_FS_TOKENS = new Set(['13px', '14px']);
+
+function sameStyle(key, mock, built) {
+  if (key === 'br') return radius(mock[key]) === radius(built[key]);
+  if (key === 'fs' && mock.fs === BROWSER_BUTTON_FS && mock.r === 'btn') {
+    return BUTTON_FS_TOKENS.has(built.fs);
+  }
+  return mock[key] === built[key];
+}
+
 function diffPair(mock, built) {
-  const found = STYLE_KEYS.filter((key) =>
-    key === 'br' ? radius(mock[key]) !== radius(built[key]) : mock[key] !== built[key],
-  ).map((key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`);
+  const found = STYLE_KEYS.filter((key) => !sameStyle(key, mock, built)).map(
+    (key) => `${mock.r} «${mock.t}» ${key}: ${built[key]} вместо ${mock[key]}`,
+  );
   let slack = 0;
   for (const key of GEOMETRY_KEYS) {
     const verdict = geometryMatches(key, mock, built);
