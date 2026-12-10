@@ -212,7 +212,14 @@ async function mockHhResumes(page: Page): Promise<void> {
       ],
     },
   };
-  const snapshot = { resumes: [{ id: 'abc1', title: selected.title }], selected, readAt: 'x' };
+  const snapshot = {
+    resumes: [
+      { id: 'abc1', title: selected.title },
+      { id: 'abc2', title: 'Операционный директор' },
+    ],
+    selected,
+    readAt: 'x',
+  };
   await page.route('**/api/v1/candidate/hh/resumes*', (route) =>
     route.fulfill({ json: { data: snapshot } }),
   );
