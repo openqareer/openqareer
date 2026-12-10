@@ -45,6 +45,28 @@ describe('B643-8 aggregator company backfill', () => {
     expect(report).toMatchObject({ done: true, changedTotal: 2 });
   });
 
+  it('транзакция закрывается по бюджету времени: строки не теряются и не пишутся дважды (прод 10.12)', () => {
+    const db = openDb();
+    let clock = 0;
+    // Каждое чтение часов «стоит» 30 мс: в бюджет 40 мс помещается одна строка за транзакцию.
+    const backfill = new AggregatorCompanyBackfill(db, { chunk: 10, now: () => (clock += 30) });
+    const first = backfill.step();
+    expect(first).toMatchObject({ done: false });
+    expect(first.processed).toBe(0);
+    const reports = [];
+    for (let i = 0; i < 40; i++) {
+      const report = backfill.step();
+      reports.push(report);
+      if (report.done) break;
+    }
+    expect(reports.at(-1)?.done).toBe(true);
+    expect(Math.max(...reports.map((r) => r.processed))).toBeLessThan(4);
+    expect(links(db)).toEqual([
+      { vacancy_id: 'v1', company_key: 'acme', match_how: 'exact_name' },
+      { vacancy_id: 'v2', company_key: 'yandex', match_how: 'exact_name_single_word' },
+    ]);
+  });
+
   it('is idempotent and drops a link that no longer holds', () => {
     const db = openDb();
     const backfill = new AggregatorCompanyBackfill(db, { chunk: 10 });
