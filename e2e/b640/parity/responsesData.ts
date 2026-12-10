@@ -20,6 +20,8 @@ export const SPISOK_APPLICATIONS: Stub[] = [
     appliedAt: dec(1),
     stageChangedAt: dec(1),
     notes: 'Через Дениса Лаврова узнать, кто руководит складами',
+    deliveryReceipt: { kind: 'auto_reply', value: 'ok' },
+    deliveryReceiptRecordedAt: dec(1),
   }),
   application('r-sever', 'Операционный директор', 'Северный Терминал', {
     stage: 'saved',
