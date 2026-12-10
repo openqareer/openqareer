@@ -43,7 +43,7 @@ export const MEASURE_SOURCE = `((ROOT) => {
     const b = e.matches('h1,h2,h3') ? textBox(e) : e.getBoundingClientRect();
     const t = norm(e.innerText || e.value || e.getAttribute('aria-label') || '').slice(0, 48);
     out.push({ r: role(e), t, x: Math.round(b.x - rb.x), y: Math.round(b.y - (e.closest('[role=dialog][aria-modal=true]') ? 0 : rb.y)), w: Math.round(b.width), h: Math.round(b.height),
-      fs: c.fontSize, ff: c.fontFamily.slice(0, 40), fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });
+      fs: c.fontSize, ff: c.fontFamily.slice(0, 40), mw: c.maxWidth, fv: c.fontVariantNumeric + '|' + c.fontFeatureSettings + '|' + c.letterSpacing + '|' + c.fontKerning, fw: c.fontWeight, lh: c.lineHeight, p: c.padding, br: c.borderRadius, bg: c.backgroundColor, bd: c.borderTopWidth + ' ' + c.borderTopColor });
   }
   return out.slice(0, 120);
 })`;
