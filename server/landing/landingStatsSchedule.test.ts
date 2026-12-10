@@ -45,7 +45,7 @@ describe('счёт лендинга и фишек по сохранённому 
 
     await vi.advanceTimersByTimeAsync(10 * MINUTE);
     const stopSecond = scheduleLandingStatsJob(database, silentLog());
-    await vi.advanceTimersByTimeAsync(20 * MINUTE - 1);
+    await vi.advanceTimersByTimeAsync(170 * MINUTE - 1);
     expect(computeLandingStats).toHaveBeenCalledOnce();
     await vi.advanceTimersByTimeAsync(1);
     expect(computeLandingStats).toHaveBeenCalledTimes(2);

@@ -1,6 +1,6 @@
 /**
  * B535: timers for the landing's pool numbers.
- * - Maintenance process: compute and write `landing_stats` every 30 minutes.
+ * - Maintenance process: compute and write `landing_stats` every 3 hours.
  * - Web server: read that one row every 5 minutes into the in-memory cache.
  */
 import { DatabaseSync } from 'node:sqlite';
@@ -17,7 +17,11 @@ interface StatsLog {
 }
 
 const JOB_FIRST_RUN_MS = 60_000;
-const JOB_INTERVAL_MS = 30 * 60_000;
+/**
+ * Прод 10.12: расчёт читает пул целиком (≈10 ГБ за запуск, 34 запуска за сутки, 325 с каждый) при 7,9 ГБ ОЗУ
+ * и вытесняет горячий кеш. Страница лендинга терпит трёхчасовую давность: веб читает готовую строку.
+ */
+export const LANDING_JOB_INTERVAL_MS = 3 * 60 * 60_000;
 const REFRESH_INTERVAL_MS = 5 * 60_000;
 
 function errorName(error: unknown): string {
@@ -54,7 +58,7 @@ export function scheduleLandingStatsJob(database: DatabaseSync, log: StatsLog): 
   return schedulePersistedJob(database, log, {
     job: 'landing-stats',
     firstRunMs: JOB_FIRST_RUN_MS,
-    intervalMs: JOB_INTERVAL_MS,
+    intervalMs: LANDING_JOB_INTERVAL_MS,
     run,
   });
 }

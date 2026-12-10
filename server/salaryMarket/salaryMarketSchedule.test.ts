@@ -8,7 +8,7 @@ afterEach(() => vi.useRealTimers());
 describe('salary snapshot maintenance schedule', () => {
   it('writes a real catalog snapshot after startup and stops its timers', async () => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date('2026-10-23T00:00:00Z'));
+    vi.setSystemTime(new Date('2026-10-23T00:31:00Z'));
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, cluster_json TEXT)');
     db.exec(
@@ -31,8 +31,23 @@ describe('salary snapshot maintenance schedule', () => {
     expect(log.info.mock.calls.filter(([, m]) => m === 'salary-market-snapshots-written')).toHaveLength(1);
     db.close();
   });
+  it('днём не стартует: ждёт ночного слота 03:30 МСК', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-23T09:00:00Z')); // 12:00 МСК
+    const db = new DatabaseSync(':memory:');
+    db.exec('CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, cluster_json TEXT)');
+    const log = { info: vi.fn(), error: vi.fn() };
+    const stop = scheduleSalaryMarketSnapshots(db, log);
+    await vi.advanceTimersByTimeAsync(15 * 60 * 60_000); // до 00:00 UTC следующих суток
+    expect(log.error).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(31 * 60_000); // слот 00:30 UTC
+    expect(log.error).toHaveBeenCalledOnce();
+    stop();
+    db.close();
+  });
   it('reports a failed projection without publishing fabricated data', async () => {
     vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-10-23T00:31:00Z'));
     const db = new DatabaseSync(':memory:');
     db.exec('CREATE TABLE vacancy_clusters (id TEXT PRIMARY KEY, cluster_json TEXT)');
     const log = { info: vi.fn(), error: vi.fn() };

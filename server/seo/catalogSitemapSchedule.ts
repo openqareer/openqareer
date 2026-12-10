@@ -4,6 +4,7 @@
  * - Web server: read those rows and `catalog_listing_history` every 5 minutes
  *   into memory; the HTTP path only ever reads memory.
  */
+import { schedulePersistedJob } from '../maintenance/persistedJobSchedule';
 import { googleIndexingKey } from './googleIndexingSwitch';
 import { DatabaseSync } from 'node:sqlite';
 import type { OwnerTelegramConfig } from '../notifications/ownerTelegram';
@@ -29,7 +30,11 @@ interface SitemapLog {
 }
 
 const JOB_FIRST_RUN_MS = 90_000;
-const JOB_INTERVAL_MS = 30 * 60_000;
+/**
+ * Прод 10.12: карты сайта читали каталог каждые 30 минут (≈4,7 ГБ за запуск, 43 запуска за сутки) и
+ * вытесняли горячий кеш. Срок хранится в базе: перезапуски от выкатки запуск не повторяют.
+ */
+export const SITEMAP_JOB_INTERVAL_MS = 6 * 60 * 60_000;
 const REFRESH_INTERVAL_MS = 5 * 60_000;
 
 let current: readonly SitemapFile[] | null = null;
@@ -115,9 +120,10 @@ export function scheduleCatalogSitemapJob(
   const notifyIndexNow = createIndexNowNotifier(process.env.INDEXNOW_KEY, log);
   const notifyGoogle = createGoogleIndexingNotifier(googleIndexingKey(process.env), log);
   let running = false;
-  const run = async () => {
-    if (running) return;
+  const run = async (): Promise<boolean> => {
+    if (running) return false;
     running = true;
+    let succeeded = false;
     const started = Date.now();
     try {
       const now = new Date();
@@ -138,20 +144,20 @@ export function scheduleCatalogSitemapJob(
         },
         'catalog-sitemaps-written',
       );
+      succeeded = true;
     } catch (error: unknown) {
       log.error({ ...sitemapFailure(error), ms: Date.now() - started }, 'catalog-sitemaps-failed');
     } finally {
       running = false;
     }
+    return succeeded;
   };
-  const first = setTimeout(run, JOB_FIRST_RUN_MS);
-  const every = setInterval(run, JOB_INTERVAL_MS);
-  first.unref();
-  every.unref();
-  return () => {
-    clearTimeout(first);
-    clearInterval(every);
-  };
+  return schedulePersistedJob(database, log, {
+    job: 'catalog-sitemaps',
+    firstRunMs: JOB_FIRST_RUN_MS,
+    intervalMs: SITEMAP_JOB_INTERVAL_MS,
+    run,
+  });
 }
 
 /**
