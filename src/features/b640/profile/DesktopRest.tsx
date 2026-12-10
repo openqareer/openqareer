@@ -5,6 +5,7 @@ import { buildNodePath } from '../routes';
 import { achievementGroups, offeredAchievements } from './achievementsModel';
 import { languageLevel } from './desktopModel';
 import { languageRow, recordRows, splitVisible, type RecordRow } from './profileModel';
+import { AboutEdit } from './AboutEdit';
 import { EducationInline } from './DesktopEducationForm';
 import { addSkill } from './SkillAdd';
 import { SKILL_NAME_MAX } from './skillAddModel';
@@ -205,9 +206,7 @@ export function DesktopRest({ draft, educationId }: RestProps) {
       </div>
       {about ? (
         <Fold title="О себе" open>
-          <div className="entry">
-            <p className="grow about">{about}</p>
-          </div>
+          <AboutEdit about={about} />
         </Fold>
       ) : null}
       <Education draft={draft} educationId={educationId} />
