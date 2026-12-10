@@ -229,8 +229,7 @@ async function mockHhResumes(page: Page): Promise<void> {
 }
 
 async function openApply(page: Page, site: boolean): Promise<void> {
-  const wide = (page.viewportSize()?.width ?? 0) >= 768;
-  if (!site && wide) await installHhApp(page);
+  if (!site) await installHhApp(page);
   await page.clock.setFixedTime(RESPONSES_NOW);
   await mockApply(page, {
     questionnaire: true,
@@ -305,7 +304,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   await page.route('**/api/v1/candidate/text-variants**', (route) =>
     route.fulfill({ json: { data: { variants: [variant(1), variant(2)], remaining: 1 } } }),
   );
-  if (!site && wide) await mockHhResumes(page);
+  if (!site) await mockHhResumes(page);
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');
 }
