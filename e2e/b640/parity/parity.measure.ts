@@ -47,6 +47,17 @@ for (const state of PARITY_STATES) {
     try {
       await state.open(page);
       await applyParityFont(page);
+      // Единицы `ch` считаются по метрикам шрифта на момент расчёта стиля: после загрузки Onest
+      // стиль подмены включаем заново, иначе ширина в `ch` останется от прежнего шрифта.
+      await page.evaluate(() => {
+        const styles = [...document.querySelectorAll('style')];
+        const last = styles[styles.length - 1];
+        if (!last) return;
+        last.disabled = true;
+        void document.body.offsetHeight;
+        last.disabled = false;
+        void document.body.offsetHeight;
+      });
       const measured: unknown = await page.evaluate(
         `${MEASURE_SOURCE}(${JSON.stringify(state.root)})`,
       );
