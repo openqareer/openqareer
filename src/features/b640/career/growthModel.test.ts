@@ -31,8 +31,8 @@ describe('growthModel', () => {
   });
 
   it('maps step state to the tag', () => {
-    expect(stepTag('done')).toEqual({ cls: 'step done', tag: 'ok', text: 'есть' });
+    expect(stepTag('done')).toEqual({ cls: 'step done', tag: 'ok', text: 'сделано' });
     expect(stepTag('now')).toEqual({ cls: 'step now', tag: 'part', text: 'в работе' });
-    expect(stepTag('next')).toEqual({ cls: 'step', tag: 'miss', text: 'дальше' });
+    expect(stepTag('next')).toEqual({ cls: 'step', tag: 'miss', text: 'не начато' });
   });
 });

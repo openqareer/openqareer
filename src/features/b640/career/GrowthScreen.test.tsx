@@ -36,13 +36,16 @@ let view: Mounted | null = null;
 afterEach(() => view?.unmount());
 
 describe('S12 «Работаю»: действия цели по макету', () => {
-  it('одна кнопка «Подготовить разговор о повышении», без «Сменить цель»; ведёт к консультанту', () => {
+  it('«Открыть план» и «Подготовить разговор о повышении», без «Сменить цель»; разговор ведёт к консультанту', () => {
     view = mount(<GrowthScreen node={nodeByCode('s12')!} />);
     const lead = view.container.querySelector('section.cr-next');
     const buttons = [...(lead?.querySelectorAll('.cr-form-act .btn') ?? [])];
-    expect(buttons.map((item) => item.textContent)).toEqual(['Подготовить разговор о повышении']);
+    expect(buttons.map((item) => item.textContent)).toEqual([
+      'Открыть план',
+      'Подготовить разговор о повышении',
+    ]);
     expect(buttons[0]?.className).toBe('btn is-primary is-lg');
-    click(buttons[0] ?? null);
+    click(buttons[1] ?? null);
     expect(openConsultant).toHaveBeenCalledOnce();
   });
 
