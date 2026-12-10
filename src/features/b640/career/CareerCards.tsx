@@ -40,7 +40,7 @@ function summaryText(conditions: Parameters<typeof conditionRows>[0]): string {
   return parts.length > 0 ? parts.join(' · ') : 'Условия не заданы';
 }
 
-function ConditionsSummary() {
+export function ConditionsSummary() {
   const load = useLoad(loadConditions);
   if (load.state === 'loading') return <BlockSkeleton label="Загружаем условия" rows={1} />;
   if (load.state === 'error') return null;

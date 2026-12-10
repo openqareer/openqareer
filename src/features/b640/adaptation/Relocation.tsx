@@ -50,8 +50,8 @@ export function Relocation({
       />
       {failed ? <StatusLine state="err" text="Ответ не сохранился" /> : null}
       <p className="lead-text">
-        <Link className="row-act" to={buildNodePath('c06')}>
-          {mobile ? <Icon name="plane" /> : null}
+        <Link className="btn is-quiet" to={buildNodePath('c06')}>
+          <Icon name="plane" />
           Открыть релокацию
         </Link>
       </p>

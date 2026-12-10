@@ -77,40 +77,70 @@
       white-space: nowrap;
     }
     .b640 .tf-wrap .tier .q {
-      display: block;
+      display: grid;
+      gap: var(--career-space-1);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      flex: 1;
     }
     .b640 .tf-wrap .tier .q li {
-      line-height: 1.5;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0;
-      padding-block: 10px;
+      display: flex;
+      justify-content: space-between;
+      gap: var(--career-space-2);
+      padding-block: var(--career-space-1);
+      align-items: baseline;
+      flex-wrap: nowrap;
+      min-block-size: 0;
       border-block-start: var(--career-border-width) solid var(--career-line);
       border-block-end: 0;
-    }
-    .b640 .tf-wrap .tier .q li:last-child {
-      border-block-end: 0;
-    }
-    .b640 .tf-wrap .tier .q li span:first-child {
       font-size: var(--career-text-xs);
-      color: var(--career-text-dim);
-    }
-    .b640 .tf-wrap .tier .q li > * {
       line-height: 1.5;
     }
     .b640 .tf-wrap .tier .q li b {
-      text-align: start;
-      font-size: var(--career-text-md);
       font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+      white-space: nowrap;
       color: var(--career-text);
     }
     .b640 .tf-wrap .tier .q li.is-no b {
       font-weight: 400;
       color: var(--career-text-dim);
     }
-    .b640 .tf-wrap .tier .q li .ex {
+    .b640 .tf-wrap .tier .cur {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: var(--career-target-min);
+      font-size: var(--career-text-sm);
+      color: var(--career-text-dim);
+    }
+    .b640 .tf-wrap .tf-all {
+      display: grid;
+      gap: var(--career-space-3);
+      padding: var(--career-space-6);
+      border-radius: var(--career-radius-lg);
+      background: var(--career-bg-elevated);
+      border: var(--career-border-width) solid var(--career-line);
+    }
+    .b640 .tf-wrap .tf-all h3 {
+      font-size: var(--career-text-lg);
+      font-weight: 700;
+    }
+    .b640 .tf-wrap .tf-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--career-space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .b640 .tf-wrap .tf-chips li {
+      padding: 4px 12px;
+      border-radius: var(--career-radius-pill);
+      background: var(--career-accent-soft);
       font-size: var(--career-text-xs);
-      color: var(--career-accent);
     }
     .b640 .tf-wrap .tier .buy {
       margin-block-start: auto;

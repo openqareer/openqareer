@@ -145,16 +145,16 @@ export function RolesView({ node }: { readonly node: B640Node }) {
   const [picking, setPicking] = useState(() => new URLSearchParams(search).get('pick') === '1');
   const campaign = useLoad(loadCampaign, SECTION_CACHE_KEYS.careerCampaign);
   const roles = useLoad(loadRoles, SECTION_CACHE_KEYS.careerRoles);
-  const narrow = useNarrowScreen();
   const data = roles.state === 'ready' ? roles.data : null;
+  const noRows = data !== null && data.rows.length === 0;
+  // Ни опыта, ни роли поиска (макет career#pusto): вместо страницы — объяснение и открытые разделы.
   const meta = data?.campaign ?? (campaign.state === 'ready' ? campaign.data : null);
+  const bare = noRows && (meta?.roles.value.length ?? 0) === 0;
   useCareerMark('roles', data !== null);
   return (
     <div className="page cr-page" {...pageAttrs(node)}>
-      {narrow && data && data.rows.length === 0 ? (
-        <RolesEmpty onOwnRoleAdded={roles.retry} />
-      ) : null}
-      {meta ? (
+      {noRows ? <RolesEmpty desk={bare} onOwnRoleAdded={roles.retry} /> : null}
+      {meta && !bare ? (
         <SearchRoleStrip
           campaign={meta}
           rows={data?.rows ?? null}
@@ -163,8 +163,8 @@ export function RolesView({ node }: { readonly node: B640Node }) {
       ) : campaign.state === 'loading' ? (
         <RoleStripPlace />
       ) : null}
-      {data ? (
-        <div className={data.rows.length === 0 ? 'cr-desk' : undefined}>
+      {data && !bare ? (
+        <div className={noRows ? 'cr-desk' : undefined}>
           <RoleTable rows={data.rows} onOwnRoleAdded={roles.retry} />
         </div>
       ) : null}
@@ -172,10 +172,12 @@ export function RolesView({ node }: { readonly node: B640Node }) {
       {roles.state === 'error' ? (
         <BlockError text="Не удалось загрузить роли." onRetry={roles.retry} />
       ) : null}
-      <div className={data && data.rows.length === 0 ? 'cr-two cr-desk' : 'cr-two'}>
-        <ConditionsCard />
-        <SkillsCard role={meta?.roles.value[0]} waiting={data === null} />
-      </div>
+      {bare ? null : (
+        <div className={noRows ? 'cr-two cr-desk' : 'cr-two'}>
+          <ConditionsCard />
+          <SkillsCard role={meta?.roles.value[0]} waiting={data === null} />
+        </div>
+      )}
       {picking && data ? <RolePickLoad rows={data.rows} onClose={() => setPicking(false)} /> : null}
     </div>
   );

@@ -30,39 +30,42 @@ async function render(summary: Partial<CandidateBillingSummary>) {
 }
 
 describe('t01 на 390', () => {
-  it('на Free открыт Standard, кнопка закреплена, «Ваш тариф» на вкладке Free', async () => {
+  const heads = (host: HTMLElement) =>
+    [...host.querySelectorAll('.tfm-cmp thead th')].map((th) => th.querySelector('b')?.textContent);
+
+  it('таблица из четырёх тарифов, «ваш» у Free, кнопка закреплена у Standard', async () => {
     const host = await render({ currentPlan: 'free' });
-    expect(host.querySelector('[role=tab][aria-selected=true]')?.textContent).toBe('Standard');
+    expect(heads(host)).toEqual(['Free', 'Standard', 'Pro', 'Max']);
+    expect(host.querySelector('.tfm-cmp thead th.cur em')?.textContent).toBe('ваш');
+    expect(host.querySelectorAll('.tfm-cmp tbody tr')).toHaveLength(5);
+    expect(host.querySelector('.tfm-cmp tbody tr:first-child')?.textContent).toBe(
+      'Отклики2 в месяц30 в месяц150 в месяцбез лимита',
+    );
+    expect(host.querySelector('.act-dock a')?.textContent).toBe('Перейти на Standard');
     expect(host.querySelector('.act-dock a')?.getAttribute('href')).toBe(
       '/app/account/billing?pay=basic',
     );
-    expect(host.querySelector('.tfm-now')?.textContent).toBe('Сейчас у вас Free');
     expect(host.querySelector('.renew')).toBeNull();
     expect(host.querySelector('.tfm-rate')?.textContent?.replace(/\s/gu, ' ')).toBe(
       '5 000 ₽ в час',
     );
+    expect(host.querySelector('.tfm-all')?.textContent).toContain('Входит в любой тариф');
   });
 
-  it('вкладка Max переключает состав и кнопку', async () => {
+  it('остальные платные тарифы — строками «Перейти на …» с ценой', async () => {
     const host = await render({ currentPlan: 'free' });
-    const max = [...host.querySelectorAll<HTMLElement>('[role=tab]')].find(
-      (tab) => tab.textContent === 'Max',
-    );
-    await act(async () => max?.click());
-    expect(host.querySelector('.act-dock a')?.getAttribute('href')).toBe(
-      '/app/account/billing?pay=max',
-    );
-    expect(host.querySelector('.tfm-grp')?.textContent).toContain('без ограничений');
+    const rows = [...host.querySelectorAll('.tfm-others a')];
+    expect(rows.map((a) => a.querySelector('b')?.textContent)).toEqual([
+      'Перейти на Pro',
+      'Перейти на Max',
+    ]);
+    expect(rows[1].getAttribute('href')).toBe('/app/account/billing?pay=max');
   });
 
-  it('на текущем платном тарифе — «Ваш тариф», вкладка ниже без кнопки', async () => {
+  it('на платном тарифе «ваш» переезжает, кнопка — у следующего', async () => {
     const host = await render({ currentPlan: 'basic' });
-    const standard = [...host.querySelectorAll<HTMLElement>('[role=tab]')].find(
-      (tab) => tab.textContent === 'Standard',
-    );
-    await act(async () => standard?.click());
-    expect(host.querySelector('.tfm-tag')?.textContent).toBe('Ваш тариф');
-    expect(host.querySelector('.act-dock')).toBeNull();
+    expect(host.querySelector('.tfm-cmp thead th.cur b')?.textContent).toBe('Standard');
+    expect(host.querySelector('.act-dock a')?.textContent).toBe('Перейти на Pro');
   });
 
   it('цена берётся из ответа сервера', async () => {
@@ -70,13 +73,14 @@ describe('t01 на 390', () => {
       { id: 'basic', amountKopecks: 123_000 },
     ] as unknown as CandidateBillingSummary['plans'];
     const host = await render({ currentPlan: 'free', plans });
-    expect(host.querySelector('.tfm-price')?.textContent?.replace(/\s/gu, ' ')).toContain(
-      '1 230 ₽',
-    );
+    expect(
+      host.querySelectorAll('.tfm-cmp thead th small')[1]?.textContent?.replace(/\s/gu, ' '),
+    ).toBe('1 230 ₽');
   });
 
   it('на старшем тарифе покупать нечего', async () => {
     const host = await render({ currentPlan: 'max' });
     expect(host.querySelector('.act-dock')).toBeNull();
+    expect(host.querySelector('.tfm-others')).toBeNull();
   });
 });

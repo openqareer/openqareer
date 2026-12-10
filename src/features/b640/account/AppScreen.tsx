@@ -182,7 +182,7 @@ export function AppScreen({ node }: { readonly node: B640Node }) {
   return (
     <SettingsPage node={node} heading="Приложение">
       <section className="set-group" aria-label="Интерфейс">
-        <h3 className="set-h">Интерфейс</h3>
+        <h2 className="set-h">Интерфейс</h2>
         <ul className="set-list">
           <ThemeRow />
           <LanguageRow />

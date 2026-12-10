@@ -30,8 +30,10 @@
       margin-inline-start: auto;
       gap: var(--career-space-2);
     }
+    /* Кегль 14, как у кнопки макета: общий `.btn.is-sm` в 390 даёт 13. */
     .b640 .panel-col .ph2 .ph-new {
       color: var(--career-accent);
+      font-size: var(--career-text-sm);
     }
 
     .b640 .panel-col .pend {
@@ -146,8 +148,9 @@
       border-block-end: 0;
     }
 
+    /* Боковые 12, как у `.b6-ask` макета (сверка B843: поле x 16 вместо 12, w 266 вместо 274). */
     .b640 .panel-col form.compose.cmp {
-      padding: var(--career-space-3) var(--career-space-4)
+      padding: var(--career-space-3) var(--career-space-3)
         calc(var(--career-space-4) + env(safe-area-inset-bottom, 0px));
     }
 

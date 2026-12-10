@@ -129,6 +129,7 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
         ) : (
           <Facts meeting={meeting!} onEdit={() => setEditing(true)} />
         )}
+        {mobile ? null : <BossInCard data={data} />}
         {/* 390: пустой блок встреч открывается вместе с «Изменить итоги», как в макете. */}
         {!mobile || editing || (data.view.meetings?.length ?? 0) > 0 ? (
           <NextMeetings meetings={data.view.meetings ?? []} onSave={(meetings) => actions.patchDetails({ meetings })} />
@@ -137,6 +138,21 @@ function MeetingBody({ data, actions }: { readonly data: AdaptationData; readonl
       {/* 390: «Руководитель» — низ той же карточки, а не вторая колонка. */}
       {mobile ? <Boss data={data} /> : null}
     </>
+  );
+}
+
+/** 1440: «Руководитель» — низ той же карточки, как в макете g27c. */
+function BossInCard({ data }: { readonly data: AdaptationData }) {
+  const manager = data.view.firstMeeting?.manager;
+  return (
+    <div className="dn-fs">
+      <h3>Руководитель</h3>
+      {manager ? <p className="lead-text">{manager}</p> : null}
+      <Link className="btn is-quiet" to={buildNodePath('d01d')}>
+        <Icon name="users" />
+        Карта людей
+      </Link>
+    </div>
   );
 }
 
@@ -161,9 +177,8 @@ function ManagerCard({ manager }: { readonly manager: string }) {
 
 /** Экран d01c: подготовка к первой встрече с руководителем и её итоги. */
 export function MeetingScreen({ node }: { readonly node: B640Node }) {
-  const mobile = useIsMobile();
   return (
-    <AdaptationGate node={node} aside={mobile ? undefined : (data) => <Boss data={data} />}>
+    <AdaptationGate node={node}>
       {(data, actions) => <MeetingBody data={data} actions={actions} />}
     </AdaptationGate>
   );

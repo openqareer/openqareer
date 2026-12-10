@@ -202,7 +202,7 @@
     .b640 .st-drop p {
       margin: 0;
       font-size: var(--career-text-md);
-      color: var(--career-text-dim);
+      color: var(--career-text-soft);
     }
     .b640 .st-alts {
       display: grid;
@@ -269,10 +269,6 @@
     .b640 .st-step-t {
       font-weight: 600;
     }
-    .b640 .st-step-s {
-      font-size: var(--career-text-xs);
-      color: var(--career-text-dim);
-    }
     .b640 .st-open {
       background: var(--career-surface);
       border-color: transparent;
@@ -283,6 +279,22 @@
     }
     .b640 .st-open h2 {
       font-size: var(--career-text-md);
+      line-height: 24px;
+    }
+    /* o03: пока город не выбран, кнопка — приглушённый зелёный, как в макете, не серая. */
+    .b640 .st-act .btn.is-primary:disabled {
+      background: var(--career-accent);
+      border-color: var(--career-accent);
+      color: var(--career-accent-ink);
+      opacity: 0.55;
+    }
+    .b640 .st-steps .st-step-s {
+      font-size: var(--career-text-sm);
+      color: var(--career-text-dim);
+    }
+    .b640 .st-steps .is-ok .st-step-s {
+      color: var(--career-accent);
+      font-weight: 600;
     }
     .b640 .st-open-list {
       display: flex;
@@ -293,6 +305,16 @@
       to {
         transform: rotate(360deg);
       }
+    }
+  }
+}
+@layer b640.sections {
+  @media (max-width: 767px) {
+    .b640 [data-b640-start] .st-ask p {
+      font-size: var(--career-text-sm);
+    }
+    .b640 [data-b640-start] .st-act .btn.is-quiet {
+      padding-inline: var(--career-space-2);
     }
   }
 }

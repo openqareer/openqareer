@@ -586,7 +586,7 @@ describe('панель консультанта: все разговоры (K5)'
     expect(root.querySelector('.msg.me')?.textContent).toBe('С чего начать поиск');
     expect(root.querySelector('a.ph-back')?.getAttribute('href')).toBe('/app/consultant/history');
     expect(root.querySelector('form.compose')).toBeNull();
-    expect(root.querySelector('.ph-new')).toBeNull();
+    expect(root.querySelector('.ph-new')?.getAttribute('aria-label')).toBe('Новый разговор');
   });
 
   it('«Продолжить разговор» открывает его снова; сбой — на месте кнопки', async () => {

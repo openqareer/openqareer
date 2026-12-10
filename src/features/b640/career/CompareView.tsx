@@ -4,6 +4,7 @@ import type { B640Node } from '../routes';
 import { useShell } from '../shell/ShellContext';
 import type { RolesData } from './careerApi';
 import { pageAttrs } from './careerPaths';
+import { DeskConditions, DeskMore, DeskPickBar, DeskRestRoles } from './CompareDesk';
 import { OwnRole } from './OwnRole';
 import { PICK_ERROR } from './RolePickDialog';
 import { skillCheckPath } from './skillCheckModel';
@@ -54,18 +55,12 @@ function DeskTable({ rows, picked, onToggle }: PickProps) {
           <b className="cr-money num">{row.wage ?? 'нет данных о зарплатах'}</b>
           <dl className="cr-dl">
             <div>
-              <dt>Подтверждает опыт</dt>
+              <dt>Почему подходит</dt>
               <dd>{row.confirms ?? '—'}</dd>
             </div>
             <div>
-              <dt>Чего не хватает</dt>
-              <dd>{row.lacks ?? '—'}</dd>
-            </div>
-            <div>
-              <dt>Проверка навыков</dt>
-              <dd data-col={row.title}>
-                <CheckTag row={row} />
-              </dd>
+              <dt>Чего может не хватать</dt>
+              <dd>{row.lacks ?? 'Ничего важного'}</dd>
             </div>
           </dl>
           <label className="cr-pick r2-pick">
@@ -141,7 +136,7 @@ function SearchActions({
   return (
     <>
       {pick.state === 'error' ? <StatusLine state="err" text={PICK_ERROR} /> : null}
-      <div className="actions r2-actions cr-pick-bar">
+      <div className="actions r2-actions cr-pick-bar cr-m-only">
         <button
           className="btn is-primary r2-main"
           type="button"
@@ -174,6 +169,22 @@ function ForkBlock() {
   );
 }
 
+function CompareHead({ top }: { readonly top: RoleRow | undefined }) {
+  return (
+    <section aria-labelledby="cmp-title">
+      <div className="lead-head">
+        <h2 className="lead-title is-long cr-h-xl" id="cmp-title">
+          {top ? 'Кем вы можете работать' : 'Ролей пока нет'}
+        </h2>
+        <InfoTip label="Как посчитано" text={TIP} />
+      </div>
+      <p className="cr-sum">
+        Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.
+      </p>
+    </section>
+  );
+}
+
 /** S10 «Ищу, кем работать»: три ближайшие роли рядом, отметить и искать. */
 export function CompareView({
   node,
@@ -187,29 +198,24 @@ export function CompareView({
   readonly reload: () => void;
 }) {
   const columns = data.rows.slice(0, COLUMNS);
-  const pick = useRolePick(columns, initialPick(columns), data.campaign);
+  const rest = data.rows.slice(COLUMNS);
+  const pick = useRolePick(data.rows, initialPick(data.rows), data.campaign);
   const [top] = columns;
   return (
     <div className="page cr-page" {...pageAttrs(node, state)}>
-      <section aria-labelledby="cmp-title">
-        <div className="lead-head">
-          <h2 className="lead-title is-long cr-h-xl" id="cmp-title">
-            {top ? `Ближе всего — ${top.label}` : 'Ролей пока нет'}
-          </h2>
-          <InfoTip label="Как посчитано" text={TIP} />
-        </div>
-        <p className="cr-sum">
-          Роли, где ваш опыт подходит лучше всего. Отметьте подходящие и смотрите вакансии по ним.
-        </p>
-      </section>
+      <CompareHead top={top} />
       {columns.length > 0 ? (
         <>
           <DeskTable rows={columns} picked={pick.picked} onToggle={pick.toggle} />
           <MobileList rows={columns} picked={pick.picked} onToggle={pick.toggle} />
         </>
       ) : null}
+      <DeskPickBar pick={pick} />
       <SearchActions pick={pick} columns={columns} />
-      <div className="cr-two cr-top">
+      <DeskRestRoles rows={rest} pick={pick} />
+      <DeskConditions />
+      <DeskMore onAdded={reload} />
+      <div className="cr-two cr-top cr-m-only">
         <ForkBlock />
         <section className="card cr-card" aria-labelledby="own-title">
           <div className="cr-sec-h">

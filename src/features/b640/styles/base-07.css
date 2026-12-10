@@ -64,8 +64,7 @@
   .b640 .seg-ctl.sec-seg { display: inline-flex; grid-template-columns: none; }
   .b640 .seg-ctl.sec-seg span { padding-inline: var(--career-space-3); white-space: nowrap; }
   /* n06 (22.11): плашка 42 px по макету, место нажатия — подпись 44×44: она заходит на рамку, узкие «₽ $ €» не уже 44. В WebKit .app радио не растягивается, нажимают подпись. */
-  .b640 .seg-ctl.sec-seg label { min-inline-size: var(--career-target-min); margin-block: calc(-1 * var(--career-border-width)); }
-  .b640 .seg-ctl.sec-seg label > span { margin-block: var(--career-border-width); }
+  .b640 .seg-ctl.sec-seg label { min-inline-size: var(--career-target-min); }
   .b640 .sec-sel { inline-size: 15rem; max-inline-size: 100%; min-block-size: var(--career-target-min); padding-inline: var(--career-space-3); border-radius: var(--career-radius-ctl); border: var(--career-border-width) solid color-mix(in srgb, var(--career-text-dim) 70%, var(--career-bg-elevated)); background: var(--career-bg); color: var(--career-text); font: inherit; font-size: var(--career-text-sm); }
   /* n06 и o06a (B645, 22.11): WebKit в .app рисовал нативное меню macOS высотой 22–24 px; своя форма и стрелка из двух градиентов, цвет по теме. Форма — для всех select кабинета ((0,2,1), файл позже base-03, перекрывает `.of-f select`); высоту каждый берёт из своего правила, у `.of-f select` это min-block-size 44 px. */
   .b640 select:not([multiple]) { appearance: none; -webkit-appearance: none; padding-inline-end: calc(var(--career-space-3) * 2 + var(--career-space-2)); background-image: linear-gradient(45deg, transparent 50%, var(--career-text-dim) 50%), linear-gradient(135deg, var(--career-text-dim) 50%, transparent 50%); background-position: calc(100% - var(--career-space-3) - var(--career-space-1)) 50%, calc(100% - var(--career-space-3)) 50%; background-size: var(--career-space-1) var(--career-space-1); background-repeat: no-repeat; cursor: pointer; }
@@ -95,6 +94,15 @@
   }
   .b640 .topbar h1:has(.top-tip) { display: flex; align-items: center; gap: var(--career-space-1); overflow: visible; }
   .b640 .top-tip .tip-bubble { font-size: var(--career-text-xs); font-weight: 400; letter-spacing: normal; white-space: normal; }
+  /* 1440: значок ⓘ — центром на 16 от конца заголовка, как в макете (зона нажатия 44 остаётся). */
+  @media (min-width: 768px) { .b640 .topbar .top-tip { margin-inline-start: var(--career-space-3); } }
+  /* 1440: заголовок экрана «Дневника» 20/26, как в макетах v2. */
+  @media (min-width: 768px) { .b640 .page:is([data-b640-section='diary'], [data-b640-section='adaptation']) .lead-title { line-height: 1.3; } }
+  /* 1440, «Новая цель» (g28b): от заголовка до формы 16, подпись над полем 8. */
+  @media (min-width: 768px) {
+    .b640 .page.gb-page[data-b640-node='d02b'] { gap: var(--career-space-4); }
+    .b640 .page.gb-page[data-b640-node='d02b'] .gb-f { gap: var(--career-space-2); }
+  }
   @media (max-width: 767px) {
     .b640 .topbar h1:has(.top-tip) { justify-content: center; }
     /* ⓘ у заголовка по центру экрана: подсказка под кнопкой по центру, иначе уходит за правый край 390. */

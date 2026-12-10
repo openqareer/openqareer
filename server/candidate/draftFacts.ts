@@ -18,6 +18,21 @@ interface DraftFactSource {
 }
 
 const MAX_FACTS = 7;
+
+/**
+ * B820: в памяти лежат и служебные записи («Кандидат импортировал PDF… (5 событий)»,
+ * «Цель кандидата … (запрос «…»)»). Это следы работы платформы, а не факты о человеке:
+ * ни темой поста, ни входом автору они быть не должны.
+ */
+const SERVICE_STATEMENT = [
+  /^Кандидат\s+(импортировал|загрузил|подключил)\b/i,
+  /\(запрос\s+[«"]/i,
+  /\b\d+\s+событ/i,
+];
+
+export function isServiceStatement(statement: string): boolean {
+  return SERVICE_STATEMENT.some((pattern) => pattern.test(statement));
+}
 const MAX_EXPERIENCE = 4;
 const MAX_SKILLS = 8;
 
@@ -56,6 +71,7 @@ function resumeFacts(
 export function collectDraftFacts(source: DraftFactSource): readonly DraftFact[] {
   const confirmed = source.memory
     .filter((fact) => fact.status === 'confirmed' || fact.status === 'corrected')
+    .filter((fact) => !isServiceStatement(fact.statement))
     .map((fact) => ({ ref: fact.id, statement: fact.statement }));
   const fromResume = source.resume?.draft ? resumeFacts(source.resume.draft) : [];
   return [...confirmed, ...fromResume].slice(0, MAX_FACTS);

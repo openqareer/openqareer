@@ -223,9 +223,7 @@ describe('role label (B737)', () => {
   });
 
   it('полоса «Роль поиска» показывает русское название первой роли', () => {
-    expect(searchStrip([COO, 'CTO'], TITLES_RU)?.title).toBe(
-      'Операционный директор (COO) и ещё 1',
-    );
+    expect(searchStrip([COO, 'CTO'], TITLES_RU)?.title).toBe('Операционный директор (COO) и ещё 1');
     expect(searchStrip([COO])?.title).toBe(COO);
   });
 });

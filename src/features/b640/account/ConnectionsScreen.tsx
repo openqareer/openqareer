@@ -422,9 +422,9 @@ function ConnectionsCard(props: CardProps) {
   const titleId = useId();
   return (
     <section className="set-group" aria-labelledby={titleId}>
-      <h3 className="set-h" id={titleId}>
+      <h2 className="set-h" id={titleId}>
         {title}
-      </h3>
+      </h2>
       <ul className="set-list">
         <MailRow email={session.email} verified={emailConfirmed(session)} />
         {platforms.map((connection) => (

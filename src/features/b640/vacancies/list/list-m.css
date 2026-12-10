@@ -167,19 +167,22 @@
     }
     .b640 .vm-sort label:first-child select {
       min-inline-size: 0;
-      flex: 0 1 176px;
-      inline-size: 176px;
+      flex: 0 1 168px;
+      inline-size: 168px;
+      padding-inline: var(--career-space-1) 18px;
     }
     .b640 .vm-sort label:last-child {
       flex: none;
     }
     .b640 .vm-sort label:last-child select {
-      inline-size: 76px;
+      inline-size: 60px;
+      padding-inline: var(--career-space-1);
     }
     .b640 .vm-sort select {
       min-block-size: var(--career-target-min);
       max-inline-size: 176px;
       border: 0;
+      border-radius: var(--career-radius-ctl);
       background: transparent;
       color: var(--career-accent);
       font: inherit;

@@ -43,6 +43,35 @@ test.describe('B662: «Дневник» нового кабинета — зап
     await expect(screen.locator('.dn-entry')).toHaveCount(9);
   });
 
+  test('1440: полоса вкладок на y96, содержимое на y173 (оболочка макета v2)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const strip = await page.locator('.sec-tabs-in').boundingBox();
+    const first = await page.locator('[data-b640-node="d00"] > *').first().boundingBox();
+    expect(Math.round(strip?.y ?? 0)).toBe(96);
+    expect(Math.round(first?.y ?? 0)).toBe(173);
+  });
+
+  test('1440: поле быстрой записи 16/16 и зазор до «Записать» 12 (макет g26)', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const field = page.locator('[data-b640-node="d00"] .dn-quick input').first();
+    await expect(field).toHaveCSS('padding-left', '16px');
+    await expect(field).toHaveCSS('font-size', '16px');
+    await expect(page.locator('[data-b640-node="d00"] .dn-q-row')).toHaveCSS('column-gap', '12px');
+  });
+
+  test('1440: ⓘ у заголовка — значок центром на 232, зона нажатия 44×44 (макет g26)', async ({
+    page,
+  }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'только широкий экран');
+    await openDiary(page, '/app/diary', 'd00');
+    const tip = await page.locator('.topbar .top-tip button').boundingBox();
+    expect(Math.round(tip?.width ?? 0)).toBe(44);
+    expect(Math.round(tip?.height ?? 0)).toBe(44);
+    expect(Math.abs(Math.round((tip?.x ?? 0) + 22) - 232)).toBeLessThanOrEqual(2);
+  });
+
   test('d00d: итог недели — замер, что получилось, план; возврат в ленту', async ({ page }) => {
     const calls = await openDiary(page, `/app/diary/week?week=${CURRENT_WEEK}`, 'd00d');
     const screen = page.locator('[data-b640-node="d00d"]');

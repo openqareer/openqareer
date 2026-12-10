@@ -301,6 +301,25 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     expect(calls.planRequests).toBe(1);
   });
 
+  test('t01: «Входит в любой тариф» и «Живой консультант» из данных, заявка уходит', async ({
+    page,
+  }, testInfo) => {
+    const calls = await openAccount(page, '/app/tariffs', 'basic');
+    const screen = page.locator('[data-b640-node="t01"]');
+    const phone = testInfo.project.name === 'mobile-390';
+    await expect(screen.getByRole('heading', { name: 'Входит в любой тариф' })).toBeVisible();
+    await expect(screen.getByText('Конструктор резюме')).toBeVisible();
+    // Текущий — Standard, следующий — Pro: главная кнопка именно у него.
+    const next = phone ? '.act-dock a.btn.is-primary' : 'article.tier.next a.btn.is-primary';
+    await expect(screen.locator(next)).toHaveText('Перейти на Pro');
+    await expect(screen.getByRole('heading', { name: 'Живой консультант' })).toBeVisible();
+    await expect(screen.getByText(/5\s000\s₽/u).first()).toBeVisible();
+    await expectGates(page);
+    await screen.getByRole('button', { name: 'Оставить заявку' }).click();
+    await expect(screen.locator('.req-done')).toHaveText('Заявка отправлена');
+    expect(calls.planRequests).toBe(1);
+  });
+
   test('t03 на Free: платежей нет и путь к тарифам', async ({ page }) => {
     await openAccount(page, '/app/account/billing', 'free');
     const screen = page.locator('[data-b640-node="t03"]');
@@ -317,10 +336,15 @@ test.describe('B661: «Аккаунт» и «Тарифы» нового каб�
     const calls = await openAccount(page, '/app/tariffs', 'free');
     const screen = page.locator('[data-b640-node="t01"]');
     const phone = testInfo.project.name === 'mobile-390';
-    // На 390 вместо карточек тарифов — вкладки и закреплённая кнопка (B832).
+    // На 390 вместо карточек тарифов — таблица сравнения и закреплённая кнопка (g40).
     if (phone) {
-      await expect(screen.locator('.tfm-seg [role=tab]')).toHaveCount(4);
-      await expect(screen.locator('.tfm-seg [role=tab].is-cur')).toHaveText('Free');
+      await expect(screen.locator('.tfm-cmp thead th b')).toHaveText([
+        'Free',
+        'Standard',
+        'Pro',
+        'Max',
+      ]);
+      await expect(screen.locator('.tfm-cmp thead th.cur em')).toHaveText('ваш');
     } else {
       await expect(screen.locator('article.tier')).toHaveCount(4);
       await expect(screen.locator('article.tier.now h3')).toContainText('Free');

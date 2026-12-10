@@ -187,40 +187,7 @@ describe('B744 · d02c: примеры целей под роль', () => {
 
 const FOUND = { value: 18, quote: 'ревью ждут по полтора-два дня', entryDate: '2026-12-30' };
 
-describe('B744 · d02b: «Сейчас» из записей', () => {
-  it('показатель вписан, «Сейчас» пусто — черновик 18 с цитатой; «Верно» оставляет значение', async () => {
-    hints.getGoalBaseline.mockResolvedValue(FOUND);
-    const page = await open(<GoalFormScreen node={nodeByCode('d02b')!} />);
-    typeInto(page.querySelector('#gb-0-i'), 'Время до первого ревью, часов');
-    await leave(page.querySelector('#gb-0-i'));
-    expect(hints.getGoalBaseline).toHaveBeenCalledWith('Время до первого ревью, часов');
-    expect(now(page).value).toBe('18');
-    expect(now(page).className).toBe('num is-draft');
-    expect(now(page).getAttribute('aria-describedby')).toBe('gb-0-sg');
-    expect(page.querySelector('.gb-sugg-t')?.textContent).toBe('18 — из ваших записей');
-    const tip = page.querySelector('.gb-sugg [aria-label="Откуда 18"]');
-    expect(tip).not.toBeNull();
-    expect(page.querySelector('.gb-sugg')?.textContent).toContain(
-      'Из записи 30 декабря: «ревью ждут по полтора-два дня».',
-    );
-    click(button(page, 'Верно'));
-    expect(now(page).value).toBe('18');
-    expect(now(page).className).toBe('num');
-    expect(page.querySelector('.gb-sugg')).toBeNull();
-  });
-
-  it('«Нет» убирает значение; тот же показатель второй раз не спрашиваем', async () => {
-    hints.getGoalBaseline.mockResolvedValue(FOUND);
-    const page = await open(<GoalFormScreen node={nodeByCode('d02b')!} />);
-    typeInto(page.querySelector('#gb-0-i'), 'Время до первого ревью, часов');
-    await leave(page.querySelector('#gb-0-i'));
-    click(button(page, 'Нет'));
-    expect(now(page).value).toBe('');
-    expect(page.querySelector('.gb-sugg')).toBeNull();
-    await leave(page.querySelector('#gb-0-i'));
-    expect(hints.getGoalBaseline).toHaveBeenCalledTimes(1);
-  });
-
+describe('B744 · d02b: «Сейчас» из записей — своё значение не спрашиваем', () => {
   it('своё значение «Сейчас» — не спрашиваем; правка черновика снимает подсказку', async () => {
     const page = await open(<GoalFormScreen node={nodeByCode('d02b')!} />);
     typeInto(page.querySelector('#gb-0-i'), 'Выручка, млн');
@@ -237,16 +204,7 @@ describe('B744 · d02b: «Сейчас» из записей', () => {
   });
 });
 
-describe('B821 · d02b на 390: значение из записей — вопросом', () => {
-  beforeEach(() => {
-    vi.stubGlobal('matchMedia', () => ({
-      matches: true,
-      addEventListener: () => undefined,
-      removeEventListener: () => undefined,
-    }));
-  });
-  afterEach(() => vi.unstubAllGlobals());
-
+describe('B821 · d02b на 1440 и 390: значение из записей — вопросом (макет g28b)', () => {
   const ask = async () => {
     hints.getGoalBaseline.mockResolvedValue(FOUND);
     const page = await open(<GoalFormScreen node={nodeByCode('d02b')!} />);
@@ -259,6 +217,9 @@ describe('B821 · d02b на 390: значение из записей — воп
     const page = await ask();
     expect(now(page).value).toBe('');
     expect(page.querySelector('.gb-sugg-t')?.textContent).toBe('Подставить 18 в «Сейчас»?');
+    expect(page.querySelector('.gb-sugg')?.textContent).toContain(
+      'Из записи 30 декабря: «ревью ждут по полтора-два дня».',
+    );
     click(button(page, 'Да'));
     expect(now(page).value).toBe('18');
     expect(page.querySelector('.gb-sugg')).toBeNull();

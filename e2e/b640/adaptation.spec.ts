@@ -54,7 +54,7 @@ test.describe('B663: «Дневник» — адаптация', () => {
     await expect(plan.getByText('13 человек · 2 без встречи')).toBeVisible();
     // Отступы макетов d01, d01a, d01c (B645): плотные на 390 там, где `data-mtight`.
     const phone = (page.viewportSize()?.width ?? 0) < 768;
-    await expect(plan).toHaveCSS('padding-top', '16px');
+    await expect(plan).toHaveCSS('padding-top', phone ? '16px' : '32px');
     await expect(plan.locator('section.mod')).toHaveCSS('padding-top', phone ? '16px' : '20px');
     await expectGates(page);
     await plan.getByRole('button', { name: 'Готово: Своя тестовая среда для команды' }).click();
@@ -112,6 +112,48 @@ test.describe('B663: «Дневник» — адаптация', () => {
       .first();
     await expect(field).toHaveCSS('padding-left', phone ? '16px' : '12px');
     await expect(field).toHaveCSS('padding-right', phone ? '16px' : '12px');
+  });
+
+  test('1440: ритм групп шага «Первые две недели» как в макете g27b', async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 768, 'ритм 1440');
+    await openNode(page, '/app/diary/adaptation/first-weeks', 'd01b');
+    const node = page.locator('[data-b640-node="d01b"]');
+    const title = await node.locator('.lead-title').boundingBox();
+    const heading = await node.locator('.dn-fs h3').first().boundingBox();
+    // Заголовок на шрифтах CI может занять две строки: считаем от его низа, 48 до «Первые 2 недели».
+    expect(Math.round((title?.height ?? 0) % 26)).toBe(0);
+    expect(Math.round((heading?.y ?? 0) - ((title?.y ?? 0) + (title?.height ?? 0)))).toBe(48);
+    const row = await node.locator('.dn-fs .check').first().boundingBox();
+    expect(Math.round((row?.y ?? 0) - (heading?.y ?? 0))).toBe(28);
+    await expect(node.locator('.dn-fs .check .when').first()).toHaveCSS('display', 'block');
+  });
+
+  test('«Открыть релокацию»: тихая кнопка на x макета (на 390 и 1440 левее текста на 12)', async ({
+    page,
+  }) => {
+    await openNode(page, '/app/diary/adaptation/settling', 'd01f');
+    const node = page.locator('[data-b640-node="d01f"]');
+    const link = await node.getByRole('link', { name: 'Открыть релокацию' }).boundingBox();
+    const title = await node.locator('.lead-title').boundingBox();
+    expect(Math.round((title?.x ?? 0) - (link?.x ?? 0))).toBe(12);
+  });
+
+  test('1440: письмо 30-го дня справа, «Руководитель» внутри карточки встречи', async ({
+    page,
+  }) => {
+    const phone = (page.viewportSize()?.width ?? 0) < 768;
+    test.skip(phone, 'раскладка колонок только на широком экране');
+    await openNode(page, '/app/diary/adaptation/day-30', 'd01e');
+    const cols = page.locator('[data-b640-node="d01e"] > .col');
+    const left = await cols.nth(0).boundingBox();
+    const right = await cols.nth(1).boundingBox();
+    expect(Math.round(right?.x ?? 0)).toBeGreaterThanOrEqual(
+      Math.round((left?.x ?? 0) + (left?.width ?? 0)),
+    );
+    expect(Math.round(right?.y ?? -1)).toBe(Math.round(left?.y ?? -2));
+    await page.goto('/app/diary/adaptation/manager-meeting', { waitUntil: 'domcontentloaded' });
+    const meeting = page.locator('[data-b640-node="d01c"]');
+    await expect(meeting.locator('.lead').getByRole('link', { name: 'Карта людей' })).toBeVisible();
   });
 
   test('d01g–d01i: форма старта, компания из откликов подставляет должность и обязанности', async ({

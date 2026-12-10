@@ -87,6 +87,19 @@
   .b640 .crumbs + .sec-tabs { padding-block-start: 0; }
   .b640 .sec-tabs + :where(.kept-slot) > :where(.kept) > .page,
   .b640 .sec-tabs + .page { padding-block-start: var(--career-space-4); }
+  /* 1440 по макетам v2: полоса вкладок на y96 (32 от шапки), содержимое на 32 ниже неё. */
+  @media (min-width: 768px) {
+    .b640 .sec-tabs { padding-block-start: var(--career-space-8); }
+    .b640 .sec-tabs a { margin-block-end: 0; }
+    .b640 .sec-tabs + :where(.kept-slot) > :where(.kept) > .page,
+    .b640 .sec-tabs + .page { padding-block-start: var(--career-space-8); }
+  }
+  /* 1440, макеты v2 «Цели и показатели»: над карточкой одна ссылка «← название», 32 от шапки, 24 до карточки. */
+  @media (min-width: 768px) {
+    .b640 .crumbs.b5-back { padding-block: var(--career-space-8) 0; }
+    .b640 .crumbs.b5-back .ico { inline-size: 16px; block-size: 16px; }
+    .b640 .crumbs.b5-back .crumb-back { display: inline-flex; align-items: center; gap: var(--career-space-1); min-block-size: var(--career-target-min); margin-inline-start: calc(-1 * var(--career-space-2)); }
+  }
   @media (max-width: 767px) {
     .b640 .sec-tabs a .n { display: none; }
     .b640 .sec-tabs { padding: var(--career-space-2) var(--career-space-4) 0; }

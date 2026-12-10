@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectDraftFacts } from './draftFacts';
+import { collectDraftFacts, isServiceStatement } from './draftFacts';
 
 const resume = {
   candidate: {},
@@ -71,5 +71,29 @@ describe('collectDraftFacts', () => {
       statement: `факт ${index}`,
     }));
     expect(collectDraftFacts({ memory, resume: { draft: resume } })).toHaveLength(7);
+  });
+});
+
+describe('B820: служебные записи памяти не становятся темами', () => {
+  it('отсекает следы импорта и запросов, оставляет факты о человеке', () => {
+    const facts = collectDraftFacts({
+      memory: [
+        {
+          id: 'a',
+          status: 'confirmed',
+          statement:
+            'Кандидат импортировал PDF-резюме «cv.pdf» (5 событий) и профиль LinkedIn (6 событий).',
+        },
+        {
+          id: 'b',
+          status: 'confirmed',
+          statement: 'Цель кандидата — позиция VP Technology (запрос «3 шага сегодня»).',
+        },
+        { id: 'c', status: 'confirmed', statement: 'AWS Fundamentals — Amazon Web Services (AWS)' },
+      ],
+      resume: null,
+    });
+    expect(facts.map((fact) => fact.ref)).toEqual(['c']);
+    expect(isServiceStatement('Руководил командой из 40 человек')).toBe(false);
   });
 });
