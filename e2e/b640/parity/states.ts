@@ -104,6 +104,8 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
   await mockApply(page, {
     questionnaire: true,
+    mockupQuestions: true,
+    letterFacts: ['f1', 'f2', 'f3'],
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
   });
@@ -124,6 +126,33 @@ async function openApply(page: Page, site: boolean): Promise<void> {
         },
       },
     }),
+  );
+  const fact = (id: string, statement: string, confirmed: boolean) => ({
+    id,
+    kind: 'fact',
+    domain: 'outcome',
+    statement,
+    confidence: confirmed ? 'candidate-confirmed' : 'candidate-reported',
+    sourceMessageIds: [],
+  });
+  const memory = [
+    fact('f1', 'Руководил проектным офисом в «Норд Строй» с 2018 года', true),
+    fact('f2', 'В команде было 40 человек', true),
+    fact('f3', 'Запустил учётную систему в трёх филиалах', false),
+  ];
+  await page.route('**/api/v1/candidate/me?memoryOffset=*', (route) =>
+    route.fulfill({ json: { data: { candidate: { id: 'c1' }, memory, turns: [] } } }),
+  );
+  const variant = (position: number) => ({
+    id: `variant-${position}`,
+    position,
+    text: LADOGA_LETTER,
+    wish: { chips: [], text: '' },
+    createdAt: RESPONSES_NOW.toISOString(),
+    payload: { emailPitch: { subject: 'Отклик', body: LADOGA_LETTER }, usedEvidenceIds: [] },
+  });
+  await page.route('**/api/v1/candidate/text-variants**', (route) =>
+    route.fulfill({ json: { data: { variants: [variant(1), variant(2)], remaining: 1 } } }),
   );
   await page.goto('/app/responses/a-draft/letter', { waitUntil: 'domcontentloaded' });
   await settle(page, '[data-b640-node="o02"]');

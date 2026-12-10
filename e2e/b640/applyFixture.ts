@@ -31,6 +31,8 @@ export interface ApplyOptions extends ResponsesMockOptions {
   readonly longVacancy?: boolean;
   /** B808: знакомый Игорь знает рекрутёра Анну (o02g). */
   readonly viaFriend?: boolean;
+  /** Сверка с макетом apply.html: вопросы работодателя «Ладога Логистик» с ответами из профиля. */
+  readonly mockupQuestions?: boolean;
 }
 
 export const ME = { id: 'me', fullName: 'Марина Соколова', roleTitle: null, companyName: null };
@@ -324,31 +326,59 @@ export async function mockApply(page: Page, options: ApplyOptions = {}): Promise
   const formAnswers: { questionId: string; text: string }[] = [];
   let formSubmittedAt: string | null = null;
   const formView = (vacancyId: string) => {
-    const questions = [
-      { id: 'q1', text: 'Сколько человек было в вашей команде?', required: true, kind: 'text' },
-      { id: 'q2', text: 'Ожидаемый уровень дохода?', required: true, kind: 'text' },
-      { id: 'q3', text: 'Готовы ли к командировкам?', required: false, kind: 'text' },
-      { id: 'q4', text: 'LinkedIn Profile', required: true, kind: 'text' },
+    const mockupQuestions = [
+      { id: 'q1', text: 'Ожидаемая зарплата', required: true, kind: 'text' },
+      { id: 'q2', text: 'Право работать в России', required: true, kind: 'text' },
+      { id: 'q3', text: 'Опыт внедрения 1С:ERP', required: false, kind: 'text' },
       {
-        id: 'q5',
-        text: 'Country of residence',
+        id: 'q4',
+        text: 'Когда готовы выйти',
         required: true,
         kind: 'choice',
-        options: options.longChoice
-          ? Array.from({ length: 255 }, (_, index) => `Country ${index}`)
-          : ['Germany', 'Россия', 'Other'],
+        options: [
+          'Сразу',
+          'Через 2 недели',
+          'Через месяц',
+          'Через 2 месяца',
+          'Через 3 месяца',
+          'Позже',
+        ],
       },
     ];
+    const questions = options.mockupQuestions
+      ? mockupQuestions
+      : [
+          { id: 'q1', text: 'Сколько человек было в вашей команде?', required: true, kind: 'text' },
+          { id: 'q2', text: 'Ожидаемый уровень дохода?', required: true, kind: 'text' },
+          { id: 'q3', text: 'Готовы ли к командировкам?', required: false, kind: 'text' },
+          { id: 'q4', text: 'LinkedIn Profile', required: true, kind: 'text' },
+          {
+            id: 'q5',
+            text: 'Country of residence',
+            required: true,
+            kind: 'choice',
+            options: options.longChoice
+              ? Array.from({ length: 255 }, (_, index) => `Country ${index}`)
+              : ['Germany', 'Россия', 'Other'],
+          },
+        ];
     // Ответы из профиля сервер отдаёт уже подставленными, пока кандидат не сохранил свои.
-    const fromProfile = [
-      { questionId: 'q2', text: 'от 500 000 ₽', source: 'Ожидания из вашего профиля' },
-      {
-        questionId: 'q4',
-        text: 'https://www.linkedin.com/in/msokolova',
-        source: 'Из контактов вашего профиля',
-      },
-      { questionId: 'q5', text: 'Россия', source: 'Из контактов вашего профиля' },
+    const mockupProfile = [
+      { questionId: 'q1', text: '280 000 ₽ в месяц на руки', source: 'Ожидания из вашего профиля' },
+      { questionId: 'q2', text: 'Да, гражданство России', source: 'Из контактов вашего профиля' },
+      { questionId: 'q3', text: 'Да, в трёх филиалах «Норд Строй»', source: 'Из опыта в профиле' },
     ];
+    const fromProfile = options.mockupQuestions
+      ? mockupProfile
+      : [
+          { questionId: 'q2', text: 'от 500 000 ₽', source: 'Ожидания из вашего профиля' },
+          {
+            questionId: 'q4',
+            text: 'https://www.linkedin.com/in/msokolova',
+            source: 'Из контактов вашего профиля',
+          },
+          { questionId: 'q5', text: 'Россия', source: 'Из контактов вашего профиля' },
+        ];
     // Стёртый ответ хранится пустым: из профиля он больше не подставляется.
     const shown = [
       ...formAnswers.filter((answer) => answer.text),
