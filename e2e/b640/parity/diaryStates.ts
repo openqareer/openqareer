@@ -2,7 +2,8 @@
 import type { Page } from '@playwright/test';
 import { mockSignedInCabinet } from '../../fixtures/mockSignedInCabinet';
 import { mockAdaptation } from '../adaptationFixture';
-import { CURRENT_WEEK, mockDiary } from '../diaryFixture';
+import { mockDiary } from '../diaryFixture';
+import { DIARY_MOCKUP_NOW } from '../diaryMockupData';
 import type { ParityState } from './states';
 
 const SETTLE_MS = 1000;
@@ -10,7 +11,8 @@ const SETTLE_MS = 1000;
 async function openNode(page: Page, path: string, node: string, plan = false): Promise<void> {
   await mockSignedInCabinet(page, { cabinetB640: true });
   if (plan) await mockAdaptation(page);
-  else await mockDiary(page);
+  else await mockDiary(page, { mockup: true });
+  await page.clock.setFixedTime(DIARY_MOCKUP_NOW);
   await page.goto(path, { waitUntil: 'domcontentloaded' });
   await page
     .locator(`.b640 [data-b640-node="${node}"]`)
@@ -28,7 +30,7 @@ export const DIARY_PARITY_STATES: readonly ParityState[] = [
   {
     id: 'diary#itog-nedeli',
     root: 'main',
-    open: (p) => openNode(p, `/app/diary/week?week=${CURRENT_WEEK}`, 'd00d'),
+    open: (p) => openNode(p, '/app/diary/week?week=2027-02-08', 'd00d'),
   },
   {
     id: 'diary-goals#celi',
