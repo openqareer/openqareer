@@ -236,7 +236,7 @@
       min-block-size: var(--career-target-min);
       padding-inline: var(--career-space-4);
       border: var(--career-border-width) solid var(--career-line-strong);
-      border-radius: var(--career-radius-pill);
+      border-radius: calc(var(--career-target-min) / 2);
       font-size: var(--career-text-sm);
     }
     .b640 .ap-fact-acts .btn:first-child {
@@ -555,7 +555,7 @@
       color: var(--career-accent);
     }
     .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-acts .btn {
-      border-radius: var(--career-radius-md);
+      border-radius: var(--career-radius-ctl);
       background: var(--career-bg-elevated);
     }
     .b640 .ap-grp:has(~ .ap-blocks) .ap-fact-acts .btn.is-quiet {
@@ -563,8 +563,16 @@
       background: none;
       color: var(--career-accent);
     }
+    .b640 .page[data-b640-section='apply']:has(.ap-blocks) .ap-hero {
+      padding-inline: 0;
+      margin-block-start: var(--career-space-1);
+    }
     .b640 .page[data-b640-section='apply']:has(.ap-blocks) .ap-hero h2 {
       font-size: var(--career-text-xl);
+      line-height: 1.2;
+    }
+    .b640 .page[data-b640-section='apply']:not(:has(.ap-blocks)) .ap-hero {
+      margin-block-start: calc(-1 * var(--career-space-1));
     }
   }
 }

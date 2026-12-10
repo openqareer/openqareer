@@ -46,6 +46,8 @@
       margin-block-start: calc(var(--career-space-6) + var(--career-space-2));
     }
     .b640 .ap-wide .ap-hero h2 {
+      inline-size: fit-content;
+      max-inline-size: 100%;
       font-size: var(--career-text-xl);
       line-height: 1.2;
       overflow-wrap: anywhere;
