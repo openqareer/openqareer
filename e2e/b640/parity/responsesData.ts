@@ -179,3 +179,44 @@ export const THREE_WEEKS_AUTO = ['w-auto'] as const;
 export const THREE_WEEKS_FORMS = [
   { applicationId: 'w-auto', answered: 0, total: 2, receivedAt: dec(20), submittedAt: null },
 ];
+
+const REVIEW_GUESS = (requirement: string, profileFact: string | null) => ({
+  requirement,
+  quote: requirement,
+  profileFact,
+});
+
+/** g22: «Мало данных для вывода»: 11 из 20, три проверки, два отказа за месяц. */
+export const REVIEW_LOW_DATA = {
+  state: 'low_data',
+  threshold: 20,
+  sentCount: 11,
+  rejectedCount: 2,
+  helped: null,
+  firstStep: { kind: 'update_statuses', requirement: null, profileFact: null, count: 3, total: 14 },
+  recommendations: [],
+  checks: {
+    since: new Date(Date.now() - 21 * DAY).toISOString(),
+    unfinished: { count: 3, total: 14 },
+    salaryBelow: { count: 3, total: 11, floor: 250000, currency: 'RUB' },
+    late: { count: 4, total: 11 },
+  },
+  rejections: [
+    {
+      applicationId: 'w-tdev',
+      title: 'Директор проектного офиса',
+      company: 'Т-Девелопмент',
+      rejectedAt: dec(16),
+      guess: REVIEW_GUESS('команда от 50 человек', 'команда 40 человек'),
+      candidateReason: null,
+    },
+    {
+      applicationId: 'w-agro',
+      title: 'Операционный директор',
+      company: 'Агро Холдинг',
+      rejectedAt: dec(12),
+      guess: REVIEW_GUESS('опыт в агробизнесе', null),
+      candidateReason: null,
+    },
+  ],
+};

@@ -18,8 +18,9 @@ import {
   OLEG_ROLES,
   OLEG_VERSIONS,
 } from './olegProfile';
-import { mockResponses, responseFixtures, type ResponsesMockOptions } from '../responsesFixture';
+import { mockResponses, type ResponsesMockOptions } from '../responsesFixture';
 import {
+  REVIEW_LOW_DATA,
   SPISOK_APPLICATIONS,
   SPISOK_APPROVED,
   SPISOK_FORMS,
@@ -419,12 +420,14 @@ export const PARITY_STATES: readonly ParityState[] = [
   {
     id: 'responses#razbor',
     root: 'main',
-    open: (p) =>
-      responses(
-        p,
-        { applications: responseFixtures(), reviewReady: true },
-        '/app/responses/review',
-      ),
+    open: async (p) => {
+      await mockResponses(p, { applications: THREE_WEEKS_APPLICATIONS });
+      await p.route('**/api/v1/candidate/applications/rejection-review', (route) =>
+        route.fulfill({ json: { data: REVIEW_LOW_DATA } }),
+      );
+      await p.goto('/app/responses/review', { waitUntil: 'domcontentloaded' });
+      await settle(p, '[data-b640-section]');
+    },
   },
   {
     id: 'interview#podgotovka',
