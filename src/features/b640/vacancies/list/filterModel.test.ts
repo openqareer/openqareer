@@ -8,6 +8,7 @@ import {
   chipsOf,
   hasChosen,
   labelOf,
+  serverPlaces,
   withoutChip,
 } from './filterModel';
 import { buildOptions, listCount, splitOptions, withRoleLabels } from './filterOptions';
@@ -25,7 +26,13 @@ describe('подписи кнопок фильтров', () => {
   });
 
   it('с выбором: число, порог и дата', () => {
-    const filters = { ...EMPTY_FILTERS, roles: ['A'], locations: ['Москва', 'Казань'], moneyFrom: 400, date: '7' as const };
+    const filters = {
+      ...EMPTY_FILTERS,
+      roles: ['A'],
+      locations: ['Москва', 'Казань'],
+      moneyFrom: 400,
+      date: '7' as const,
+    };
     expect(labelOf('roles', filters, 'RUB')).toBe('Роли: выбрано 1');
     expect(labelOf('locations', filters, 'RUB')).toBe('Локации · 2');
     expect(labelOf('money', filters, 'USD')).toBe('Деньги · от 400 тыс. $');
@@ -58,7 +65,13 @@ describe('счётчик и чипы', () => {
     const filters = { ...EMPTY_FILTERS, roles: ['CTO', 'Head of X'] };
     const titlesRu = { CTO: 'Технический директор (CTO)' };
     const roles = withRoleLabels(
-      { roles: [{ id: 'CTO', label: 'CTO', count: 3 }], locations: [], formats: [], money: [], dates: [] },
+      {
+        roles: [{ id: 'CTO', label: 'CTO', count: 3 }],
+        locations: [],
+        formats: [],
+        money: [],
+        dates: [],
+      },
       titlesRu,
     ).roles;
     expect(roles).toEqual([{ id: 'CTO', label: 'Технический директор (CTO)', count: 3 }]);
@@ -77,20 +90,39 @@ describe('счётчик и чипы', () => {
 
 describe('фильтрация по загруженным строкам', () => {
   const items = [
-    makeItem({ id: 'a', location: 'Москва', salary: { from: 500_000, to: 600_000, currency: 'RUR' } }),
-    makeItem({ id: 'b', location: 'Казань', salary: { from: 100_000, to: 200_000, currency: 'RUR' }, remote: true, relocation: true, observedAt: '2026-10-01T09:00:00Z' }),
+    makeItem({
+      id: 'a',
+      location: 'Москва',
+      salary: { from: 500_000, to: 600_000, currency: 'RUR' },
+    }),
+    makeItem({
+      id: 'b',
+      location: 'Казань',
+      salary: { from: 100_000, to: 200_000, currency: 'RUR' },
+      remote: true,
+      relocation: true,
+      observedAt: '2026-10-01T09:00:00Z',
+    }),
     makeItem({ id: 'c', location: 'Москва', observedAt: '2026-11-11T08:00:00Z' }),
   ];
   // Rows with a salary only: a vacancy without one passes «Деньги от X» and blocks nothing.
   const salaried = items.filter((item) => item.cluster.id !== 'c');
 
   it('локации, дата, релокация, деньги', () => {
-    expect(applyFilters(items, { ...EMPTY_FILTERS, locations: ['Казань'] }, context)).toHaveLength(1);
-    expect(applyFilters(items, { ...EMPTY_FILTERS, locations: ['Удалённо'] }, context)).toHaveLength(1);
-    expect(applyFilters(items, { ...EMPTY_FILTERS, date: 'today' }, context).map((i) => i.cluster.id)).toEqual(['c']);
+    expect(applyFilters(items, { ...EMPTY_FILTERS, locations: ['Казань'] }, context)).toHaveLength(
+      1,
+    );
+    expect(
+      applyFilters(items, { ...EMPTY_FILTERS, locations: ['Удалённо'] }, context),
+    ).toHaveLength(1);
+    expect(
+      applyFilters(items, { ...EMPTY_FILTERS, date: 'today' }, context).map((i) => i.cluster.id),
+    ).toEqual(['c']);
     expect(applyFilters(items, { ...EMPTY_FILTERS, reloc: true }, context)).toHaveLength(1);
     // B645 s07: без зарплаты вакансия остаётся под «Деньги от X» с пометкой «не указана», как в макете.
-    expect(applyFilters(items, { ...EMPTY_FILTERS, moneyFrom: 400 }, context).map((i) => i.cluster.id)).toEqual(['a', 'c']);
+    expect(
+      applyFilters(items, { ...EMPTY_FILTERS, moneyFrom: 400 }, context).map((i) => i.cluster.id),
+    ).toEqual(['a', 'c']);
   });
 
   it('мешающие фильтры: тот, без которого что-то нашлось бы', () => {
@@ -108,7 +140,8 @@ describe('B801 v06p: кнопки «Снять»', () => {
 
   it('одна роль — русским названием, несколько — числом', () => {
     const one = { ...EMPTY_FILTERS, roles: ['VP of Engineering'] };
-    const label = (filters: typeof one) => blockersOf([], filters, { ...context, titlesRu })[0]!.label;
+    const label = (filters: typeof one) =>
+      blockersOf([], filters, { ...context, titlesRu })[0]!.label;
     expect(label(one)).toBe('Роль «Вице-президент по разработке»');
     expect(label({ ...one, roles: ['VP of Engineering', 'COO'] })).toBe('Роли · 2');
   });
@@ -124,7 +157,9 @@ describe('B801 v06p: кнопки «Снять»', () => {
 
 describe('значения фильтров', () => {
   it('частые и остальные, поиск', () => {
-    const items = Array.from({ length: 8 }, (_, i) => makeItem({ id: String(i), location: `Город ${i}` }));
+    const items = Array.from({ length: 8 }, (_, i) =>
+      makeItem({ id: String(i), location: `Город ${i}` }),
+    );
     const options = buildOptions(items, undefined, NOW);
     const split = splitOptions(options.locations, '');
     expect(split.top).toHaveLength(6);
@@ -160,15 +195,46 @@ describe('B728: число «Даты» — только по дочитанно
     expect(done.locations).toEqual([{ id: 'Москва', label: 'Москва', count: 2 }]);
     expect(reading.locations).toEqual([{ id: 'Москва', label: 'Москва' }]);
     expect(done.formats.every((option) => typeof option.count === 'number')).toBe(true);
-    expect(reading.formats.map((option) => option.id)).toEqual(done.formats.map((option) => option.id));
+    expect(reading.formats.map((option) => option.id)).toEqual(
+      done.formats.map((option) => option.id),
+    );
     expect(reading.formats.every((option) => option.count === undefined)).toBe(true);
   });
 
   it('с «Датой» до конца чтения число списка не известно; после — равно строкам', () => {
-    const partial = { narrowed: true, complete: false, serverMode: false, known: 266, filtered: 169 };
+    const partial = {
+      narrowed: true,
+      complete: false,
+      serverMode: false,
+      known: 266,
+      filtered: 169,
+    };
     expect(listCount(partial)).toEqual({ count: 169, countKnown: false });
-    expect(listCount({ ...partial, complete: true, filtered: 266 })).toEqual({ count: 266, countKnown: true });
+    expect(listCount({ ...partial, complete: true, filtered: 266 })).toEqual({
+      count: 266,
+      countKnown: true,
+    });
     expect(listCount({ ...partial, narrowed: false })).toEqual({ count: 266, countKnown: true });
   });
 });
 
+describe('B850: «Где» режет и считает сервер', () => {
+  it('города и «Удалённо» уходят серверу раздельно; без мест — null', () => {
+    expect(serverPlaces(EMPTY_FILTERS)).toBeNull();
+    expect(serverPlaces({ ...EMPTY_FILTERS, locations: ['Москва', 'Удалённо'] })).toEqual({
+      places: ['Москва'],
+      remote: true,
+    });
+  });
+
+  it('число = числу строк: после серверного среза клиент города не режет второй раз', () => {
+    const filters = { ...EMPTY_FILTERS, locations: ['Москва'] };
+    // Сервер по стране вернул и казанскую строку: она остаётся, число сервера и строк одно.
+    const rows = [
+      makeItem({ id: 'a', location: 'Москва' }),
+      makeItem({ id: 'b', location: 'Казань' }),
+    ];
+    expect(applyFilters(rows, filters, { ...context, serverCut: true })).toHaveLength(rows.length);
+    expect(applyFilters(rows, filters, context)).toHaveLength(1);
+  });
+});

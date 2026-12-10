@@ -78,12 +78,19 @@ export interface ServerMoney {
   readonly currency: 'RUB' | 'USD' | 'EUR' | 'AED';
 }
 
+/** «Где» списка (B850): города и «Удалённо» режет и считает сервер, как деньги и дату. */
+export interface ServerPlaces {
+  readonly places: readonly string[];
+  readonly remote: boolean;
+}
+
 export function matchedPageQuery(
   sort: SortState,
   roles: readonly string[],
   offset: number,
   days: number | null = null,
   money: ServerMoney | null = null,
+  places: ServerPlaces | null = null,
 ): string {
   const query = new URLSearchParams(matchedVacancyQuery(offset, { roles, regions: [], remoteOnly: false }));
   query.set('sort', SERVER_KEY[sort.key]);
@@ -96,6 +103,8 @@ export function matchedPageQuery(
     query.set('money', String(money.from));
     query.set('moneyCurrency', money.currency);
   }
+  for (const place of places?.places ?? []) query.append('place', place);
+  if (places?.remote) query.set('placeRemote', '1');
   return query.toString();
 }
 
@@ -108,9 +117,10 @@ export async function getSortedMatchedPage(
   money: ServerMoney | null = null,
   /** B839: список «Вакансий» просит применить условия профиля, чьи чипы он показывает. */
   shownConditions = false,
+  places: ServerPlaces | null = null,
 ): Promise<PageResult<MatchedVacancyItem>> {
   const asked = shownConditions ? '&relocationHelp=1' : '';
-  const url = `${BASE}/matched-vacancies?${matchedPageQuery(sort, roles, offset, days, money)}${asked}`;
+  const url = `${BASE}/matched-vacancies?${matchedPageQuery(sort, roles, offset, days, money, places)}${asked}`;
   return readPage<MatchedVacancyItem>(await untilListBuilt(() => apiFetch(url, { signal }), signal));
 }
 

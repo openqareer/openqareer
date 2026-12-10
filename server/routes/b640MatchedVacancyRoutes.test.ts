@@ -9,10 +9,39 @@ afterEach(async () => {
 });
 
 const ROWS: PoolRow[] = [
-  { id: 'cluster-1', title: 'Яблоко', company: 'Бета', location: 'Москва', observedAt: '2026-10-03T00:00:00.000Z', salaryFrom: 300_000, summary: 'гибрид' },
-  { id: 'cluster-2', title: 'арбуз', company: 'Альфа', location: 'Санкт-Петербург', observedAt: '2026-10-01T00:00:00.000Z', salaryFrom: 100_000, summary: 'офис' },
-  { id: 'cluster-3', title: 'Банан', company: 'Гамма', isRemote: true, firstObservedAt: '2026-10-02T00:00:00.000Z', salaryFrom: 200_000 },
-  { id: 'cluster-4', title: 'Яблоко', company: 'Дельта', location: 'Казань', observedAt: '2026-10-03T00:00:00.000Z' },
+  {
+    id: 'cluster-1',
+    title: 'Яблоко',
+    company: 'Бета',
+    location: 'Москва',
+    observedAt: '2026-10-03T00:00:00.000Z',
+    salaryFrom: 300_000,
+    summary: 'гибрид',
+  },
+  {
+    id: 'cluster-2',
+    title: 'арбуз',
+    company: 'Альфа',
+    location: 'Санкт-Петербург',
+    observedAt: '2026-10-01T00:00:00.000Z',
+    salaryFrom: 100_000,
+    summary: 'офис',
+  },
+  {
+    id: 'cluster-3',
+    title: 'Банан',
+    company: 'Гамма',
+    isRemote: true,
+    firstObservedAt: '2026-10-02T00:00:00.000Z',
+    salaryFrom: 200_000,
+  },
+  {
+    id: 'cluster-4',
+    title: 'Яблоко',
+    company: 'Дельта',
+    location: 'Казань',
+    observedAt: '2026-10-03T00:00:00.000Z',
+  },
   { id: 'cluster-5', title: 'Вишня', company: 'Эпсилон' },
 ];
 
@@ -23,8 +52,13 @@ async function setup(rows: PoolRow[] = ROWS) {
 }
 
 const WORKSPACE = {
-  resumeText: '', resumeSource: 'text' as const, targetDirection: '', regions: [],
-  currentSituation: '', constraints: '', urgency: 'exploring' as const,
+  resumeText: '',
+  resumeSource: 'text' as const,
+  targetDirection: '',
+  regions: [],
+  currentSituation: '',
+  constraints: '',
+  urgency: 'exploring' as const,
   vacancySort: { by: 'fit' as const, dir: 'desc' as const },
 };
 
@@ -58,7 +92,9 @@ describe('GET b640/matched-vacancies: column sort', () => {
     ['company', 'desc', ['cluster-5', 'cluster-4', 'cluster-3', 'cluster-1', 'cluster-2']],
   ])('%s %s', async (sort, direction, expected) => {
     const { get } = await setup();
-    expect(ids(await get(`${NEW}?sort=${sort}&direction=${direction}`, 'flagged.test'))).toEqual(expected);
+    expect(ids(await get(`${NEW}?sort=${sort}&direction=${direction}`, 'flagged.test'))).toEqual(
+      expected,
+    );
   });
 
   it('sorts by date both ways with empty last and ties in the earlier order', async () => {
@@ -110,10 +146,18 @@ describe('GET b640/matched-vacancies: column sort', () => {
     expect(third.json().meta).toMatchObject({ total: 5, nextOffset: null });
   });
 
-  it('never returns another candidate\'s skipped vacancy', async () => {
+  it("never returns another candidate's skipped vacancy", async () => {
     const { get, candidates, candidateIds } = await setup();
-    candidates.createVacancySkip(candidateIds['other.test'], { clusterId: 'cluster-1', reasonId: 'company', origin: 'vacancy_card' });
-    candidates.createVacancySkip(candidateIds['flagged.test'], { clusterId: 'cluster-2', reasonId: 'company', origin: 'vacancy_card' });
+    candidates.createVacancySkip(candidateIds['other.test'], {
+      clusterId: 'cluster-1',
+      reasonId: 'company',
+      origin: 'vacancy_card',
+    });
+    candidates.createVacancySkip(candidateIds['flagged.test'], {
+      clusterId: 'cluster-2',
+      reasonId: 'company',
+      origin: 'vacancy_card',
+    });
     const mine = ids(await get(`${NEW}?limit=50`, 'flagged.test'));
     expect(mine).toContain('cluster-1');
     expect(mine).not.toContain('cluster-2');
@@ -131,8 +175,9 @@ describe('B640 sort does not touch the old route', () => {
       await get(`${NEW}?${query}`, 'flagged.test');
     }
     const after = (await get(OLD, 'flagged.test')).body;
-    expect(JSON.parse(after).data.map((r: { cluster: { id: string } }) => r.cluster.id))
-      .toEqual(JSON.parse(before).data.map((r: { cluster: { id: string } }) => r.cluster.id));
+    expect(JSON.parse(after).data.map((r: { cluster: { id: string } }) => r.cluster.id)).toEqual(
+      JSON.parse(before).data.map((r: { cluster: { id: string } }) => r.cluster.id),
+    );
     expect(sortBefore).toEqual({ by: 'fit', dir: 'desc' });
     expect(candidates.getCandidateWorkspace(id)?.vacancySort).toEqual(sortBefore);
   });
@@ -141,7 +186,10 @@ describe('B640 sort does not touch the old route', () => {
     const { get, candidates, candidateIds } = await setup();
     candidates.saveCandidateWorkspace(candidateIds['plain.test'], WORKSPACE);
     expect((await get(`${OLD}?sort=money&dir=asc`, 'plain.test')).statusCode).toBe(200);
-    expect(candidates.getCandidateWorkspace(candidateIds['plain.test'])?.vacancySort).toEqual({ by: 'money', dir: 'asc' });
+    expect(candidates.getCandidateWorkspace(candidateIds['plain.test'])?.vacancySort).toEqual({
+      by: 'money',
+      dir: 'asc',
+    });
     expect((await get(`${OLD}?sort=company`, 'plain.test')).statusCode).toBe(400);
   });
 });
@@ -156,7 +204,10 @@ describe('GET b640/matched-vacancies: «Дата» на сервере (B726)', 
 
   it('days=30 — только строки за 30 дней, число подборки по ним', async () => {
     const { get } = await setup(RECENT);
-    const response = await get(`${NEW}?sort=date&direction=desc&days=30&tz=Europe%2FMoscow`, 'flagged.test');
+    const response = await get(
+      `${NEW}?sort=date&direction=desc&days=30&tz=Europe%2FMoscow`,
+      'flagged.test',
+    );
     expect(response.statusCode).toBe(200);
     expect(ids(response)).toEqual(['fresh-1', 'fresh-2']);
     expect(response.json().meta.total).toBe(2);
@@ -171,10 +222,26 @@ describe('GET b640/matched-vacancies: «Дата» на сервере (B726)', 
   });
 });
 
+describe('GET b640/matched-vacancies: «Где» на сервере (B850)', () => {
+  it('place и placeRemote — города и удалёнка вместе с деньгами, число подборки по ним', async () => {
+    const { get } = await setup();
+    const response = await get(
+      `${NEW}?sort=date&direction=desc&place=%D0%9C%D0%BE%D1%81%D0%BA%D0%B2%D0%B0&placeRemote=1&money=250000&moneyCurrency=RUB`,
+      'flagged.test',
+    );
+    expect(response.statusCode).toBe(200);
+    expect([...ids(response)].sort()).toEqual(['cluster-1']);
+    expect(response.json().meta.total).toBe(1);
+  });
+});
+
 describe('GET b640/matched-vacancies: «Зарплата от» на сервере (B765, B645 s07)', () => {
   it('money — суммы в месяц не ниже порога и строки без суммы, число подборки по ним', async () => {
     const { get } = await setup();
-    const response = await get(`${NEW}?sort=date&direction=desc&money=200000&moneyCurrency=RUB`, 'flagged.test');
+    const response = await get(
+      `${NEW}?sort=date&direction=desc&money=200000&moneyCurrency=RUB`,
+      'flagged.test',
+    );
     expect(response.statusCode).toBe(200);
     expect([...ids(response)].sort()).toEqual(['cluster-1', 'cluster-3', 'cluster-4', 'cluster-5']);
     expect(response.json().meta.total).toBe(4);
@@ -184,24 +251,36 @@ describe('GET b640/matched-vacancies: «Зарплата от» на серве�
     const { get } = await setup();
     expect(ids(await get(`${NEW}?sort=date&direction=desc`, 'flagged.test'))).toHaveLength(5);
     expect((await get(`${NEW}?money=-1&moneyCurrency=RUB`, 'flagged.test')).statusCode).toBe(400);
-    expect((await get(`${NEW}?money=100000&moneyCurrency=XYZ`, 'flagged.test')).statusCode).toBe(400);
+    expect((await get(`${NEW}?money=100000&moneyCurrency=XYZ`, 'flagged.test')).statusCode).toBe(
+      400,
+    );
   });
 });
 
 describe('GET b640/matched-vacancies: первое чтение с ролями поиска', () => {
   it('roles=campaign отвечает тем же, что явные роли, и называет их; с role — не подставляет', async () => {
-    const { get } = await setup([...ROWS, { id: 'cluster-6', title: 'Инженер данных', company: 'Зета', location: 'Москва' }]);
+    const { get } = await setup([
+      ...ROWS,
+      { id: 'cluster-6', title: 'Инженер данных', company: 'Зета', location: 'Москва' },
+    ]);
     const auto = (await get(`${NEW}?roles=campaign&tz=Europe/Moscow`, 'flagged.test')).json();
     const { value, origin } = auto.meta.campaign.roles as { value: string[]; origin: string };
     expect(auto.meta.roles).toEqual(origin === 'default' ? [] : value);
-    const query = (auto.meta.roles as string[]).map((role) => `&role=${encodeURIComponent(role)}`).join('');
+    const query = (auto.meta.roles as string[])
+      .map((role) => `&role=${encodeURIComponent(role)}`)
+      .join('');
     const explicit = (await get(`${NEW}?tz=Europe/Moscow${query}`, 'flagged.test')).json();
     expect(auto.data).toEqual(explicit.data);
     expect(auto.meta.total).toBe(1);
     expect(auto.meta.total).toBe(explicit.meta.total);
     expect(auto.meta.facets).toEqual(explicit.meta.facets);
     expect(explicit.meta.roles).toBeUndefined();
-    const own = (await get(`${NEW}?roles=campaign&role=${encodeURIComponent('Инженер данных')}`, 'flagged.test')).json();
+    const own = (
+      await get(
+        `${NEW}?roles=campaign&role=${encodeURIComponent('Инженер данных')}`,
+        'flagged.test',
+      )
+    ).json();
     expect(own.data).toEqual(auto.data);
     expect(own.meta.roles).toBeUndefined();
     expect((await get(`${NEW}?roles=all`, 'flagged.test')).statusCode).toBe(400);

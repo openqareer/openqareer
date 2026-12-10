@@ -3,7 +3,7 @@ import { workFormatLabel, type VacancyWorkFormat } from '../../../../../shared/v
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { VacanciesScreenState } from '../../../vacancies/vacanciesScreenState';
 import { filterByScreenState, normalizeSalaryCurrency, vacancyFormat } from '../../../vacancies/vacancyScreenCriteria';
-import type { ServerMoney } from '../b640Api';
+import type { ServerMoney, ServerPlaces } from '../b640Api';
 import type { MoneyCurrency } from '../format';
 import { roleLabel, type RoleTitlesRu } from '../../career/roleLabel';
 import { matchesRemoteFrom, matchesWhere, type RemoteFrom, type WhereId } from './whereModel';
@@ -221,6 +221,15 @@ export function serverMoney(filters: ListFilters, currency: MoneyCurrency): Serv
   return { from: filters.moneyFrom * 1000, currency: currency === 'ORIG' ? 'RUB' : currency };
 }
 
+/** «Где» для сервера (B850): города без «Удалённо» и отдельно признак удалёнки; без мест — `null`. */
+export function serverPlaces(filters: ListFilters): ServerPlaces | null {
+  if (filters.locations.length === 0) return null;
+  return {
+    places: filters.locations.filter((place) => place !== REMOTE_LOCATION),
+    remote: filters.locations.includes(REMOTE_LOCATION),
+  };
+}
+
 /** Фильтры, которые считает клиент по загруженным строкам; роли читает сервер. */
 export function applyFilters(
   items: readonly MatchedVacancyItem[],
@@ -231,12 +240,14 @@ export function applyFilters(
     readonly now: Date;
     /** Вакансии с отправленным откликом — для «Скрыть: где уже откликнулись». */
     readonly appliedIds?: ReadonlySet<string>;
+    /** Города уже срезал сервер (B850): число строк и число сервера не расходятся. */
+    readonly serverCut?: boolean;
   },
 ): MatchedVacancyItem[] {
   const byMoney = filterByScreenState(items, salaryState(filters, context.currency), context.now.toISOString(), context.rates);
   return byMoney.filter(
     (item) =>
-      matchesLocations(item, filters.locations) &&
+      (context.serverCut === true || matchesLocations(item, filters.locations)) &&
       (filters.formats.length === 0 || filters.formats.includes(vacancyFormat(item))) &&
       (!filters.reloc || item.cluster.companyFeatures?.relocation === true) &&
       matchesWhere(item, filters.where ?? []) &&
@@ -306,7 +317,7 @@ export function blockersOf(
   },
 ): readonly Blocker[] {
   const active = activeKinds(filters, context.currency, context.titlesRu);
-  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates'));
+  const unseen = (kind: Blocker['kind']) => kind === 'roles' || (context.serverCut === true && (kind === 'money' || kind === 'dates' || kind === 'locations'));
   const freeing = active.filter((entry) => unseen(entry.kind) || applyFilters(items, withoutKind(filters, entry.kind), context).length > 0);
   return freeing.length > 0 ? freeing : active;
 }

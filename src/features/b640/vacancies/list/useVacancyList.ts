@@ -9,7 +9,7 @@ import type { CurrencyRates } from '../../../../../shared/currencyRates';
 import type { MatchedVacancyItem } from '../../../coach/cabinetTypes';
 import type { MoneyCurrency } from '../format';
 import { appliedOn, type VacancyLinks } from '../vacancyLinks';
-import { DATE_OPTIONS, EMPTY_FILTERS, applyFilters, blockersOf, hasWideChoice, serverMoney, type Blocker, type DateId, type FilterKind, type ListFilters } from './filterModel';
+import { DATE_OPTIONS, EMPTY_FILTERS, applyFilters, blockersOf, hasWideChoice, serverMoney, serverPlaces, type Blocker, type DateId, type FilterKind, type ListFilters } from './filterModel';
 import { defaultRoles } from './defaultRoles';
 import { buildOptions, countPending, listCount, serverCountState, type FilterOptions } from './filterOptions';
 import { firstPortionOf, useServerSortedList, type FirstPortion, type ServerListStatus, type ServerSortedList } from './useServerSortedList';
@@ -182,11 +182,11 @@ export function isNarrowed(filters: ListFilters): boolean {
 function countOf({ input, serverMode, waitingFirst, filtered }: { readonly input: RowsInput; readonly serverMode: boolean; readonly waitingFirst: boolean; readonly filtered: number }) {
   const { pool, hidden, filters, server, rolesReady } = input;
   // B726, B765: «Дату» и «Зарплату от» в серверном порядке режет и считает сервер — число известно сразу.
-  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null } : filters);
+  const narrowed = isNarrowed(serverMode ? { ...filters, date: 'any', moneyFrom: null, locations: [] } : filters);
   // Серверный итог уже без скрытых в этой сессии (их вычел список порций), пул — нет.
   const { serverKnows, serverPending } = serverCountState({
     serverMode,
-    dated: serverDays(filters) !== null || filters.moneyFrom !== null,
+    dated: serverDays(filters) !== null || filters.moneyFrom !== null || filters.locations.length > 0,
     total: server.total,
     loadingFirst: server.rows.length === 0 && server.status === 'loading',
   });
@@ -231,7 +231,7 @@ function useListRows(input: RowsInput): DerivedRows {
   const poolBase = useMemo(() => pool.matched.filter((item) => !hidden.has(item.cluster.id)), [pool.matched, hidden]);
   const base = useMemo(() => (serverMode ? server.rows.filter((item) => !hidden.has(item.cluster.id)) : poolBase), [serverMode, server.rows, poolBase, hidden]);
   const all = useMemo(
-    () => sortItems(applyFilters(base, filters, { currency, rates, now, appliedIds }), serverMode ? null : sortState, rates),
+    () => sortItems(applyFilters(base, filters, { currency, rates, now, appliedIds, serverCut: serverMode }), serverMode ? null : sortState, rates),
     [base, filters, currency, rates, now, sortState, serverMode, appliedIds],
   );
   const options = useMemo(() => buildOptions(poolBase, pool.facets, now, pool.complete), [poolBase, pool.facets, now, pool.complete]);
@@ -346,7 +346,7 @@ export function useVacancyList(links: VacancyLinks, hidden: ReadonlySet<string>)
   const [days, money] = [serverDays(filters), serverMoney(filters, currency)];
   const first = useFirstPortion(pool);
   const appliedIds = useAppliedIds(links);
-  const server = useServerSortedList(serverMode, sortState, filters.roles, hidden, days, money, first);
+  const server = useServerSortedList(serverMode, sortState, filters.roles, hidden, days, money, first, serverPlaces(filters));
   const { rowsNarrowed, ...derived } = useListRows({ pool, hidden, filters, currency, ...{ rates, now, sortState, serverMode, rolesReady, server, shown, appliedIds } });
   return {
     pool,
