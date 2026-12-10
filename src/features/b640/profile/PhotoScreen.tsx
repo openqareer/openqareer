@@ -14,6 +14,7 @@ import { getResumePhoto } from './profileExtrasApi';
 import { ProfileScreen } from './ProfileScreen';
 import { usePhotoDraft, type PhotoStep } from './usePhotoDraft';
 import './my-experience-sheets.css';
+import './status-sheet.css';
 
 interface PhotoProfile {
   readonly hasProfile: boolean;

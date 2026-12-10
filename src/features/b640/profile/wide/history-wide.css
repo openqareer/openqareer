@@ -7,6 +7,12 @@
     border-radius: var(--career-radius-lg);
     background: var(--career-bg-elevated);
   }
+  /* Макет g08h: карточка встаёт сразу под вкладками, без отступа сверху. */
+  @media (min-width: 768px) {
+    .b640 .hx-w {
+      margin-block-start: 0;
+    }
+  }
   .b640 .hx-w-count {
     margin: 0 0 var(--career-space-4);
     font-size: var(--career-text-xs);

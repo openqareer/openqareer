@@ -225,7 +225,7 @@ function SkillChipList({ skills, onChange }: SkillChipListProps) {
             {skill}
             <button
               type="button"
-              aria-label={`Убрать навык ${skill}`}
+              aria-label={`Убрать: ${skill}`}
               onClick={() => onChange(skills.filter((item) => item !== skill))}
             >
               <Icon name="close" />
