@@ -970,7 +970,7 @@ export const PARITY_STATES: readonly ParityState[] = [
     root: 'main',
     open: async (p) => {
       await p.clock.setFixedTime(new Date(PREP_NOW));
-      await mockPrep(p, {});
+      await mockPrep(p, { mockup: 'north' });
       await p.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
       await settle(p, '[data-b640-node="i01"]');
     },

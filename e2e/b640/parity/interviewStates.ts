@@ -150,7 +150,7 @@ async function openDebrief(
 ): Promise<void> {
   await page.clock.setFixedTime(new Date(PREP_NOW));
   if (desktop) await asDesktopApp(page);
-  await mockPrep(page, { interviewRecording: true, plan: 'max' });
+  await mockPrep(page, { interviewRecording: true, plan: 'max', mockup: 'ladoga' });
   await page.route('**/api/v1/candidate/applications/r-arka/debrief**', (route) =>
     route.fulfill({ json: { data: debriefView(node === 'i04') } }),
   );
@@ -164,7 +164,7 @@ export const INTERVIEW_PARITY_STATES: readonly InterviewParityState[] = [
     root: 'main',
     open: async (p) => {
       await p.clock.setFixedTime(new Date(PREP_NOW));
-      await mockPrep(p, {});
+      await mockPrep(p, { mockup: 'north' });
       await p.goto('/app/responses/next/interview', { waitUntil: 'domcontentloaded' });
       await settle(p, 'i01');
       await p.getByRole('button', { name: 'Подготовить ответ' }).click();
