@@ -4,7 +4,7 @@ import { apiErrorMessage } from '../../../coach/apiClient';
 import { getResumeStudio } from '../../../resume/resumeApi';
 import { pluralRu } from '../../../../../shared/pluralRu';
 import { addOwnRole, loadSelectionTotal } from '../../career/careerApi';
-import { Button, StatusLine } from '../../kit';
+import { Button, StatusLine, useIsMobile } from '../../kit';
 import { changeStatus } from '../../profile/statusChoice';
 import { buildNodePath } from '../../routes';
 import { useShell } from '../../shell/ShellContext';
@@ -168,8 +168,12 @@ function RolesPrompt({ onSkip }: PromptProps) {
   const draft = useLoad(readDraft);
   const count = roles.state === 'ready' ? roles.data.length : 0;
   const tags = draft.state === 'ready' ? experienceTags(draft.data, new Date()) : [];
+  const mobile = useIsMobile();
+  const found = pluralRu(count, ['роль', 'роли', 'ролей']);
   const text = count
-    ? `По вашему опыту нашли ${pluralRu(count, ['роль', 'роли', 'ролей'])} с зарплатой и числом вакансий.`
+    ? mobile
+      ? `Нашли ${found} по вашему опыту.`
+      : `По вашему опыту нашли ${found} с зарплатой и числом вакансий.`
     : 'По вашему опыту подберём роли с зарплатой и числом вакансий.';
   return (
     <Shell title="Посмотрите, кем вы можете работать" text={text}>
