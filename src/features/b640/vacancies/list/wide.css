@@ -64,12 +64,21 @@
       font: inherit;
       cursor: pointer;
     }
+    /* Крестик как в g2: 36 px, нормальный вес, круглый; зона нажатия 44 px — невидимое расширение влево. */
     .b640 .vw-chip.is-x > .vw-cx {
+      position: relative;
       display: grid;
       place-items: center;
-      min-inline-size: var(--career-target-min);
-      margin-inline-end: calc(-1 * var(--career-space-2));
+      inline-size: calc(var(--career-target-min) - var(--career-space-2));
+      border-radius: var(--career-radius-pill);
+      font-weight: 400;
       color: var(--career-text-dim);
+    }
+    .b640 .vw-chip.is-x > .vw-cx::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: calc(-1 * var(--career-space-2)) 0;
     }
     .b640 .vw-chip.is-x.is-plain {
       padding-inline: var(--career-space-4);
