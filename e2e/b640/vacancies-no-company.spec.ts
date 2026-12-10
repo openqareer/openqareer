@@ -94,7 +94,7 @@ test('B726: меню строки без компании — без «Хочу 
     hasText: 'Технический директор / Tech lead / CTO',
   });
   await expect(bare).toBeVisible({ timeout: 15_000 });
-  await bare.getByRole('button', { name: 'Ещё действия' }).click();
+  await bare.getByRole('button', { name: /^Ещё(?: действия|: )/u }).click();
   const menu = page.locator('.va-pop.va-m');
   await expect(menu.getByRole('link', { name: 'Открыть пост в Telegram' })).toHaveAttribute(
     'href',

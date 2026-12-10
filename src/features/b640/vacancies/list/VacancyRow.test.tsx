@@ -8,8 +8,15 @@ vi.mock('../../shell/ShellContext', () => ({
   useShell: () => ({ navigate: vi.fn() }),
 }));
 
+const wideScreen = { on: false };
+vi.mock('./useWideList', () => ({ useWideList: () => wideScreen.on }));
+
 const noop = () => undefined;
-const actions = { want: async () => undefined, hide: async () => undefined, applied: async () => undefined };
+const actions = {
+  want: async () => undefined,
+  hide: async () => undefined,
+  applied: async () => undefined,
+};
 
 function html(props: Partial<VacancyRowProps> & Pick<VacancyRowProps, 'item'>): string {
   const full: VacancyRowProps = {
@@ -79,7 +86,9 @@ describe('строка таблицы по макету s07', () => {
     expect(html({ item: makeItem({ id: 'a' }) })).toContain('vt-counting');
     const noProfile = makeItem({ id: 'b', noProfile: true });
     expect(html({ item: noProfile })).toContain('Добавить опыт');
-    expect(html({ item: noProfile, env: { currency: 'RUB', noRole: true } })).toContain('Выберите роль');
+    expect(html({ item: noProfile, env: { currency: 'RUB', noRole: true } })).toContain(
+      'Выберите роль',
+    );
   });
 
   it('режим «Помочь выбрать»: флажок перед названием, причина после, aria-label', () => {
@@ -105,5 +114,23 @@ describe('строка таблицы по макету s07', () => {
     const out = html({ item });
     expect(out).not.toContain('vz-ck');
     expect(out).not.toContain('vz-why');
+  });
+});
+
+describe('B843: имена кнопок строки на 1440 называют вакансию, как в макете', () => {
+  const item = makeItem({ id: 'v1', title: 'Операционный директор', company: 'Гранд Ритейл' });
+
+  it('«Сохранить», «Ещё» и «Убрать из сохранённых» с названием и компанией', () => {
+    wideScreen.on = true;
+    const plain = html({ item });
+    expect(plain).toContain('aria-label="Сохранить: Операционный директор, Гранд Ритейл"');
+    expect(plain).toContain(
+      'aria-label="Ещё: не подходит, скрыть, поделиться. Операционный директор, Гранд Ритейл"',
+    );
+    const saved = html({ item, application: { stage: 'saved', starred: true } as never });
+    expect(saved).toContain(
+      'aria-label="Убрать из сохранённых: Операционный директор, Гранд Ритейл"',
+    );
+    wideScreen.on = false;
   });
 });
