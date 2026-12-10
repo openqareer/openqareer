@@ -104,7 +104,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
   await page.clock.setFixedTime(RESPONSES_NOW);
   await mockApply(page, {
     questionnaire: true,
-    mockupQuestions: true,
+    mockupQuestions: site ? true : 'hh',
     letterFacts: ['f1', 'f2', 'f3'],
     withPath: !site,
     applications: ladoga(site ? siteDraft() : responseFixtures()),
@@ -118,7 +118,7 @@ async function openApply(page: Page, site: boolean): Promise<void> {
           linkedInNote: LADOGA_LETTER,
           contactMessage: LADOGA_LETTER,
           atsCoverLetter: LADOGA_LETTER,
-          usedEvidenceIds: [],
+          usedEvidenceIds: ['f1', 'f2', 'f3'],
           language: 'ru',
           resumeAvailable: true,
           resumeKind: 'master',

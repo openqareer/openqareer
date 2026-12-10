@@ -32,7 +32,7 @@ export interface ApplyOptions extends ResponsesMockOptions {
   /** B808: знакомый Игорь знает рекрутёра Анну (o02g). */
   readonly viaFriend?: boolean;
   /** Сверка с макетом apply.html: вопросы работодателя «Ладога Логистик» с ответами из профиля. */
-  readonly mockupQuestions?: boolean;
+  readonly mockupQuestions?: boolean | 'hh';
 }
 
 export const ME = { id: 'me', fullName: 'Марина Соколова', roleTitle: null, companyName: null };
@@ -389,7 +389,10 @@ export async function mockApply(page: Page, options: ApplyOptions = {}): Promise
     return {
       vacancyId,
       state: options.questionnaire ? 'ready' : 'none',
-      formUrl: options.questionnaire ? 'https://boards.greenhouse.io/grinkod/jobs/77' : null,
+      formUrl:
+        options.questionnaire && options.mockupQuestions !== 'hh'
+          ? 'https://boards.greenhouse.io/grinkod/jobs/77'
+          : null,
       questions: options.questionnaire ? questions : [],
       vacancyTitle: 'Head of Engineering',
       vacancyCompany: 'Гринкод',
