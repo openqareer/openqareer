@@ -442,11 +442,20 @@ export const PARITY_STATES: readonly ParityState[] = [
       await settle(p, '[data-b640-node="i01"]');
     },
   },
-  { id: 'offers#sravnenie', root: 'main', open: (p) => offers(p, '/app/responses/offers', 'o06') },
+  {
+    id: 'offers#sravnenie',
+    root: 'main',
+    open: (p) => offers(p, '/app/responses/offers', 'o06', { mockup: 'one' }),
+  },
+  {
+    id: 'offers#dva',
+    root: 'main',
+    open: (p) => offers(p, '/app/responses/offers', 'o06', { mockup: 'two' }),
+  },
   {
     id: 'offers#usloviya',
     root: 'main',
-    open: (p) => offers(p, '/app/responses/offers/o-green', 'o06a'),
+    open: (p) => offers(p, '/app/responses/offers/o-med', 'o06a', { mockup: 'one' }),
   },
   {
     id: 'offers#net',
